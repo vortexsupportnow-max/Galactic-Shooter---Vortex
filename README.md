@@ -47,7 +47,9 @@ npm run build:sandbox -- --single dist/sandbox.html   # also one self-contained 
 ```
 
 The generated files are committed (the deployment has no build step): re-run the
-build after changing `routes/`, `db/localDb.js` or the client.
+build after changing `routes/`, `db/localDb.js` or the client. The build also
+writes `sandbox-site/index.html`, a single static file that can be deployed as a
+separate site — see `sandbox-site/README.md`.
 
 ---
 

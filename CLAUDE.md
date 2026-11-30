@@ -5,7 +5,7 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 ## Commands
 - `npm test` — Jest, server routes + local DB (must stay green)
 - `npm run local:rich` — play on http://localhost:3000 with a JSON-file DB (no Supabase); `local:reset` wipes it
-- `npm run build:sandbox` — regenerate `public/sandbox.html` + `public/sandbox/*` (**re-run after changing `routes/`, `db/localDb.js`, `sandbox/` or any client file; the output is committed**). `-- --single dist/sandbox.html` makes one self-contained file
+- `npm run build:sandbox` — regenerate `public/sandbox.html`, `public/sandbox/*` and `sandbox-site/index.html` (one self-contained file, deployed as its own static Vercel project with Root Directory `sandbox-site`). **Re-run after changing `routes/`, `db/localDb.js`, `sandbox/` or any client file; the output is committed**
 - `node --check public/js/<file>.js` — quick syntax check (no build step for the client)
 
 ## Layout

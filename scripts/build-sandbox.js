@@ -62,23 +62,26 @@ async function main() {
   fs.writeFileSync(path.join(PUB, 'sandbox.html'), html);
   console.log('Sandbox built: public/sandbox.html');
 
-  // Optional: one self-contained file (scripts + CSS inlined)
+  // One self-contained file (scripts + CSS inlined). Always written to
+  // sandbox-site/index.html, the standalone site (its own Vercel project);
+  // --single <path> writes an extra copy elsewhere.
+  let single = html;
+  single = single.replace(/<link rel="stylesheet" href="\/css\/([^"]+)">/g, (_, f) =>
+    `<style>\n${fs.readFileSync(path.join(PUB, 'css', f), 'utf8')}\n</style>`);
+  single = single.replace(/<script src="\/(js|sandbox)\/([^"]+)"><\/script>/g, (_, dir, f) => {
+    const code = fs.readFileSync(path.join(PUB, dir, f), 'utf8').replace(/<\/script/gi, '<\\/script');
+    return `<script>\n${code}\n</script>`;
+  });
+  if (/src="\/(js|sandbox)\//.test(single) || /href="\/css\//.test(single)) {
+    throw new Error('single-file build: a local asset was not inlined');
+  }
+  const targets = [path.join(ROOT, 'sandbox-site', 'index.html')];
   const i = process.argv.indexOf('--single');
-  if (i !== -1) {
-    const target = path.resolve(process.argv[i + 1] || path.join(ROOT, 'dist', 'sandbox.html'));
-    let single = html;
-    single = single.replace(/<link rel="stylesheet" href="\/css\/([^"]+)">/g, (_, f) =>
-      `<style>\n${fs.readFileSync(path.join(PUB, 'css', f), 'utf8')}\n</style>`);
-    single = single.replace(/<script src="\/(js|sandbox)\/([^"]+)"><\/script>/g, (_, dir, f) => {
-      const code = fs.readFileSync(path.join(PUB, dir, f), 'utf8').replace(/<\/script/gi, '<\\/script');
-      return `<script>\n${code}\n</script>`;
-    });
-    if (/src="\/(js|sandbox)\//.test(single) || /href="\/css\//.test(single)) {
-      throw new Error('single-file build: a local asset was not inlined');
-    }
+  if (i !== -1) targets.push(path.resolve(process.argv[i + 1] || path.join(ROOT, 'dist', 'sandbox.html')));
+  for (const target of targets) {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, single);
-    console.log(`Single-file sandbox: ${target} (${Math.round(single.length / 1024)} KB)`);
+    console.log(`Single-file sandbox: ${path.relative(ROOT, target)} (${Math.round(single.length / 1024)} KB)`);
   }
 }
 
