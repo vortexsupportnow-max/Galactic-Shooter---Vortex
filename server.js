@@ -118,6 +118,11 @@ app.use('/api', (req, res) => {
   res.status(404).json({ success: false, error: 'Not found' });
 });
 
+// Public account-deletion page required for players who cannot sign in.
+app.get('/delete-account', staticLimiter, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'delete-account.html'));
+});
+
 // SPA fallback
 app.get('*', staticLimiter, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
