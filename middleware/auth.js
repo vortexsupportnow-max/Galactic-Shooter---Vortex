@@ -14,7 +14,7 @@ module.exports = async function authMiddleware(req, res, next) {
   let decoded;
   try {
     decoded = jwt.verify(token, JWT_SECRET);
-    if (!decoded || typeof decoded.userId !== 'string' || !decoded.userId) {
+    if (!decoded || !['string', 'number'].includes(typeof decoded.userId) || String(decoded.userId).length === 0) {
       return res.status(401).json({ success: false, error: 'Invalid token' });
     }
   } catch (err) {
