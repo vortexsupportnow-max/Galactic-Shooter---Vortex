@@ -12,6 +12,7 @@ const { generateRecoveryCode, hashRecoveryCode, verifyRecoveryCode } = require('
 const router = express.Router();
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+const deletionLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false });
 router.use(authLimiter);
 
 // Nicknames are rendered in the leaderboard and profile, so keep them to a charset
@@ -192,6 +193,55 @@ router.post('/recover', async (req, res) => {
     res.json({ success: true, data: { token, nickname: user.nickname, recoveryCode: nextCode } });
   } catch (err) {
     return fail(res, err, 'auth/recover');
+  }
+});
+
+// Public account deletion for players who no longer have an active session.
+// The recovery code is the account-ownership proof because accounts do not collect email.
+router.post('/account/delete-request', deletionLimiter, async (req, res) => {
+  try {
+    const { nickname, code, confirmation } = req.body || {};
+    if (!isNonEmptyString(nickname) || nickname.length > 20 ||
+        !isNonEmptyString(code) || code.length > 40 || confirmation !== 'ELIMINA') {
+      return res.status(400).json({
+        success: false,
+        error: 'Inserisci nickname, codice di recupero e conferma ELIMINA.'
+      });
+    }
+
+    const supabase = getDB();
+    const { data: user, error } = await supabase.from('users')
+      .select('id, recovery_hash')
+      .eq('nickname', nickname)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+
+    // Compare against a dummy bcrypt hash even when the nickname is unknown.
+    const valid = await verifyRecoveryCode(code, (user && user.recovery_hash) || DUMMY_HASH);
+    if (!user || !user.recovery_hash || !valid) {
+      return res.status(400).json({
+        success: false,
+        error: 'Dati non validi o impossibili da verificare. Controlla e riprova.'
+      });
+    }
+
+    // Match the exact recovery hash too, preventing deletion if credentials changed
+    // between verification and deletion. Foreign keys cascade related game data.
+    const { data: deleted, error: deleteError } = await supabase.from('users')
+      .delete()
+      .eq('id', user.id)
+      .eq('recovery_hash', user.recovery_hash)
+      .select('id');
+    if (deleteError) throw new Error(deleteError.message);
+    if (!deleted || deleted.length !== 1) {
+      return res.status(409).json({
+        success: false,
+        error: 'Non è stato possibile completare la cancellazione. Riprova.'
+      });
+    }
+    return res.json({ success: true, message: 'Account eliminato.' });
+  } catch (err) {
+    return fail(res, err, 'auth/delete-account-public');
   }
 });
 
