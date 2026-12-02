@@ -270,6 +270,42 @@ router.get('/me', async (req, res) => {
   }
 });
 
+// GDPR access / portability (art. 15 and 20): everything stored about the player,
+// as JSON. Credential hashes are left out: they are not useful to the player and
+// would only help an attacker who got hold of the file.
+const EXPORT_TABLES = [
+  'user_abilities', 'user_skins', 'achievements', 'scores', 'user_season_pass',
+  'user_mission_progress', 'boss_rush_scores', 'boss_rush_stats'
+];
+const EXPORT_HIDDEN_USER_FIELDS = ['password_hash', 'recovery_hash'];
+const exportLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
+
+router.get('/account/export', exportLimiter, authMiddleware, async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: user, error } = await supabase.from('users').select('*').eq('id', userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!user) return res.status(401).json({ success: false, error: 'Account non trovato.' });
+    for (const field of EXPORT_HIDDEN_USER_FIELDS) delete user[field];
+
+    const tables = {};
+    for (const table of EXPORT_TABLES) {
+      const { data, error: tableError } = await supabase.from(table).select('*').eq('user_id', userId);
+      if (tableError) throw new Error(tableError.message);
+      tables[table] = data || [];
+    }
+
+    res.setHeader('Content-Disposition', 'attachment; filename="galactic-shooter-dati.json"');
+    return res.json({
+      success: true,
+      data: { exportedAt: new Date().toISOString(), account: user, ...tables }
+    });
+  } catch (err) {
+    return fail(res, err, 'auth/account-export');
+  }
+});
+
 // schema.sql cascades this deletion to the player's progress and scores.
 router.delete('/account', authMiddleware, async (req, res) => {
   try {
