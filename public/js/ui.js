@@ -865,6 +865,7 @@ function initSettingsHandlers() {
   document.getElementById('btn-delete-account').addEventListener('click', () => {
     document.getElementById('settings-overlay').classList.add('hidden');
   });
+  document.getElementById('btn-export-data').addEventListener('click', exportMyData);
 
   document.getElementById('settings-volume').addEventListener('input', e => {
     window.audioVolume = parseInt(e.target.value) / 100;
@@ -885,6 +886,30 @@ function initSettingsHandlers() {
     _updateMuteBtn();
     if (window.syncBackgroundMusic) window.syncBackgroundMusic();
   });
+}
+
+// GDPR access/portability: download everything stored about the account as JSON
+async function exportMyData() {
+  const btn = document.getElementById('btn-export-data');
+  const status = document.getElementById('export-data-status');
+  btn.disabled = true;
+  status.textContent = 'Preparazione del file…';
+  const res = await apiFetch('/auth/account/export');
+  btn.disabled = false;
+  if (!res.success) {
+    status.textContent = res.error || 'Download non riuscito. Riprova più tardi.';
+    return;
+  }
+  const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `galactic-shooter-dati-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  status.textContent = 'File scaricato.';
 }
 
 // Animated starfield for menu screens

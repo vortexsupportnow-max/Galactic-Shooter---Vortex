@@ -118,10 +118,22 @@ app.use('/api', (req, res) => {
   res.status(404).json({ success: false, error: 'Not found' });
 });
 
-// Public account-deletion page required for players who cannot sign in.
-app.get('/delete-account', staticLimiter, (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'delete-account.html'));
+// Public pages with clean URLs: account deletion for players who cannot sign in,
+// plus the privacy notice and terms of service linked from the game.
+const PUBLIC_PAGES = {
+  '/delete-account': 'delete-account.html',
+  '/privacy': 'privacy.html',
+  '/termini': 'termini.html'
+};
+// RFC 9116 vulnerability-disclosure contact (express.static skips dot-folders).
+app.get('/.well-known/security.txt', staticLimiter, (req, res) => {
+  res.type('text/plain').sendFile(path.join(__dirname, 'public', 'security.txt'));
 });
+for (const [route, file] of Object.entries(PUBLIC_PAGES)) {
+  app.get(route, staticLimiter, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', file));
+  });
+}
 
 // SPA fallback
 app.get('*', staticLimiter, (req, res) => {
