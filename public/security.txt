@@ -1,0 +1,5 @@
+# Found a security problem in Galactic Shooter – Vortex? Please tell us privately
+# before disclosing it. Do not access other players' accounts or data while testing.
+Contact: mailto:vortex.supportnow@gmail.com
+Expires: 2027-12-31T23:00:00.000Z
+Preferred-Languages: it, en

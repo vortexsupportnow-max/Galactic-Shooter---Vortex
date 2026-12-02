@@ -12,6 +12,7 @@ const { generateRecoveryCode, hashRecoveryCode, verifyRecoveryCode } = require('
 const router = express.Router();
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false });
+const deletionLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false });
 router.use(authLimiter);
 
 // Nicknames are rendered in the leaderboard and profile, so keep them to a charset
@@ -195,6 +196,55 @@ router.post('/recover', async (req, res) => {
   }
 });
 
+// Public account deletion for players who no longer have an active session.
+// The recovery code is the account-ownership proof because accounts do not collect email.
+router.post('/account/delete-request', deletionLimiter, async (req, res) => {
+  try {
+    const { nickname, code, confirmation } = req.body || {};
+    if (!isNonEmptyString(nickname) || nickname.length > 20 ||
+        !isNonEmptyString(code) || code.length > 40 || confirmation !== 'ELIMINA') {
+      return res.status(400).json({
+        success: false,
+        error: 'Inserisci nickname, codice di recupero e conferma ELIMINA.'
+      });
+    }
+
+    const supabase = getDB();
+    const { data: user, error } = await supabase.from('users')
+      .select('id, recovery_hash')
+      .eq('nickname', nickname)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+
+    // Compare against a dummy bcrypt hash even when the nickname is unknown.
+    const valid = await verifyRecoveryCode(code, (user && user.recovery_hash) || DUMMY_HASH);
+    if (!user || !user.recovery_hash || !valid) {
+      return res.status(400).json({
+        success: false,
+        error: 'Dati non validi o impossibili da verificare. Controlla e riprova.'
+      });
+    }
+
+    // Match the exact recovery hash too, preventing deletion if credentials changed
+    // between verification and deletion. Foreign keys cascade related game data.
+    const { data: deleted, error: deleteError } = await supabase.from('users')
+      .delete()
+      .eq('id', user.id)
+      .eq('recovery_hash', user.recovery_hash)
+      .select('id');
+    if (deleteError) throw new Error(deleteError.message);
+    if (!deleted || deleted.length !== 1) {
+      return res.status(409).json({
+        success: false,
+        error: 'Non è stato possibile completare la cancellazione. Riprova.'
+      });
+    }
+    return res.json({ success: true, message: 'Account eliminato.' });
+  } catch (err) {
+    return fail(res, err, 'auth/delete-account-public');
+  }
+});
+
 router.get('/me', async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
@@ -217,6 +267,42 @@ router.get('/me', async (req, res) => {
     res.json({ success: true, data: user });
   } catch (err) {
     res.json({ success: false, error: 'Invalid token' });
+  }
+});
+
+// GDPR access / portability (art. 15 and 20): everything stored about the player,
+// as JSON. Credential hashes are left out: they are not useful to the player and
+// would only help an attacker who got hold of the file.
+const EXPORT_TABLES = [
+  'user_abilities', 'user_skins', 'achievements', 'scores', 'user_season_pass',
+  'user_mission_progress', 'boss_rush_scores', 'boss_rush_stats'
+];
+const EXPORT_HIDDEN_USER_FIELDS = ['password_hash', 'recovery_hash'];
+const exportLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
+
+router.get('/account/export', exportLimiter, authMiddleware, async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: user, error } = await supabase.from('users').select('*').eq('id', userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!user) return res.status(401).json({ success: false, error: 'Account non trovato.' });
+    for (const field of EXPORT_HIDDEN_USER_FIELDS) delete user[field];
+
+    const tables = {};
+    for (const table of EXPORT_TABLES) {
+      const { data, error: tableError } = await supabase.from(table).select('*').eq('user_id', userId);
+      if (tableError) throw new Error(tableError.message);
+      tables[table] = data || [];
+    }
+
+    res.setHeader('Content-Disposition', 'attachment; filename="galactic-shooter-dati.json"');
+    return res.json({
+      success: true,
+      data: { exportedAt: new Date().toISOString(), account: user, ...tables }
+    });
+  } catch (err) {
+    return fail(res, err, 'auth/account-export');
   }
 });
 
