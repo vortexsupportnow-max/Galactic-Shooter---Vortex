@@ -42,7 +42,7 @@ describe('GET /api/health', () => {
     expect(JSON.stringify(res.body)).not.toContain('connection refused');
   });
 
-  // The exact failure you get from applying db/schema_rls.sql while the server
+  // The exact failure you get from running db/schema.sql (which locks the database) while the server
   // still authenticates with the anon key.
   it('distinguishes a permissions refusal from an outage', async () => {
     getDB.mockReturnValue({
