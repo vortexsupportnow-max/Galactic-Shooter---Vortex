@@ -58,7 +58,7 @@ async function main() {
     '\n  <script src="/sandbox/server.js"></script>\n  <script src="/sandbox/client.js"></script>');
   html = html.replace(/<title>([^<]*)<\/title>/, '<title>$1 · Sandbox</title>');
   html = html.replace('</body>', '  <div class="sandbox-badge" title="Tutto sbloccato · dati salvati solo in questo browser · aggiungi ?reset all\'indirizzo per ricominciare">SANDBOX</div>\n</body>');
-  html = html.replace('</head>', '  <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:8px "Press Start 2P",monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>\n</head>');
+  html = html.replace('</head>', '  <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>\n</head>');
   fs.writeFileSync(path.join(PUB, 'sandbox.html'), html);
   console.log('Sandbox built: public/sandbox.html');
 
@@ -68,11 +68,14 @@ async function main() {
   let single = html;
   single = single.replace(/<link rel="stylesheet" href="\/css\/([^"]+)">/g, (_, f) =>
     `<style>\n${fs.readFileSync(path.join(PUB, 'css', f), 'utf8')}\n</style>`);
+  // The standalone site has no /fonts folder: embed the self-hosted fonts.
+  single = single.replace(/url\('\/fonts\/([^']+\.woff2)'\)/g, (_, f) =>
+    `url('data:font/woff2;base64,${fs.readFileSync(path.join(PUB, 'fonts', f)).toString('base64')}')`);
   single = single.replace(/<script src="\/(js|sandbox)\/([^"]+)"><\/script>/g, (_, dir, f) => {
     const code = fs.readFileSync(path.join(PUB, dir, f), 'utf8').replace(/<\/script/gi, '<\\/script');
     return `<script>\n${code}\n</script>`;
   });
-  if (/src="\/(js|sandbox)\//.test(single) || /href="\/css\//.test(single)) {
+  if (/src="\/(js|sandbox)\//.test(single) || /href="\/css\//.test(single) || /url\('\/fonts\//.test(single)) {
     throw new Error('single-file build: a local asset was not inlined');
   }
   const targets = [path.join(ROOT, 'sandbox-site', 'index.html')];
