@@ -2397,6 +2397,9 @@ body.has-backdrop.in-game #space-backdrop { filter: blur(5px) brightness(0.5) sa
 body.has-backdrop #screen-game { background: transparent; }
 body.has-backdrop #gameCanvas { box-shadow: 0 0 0 1px rgba(150, 210, 255, 0.12), 0 0 60px 10px rgba(0, 0, 0, 0.55); }
 
+.account-delete-link { display:block; margin-top:.25rem; color:#aeb6d5; font: .72rem/1.5 system-ui,sans-serif; text-align:center; text-decoration:underline; }
+.account-delete-link:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+
 </style>
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:8px "Press Start 2P",monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
@@ -2463,6 +2466,7 @@ body.has-backdrop #gameCanvas { box-shadow: 0 0 0 1px rgba(150, 210, 255, 0.12),
           <button class="btn btn-cyan" id="login-btn">ENTRA</button>
           <button class="btn btn-ghost" id="goto-register">NUOVO PILOTA</button>
           <button class="btn btn-ghost btn-tiny" id="goto-recover">PASSWORD DIMENTICATA?</button>
+          <a class="account-delete-link" href="/delete-account">RICHIEDI L’ELIMINAZIONE DELL’ACCOUNT</a>
         </div>
       </div>
     </div>
