@@ -2602,3 +2602,8 @@ body.has-backdrop #screen-menu.arcade {
   .arc-item--start { font-size: 15px; }
 }
 #screen-menu.arcade .arc-chip .arc-tag:empty { display: none; }
+.legal-links { display:flex; flex-wrap:wrap; justify-content:center; gap:.2rem 1rem; margin-top:.35rem; font: .74rem/1.6 'Chakra Petch',system-ui,sans-serif; }
+.legal-links a, .legal-note a { color:#aeb6d5; text-decoration:underline; text-underline-offset:2px; }
+.legal-links a:hover, .legal-note a:hover { color:var(--cyan); }
+.legal-links a:focus-visible, .legal-note a:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+.legal-note { margin:.2rem 0 .1rem; color:#aeb6d5; font: .74rem/1.5 'Chakra Petch',system-ui,sans-serif; text-align:center; }

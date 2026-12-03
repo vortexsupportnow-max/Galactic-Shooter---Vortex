@@ -4,12 +4,13 @@ const { isProduction } = require('../config');
 
 // The app serves no inline <script> and loads no third-party JS, so script-src can
 // stay strict. Inline style attributes are used throughout the UI, hence
-// 'unsafe-inline' for styles only, plus the Google Fonts hosts used by index.html.
+// 'unsafe-inline' for styles only. Fonts are self-hosted (public/fonts), so no
+// third-party host receives players' IP addresses.
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "media-src 'self'",

@@ -1,12 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Galactic Shooter</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Orbitron:wght@600;800;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
@@ -72,6 +70,11 @@
           <button class="btn btn-cyan" id="login-btn">ENTRA</button>
           <button class="btn btn-ghost" id="goto-register">NUOVO PILOTA</button>
           <button class="btn btn-ghost btn-tiny" id="goto-recover">PASSWORD DIMENTICATA?</button>
+          <nav class="legal-links" aria-label="Informazioni legali">
+            <a href="/privacy">Privacy</a>
+            <a href="/termini">Termini</a>
+            <a href="/delete-account">Elimina account</a>
+          </nav>
         </div>
       </div>
     </div>
@@ -93,6 +96,7 @@
             <input type="password" id="reg-password" placeholder="PASSWORD (8+)" maxlength="50">
           </div>
           <div id="reg-error" class="error-msg"></div>
+          <p class="legal-note">Creando un account accetti i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> e dichiari di aver letto l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a>. Età minima 14 anni, oppure con il permesso di un genitore.</p>
           <button class="btn btn-purple" id="register-btn">CREA</button>
           <button class="btn btn-ghost" id="goto-login">BACK</button>
         </div>
@@ -573,7 +577,13 @@
         <label class="settings-check"><input type="checkbox" id="settings-hitbox"> Mostra sempre il punto d'impatto</label>
         <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
         <div class="settings-section-title">ACCOUNT</div>
+        <button class="btn btn-ghost btn-small" id="btn-export-data">SCARICA I MIEI DATI</button>
+        <p id="export-data-status" class="settings-hint" role="status" aria-live="polite"></p>
         <button class="btn btn-red btn-small" id="btn-delete-account">ELIMINA ACCOUNT</button>
+        <nav class="legal-links" aria-label="Informazioni legali">
+          <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+          <a href="/termini" target="_blank" rel="noopener">Termini</a>
+        </nav>
         <button class="btn btn-ghost" id="settings-close">CHIUDI</button>
       </div>
     </div>
