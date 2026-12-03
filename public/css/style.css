@@ -2613,3 +2613,206 @@ body.has-backdrop #screen-menu.arcade {
 .legal-links a:hover, .legal-note a:hover { color:var(--cyan); }
 .legal-links a:focus-visible, .legal-note a:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
 .legal-note { margin:.2rem 0 .1rem; color:#aeb6d5; font: .74rem/1.5 'Chakra Petch',system-ui,sans-serif; text-align:center; }
+
+/* ==========================================================================
+   ARCADE UI — every screen and window speaks the main menu's language:
+   Press Start 2P, square pixel frames (2px edge + dark outer ring), flat
+   dark panels instead of glass, red labels, yellow highlights, cyan hover,
+   CRT scanlines. The base layout was sized for this font, so sizes hold.
+   The in-game canvas HUD keeps its own look.
+   ========================================================================== */
+:root {
+  --arc-font: 'Press Start 2P', monospace;
+  --arc-red: #ff4a4a;
+  --arc-yellow: #ffd23f;
+  --arc-cyan: #46f0ff;
+  --arc-white: #f4f6ff;
+  --arc-dim: #8a93b8;
+  --arc-edge: #2a3166;
+  --arc-ring: #070920;
+  --arc-panel: rgba(3, 4, 16, 0.82);
+  --arc-fill: #0b0e2e;
+  --ui-font: var(--arc-font);
+  --ui-display: var(--arc-font);
+  --ui-text: var(--arc-white);
+  --ui-dim: var(--arc-dim);
+  --ui-edge: var(--arc-edge);
+  --ui-glass: var(--arc-panel);
+  --ui-accent: var(--arc-cyan);
+}
+body { font-size-adjust: none; letter-spacing: 0.02em; }
+input, button, select, textarea { font-size-adjust: none; }
+
+/* Same night sky as the menu behind every screen */
+body.has-backdrop .screen:not(#screen-game):not(#screen-menu) {
+  background: radial-gradient(ellipse at 50% 40%, rgba(2, 3, 12, 0.55), rgba(0, 0, 4, 0.9) 78%);
+}
+.screen:not(#screen-game):not(#screen-menu) {
+  background: radial-gradient(ellipse at 50% 40%, rgba(4, 6, 20, 0.45), rgba(0, 0, 4, 0.92) 75%), #000;
+}
+body.has-backdrop .overlay { background: rgba(0, 0, 4, 0.78); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* One CRT layer over the whole UI (the menu's own is folded into it) */
+#screen-menu.arcade .arc-crt { display: none; }
+#app::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 500;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px, rgba(0, 0, 0, 0.22) 3px),
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.55) 100%);
+  mix-blend-mode: multiply;
+}
+body:has(#screen-game.active) #app::after { display: none; }
+
+/* Logo on the login / register / recovery screens = the menu logo */
+.title-line1, .title-line2 {
+  font-family: var(--arc-font); font-weight: 400; letter-spacing: 0.06em; animation: none;
+  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+}
+.title-line1 {
+  font-size: clamp(22px, 7vw, 36px);
+  background-image: linear-gradient(to bottom, #fff7c2 0%, #ffd23f 38%, #ff8a1f 52%, #ff3b3b 72%, #b0125a 100%);
+  filter: drop-shadow(3px 3px 0 #1a0638) drop-shadow(0 0 10px rgba(255, 90, 60, 0.35));
+}
+.title-line2 {
+  margin-top: 8px; letter-spacing: 0.1em;
+  font-size: clamp(24px, 7.8vw, 40px);
+  background-image: linear-gradient(to bottom, #e8fcff 0%, #46f0ff 40%, #2b8cff 58%, #6a3bff 80%, #3a0d8a 100%);
+  filter: drop-shadow(3px 3px 0 #1a0638) drop-shadow(0 0 10px rgba(70, 200, 255, 0.35));
+}
+body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none; }
+
+/* Titles: yellow with a hard pixel shadow; section labels in red */
+.screen-title, .form-title, .mode-select-title, .overlay-box h3, .patchnotes-title,
+.account-delete-dialog h2, .tutorial-slide-title, .wheel-box h3, .streak-box h3 {
+  font-family: var(--arc-font); font-weight: 400; letter-spacing: 0.06em;
+  color: var(--arc-yellow); text-shadow: 2px 2px 0 #1a0638, 0 0 10px rgba(255, 210, 63, 0.35);
+  text-transform: uppercase;
+}
+.profile-card h3, .settings-section-title, .patchnotes-section-title, .crate-info h4 {
+  font-family: var(--arc-font); color: var(--arc-red); text-shadow: none; letter-spacing: 0.06em;
+}
+.mode-select-title .i, .patchnotes-title .i { color: var(--arc-cyan); }
+
+/* Panels: flat, square, double pixel frame */
+.auth-form, .overlay-box, .profile-card, .mission-card, .pass-tier-card, .tutorial-box,
+.ability-info-box, .wheel-box, .streak-box, .crate-box, .skin-crate-box, .crate-result, .skin-crate-result,
+.account-delete-dialog, .season-panel, .season-pause-notice, .mode-card, .recovery-box, .patchnotes-box,
+.ability-card, .skin-card, .crate-card, .skin-crate-card {
+  border-radius: 0 !important;
+  border-style: solid; border-width: 2px;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background-image: none !important;
+  background-color: var(--arc-panel) !important;
+  box-shadow: inset 0 0 0 2px var(--arc-ring), 0 0 0 2px var(--arc-ring) !important;
+}
+/* Windows over the menu are solid, so the menu text never shows through */
+.overlay-box, .tutorial-box, .ability-info-box, .wheel-box, .streak-box, .account-delete-dialog, .patchnotes-box, .recovery-box {
+  background-color: rgba(3, 4, 16, 0.97) !important;
+}
+.auth-form, .overlay-box, .profile-card, .mission-card, .pass-tier-card, .tutorial-box,
+.ability-info-box, .account-delete-dialog, .patchnotes-box, .recovery-box {
+  border-color: var(--arc-edge);
+}
+.wheel-box, .streak-box { border-color: var(--arc-yellow); }
+.account-delete-dialog#delete-account-dialog { border-color: var(--arc-red); }
+.ability-card.legendary { animation: none; }
+.ability-card.rare, .ability-card.epic, .ability-card.legendary { box-shadow: inset 0 0 0 2px var(--arc-ring), 0 0 0 2px var(--arc-ring), 0 0 10px -2px currentColor !important; }
+
+/* Header bar of every screen: dark strip with the red ticker line */
+.screen-header {
+  background: rgba(0, 0, 4, 0.88) !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-bottom: 2px solid var(--arc-red);
+}
+.header-currency { font-family: var(--arc-font); color: var(--arc-yellow); }
+
+/* Buttons: the menu chips. Colour shows on hover/focus, like a selected item */
+.btn {
+  --acc: var(--arc-cyan);
+  font-family: var(--arc-font); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--arc-white);
+  background: var(--arc-fill) !important;
+  border: 2px solid var(--arc-edge); border-radius: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 0 0 2px var(--arc-ring);
+  transition: none;
+}
+.btn::after { display: none; }
+.btn .i { filter: none; }
+.btn:hover, .btn:focus-visible {
+  color: var(--acc); border-color: var(--acc);
+  background: var(--arc-fill) !important;
+  box-shadow: 0 0 0 2px var(--arc-ring), 0 0 12px -3px var(--acc);
+  outline: none;
+}
+.btn:active { transform: translate(1px, 1px); }
+.btn:not(.btn-ghost):not(.btn-gray):not(.btn-primary) { color: color-mix(in srgb, var(--acc) 55%, var(--arc-white)); }
+.btn:not(.btn-ghost):not(.btn-gray):not(.btn-primary):hover { color: var(--acc); }
+.btn-ghost, .btn-gray { color: var(--arc-dim); }
+.btn-red:not(:hover) { color: #ffb3b3; border-color: color-mix(in srgb, var(--arc-red) 45%, var(--arc-edge)); }
+.btn-cyan { --acc: var(--arc-cyan); }
+.btn-yellow { --acc: var(--arc-yellow); }
+.btn-red { --acc: var(--arc-red); }
+/* The one primary action: an arcade push button */
+.btn.btn-primary {
+  color: #120800; border: 2px solid #fff1a8;
+  background: var(--arc-yellow) !important;
+  box-shadow: 0 0 0 2px var(--arc-ring), 4px 4px 0 2px #8a3a00 !important;
+  letter-spacing: 0.08em;
+}
+.btn.btn-primary .i { color: #120800; }
+.btn.btn-primary:hover, .btn.btn-primary:focus-visible { color: #000; filter: brightness(1.08); }
+.btn.btn-primary:active { transform: translate(3px, 3px); box-shadow: 0 0 0 2px var(--arc-ring), 1px 1px 0 2px #8a3a00 !important; }
+.btn:disabled, .btn[disabled] { opacity: 0.45; filter: grayscale(0.6); }
+
+/* Tabs and filters: chips, yellow when active */
+.crate-tab, .skin-tab, .lb-tab, .filter-btn, .lb-filter, .skin-filter-btn, .tutorial-nav-btn {
+  font-family: var(--arc-font); font-weight: 400; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--arc-dim); background: var(--arc-fill); border: 2px solid var(--arc-edge); border-radius: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+}
+.crate-tab:hover, .skin-tab:hover, .lb-tab:hover, .filter-btn:hover, .lb-filter:hover, .skin-filter-btn:hover {
+  color: var(--arc-cyan); border-color: var(--arc-cyan); background: var(--arc-fill); box-shadow: none;
+}
+.crate-tab.active, .skin-tab.active, .lb-tab.active, .filter-btn.active, .lb-filter.active, .skin-filter-btn.active {
+  color: var(--arc-yellow); border-color: var(--arc-yellow); background: rgba(255, 210, 63, 0.08);
+  box-shadow: 0 0 10px -3px rgba(255, 210, 63, 0.6);
+}
+
+/* Inputs: square terminal fields */
+.input-group input, .account-dialog input[type="password"], #delete-account-password, .settings-overlay input[type="range"] {
+  font-family: var(--arc-font); font-size: 11px; letter-spacing: 0.04em;
+  border-radius: 0; border: 2px solid var(--arc-edge); background: #05061a; color: var(--arc-white);
+}
+.input-group input::placeholder { color: #4b5380; }
+.input-group input:focus, .account-dialog input[type="password"]:focus, #delete-account-password:focus {
+  outline: none; border-color: var(--arc-cyan); box-shadow: 0 0 0 2px var(--arc-ring), 0 0 10px -2px var(--arc-cyan);
+}
+
+/* Readable copy: the pixel font needs air */
+.account-delete-dialog p, .account-delete-dialog label, .season-pause-notice p,
+.patchnotes-section li, .tutorial-slide-body, .mode-card-desc, .settings-hint, .ability-info-box p,
+.recovery-box p, .legal-links, .legal-note {
+  font-family: var(--arc-font); line-height: 1.9; letter-spacing: 0.02em;
+}
+.account-delete-dialog p, .account-delete-dialog label { font-size: 10px; }
+.legal-links, .legal-note { font-size: 8px; }
+.legal-links a, .legal-note a { color: var(--arc-dim); }
+.legal-links a:hover, .legal-note a:hover { color: var(--arc-white); }
+.account-dialog-error, .error-msg { color: var(--arc-red); font-family: var(--arc-font); font-size: 9px; line-height: 1.7; }
+
+/* Tables and stat rows */
+.lb-table th { font-family: var(--arc-font); font-weight: 400; color: var(--arc-red); background: rgba(0, 0, 4, 0.85); letter-spacing: 0.04em; }
+.lb-table td { border-bottom: 1px dashed rgba(42, 49, 102, 0.8); }
+.stat-row .val, .stat-row span:last-child { color: var(--arc-yellow); }
+.mode-card-name, .season-panel-title { font-family: var(--arc-font); font-weight: 400; }
+.mode-card--normal { border-color: var(--arc-cyan); }
+.mode-card--boss-rush { border-color: var(--arc-red); }
+.patchnotes-badge { background: var(--arc-red) !important; color: #000 !important; border-radius: 0 !important; }
+.coin-display, .gem-display, .menu-topbar-pilot { border-radius: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .btn.btn-primary:active { transform: none; }
+}
+.btn-back { flex-wrap: nowrap; white-space: nowrap; font-size: 8px; padding: 0.55rem 0.7rem; }
+.btn-back .i { width: 1.2em; height: 1.2em; }
