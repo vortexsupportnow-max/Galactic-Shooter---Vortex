@@ -305,6 +305,9 @@ class Player {
   get effectiveDamage() {
     let dmg = 20 * (this.dmgScale || 1) * (this.perkDmg || 1);
     if (this.overcharge) dmg *= (this.overchargeMultiplier || 2);
+    // shot modifiers used to add no damage at all and trailed every other pick
+    if (this.homingShot || this.ricochet) dmg *= 1.2;
+    else if (this.piercing) dmg *= 1.15;
     return dmg;
   }
 
@@ -623,6 +626,11 @@ const ENEMY_PASSING_TYPES = new Set(['kamikaze', 'minelayer', 'flanker', 'mine',
 
 // Enemy HP grows 10% per wave; the player's damage and power cores keep up.
 function enemyWaveMult(wave) { return 1 + (wave - 1) * 0.10; }
+// Damage the player takes grows from wave 8 (+3%/wave): without it a hit hurt
+// the same at wave 80 as at wave 5 while the ship kept getting stronger.
+function enemyThreatMult(wave) { return 1 + Math.max(0, wave - 8) * 0.03; }
+// Formation fire picks up on later waves (capped at twice the base rate)
+function enemyAggroMult(wave) { return Math.min(2, 1 + Math.max(0, wave - 10) * 0.025); }
 
 class Enemy {
   constructor(type, x, y, wave, opts = {}) {
@@ -660,7 +668,7 @@ class Enemy {
     this.slowTimer = 0; this.slowMult = 1;
     this.knockTimer = 0; this.knockVy = 0;
     this.rotation = 0;
-    this.holdFireRate = 3000 + Math.random() * 5000;
+    this.holdFireRate = (3000 + Math.random() * 5000) / enemyAggroMult(wave);
 
     // Formation flight (set by the wave spawner)
     this.slot = opts.slot || null;
@@ -810,7 +818,7 @@ class Enemy {
           this.lastShot += dt * speedMult;
           if (this.lastShot >= this.holdFireRate) {
             this.lastShot = 0;
-            this.holdFireRate = 4200 + Math.random() * 4500;
+            this.holdFireRate = (4200 + Math.random() * 4500) / enemyAggroMult(this.wave);
             this._fireAimed(bullets, player, 3.4, this.damage * 0.8);
           }
         }
@@ -1185,7 +1193,8 @@ class Boss {
 
   get isPhase2() { return this.hp / this.maxHp < 0.5; }
 
-  update(dt, bullets, timeSlow) {
+  update(dt, bullets, timeSlow, player) {
+    if (player) this.player = player;
     const dtF = dt / 16.667;
     if (!this.arrived) {
       this.y += 2 * dtF;
@@ -1264,10 +1273,11 @@ class Boss {
 
   aimedPattern(bullets) {
     const count = this.isPhase2 ? 3 : 2;
+    const aim = bossAim(this, this.x, this.y + 30);
     for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 0.5 - Math.PI * 0.25 + Math.PI / 2;
+      const angle = aim + (i - (count - 1) / 2) * 0.18;
       bullets.push(new Bullet(this.x + (i - count/2) * 20, this.y + 30,
-        Math.cos(angle) * 2, Math.sin(angle) * 2, 25, 'enemy'));
+        Math.cos(angle) * 3, Math.sin(angle) * 3, 25, 'enemy'));
     }
   }
 
@@ -1305,6 +1315,13 @@ class Boss {
       ctx.restore();
     }
   }
+}
+
+// Angle from (x, y) to the player the boss last saw; straight down without one
+// (Boss Rush does not pass the player in).
+function bossAim(boss, x, y) {
+  const p = boss.player;
+  return p ? Math.atan2(p.y - y, p.x - x) : Math.PI / 2;
 }
 
 // ===== COSMIC BOSS BASE CLASS (Boss Rush) =====
@@ -1357,7 +1374,8 @@ class CosmicBoss {
     if (this.hp <= 0) this.dead = true;
   }
 
-  update(dt, bullets, timeSlow) {
+  update(dt, bullets, timeSlow, player) {
+    if (player) this.player = player;
     this._time += dt;
     const dtF = dt / 16.667;
     if (!this.arrived) {
@@ -1426,6 +1444,13 @@ class CosmicBoss {
     if (this.lastShot >= fr) {
       this.lastShot = 0;
       this.fireBullets(bullets);
+      // Phase 2 layers the next pattern on every other volley
+      if (this.isPhase2 && (this._volley = (this._volley || 0) + 1) % 2 === 0) {
+        const keep = this.attackPattern;
+        this.attackPattern = (keep + 1) % this._patternCount();
+        this.fireBullets(bullets);
+        this.attackPattern = keep;
+      }
     }
   }
 
@@ -1488,12 +1513,12 @@ class CosmicBoss {
     }
   }
 
-  // Retune for the endless mode: its own difficulty curve, and patterns that were
-  // balanced against a Boss Rush loadout need a gentler cadence early on.
+  // Retune for the endless mode: game.js sets the HP, the cadence follows the wave.
   scaleForWave(wave) {
     this.maxHp = Math.floor(500 * (1 + (wave / 5 - 1) * 0.5));
     this.hp = this.maxHp;
-    this.fireRateScale = wave < 20 ? 1.35 : 1.15;
+    // Below 1 fires faster: 0.95 at wave 10, 0.65 at wave 30, floor 0.5 from wave 40
+    this.fireRateScale = Math.max(0.5, 0.95 - Math.max(0, wave - 10) * 0.015);
   }
 
   drawHealthBar(ctx) {
@@ -1539,7 +1564,7 @@ class BossNebulox extends CosmicBoss {
   }
 
   _spiral(bullets) {
-    const arms = this.isPhase2 ? 3 : 2;
+    const arms = this.isPhase2 ? 4 : 3;
     const spd = this.isPhase2 ? 3.0 : 2.5;
     for (let a = 0; a < arms; a++) {
       const angle = this.spiralAngle + (a * Math.PI * 2 / arms);
@@ -1549,9 +1574,10 @@ class BossNebulox extends CosmicBoss {
   }
 
   _burst(bullets) {
-    const count = this.isPhase2 ? 13 : 10;
+    const count = this.isPhase2 ? 16 : 12;
+    const off = Math.random() * Math.PI;
     for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2;
+      const angle = off + (i / count) * Math.PI * 2;
       const spd = this.isPhase2 ? 2.6 : 2.2;
       bullets.push(new Bullet(this.x, this.y, Math.cos(angle)*spd, Math.sin(angle)*spd, 15, 'enemy'));
     }
@@ -1559,8 +1585,9 @@ class BossNebulox extends CosmicBoss {
 
   _aimed(bullets) {
     const count = this.isPhase2 ? 4 : 3;
+    const aim = bossAim(this, this.x, this.y + 36);
     for (let i = 0; i < count; i++) {
-      const angle = Math.PI/2 + (i - Math.floor(count/2)) * 0.22;
+      const angle = aim + (i - Math.floor(count/2)) * 0.22;
       const spd = this.isPhase2 ? 3.5 : 3;
       bullets.push(new Bullet(this.x + (i-2)*14, this.y+36, Math.cos(angle)*spd, Math.sin(angle)*spd, 20, 'enemy'));
     }
@@ -1612,8 +1639,8 @@ class BossVoidTyrant extends CosmicBoss {
   _patternCount() { return 3; }
   onPhase2Start() { this.teleportTimer = 2500; }
 
-  update(dt, bullets) {
-    super.update(dt, bullets);
+  update(dt, bullets, timeSlow, player, world) {
+    super.update(dt, bullets, timeSlow, player, world);
     if (!this.arrived) return;
     this.teleportTimer -= dt;
     if (this.teleportTimer <= 0) {
@@ -1649,7 +1676,7 @@ class BossVoidTyrant extends CosmicBoss {
   _voidBlast(bullets) {
     const count = this.isPhase2 ? 5 : 3;
     for (let i = 0; i < count; i++) {
-      const angle = Math.PI/2 + (Math.random()-0.5)*0.8;
+      const angle = bossAim(this, this.x, this.y + 30) + (Math.random()-0.5)*0.8;
       const spd = 3.5 + Math.random();
       bullets.push(new Bullet(this.x, this.y+30, Math.cos(angle)*spd, Math.sin(angle)*spd, 25, 'enemy'));
     }
@@ -1705,8 +1732,8 @@ class BossStarCrusher extends CosmicBoss {
   _patternCount() { return 3; }
   onPhase2Start() { this.speed = 2.5; }
 
-  update(dt, bullets) {
-    super.update(dt, bullets);
+  update(dt, bullets, timeSlow, player, world) {
+    super.update(dt, bullets, timeSlow, player, world);
     this.spinAngle += dt * 0.002;
   }
 
@@ -1718,18 +1745,19 @@ class BossStarCrusher extends CosmicBoss {
   }
 
   _rockShower(bullets) {
-    const count = this.isPhase2 ? 6 : 5;
+    const count = this.isPhase2 ? 9 : 7;
     for (let i = 0; i < count; i++) {
-      const angle = Math.PI/2 + (Math.random()-0.5)*1.2;
+      const angle = (Math.PI/2 + bossAim(this, this.x, this.y + 20)) / 2 + (Math.random()-0.5)*1.2;
       const spd = 2 + Math.random() * 2;
       bullets.push(new Bullet(this.x + (Math.random()-0.5)*80, this.y+20, Math.cos(angle)*spd, Math.sin(angle)*spd, 22, 'enemy'));
     }
   }
 
   _boulderBurst(bullets) {
-    const count = this.isPhase2 ? 8 : 6;
+    const count = this.isPhase2 ? 12 : 10;
+    const off = Math.random() * Math.PI;
     for (let i = 0; i < count; i++) {
-      const angle = (i/count)*Math.PI*2;
+      const angle = off + (i/count)*Math.PI*2;
       bullets.push(new Bullet(this.x, this.y, Math.cos(angle)*2.5, Math.sin(angle)*2.5, 28, 'enemy'));
     }
   }
@@ -1791,8 +1819,8 @@ class BossChronosRex extends CosmicBoss {
   _patternCount() { return 3; }
   onPhase2Start() { this.reverseTimer = 3000; this.reverseActive = true; }
 
-  update(dt, bullets) {
-    super.update(dt, bullets);
+  update(dt, bullets, timeSlow, player, world) {
+    super.update(dt, bullets, timeSlow, player, world);
     this.clockAngle += dt * 0.003;
     if (this.reverseActive) {
       this.reverseTimer -= dt;
@@ -1833,8 +1861,9 @@ class BossChronosRex extends CosmicBoss {
     for (let i = 0; i < count; i++) {
       const angle = -Math.PI/2 + (i-(count/2))*0.25;
       const spd = this.isPhase2 ? 3.5 : 3;
-      // Bullets travel upward (reversed — come from bottom edge)
-      bullets.push(new Bullet(this.x + (i-(count/2))*20, 720, Math.cos(angle)*spd, Math.sin(angle)*spd - 6, 22, 'enemy'));
+      // Bullets rise from the bottom edge under the boss: slow enough to see
+      // coming (they used to reach the ship in a fifth of a second)
+      bullets.push(new Bullet(this.x + (i-(count/2))*26, 712, Math.cos(angle)*spd*0.4, -2.4, 22, 'enemy'));
     }
   }
 
@@ -1893,8 +1922,8 @@ class BossAstralSentinel extends CosmicBoss {
   _patternCount() { return 3; }
   onPhase2Start() { this.shieldActive = false; this.fireRate = 800; }
 
-  update(dt, bullets) {
-    super.update(dt, bullets);
+  update(dt, bullets, timeSlow, player, world) {
+    super.update(dt, bullets, timeSlow, player, world);
     this.shieldAngle += dt * 0.002;
   }
 
@@ -1907,8 +1936,9 @@ class BossAstralSentinel extends CosmicBoss {
 
   _guardianBeam(bullets) {
     const count = this.isPhase2 ? 4 : 3;
+    const aim = bossAim(this, this.x, this.y + 32);
     for (let i = 0; i < count; i++) {
-      const angle = Math.PI/2 + (i - Math.floor(count/2))*0.3;
+      const angle = aim + (i - Math.floor(count/2))*0.3;
       bullets.push(new Bullet(this.x + (i-2)*12, this.y+32, Math.cos(angle)*3.5, Math.sin(angle)*3.5, 18, 'enemy'));
     }
   }

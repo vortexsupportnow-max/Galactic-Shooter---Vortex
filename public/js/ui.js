@@ -140,7 +140,7 @@ function regenerateRecoveryCode() {
     }
   });
   // Show the code once the password dialog has closed
-  document.getElementById('password-dialog').addEventListener('close', () => {
+  document.getElementById('password-dialog')?.addEventListener('close', () => {
     if (newCode) showRecoveryCode(newCode);
   }, { once: true });
 }

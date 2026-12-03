@@ -146,8 +146,8 @@ class BossBase {
     this.t = 0;
     this.flash = 0;
     this.phaseFlash = 0;
-    // fire rate climbs with the wave, capped
-    this.k = Math.min(1.7, 1 + Math.max(0, wave - 10) * 0.025);
+    // fire rate climbs with the wave: ×1.35 at wave 10, ×1.95 at 30, cap ×2.4
+    this.k = Math.min(2.4, 1.2 + Math.max(0, wave - 5) * 0.03);
   }
 
   _bossName() { return this.name; }
@@ -210,6 +210,7 @@ class BossBase {
 class BossHiveQueen extends BossBase {
   constructor(wave) {
     super("REGINA DELL'ALVEARE", wave, 110, 90, 125);
+    this.hpScale = 1.5;    // a big target that sits still: it fell in ~10 s
     this.mode = 0; this.modeT = 0; this.fireT = 0; this.spiralA = 0; this.spawnT = 2500;
   }
   onPhase2(world) { this.spawnT = 0; }
@@ -267,6 +268,7 @@ class BossHiveQueen extends BossBase {
 class BossTwinSentinels extends BossBase {
   constructor(wave) {
     super('GEMELLI SIDERALI', wave, 400, 56, 110);
+    this.hpScale = 1.5;
     this.sep = 170; this.fireT = 1200; this.side = 0;
     this.beam = { state: 'idle', t: 6000, y: 110, gapX: 240, dir: 1 };
     this.ringT = 2600;
@@ -360,6 +362,7 @@ class BossTwinSentinels extends BossBase {
 class BossLeviathan extends BossBase {
   constructor(wave) {
     super('LEVIATANO', wave, 48, 48, 150);
+    this.hpScale = 1.35;
     this.N = 13;
     this.trail = [];
     this.fireT = 1500; this.headT = 2400; this.mineT = 3000;
@@ -368,7 +371,8 @@ class BossLeviathan extends BossBase {
     const sp = this.isPhase2 ? 1.3 : 1;
     return {
       x: 240 + Math.sin(this.t * 0.0011 * sp) * 185,
-      y: this.targetY + Math.sin(this.t * 0.0023 * sp) * (this.isPhase2 ? 120 : 75)
+      // phase 2 dives deep into the screen, so the body sweeps the middle
+      y: this.targetY + Math.sin(this.t * 0.0023 * sp) * (this.isPhase2 ? 210 : 90)
     };
   }
   entering() { this._pushTrail(); }
@@ -393,9 +397,9 @@ class BossLeviathan extends BossBase {
     this.fireT -= dt * this.k;
     if (this.fireT <= 0) {
       this.fireT = this.isPhase2 ? 1100 : 1600;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < (this.isPhase2 ? 5 : 4); i++) {
         const s = segs[Math.floor(Math.random() * segs.length)];
-        if (s) _shoot(bullets, s.x, s.y, _aim(s.x, s.y, player), 2.8, 15, { color: '#7dffcf' });
+        if (s) _shoot(bullets, s.x, s.y, _aim(s.x, s.y, player), 3.2, 15, { color: '#7dffcf' });
       }
     }
     this.headT -= dt * this.k;
@@ -443,7 +447,7 @@ class BossLeviathan extends BossBase {
 class BossMirrorCore extends BossBase {
   constructor(wave) {
     super('NUCLEO SPECCHIO', wave, 64, 64, 160);
-    this.hpScale = 0.65;   // the mirrors already soak a share of the shots
+    this.hpScale = 0.75;   // the mirrors already soak a share of the shots
     this.rot = 0;
     this.lasers = { state: 'idle', t: 4500, a: Math.PI / 2 };
     this.ringT = 2400;
@@ -541,7 +545,7 @@ class BossMirrorCore extends BossBase {
 class BossBlackStar extends BossBase {
   constructor(wave) {
     super('STELLA NERA', wave, 70, 70, 170);
-    this.hpScale = 0.8;
+    this.hpScale = 1.2;
     this.ringT = 1500; this.coronaT = 4000; this.flareT = 2500;
     this.corona = null;
   }
@@ -625,7 +629,7 @@ class BossBlackStar extends BossBase {
 class BossSiegeDreadnought extends BossBase {
   constructor(wave) {
     super("CORAZZATA D'ASSEDIO", wave, 300, 100, 95);
-    this.hpScale = 0.75;   // two turrets must fall first
+    this.hpScale = 1.1;    // two turrets must fall first
     this.turrets = [[-112, 20], [-52, 34], [52, 34], [112, 20]].map(([ox, oy], i) => ({ ox, oy, hp: 1, max: 1, alive: true, fireT: 1200 + i * 450, aim: Math.PI / 2 }));
     this.wallT = 4200;
     this.initialised = false;
