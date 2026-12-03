@@ -98,10 +98,14 @@ Local mode refuses to run with `NODE_ENV=production`. Set `PORT` to use another 
 
 ## 2 – Run the database schema
 
+Do step 3 first: the server must have `SUPABASE_SERVICE_ROLE_KEY`, because this
+script locks the database to that key.
+
 1. In the Supabase dashboard open **SQL Editor → New query**.
 2. Paste the entire contents of `db/schema.sql` and click **Run**.
 
-This creates the following tables and helpers:
+It is the only SQL file and it is idempotent: run it again after every update that
+touches the database. It never deletes player data. It creates the following tables and helpers:
 
 | Object | Type | Description |
 |--------|------|-------------|
@@ -113,10 +117,9 @@ This creates the following tables and helpers:
 | `get_wave_leaderboard` | function | Best wave per player, ordered by wave |
 | `unlock_achievement` | function | Idempotent achievement unlock |
 
-`db/schema.sql` enables Row-Level Security with a **permissive** policy so a server
-running on the anon key keeps working. That policy also grants the public anon key
-full read/write access to every table — see [Security](#security) for how to close it
-with `db/schema_rls.sql`.
+Plus skins, season pass, missions and Boss Rush tables, the cleanup functions, and
+`promote_to_developer` / `demote_to_player` / `set_user_role`. Those three can only be run from the SQL Editor.
+The script ends by locking the database (see [Security](#security)).
 
 ---
 
@@ -132,8 +135,8 @@ cp .env.example .env
 
 ```
 SUPABASE_URL=https://your-project-ref.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key   # preferred
-SUPABASE_ANON_KEY=                                # fallback only
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key   # required with db/schema.sql
+SUPABASE_ANON_KEY=                                # legacy, blocked by db/schema.sql
 JWT_SECRET=a-random-string-of-at-least-32-chars
 NODE_ENV=development
 PORT=3000
@@ -169,9 +172,7 @@ Open that URL in your browser to play the game.
 
 ```
 ├── db/
-│   ├── schema.sql      # Supabase schema – run this once in the SQL Editor
-│   ├── schema_rls.sql  # Database lockdown – run after switching to the service-role key
-│   ├── schema_roles.sql# Developer role helpers
+│   ├── schema.sql      # The whole Supabase database (idempotent, ends locked down)
 │   └── database.js     # Supabase client initialisation
 ├── lib/                # Shared helpers (sanitised error responses)
 ├── middleware/         # JWT auth, security headers, per-user request locks
@@ -195,34 +196,23 @@ Open that URL in your browser to play the game.
 - `.env` is git-ignored — never commit real keys, and keep them out of screenshots and logs.
 - `JWT_SECRET` signs the login tokens. Required in production (≥ 32 chars); rotating it
   logs everyone out, which is exactly what you want after a suspected leak.
-- Prefer `SUPABASE_SERVICE_ROLE_KEY` over `SUPABASE_ANON_KEY`. The service-role key
-  is meant to stay on the server and never reaches the browser here; the anon key is
-  a *public* key in Supabase's model.
+- Use `SUPABASE_SERVICE_ROLE_KEY`. It stays on the server and never reaches the
+  browser. The anon key is a *public* key in Supabase's model, and `db/schema.sql`
+  blocks it completely.
 
-### The three SQL files
+### Database lockdown
 
-They stack — none of them replaces another, and all three are idempotent:
+`db/schema.sql` ends by locking the database:
+- Row-Level Security is on, with no policies, on every table.
+- Table and function privileges are revoked from `anon` and `authenticated`.
+- `service_role` can execute only the five RPCs the backend calls.
 
-| File | When | What it does |
-|------|------|--------------|
-| `db/schema.sql` | first | Tables, indexes, RPC functions. Also creates permissive RLS policies. |
-| `db/schema_roles.sql` | optional | `role` column and the developer promote/demote helpers. |
-| `db/schema_rls.sql` | **last** | Drops those permissive policies and locks everything to `service_role`. |
+Anyone holding the project URL + anon key therefore gets nothing: no password
+hashes, no balance edits, no role changes. The role helpers are callable only from the SQL Editor.
 
-⚠ Re-running `schema.sql` on a locked-down project recreates the permissive
-policies and re-opens the database. If you ever do, run `schema_rls.sql` again
-right after.
-
-### Locking the database (recommended)
-
-With the permissive policies from `db/schema.sql`, anyone holding the project URL +
-anon key can bypass this API and read password hashes or edit balances directly.
-To close that:
-
-1. Set `SUPABASE_SERVICE_ROLE_KEY` and redeploy.
-2. Check the log line `Supabase database connected (service-role key)`.
-3. Run `db/schema_rls.sql` in the SQL Editor.
-4. Rotate the anon key.
+Re-running the script keeps it locked; older versions created permissive
+`backend_all` policies, which it drops. If `/api/health` reports database `denied`,
+the server is still on the anon key: set `SUPABASE_SERVICE_ROLE_KEY` and redeploy.
 
 ### What the server already enforces
 
@@ -260,10 +250,7 @@ browser, so the server can only reject implausible results, not verify honest on
 
 ## Supabase admin – database cleanup
 
-### What you need to do once (update the schema)
-
-The `db/schema.sql` file now includes two helper functions for storage management.  
-Run the **full** `db/schema.sql` again in **Supabase → SQL Editor → New query** to create them (the script is fully idempotent – safe to run multiple times).
+Both helpers below are created by `db/schema.sql`.
 
 ### How storage is kept under control
 

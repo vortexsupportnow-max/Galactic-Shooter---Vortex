@@ -10,7 +10,7 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 
 ## Layout
 - `server.js`, `routes/{auth,game,leaderboard}.js`, `config.js`, `middleware/` — API. `routes/game.js` holds crates, wheel, skins, season pass, missions, Boss Rush, **anti-cheat** (`validateRunStats`: score/kill limits per wave, extra run stats only feed achievements)
-- `db/database.js` (Supabase or local), `db/localDb.js` (supabase-js-compatible in-memory/JSON/localStorage store), `db/schema*.sql`
+- `db/database.js` (Supabase or local), `db/localDb.js` (supabase-js-compatible in-memory/JSON/localStorage store), `db/schema.sql` (single idempotent script: tables, functions, RLS lockdown; re-run it in the Supabase SQL Editor after schema changes)
 - `sandbox/` — the real routes bundled for the browser (esbuild shims), no login, everything unlocked
 - `public/js/` — client, loaded in this order by `index.html`:
   `utils` (apiFetch, sounds, settings, particles) → `assets` (ability icons) → `visuals` (FX glow, SpaceBackground, ShipRenderer, SpriteForge, EnemySprites, `gameFont()`) → `postfx` (WebGL renderer factory `createSpaceRenderer`, game instance `PostFX`) → `backdrop` (menu WebGL background) → `abilities` → `skins` (+ `SKIN_VISUALS`) → `entities` (Bullet, Player, Enemy, Pickup, classic Boss, cosmic bosses, Explosion) → `bosses` (6 mega bosses) → `perks` (after-boss Upgrades) → `boosters` (power-up drops) → `hud` → `game` (GalacticGame) → `boss_rush` → `auth`, `ui`, `season_pass`, `arcade_menu` (main menu attract mode, keyboard nav, top-5), `main`

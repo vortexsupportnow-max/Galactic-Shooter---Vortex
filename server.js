@@ -90,7 +90,7 @@ app.get('/api/health', apiLimiter, async (req, res) => {
         status = 'denied';
         hint = USING_SERVICE_ROLE_KEY
           ? 'Service-role key rejected — check SUPABASE_SERVICE_ROLE_KEY and the project URL.'
-          : 'The anon key is blocked. If db/schema_rls.sql was applied, set SUPABASE_SERVICE_ROLE_KEY and redeploy.';
+          : 'The anon key is blocked (db/schema.sql locks the database). Set SUPABASE_SERVICE_ROLE_KEY and redeploy.';
       }
     }
   } catch (err) {

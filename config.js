@@ -6,7 +6,7 @@ const isTest = NODE_ENV === 'test';
 
 // ── Supabase keys ─────────────────────────────────────────────────────────────
 // The service-role key is the correct key for a trusted backend: it bypasses RLS,
-// so every table can be locked down (see db/schema_rls.sql) and a leaked anon key
+// so every table can be locked down (db/schema.sql does this) and a leaked anon key
 // — which in Supabase is a *public* key by design — grants an attacker nothing.
 // The anon key is kept as a fallback so existing deployments keep working, but it
 // is only safe while the tables have no RLS, i.e. while the key itself is secret.
@@ -58,7 +58,7 @@ if (JWT_SECRET_IS_WEAK && !isTest) {
 if (isProduction && !USING_SERVICE_ROLE_KEY && !LOCAL_DB) {
   console.warn(
     'WARNING: running with SUPABASE_ANON_KEY. Anon keys are meant to be public — ' +
-    'set SUPABASE_SERVICE_ROLE_KEY and apply db/schema_rls.sql so a leaked anon key is inert.'
+    'set SUPABASE_SERVICE_ROLE_KEY and run db/schema.sql so a leaked anon key is inert.'
   );
 }
 
