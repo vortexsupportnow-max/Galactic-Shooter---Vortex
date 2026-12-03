@@ -13,7 +13,7 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 - `db/database.js` (Supabase or local), `db/localDb.js` (supabase-js-compatible in-memory/JSON/localStorage store), `db/schema*.sql`
 - `sandbox/` — the real routes bundled for the browser (esbuild shims), no login, everything unlocked
 - `public/js/` — client, loaded in this order by `index.html`:
-  `utils` (apiFetch, sounds, settings, particles) → `assets` (ability icons) → `visuals` (FX glow, SpaceBackground, ShipRenderer, SpriteForge, EnemySprites, `gameFont()`) → `postfx` (WebGL renderer factory `createSpaceRenderer`, game instance `PostFX`) → `backdrop` (menu WebGL background) → `abilities` → `skins` (+ `SKIN_VISUALS`) → `entities` (Bullet, Player, Enemy, Pickup, classic Boss, cosmic bosses, Explosion) → `bosses` (6 mega bosses) → `perks` (after-boss Upgrades) → `boosters` (power-up drops) → `hud` → `game` (GalacticGame) → `boss_rush` → `auth`, `ui`, `season_pass`, `main`
+  `utils` (apiFetch, sounds, settings, particles) → `assets` (ability icons) → `visuals` (FX glow, SpaceBackground, ShipRenderer, SpriteForge, EnemySprites, `gameFont()`) → `postfx` (WebGL renderer factory `createSpaceRenderer`, game instance `PostFX`) → `backdrop` (menu WebGL background) → `abilities` → `skins` (+ `SKIN_VISUALS`) → `entities` (Bullet, Player, Enemy, Pickup, classic Boss, cosmic bosses, Explosion) → `bosses` (6 mega bosses) → `perks` (after-boss Upgrades) → `boosters` (power-up drops) → `hud` → `game` (GalacticGame) → `boss_rush` → `auth`, `ui`, `season_pass`, `arcade_menu` (main menu attract mode, keyboard nav, top-5), `main`
 
 ## How the game works (key decisions, don't undo without asking)
 - Logical playfield 480×700; scene drawn at 2× (1.5× on touch devices). With WebGL the 2D scene goes to an offscreen canvas and `PostFX.present` composites shader background + bloom + shockwaves; `?nogl` or no WebGL → pure 2D fallback. "Effetti ridotti" (`gameSettings.lowfx`) disables heavy passes; adaptive quality turns it on below ~40 fps.
@@ -22,13 +22,14 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 - Bosses: wave 5 = classic or 2 gentle mega bosses; from wave 10 a no-repeat bag of 11 (5 cosmic + 6 mega). Multi-part bosses implement `hitTest/damagePart/affectPlayer`. Boss HP `900*(wave/5)^1.25 * hpScale`, tuned to ~10–20 s fights.
 - Touch: drag anywhere (relative), tap HUD slots / Overdrive bar. Gamepad supported.
 - Every sprite is drawn flat at 4× then lit by `SpriteForge.forge` (bevel, metal, rim); light direction matches the planets.
-- UI: Chakra Petch (text) + Orbitron (titles), SVG icon sprite in `index.html` (`<svg class="i"><use href="#i-..."/></svg>`), glass panels; canvas text uses `gameFont(px)`.
+- Main menu is an arcade cabinet (Press Start 2P, CRT overlay, attract-mode canvas, HI-SCORE/top 5); styles scoped to `#screen-menu.arcade`, keep its element IDs (ui.js/season_pass.js use them).
+- UI elsewhere: Chakra Petch (text) + Orbitron (titles), SVG icon sprite in `index.html` (`<svg class="i"><use href="#i-..."/></svg>`), glass panels; canvas text uses `gameFont(px)`.
 
 ## Conventions
 - Keep it dependency-free on the client; no new CDN scripts (server CSP is `script-src 'self'`).
 - Server changes: add/adjust Jest tests; never loosen anti-cheat without reason.
 - Test gameplay changes in the sandbox or `local:rich`; Playwright is handy for screenshots/simulations.
-- Commit messages: imperative subject + short body. Work on a branch; PR #29 (`claude/galactic-shooter-resume-1kyy0t`) holds the current overhaul and is not merged yet.
+- Commit messages: imperative subject + short body. Work on branch `claude/galactic-shooter-resume-1kyy0t` (PR #29, the big overhaul, is merged into main).
 
 ## Status / next ideas
 - Supabase free tier: kept awake by Vercel cron `/api/health` (vercel.json) + GitHub Action (needs repo variable `SITE_URL`).

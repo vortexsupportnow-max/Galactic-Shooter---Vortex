@@ -131,65 +131,81 @@
     </div>
 
     <!-- Main Menu -->
-    <div id="screen-menu" class="screen">
+    <div id="screen-menu" class="screen arcade">
       <div class="stars-bg" id="menuStars"></div>
+      <canvas id="attract-canvas" aria-hidden="true"></canvas>
+      <div class="arc-crt" aria-hidden="true"></div>
 
-      <!-- Top HUD bar -->
-      <div class="menu-topbar">
-        <div class="menu-topbar-left">
-          <span class="coin-display"><svg class="i" aria-hidden="true"><use href="#i-coin"/></svg><span id="menu-coins">0</span></span>
-          <span class="gem-display"><svg class="i" aria-hidden="true"><use href="#i-gem"/></svg><span id="menu-gems">0</span></span>
-          <span class="menu-topbar-pilot"><svg class="i" aria-hidden="true"><use href="#i-pilot"/></svg><span id="menu-nickname">-</span></span>
+      <!-- Cabinet header: 1UP / HI-SCORE / CREDITS -->
+      <header class="arc-head">
+        <div class="arc-head-col">
+          <span class="arc-label arc-blink-slow">1UP</span>
+          <span class="arc-val" id="menu-nickname">-</span>
+          <span class="arc-val arc-dim" id="menu-best">000000</span>
         </div>
-        <div class="menu-topbar-icons">
-          <button class="menu-icon-btn" id="btn-topbar-profile" title="Profilo" aria-label="Profilo"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></button>
-          <button class="menu-icon-btn menu-icon-btn--news" id="btn-topbar-news" title="Patch Notes" aria-label="Patch Notes"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg></button>
-          <button class="menu-icon-btn" id="btn-topbar-settings" title="Impostazioni" aria-label="Impostazioni"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
+        <div class="arc-head-col arc-head-mid">
+          <span class="arc-label arc-red">HI-SCORE</span>
+          <span class="arc-val arc-hi" id="menu-hiscore">000000</span>
         </div>
-      </div>
+        <div class="arc-head-col arc-head-right">
+          <span class="arc-label">CREDITI</span>
+          <span class="arc-val"><span class="arc-coin">●</span><span id="menu-coins">0</span></span>
+          <span class="arc-val"><span class="arc-gem">◆</span><span id="menu-gems">0</span></span>
+        </div>
+      </header>
 
-      <div class="menu-container">
-        <div class="game-title">
-          <div class="title-line1">GALACTIC</div>
-          <div class="title-line2">SHOOTER</div>
-        </div>
+      <div class="arc-main">
+        <h1 class="arc-title" aria-label="Galactic Shooter Vortex">
+          <span class="arc-t1" data-text="GALACTIC">GALACTIC</span>
+          <span class="arc-t2" data-text="SHOOTER">SHOOTER</span>
+          <span class="arc-t3">— VORTEX —</span>
+        </h1>
 
-        <section id="season-pause-notice" class="season-pause-notice hidden" aria-labelledby="season-pause-title">
+        <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
           <h2 id="season-pause-title">STAGIONE TERMINATA</h2>
-          <p>La Stagione Italia è finita: la prossima è in preparazione. Il gioco continua a ricevere aggiornamenti e i tuoi progressi restano salvati.</p>
+          <p><span>La Stagione Italia è finita: la prossima è in preparazione. Il gioco continua a ricevere aggiornamenti e i tuoi progressi restano salvati.</span></p>
         </section>
 
-        <!-- Two-column layout: left = season pass, right = game buttons -->
-        <div class="menu-split">
-          <!-- LEFT: Season Pass Panel -->
-          <div class="menu-left">
-            <div class="season-panel">
-              <div class="season-panel-title"><span class="it-flag"></span> ITALIA SEASON</div>
-              <div class="season-panel-end">Fino al 5 Ott</div>
-              <div class="season-pulsar-bar-wrap">
-                <div class="season-pulsar-label">⚡ PULSAR: <span id="menu-pulsar">0</span></div>
-                <div class="season-pulsar-bar">
-                  <div class="season-pulsar-fill" id="menu-pulsar-fill" style="width:0%"></div>
-                </div>
-              </div>
-            </div>
-            <button class="btn btn-season" id="btn-pass"><svg class="i" aria-hidden="true"><use href="#i-pass"/></svg><span>SPACE PASS</span></button>
-            <button class="btn btn-mission" id="btn-missions"><svg class="i" aria-hidden="true"><use href="#i-missions"/></svg><span>MISSIONI</span></button>
-            <button class="btn btn-streak" id="btn-streak"><svg class="i" aria-hidden="true"><use href="#i-flame"/></svg><span>STREAK</span><span class="menu-btn-subtitle" id="streak-button-status"></span></button>
-          </div>
+        <nav class="arc-list" id="arc-list" aria-label="Menu principale">
+          <button class="arc-item arc-item--start" id="btn-play"><span class="arc-cur">▶</span><span>GIOCA</span></button>
+          <button class="arc-item" id="btn-collection"><span class="arc-cur">▶</span><span>ABILITÀ</span></button>
+          <button class="arc-item" id="btn-skins"><span class="arc-cur">▶</span><span>AURE</span></button>
+          <button class="arc-item" id="btn-crates"><span class="arc-cur">▶</span><span>NEGOZIO</span></button>
+          <button class="arc-item" id="btn-wheel"><span class="arc-cur">▶</span><span>RUOTA</span><span class="arc-tag" id="wheel-button-status">…</span></button>
+          <button class="arc-item" id="btn-leaderboard"><span class="arc-cur">▶</span><span>CLASSIFICA</span></button>
+        </nav>
 
-          <!-- RIGHT: Game buttons -->
-          <div class="menu-right">
-            <button class="btn btn-cyan btn-large btn-primary" id="btn-play"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>GIOCA</span></button>
-            <button class="btn btn-purple" id="btn-collection"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg><span>ABILITÀ</span></button>
-            <button class="btn btn-pink" id="btn-skins"><svg class="i" aria-hidden="true"><use href="#i-ship"/></svg><span>AURE</span></button>
-            <button class="btn btn-yellow" id="btn-crates"><svg class="i" aria-hidden="true"><use href="#i-cart"/></svg><span>NEGOZIO</span></button>
-            <button class="btn btn-green" id="btn-wheel"><svg class="i" aria-hidden="true"><use href="#i-wheel"/></svg><span>RUOTA</span><span class="menu-btn-subtitle" id="wheel-button-status">CARICAMENTO…</span></button>
-            <button class="btn btn-blue" id="btn-leaderboard"><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg><span>CLASSIFICA</span></button>
-            <button class="btn btn-ghost" id="btn-logout"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg><span>ESCI</span></button>
+        <div class="arc-season">
+          <div class="arc-season-row">
+            <span class="season-panel-title arc-yellow">ITALIA SEASON</span>
+            <span class="season-panel-end">Fino al 5 Ott</span>
+          </div>
+          <div class="arc-season-row">
+            <span class="arc-dim">PULSAR <span id="menu-pulsar">0</span></span>
+            <div class="arc-bar"><div class="arc-bar-fill" id="menu-pulsar-fill" style="width:0%"></div></div>
+          </div>
+          <div class="arc-chips">
+            <button class="arc-chip" id="btn-pass">SPACE PASS</button>
+            <button class="arc-chip" id="btn-missions">MISSIONI</button>
+            <button class="arc-chip" id="btn-streak">STREAK <span class="arc-tag" id="streak-button-status"></span></button>
           </div>
         </div>
+
+        <div class="arc-hiscores">
+          <div class="arc-hs-title arc-red">— MIGLIORI PUNTEGGI —</div>
+          <ol class="arc-hs-list" id="arc-hs-list"><li class="arc-dim">CARICAMENTO…</li></ol>
+        </div>
+
+        <div class="arc-press" id="arc-press">PREMI START</div>
       </div>
+
+      <footer class="arc-foot">
+        <button class="arc-link" id="btn-topbar-profile">PROFILO</button>
+        <button class="arc-link" id="btn-topbar-news">NOVITÀ</button>
+        <button class="arc-link" id="btn-topbar-settings">OPZIONI</button>
+        <button class="arc-link" id="btn-logout">ESCI</button>
+        <span class="arc-copy">© 2026 VORTEX</span>
+      </footer>
     </div>
 
     <dialog id="delete-account-dialog" class="account-delete-dialog" aria-labelledby="delete-account-title" aria-describedby="delete-account-description">
@@ -681,6 +697,7 @@
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/season_pass.js"></script>
+  <script src="/js/arcade_menu.js"></script>
   <script src="/js/main.js"></script>
 </body>
 </html>
