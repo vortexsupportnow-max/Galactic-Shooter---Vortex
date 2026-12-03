@@ -305,6 +305,9 @@ class Player {
   get effectiveDamage() {
     let dmg = 20 * (this.dmgScale || 1) * (this.perkDmg || 1);
     if (this.overcharge) dmg *= (this.overchargeMultiplier || 2);
+    // shot modifiers used to add no damage at all and trailed every other pick
+    if (this.homingShot || this.ricochet) dmg *= 1.2;
+    else if (this.piercing) dmg *= 1.15;
     return dmg;
   }
 

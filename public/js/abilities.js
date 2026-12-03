@@ -130,13 +130,14 @@ const ABILITIES = {
   },
   heal: {
     id: 'heal', name: 'Repair', rarity: 'common', icon: 'heal',
-    description: 'Cura 30 HP (+6/liv), poi +4 HP/s per 5s e 1.5s di scudo',
+    description: 'Cura 20 HP (+4/liv), poi +3 HP/s per 5s e 1s di scudo. Ricarica 22s',
+    cooldown: 22000,
     maxLevel: 10,
     apply(gs, level) {
       const p = gs.player;
-      p.hp = Math.min(p.maxHp, p.hp + 30 + level * 6);
-      p.regenTimer = 5000; p.regenRate = 4;
-      p.shielded = true; p.shieldTimer = Math.max(p.shieldTimer, 1500);
+      p.hp = Math.min(p.maxHp, p.hp + 20 + level * 4);
+      p.regenTimer = 5000; p.regenRate = 3;
+      p.shielded = true; p.shieldTimer = Math.max(p.shieldTimer, 1000);
       gs.particles.emit(p.x, p.y, 25, '#00ff88', { speed: 2.5, decay: 0.02 });
       Sounds.powerup();
     }
@@ -153,7 +154,7 @@ const ABILITIES = {
   },
   homing: {
     id: 'homing', name: 'Homing', rarity: 'common', icon: 'homing',
-    description: 'I colpi inseguono i nemici per 5s (+0.5s/livello)',
+    description: 'I colpi inseguono i nemici e fanno +20% danni per 5s (+0.5s/livello)',
     maxLevel: 10,
     apply(gs, level) {
       gs.player.homingShot = true;
@@ -210,7 +211,7 @@ const ABILITIES = {
   },
   piercing: {
     id: 'piercing', name: 'Piercing', rarity: 'rare', icon: 'piercing',
-    description: 'I colpi trapassano i nemici per 6s (+0.5s/livello)',
+    description: 'I colpi trapassano i nemici e fanno +15% danni per 6s (+0.5s/livello)',
     maxLevel: 10,
     apply(gs, level) {
       gs.player.piercing = true;
@@ -220,11 +221,11 @@ const ABILITIES = {
   },
   ricochet: {
     id: 'ricochet', name: 'Ricochet', rarity: 'rare', icon: 'ricochet',
-    description: 'I colpi rimbalzano sui bordi per 6s (+0.5s/livello)',
+    description: 'I colpi rimbalzano sui bordi e fanno +20% danni per 7s (+0.6s/livello)',
     maxLevel: 10,
     apply(gs, level) {
       gs.player.ricochet = true;
-      gs.player.ricochetTimer = (6 + level * 0.5) * 1000;
+      gs.player.ricochetTimer = (7 + level * 0.6) * 1000;
       Sounds.powerup();
     }
   },
@@ -297,11 +298,11 @@ const ABILITIES = {
   },
   chain_lightning: {
     id: 'chain_lightning', name: 'Chain Lightning', rarity: 'epic', icon: 'chain_lightning',
-    description: 'Fulmine che salta tra 5 nemici (+1 ogni 2 liv): 90 danni (+18/liv), istantaneo',
+    description: 'Fulmine che salta tra 6 nemici (+1 ogni 2 liv): 140 danni (+25/liv), istantaneo',
     maxLevel: 10,
     apply(gs, level) {
-      const damage = abilityDmg(gs, 90 + level * 18);
-      const jumps = 5 + Math.floor(level / 2);
+      const damage = abilityDmg(gs, 140 + level * 25);
+      const jumps = 6 + Math.floor(level / 2);
       const pool = aliveEnemies(gs);
       if (gs.boss) pool.push(gs.boss);
       const pts = [{ x: gs.player.x, y: gs.player.y - 20 }];
@@ -333,7 +334,7 @@ const ABILITIES = {
       p.vortexActive = true;
       p.vortexTimer = (6 + level * 0.5) * 1000;
       p.vortexAngle = 0;
-      p.vortexDamage = abilityDmg(gs, 1.6 + level * 0.3);
+      p.vortexDamage = abilityDmg(gs, 2.4 + level * 0.4);
       Sounds.abilityUse();
     }
   },
@@ -368,10 +369,10 @@ const ABILITIES = {
   },
   freeze: {
     id: 'freeze', name: 'Freeze', rarity: 'epic', icon: 'freeze',
-    description: 'Congela tutti per 2.5s (+0.25s/liv): i nemici congelati subiscono +50% danni',
+    description: 'Congela tutti per 3s (+0.3s/liv): i nemici congelati subiscono +50% danni',
     maxLevel: 10,
     apply(gs, level) {
-      const dur = (2.5 + level * 0.25) * 1000;
+      const dur = (3 + level * 0.3) * 1000;
       gs.freezeActive = true;
       gs.freezeTimer = dur;
       for (const e of gs.enemies) e.frozen = true;
@@ -386,12 +387,12 @@ const ABILITIES = {
   bushido_blade: {
     id: 'bushido_blade', name: 'Bushido Blade', rarity: 'rare', icon: 'bushido_blade',
     season_exclusive: true, season_tag: '🌸 JAPAN SEASON',
-    description: 'Fendente di katana: 140 danni (+20/liv) a tutto ciò che è nella colonna della nave',
+    description: 'Fendente di katana: 180 danni (+25/liv) a tutto ciò che è nella colonna della nave',
     maxLevel: 10,
     apply(gs, level) {
-      const damage = abilityDmg(gs, 140 + level * 20);
+      const damage = abilityDmg(gs, 180 + level * 25);
       const slashX = gs.player.x;
-      const slashWidth = 34 + level * 3;
+      const slashWidth = 44 + level * 4;
       for (const e of gs.enemies) {
         if (Math.abs(e.x - slashX) < slashWidth && e.y < gs.player.y) {
           hurt(e, damage);
@@ -454,15 +455,15 @@ const ABILITIES = {
   pizza_gigante: {
     id: 'pizza_gigante', name: 'Pizza Gigante', rarity: 'epic', icon: 'pizza_gigante',
     season_exclusive: true, season_tag: '🟩⬜🟥 ITALIA SEASON',
-    description: 'Lancia una pizza gigante: 220+30/livello danni e sbalza indietro i nemici',
+    description: 'Lancia una pizza gigante: 300+40/livello danni e sbalza indietro i nemici',
     maxLevel: 10,
     apply(gs, level) {
       gs.pizza = {
         x: gs.player.x,
         y: gs.player.y - 40,
         vy: -3.2,
-        radius: 55 + level * 3,
-        damage: abilityDmg(gs, 220 + level * 30),
+        radius: 65 + level * 4,
+        damage: abilityDmg(gs, 300 + level * 40),
         knockback: 5 + level * 0.5,
         angle: 0,
         hit: new Set(),
@@ -492,7 +493,8 @@ const ABILITIES = {
   },
   nuke: {
     id: 'nuke', name: 'Nuke', rarity: 'legendary', icon: 'nuke',
-    description: 'Cancella i proiettili e infligge 400 danni (+60/liv) a tutti i nemici; al boss il 6% (+0.5%/liv) degli HP',
+    description: 'Cancella i proiettili e infligge 400 danni (+60/liv) a tutti i nemici; al boss il 6% (+0.5%/liv) degli HP. Ricarica 36s',
+    cooldown: 36000,
     maxLevel: 10,
     apply(gs, level) {
       const damage = abilityDmg(gs, 400 + level * 60);
@@ -514,11 +516,14 @@ const ABILITIES = {
   },
   time_warp: {
     id: 'time_warp', name: 'Time Warp', rarity: 'legendary', icon: 'time_warp',
-    description: 'Riavvolge i nemici in cima, cancella i proiettili e li rallenta al 50% per 4s (+0.3s/liv)',
+    description: 'Riavvolge i nemici in cima infliggendo 150 danni (+30/liv), cancella i proiettili e li rallenta al 50% per 6s (+0.4s/liv). Ricarica 36s',
+    cooldown: 36000,
     maxLevel: 10,
     apply(gs, level) {
-      const dur = (4 + level * 0.3) * 1000;
+      const dur = (6 + level * 0.4) * 1000;
+      const damage = abilityDmg(gs, 150 + level * 30);
       for (const e of gs.enemies) {
+        if (e.y > -20) hurt(e, damage);
         if (e.slot) { e.state = 'enter'; e.y = Math.min(e.y, -20); }
         else e.y = Math.min(e.y, 30 + Math.random() * 60);
         e.slowMult = 0.5; e.slowTimer = dur;

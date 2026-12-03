@@ -1077,7 +1077,7 @@ class GalacticGame {
     // Gravity well: absorb nearby bullets, then release a shockwave
     if (p.gravityWell) {
       for (const b of gs.bullets) {
-        if (b.owner === 'enemy' && !b.dead && Math.hypot(b.x - p.x, b.y - p.y) < 90) {
+        if (b.owner === 'enemy' && !b.dead && Math.hypot(b.x - p.x, b.y - p.y) < 110) {
           b.dead = true;
           p.gravityCharge++;
           gs.particles.emit(b.x, b.y, 2, '#cc88ff', { speed: 1.5, decay: 0.08 });
@@ -1087,7 +1087,7 @@ class GalacticGame {
       if (p.gravityWellTimer <= 0) {
         p.gravityWell = false;
         const lvl = p.gravityLevel || 1;
-        const dmg = abilityDmg(gs, (40 + lvl * 4) * (1 + p.gravityCharge * 0.25));
+        const dmg = abilityDmg(gs, (60 + lvl * 6) * (1 + p.gravityCharge * 0.25));
         const radius = 150 + Math.min(80, p.gravityCharge * 3);
         for (const e of gs.enemies) if (Math.hypot(e.x - p.x, e.y - p.y) < radius) e.hit(dmg, 'ability');
         if (gs.boss && Math.hypot(gs.boss.x - p.x, gs.boss.y - p.y) < radius + 30) hurt(gs.boss, dmg * 0.5);
