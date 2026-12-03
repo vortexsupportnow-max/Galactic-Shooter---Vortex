@@ -221,3 +221,111 @@ async function handleRegister() {
     errEl.textContent = res.error || 'REGISTER FAILED';
   }
 }
+
+// ===== ACCOUNT SECURITY =====
+const IS_SANDBOX = typeof window !== 'undefined' && !!window.SandboxServer;
+
+// One dialog for every action that needs the password. onSubmit gets
+// { current, next } and returns an error message, or null to close.
+function openPasswordDialog({ title, description, withNew = false, confirmLabel = 'CONFERMA', onSubmit }) {
+  const dialog = document.getElementById('password-dialog');
+  const form = document.getElementById('password-dialog-form');
+  const current = document.getElementById('password-dialog-current');
+  const next = document.getElementById('password-dialog-new');
+  const repeat = document.getElementById('password-dialog-repeat');
+  const error = document.getElementById('password-dialog-error');
+  const confirm = document.getElementById('password-dialog-confirm');
+  const cancel = document.getElementById('password-dialog-cancel');
+
+  form.reset();
+  error.textContent = '';
+  document.getElementById('password-dialog-title').textContent = title;
+  document.getElementById('password-dialog-description').textContent = description || '';
+  document.getElementById('password-dialog-new-fields').hidden = !withNew;
+  next.required = repeat.required = withNew;
+  confirm.textContent = confirmLabel;
+
+  let busy = false;
+  const close = () => { form.onsubmit = null; cancel.onclick = null; dialog.onclose = null; form.reset(); };
+  cancel.onclick = () => { if (!busy) dialog.close(); };
+  dialog.oncancel = e => { if (busy) e.preventDefault(); };
+  dialog.onclose = close;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (busy || !form.reportValidity()) return;
+    if (withNew && next.value !== repeat.value) { error.textContent = 'Le due password nuove non coincidono.'; return; }
+    busy = true;
+    confirm.disabled = cancel.disabled = true;
+    error.textContent = '';
+    const message = await onSubmit({ current: current.value, next: next.value });
+    busy = false;
+    confirm.disabled = cancel.disabled = false;
+    if (message) { error.textContent = message; current.value = ''; current.focus(); }
+    else if (dialog.open) dialog.close();
+  };
+  dialog.showModal();
+  current.focus();
+}
+
+function setAccountStatus(text) {
+  const el = document.getElementById('account-security-status');
+  if (el) el.textContent = text;
+}
+
+function openChangePassword() {
+  openPasswordDialog({
+    title: 'CAMBIA PASSWORD',
+    description: 'Dopo il cambio verrai disconnesso da tutti gli altri dispositivi.',
+    withNew: true,
+    confirmLabel: 'CAMBIA PASSWORD',
+    onSubmit: async ({ current, next }) => {
+      const res = await apiFetch('/auth/change-password', {
+        method: 'POST', body: JSON.stringify({ currentPassword: current, newPassword: next })
+      });
+      if (!res.success) return getToken() ? (res.error || 'Cambio non riuscito. Riprova.') : null;
+      setToken(res.data.token);
+      setAccountStatus('Password cambiata. Gli altri dispositivi sono stati disconnessi.');
+      return null;
+    }
+  });
+}
+
+async function logoutEverywhere() {
+  if (!window.confirm('Vuoi uscire da tutti gli altri dispositivi? Qui resterai connesso.')) return;
+  const res = await apiFetch('/auth/logout-all', { method: 'POST', body: '{}' });
+  if (res.success) {
+    setToken(res.data.token);
+    setAccountStatus('Fatto: tutti gli altri dispositivi sono stati disconnessi.');
+  } else if (getToken()) {
+    setAccountStatus(res.error || 'Operazione non riuscita. Riprova.');
+  }
+}
+
+// Asks returning players once to accept an updated privacy notice / terms.
+const TERMS_VERSION = '2026-12-03'; // keep in sync with lib/session.js
+async function maybeShowTermsNotice() {
+  if (IS_SANDBOX || !getToken()) return;
+  const me = await apiFetch('/auth/me');
+  if (!me.success || !me.data || !me.data.termsOutdated) return;
+  const dialog = document.getElementById('terms-dialog');
+  const error = document.getElementById('terms-dialog-error');
+  await new Promise(resolve => {
+    const form = document.getElementById('terms-dialog-form');
+    dialog.oncancel = e => e.preventDefault(); // an answer is needed
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const res = await apiFetch('/auth/accept-terms', { method: 'POST', body: JSON.stringify({ version: TERMS_VERSION }) });
+      if (res.success || !getToken()) { dialog.close(); resolve(); }
+      else error.textContent = res.error || 'Non è stato possibile salvare. Riprova.';
+    };
+    dialog.showModal();
+  });
+}
+
+function initAccountSecurityHandlers() {
+  const changeBtn = document.getElementById('btn-change-password');
+  const logoutAllBtn = document.getElementById('btn-logout-all');
+  if (IS_SANDBOX) { changeBtn.hidden = true; logoutAllBtn.hidden = true; return; }
+  changeBtn.addEventListener('click', openChangePassword);
+  logoutAllBtn.addEventListener('click', logoutEverywhere);
+}

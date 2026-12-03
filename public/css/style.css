@@ -17,12 +17,18 @@
   border: 1px solid var(--red); border-radius: 8px;
 }
 .account-delete-dialog::backdrop { background: rgba(0, 0, 15, 0.85); }
+.account-delete-dialog p, .account-delete-dialog label { font-size: clamp(14px, 0.9rem, 16px); }
 .account-delete-dialog label { display: block; }
 #delete-account-password { width: 100%; padding: 0.75rem; font-size: 1rem; }
 .delete-account-ack input { width: auto; margin-right: 0.4rem; }
 .delete-account-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .delete-account-actions .btn { flex: 1 1 180px; white-space: normal; line-height: 1.6; }
 #delete-account-error { color: var(--red); }
+.account-dialog { border-color: var(--cyan, #00ffff); }
+.account-dialog input[type="password"] { width: 100%; padding: 0.75rem; font-size: 1rem; }
+.account-dialog a { color: var(--cyan, #00ffff); }
+.account-dialog-error { color: var(--red); min-height: 1.2em; }
+a.arc-link { text-decoration: none; }
 
 /* ===== BASE STYLES ===== */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
