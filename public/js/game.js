@@ -809,11 +809,19 @@ class GalacticGame {
     if (gs.boss) {
       if (gs.bossStunTimer > 0) { gs.bossStunTimer -= dt; if (gs.bossStunTimer <= 0) gs.boss.stunned = false; }
       if (gs.bossFreezeTimer > 0) { gs.bossFreezeTimer -= dt; if (gs.bossFreezeTimer <= 0) gs.boss.frozen = false; }
+      const firstNew = gs.bullets.length;
       gs.boss.update(dt, gs.bullets, gs.timeSlow, p, world);
+      // Boss bullets fly faster on later waves: ×1.075 at wave 10, ×1.375 at 30, cap ×1.5
+      const bSpeed = 1 + Math.min(0.5, Math.max(0, gs.wave - 5) * 0.015);
+      for (let i = firstNew; i < gs.bullets.length; i++) {
+        const b = gs.bullets[i];
+        if (b.owner === 'enemy') { b.vx *= bSpeed; b.vy *= bSpeed; }
+      }
+      if (gs.boss.arrived !== false) { this._bossFury(dt); this._bossEscorts(dt); }
       if (spawned.length) { gs.enemies.push(...spawned); spawned.length = 0; }
       if (gs.boss.affectPlayer) {
         // beams, gravity and body contact of the bosses in bosses.js
-        const dmg = gs.boss.affectPlayer(p, dt);
+        const dmg = gs.boss.affectPlayer(p, dt) * (gs.threatScale || 1);
         if (dmg > 0 && p.takeDamage(dmg)) {
           this._onPlayerHit(p.x, p.y);
           if (p.hp <= 0) { this._playerDeath(); return; }
@@ -1165,7 +1173,7 @@ class GalacticGame {
       if (d < 70) close = true;
       if (d < p.hitRadius + b.radius) {
         b.dead = true;
-        if (p.takeDamage(b.damage)) {
+        if (p.takeDamage(b.damage * (gs.threatScale || 1))) {
           this._onPlayerHit(b.x, b.y);
           if (p.hp <= 0) { this._playerDeath(); return true; }
         }
@@ -1188,7 +1196,7 @@ class GalacticGame {
       const r = e.width / 2 + 8;
       if (Math.abs(e.x - p.x) > r || Math.abs(e.y - p.y) > r) continue;
       if (e.type === 'mine') { e.detonate(gs.bullets); continue; }
-      if (p.takeDamage(e.damage)) {
+      if (p.takeDamage(e.damage * (gs.threatScale || 1))) {
         this._onPlayerHit(e.x, e.y);
         if (e.type === 'kamikaze') {
           e.hp = 0;
@@ -1301,7 +1309,7 @@ class GalacticGame {
     if (!gs.boss) return;
     const boss = gs.boss;
     const secs = gs.waveTime / 1000;
-    const timeBonus = Math.max(0, Math.round((45 - secs) * 200 * (gs.wave / 5)));
+    const timeBonus = Math.max(0, Math.round((60 - secs) * 150 * (gs.wave / 5)));
     const pts = Math.round((5000 * gs.wave + timeBonus) * (gs.skinBoosts?.score_mult || 1));
     gs.score += pts;
     gs.coinsCollected += 100;
@@ -1596,6 +1604,7 @@ class GalacticGame {
     gs.waveTime = 0;
     gs.diveTimer = 3000;
     gs.powerScale = enemyWaveMult(wave);
+    gs.threatScale = enemyThreatMult(wave);
     p.dmgScale = 1 + (wave - 1) * 0.05;
     if (gs.waveShield) { p.shielded = true; p.shieldTimer = Math.max(p.shieldTimer, 3000); }
 
@@ -1699,10 +1708,54 @@ class GalacticGame {
     return 'basic';
   }
 
-  // Boss HP follows the player's measured damage curve: ~15–20s per boss
+  // Boss HP follows the player's measured damage curve: ~20–30 s per boss
   // with the weapon level a player typically has at that wave.
   _bossHp(wave) {
-    return Math.round(900 * Math.pow(wave / 5, 1.25));
+    return Math.round(1250 * Math.pow(wave / 5, 1.25));
+  }
+
+  // FURIA: below 30% HP, or once a fight passes 40 s, every boss adds aimed
+  // fans and gapped rings on top of its own patterns. Stalling is not safe.
+  _bossFury(dt) {
+    const gs = this.gs;
+    const b = gs.boss;
+    gs.bossTime = (gs.bossTime || 0) + dt;
+    if (!gs.bossFury) {
+      if (b.hp / b.maxHp > 0.3 && gs.bossTime < 40000) return;
+      gs.bossFury = { fan: 900, ring: 2000 };
+      gs.floaters.add(240, 260, 'FURIA!', '#ff3355', 14, 1400);
+      gs.screenFlash = Math.max(gs.screenFlash, 0.4);
+      this._shake(8, 400);
+      Sounds.levelup();
+    }
+    if (b.stunned || b.frozen) return;
+    const F = gs.bossFury;
+    const k = (gs.timeSlow ? 0.5 : 1) * (b.slowTimer > 0 ? (b.slowMult || 1) : 1);
+    const w = gs.wave;
+    const p = gs.player;
+    const ox = b.x, oy = b.y + 20;
+    F.fan -= dt * k;
+    if (F.fan <= 0) {
+      F.fan = Math.max(700, 1300 - w * 10);
+      const spd = Math.min(5.6, 4.2 + w * 0.025);
+      // aim where the ship is heading, not where it is
+      const lead = Math.hypot(p.x - ox, p.y - oy) / spd * 0.6;
+      const a = Math.atan2(p.y + p.vy * lead - oy, p.x + p.vx * lead - ox);
+      for (const off of [-0.42, -0.28, -0.14, 0, 0.14, 0.28, 0.42]) {
+        gs.bullets.push(new Bullet(ox, oy, Math.cos(a + off) * spd, Math.sin(a + off) * spd, 18, 'enemy', { color: '#ff3355', radius: 4.5, style: 'big' }));
+      }
+    }
+    F.ring -= dt * k;
+    if (F.ring <= 0) {
+      F.ring = Math.max(1800, 3000 - w * 15);
+      const n = 20, gapAt = Math.floor(Math.random() * n), off = Math.random() * Math.PI * 2;
+      for (let i = 0; i < n; i++) {
+        const d = Math.abs(i - gapAt);
+        if (Math.min(d, n - d) <= 1) continue; // a three-bullet gap to slip through
+        const a = off + (i / n) * Math.PI * 2;
+        gs.bullets.push(new Bullet(ox, oy, Math.cos(a) * 2.3, Math.sin(a) * 2.3, 15, 'enemy', { color: '#ff7a3a' }));
+      }
+    }
   }
 
   // Boss roster: 1 classic + 5 cosmic + 6 mega bosses. Wave 5 draws from the
@@ -1755,19 +1808,36 @@ class GalacticGame {
     gs.waveTime = 0;
     gs.waveLabel = null;
     gs.powerScale = enemyWaveMult(gs.wave);
+    gs.threatScale = enemyThreatMult(gs.wave);
     gs.player.dmgScale = 1 + (gs.wave - 1) * 0.05;
+    gs.bossTime = 0;
+    gs.bossFury = null;
 
     gs.boss = this._pickBoss(gs.wave);
     gs.boss.maxHp = gs.boss.hp = Math.round(this._bossHp(gs.wave) * (gs.boss.hpScale || 1));
     gs.waveTotal = 1;
 
-    // From wave 15 the boss brings an escort of kamikazes
-    if (gs.wave >= 15) {
-      const n = Math.min(2 + Math.floor((gs.wave - 15) / 10), 5);
-      for (let i = 0; i < n; i++) {
-        gs.spawnQueue.push({ t: 6000 + i * 5000, make: () => new Enemy('kamikaze', 60 + Math.random() * 360, -30, gs.wave) });
-      }
-    }
+    // Escorts arrive in packs through the whole fight (see _bossPressure)
+    gs.escortTimer = 7000;
+  }
+
+  // A pack of escorts every few seconds from wave 10: kamikazes first, then
+  // snipers and dashers. Bullet patterns alone were easy to dodge from afar.
+  _bossEscorts(dt) {
+    const gs = this.gs;
+    const w = gs.wave;
+    if (w < 10) return;
+    gs.escortTimer -= dt;
+    if (gs.escortTimer > 0) return;
+    gs.escortTimer = Math.max(5000, 9500 - w * 90);
+    const alive = gs.enemies.filter(e => e.hp > 0).length;
+    if (alive >= 8) return;
+    const rx = () => 50 + Math.random() * 380;
+    const pack = ['kamikaze', 'kamikaze'];
+    if (w >= 20) pack.push('sniper');
+    if (w >= 30) pack.push('kamikaze', 'dasher');
+    if (w >= 45) pack.push('sniper', 'kamikaze');
+    pack.forEach((type, i) => gs.spawnQueue.push({ t: i * 350, make: () => new Enemy(type, rx(), -30, w) }));
   }
 
   _useAbility(slot) {
