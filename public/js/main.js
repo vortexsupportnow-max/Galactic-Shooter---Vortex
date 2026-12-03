@@ -69,6 +69,7 @@ async function init() {
   initPassHandlers();
   initPatchNotesHandlers();
   initStreakHandlers();
+  initAccountSecurityHandlers();
 
   // Init login starfield
   initStarField('loginStars');

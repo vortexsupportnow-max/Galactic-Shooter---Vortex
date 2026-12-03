@@ -205,6 +205,8 @@
         <button class="arc-link" id="btn-topbar-news">NOVITÀ</button>
         <button class="arc-link" id="btn-topbar-settings">OPZIONI</button>
         <button class="arc-link" id="btn-logout">ESCI</button>
+        <a class="arc-link" href="/privacy" target="_blank" rel="noopener">PRIVACY</a>
+        <a class="arc-link" href="/termini" target="_blank" rel="noopener">TERMINI</a>
         <span class="arc-copy">© 2026 VORTEX</span>
       </footer>
     </div>
@@ -220,6 +222,40 @@
         <div class="delete-account-actions">
           <button class="btn btn-ghost" id="delete-account-cancel" type="button">ANNULLA</button>
           <button class="btn btn-red" id="delete-account-confirm" type="submit">ELIMINA DEFINITIVAMENTE</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Password confirmation / change (shared by several account actions) -->
+    <dialog id="password-dialog" class="account-delete-dialog account-dialog" aria-labelledby="password-dialog-title" aria-describedby="password-dialog-description">
+      <form id="password-dialog-form">
+        <h2 id="password-dialog-title">CAMBIA PASSWORD</h2>
+        <p id="password-dialog-description"></p>
+        <label for="password-dialog-current">Password attuale</label>
+        <input id="password-dialog-current" type="password" autocomplete="current-password" maxlength="72" required>
+        <div id="password-dialog-new-fields">
+          <label for="password-dialog-new">Nuova password (almeno 8 caratteri)</label>
+          <input id="password-dialog-new" type="password" autocomplete="new-password" minlength="8" maxlength="72">
+          <label for="password-dialog-repeat">Ripeti la nuova password</label>
+          <input id="password-dialog-repeat" type="password" autocomplete="new-password" minlength="8" maxlength="72">
+        </div>
+        <p id="password-dialog-error" class="account-dialog-error" role="alert"></p>
+        <div class="delete-account-actions">
+          <button class="btn btn-ghost" id="password-dialog-cancel" type="button">ANNULLA</button>
+          <button class="btn btn-cyan" id="password-dialog-confirm" type="submit">CONFERMA</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Shown once to existing players when privacy notice / terms change -->
+    <dialog id="terms-dialog" class="account-delete-dialog account-dialog" aria-labelledby="terms-dialog-title">
+      <form id="terms-dialog-form" method="dialog">
+        <h2 id="terms-dialog-title">PRIVACY E TERMINI AGGIORNATI</h2>
+        <p>Abbiamo pubblicato l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a> e i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> del gioco. Spiegano quali dati salviamo (solo nickname, password cifrata e progressi), le regole di gioco corretto e come scaricare o eliminare i tuoi dati.</p>
+        <p>Continuando a giocare li accetti.</p>
+        <p id="terms-dialog-error" class="account-dialog-error" role="alert"></p>
+        <div class="delete-account-actions">
+          <button class="btn btn-cyan" id="terms-dialog-accept" type="submit" autofocus>HO LETTO E ACCETTO</button>
         </div>
       </form>
     </dialog>
@@ -578,6 +614,9 @@
         <label class="settings-check"><input type="checkbox" id="settings-hitbox"> Mostra sempre il punto d'impatto</label>
         <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
         <div class="settings-section-title">ACCOUNT</div>
+        <button class="btn btn-ghost btn-small" id="btn-change-password">CAMBIA PASSWORD</button>
+        <button class="btn btn-ghost btn-small" id="btn-logout-all">ESCI DA TUTTI I DISPOSITIVI</button>
+        <p id="account-security-status" class="settings-hint" role="status" aria-live="polite"></p>
         <button class="btn btn-ghost btn-small" id="btn-export-data">SCARICA I MIEI DATI</button>
         <p id="export-data-status" class="settings-hint" role="status" aria-live="polite"></p>
         <button class="btn btn-red btn-small" id="btn-delete-account">ELIMINA ACCOUNT</button>

@@ -71,6 +71,10 @@ app.use('/api/game', apiLimiter, authMiddleware, gameRoutes);
 // Public leaderboard routes
 app.use('/api/leaderboard', apiLimiter, leaderboardRoutes);
 
+// The newest columns in db/schema.sql: if selecting them fails, the SQL script
+// has not been re-run on this database yet.
+const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at';
+
 // Deployment diagnostics. Deliberately says whether things work, never why in
 // detail and never a secret — the reasons go to the server logs.
 app.get('/api/health', apiLimiter, async (req, res) => {
@@ -78,10 +82,14 @@ app.get('/api/health', apiLimiter, async (req, res) => {
   // (the lockdown SQL applied while still on the anon key) and a dead network.
   let status = 'unreachable';
   let hint = null;
+  // 'current' once db/schema.sql has been re-run after the last column addition
+  let schema = 'unknown';
   try {
     const { error } = await getDB().from('users').select('id').limit(1);
     if (!error) {
       status = 'ok';
+      const { error: colErr } = await getDB().from('users').select(SCHEMA_PROBE_COLUMNS).limit(1);
+      schema = colErr ? 'outdated' : 'current';
     } else {
       console.error('[health] database check failed:', error.message);
       const denied = /permission denied|not authorized|unauthorized|JWT|row-level security|42501|401|403/i
@@ -106,6 +114,7 @@ app.get('/api/health', apiLimiter, async (req, res) => {
         status,
         reachable: status === 'ok',
         key: LOCAL_DB ? 'local' : USING_SERVICE_ROLE_KEY ? 'service_role' : 'anon',
+        schema,
         hint
       },
       jwt: { weak: JWT_SECRET_IS_WEAK }

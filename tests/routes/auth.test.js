@@ -267,6 +267,6 @@ describe('GET /api/auth/me', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
-    expect(res.body).toEqual({ success: true, data: userData });
+    expect(res.body).toEqual({ success: true, data: { ...userData, termsOutdated: true } });
   });
 });

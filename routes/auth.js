@@ -8,6 +8,7 @@ const { containsProfanity } = require('../middleware/profanityFilter');
 const { fail } = require('../lib/respond');
 const authMiddleware = require('../middleware/auth');
 const { generateRecoveryCode, hashRecoveryCode, verifyRecoveryCode } = require('../lib/recoveryCode');
+const { signSession, tokenVersionMatches, TERMS_VERSION } = require('../lib/session');
 
 const router = express.Router();
 
@@ -23,6 +24,24 @@ const NICKNAME_PATTERN = /^[A-Za-z0-9 ._-]{3,20}$/;
 // megabyte-long strings is an easy way to burn server CPU.
 const MAX_PASSWORD_LENGTH = 72;
 const MIN_PASSWORD_LENGTH = 8;
+
+// Per-account lockout on top of the per-IP limit: an attacker rotating IPs still
+// gets only MAX_FAILED_LOGINS guesses per LOCK_MS. The recovery code unlocks early.
+const MAX_FAILED_LOGINS = 10;
+const LOCK_MS = 15 * 60 * 1000;
+const LOCKED_MESSAGE = 'Troppi tentativi sbagliati: account bloccato per 15 minuti. ' +
+  'Riprova più tardi oppure usa PASSWORD DIMENTICATA con il codice di recupero.';
+
+function isLocked(user, now = Date.now()) {
+  return !!(user && user.locked_until && new Date(user.locked_until).getTime() > now);
+}
+
+function passwordProblem(password) {
+  if (!isNonEmptyString(password)) return 'Password richiesta';
+  if (password.length < MIN_PASSWORD_LENGTH) return 'Password must be at least 8 characters';
+  if (password.length > MAX_PASSWORD_LENGTH) return `Password must be at most ${MAX_PASSWORD_LENGTH} characters`;
+  return null;
+}
 
 // Used to spend the same time on a wrong nickname as on a wrong password, so the
 // response time can't be used to enumerate registered accounts.
@@ -82,7 +101,11 @@ router.post('/register', async (req, res) => {
 
     const { data: newUser, error: insertErr } = await supabase
       .from('users')
-      .insert({ nickname, password_hash: hash, recovery_hash: recoveryHash })
+      .insert({
+        nickname, password_hash: hash, recovery_hash: recoveryHash,
+        // The registration form states that creating an account accepts these
+        terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString()
+      })
       .select('id')
       .single();
 
@@ -95,7 +118,7 @@ router.post('/register', async (req, res) => {
       throw new Error(insertErr.message);
     }
 
-    const token = jwt.sign({ userId: newUser.id, nickname }, JWT_SECRET, { expiresIn: '7d' });
+    const token = signSession({ id: newUser.id, nickname, token_version: 0 });
     res.json({ success: true, data: { token, nickname, recoveryCode } });
   } catch (err) {
     return fail(res, err, 'auth/register');
@@ -116,15 +139,42 @@ router.post('/login', async (req, res) => {
 
     const { data: user } = await supabase
       .from('users')
-      .select('id, nickname, password_hash, recovery_hash')
+      .select('id, nickname, password_hash, recovery_hash, token_version, failed_logins, locked_until')
       .eq('nickname', nickname)
       .maybeSingle();
 
     // Always run a comparison so unknown and known nicknames take the same time.
     const valid = await bcrypt.compare(password, (user && user.password_hash) || DUMMY_HASH);
 
+    // Checked after the comparison (same timing), and even for a correct password:
+    // a lock that a right guess could lift would not slow a brute force down.
+    if (isLocked(user)) {
+      return res.json({ success: false, error: LOCKED_MESSAGE });
+    }
+
     if (!user || !valid) {
+      if (user) {
+        const failed = (user.failed_logins || 0) + 1;
+        const patch = failed >= MAX_FAILED_LOGINS
+          ? { failed_logins: 0, locked_until: new Date(Date.now() + LOCK_MS).toISOString() }
+          : { failed_logins: failed };
+        // Bookkeeping must never turn a wrong password into a server error
+        try {
+          const { error: lockErr } = await supabase.from('users').update(patch).eq('id', user.id);
+          if (lockErr) console.warn('[auth/login] failed-login counter not saved:', lockErr.message);
+        } catch (e) {
+          console.warn('[auth/login] failed-login counter not saved:', e && e.message);
+        }
+      }
       return res.json({ success: false, error: 'Invalid nickname or password' });
+    }
+
+    if (user.failed_logins || user.locked_until) {
+      try {
+        await supabase.from('users').update({ failed_logins: 0, locked_until: null }).eq('id', user.id);
+      } catch (e) {
+        console.warn('[auth/login] failed-login counter not reset:', e && e.message);
+      }
     }
 
     // Accounts that predate recovery codes get one on their next login. This must
@@ -143,7 +193,7 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    const token = jwt.sign({ userId: user.id, nickname: user.nickname }, JWT_SECRET, { expiresIn: '7d' });
+    const token = signSession(user);
     res.json({ success: true, data: { token, nickname: user.nickname, recoveryCode } });
   } catch (err) {
     return fail(res, err, 'auth/login');
@@ -168,7 +218,7 @@ router.post('/recover', async (req, res) => {
     const supabase = getDB();
     const { data: user } = await supabase
       .from('users')
-      .select('id, nickname, recovery_hash')
+      .select('id, nickname, recovery_hash, token_version')
       .eq('nickname', nickname)
       .maybeSingle();
 
@@ -180,16 +230,22 @@ router.post('/recover', async (req, res) => {
     }
 
     const nextCode = generateRecoveryCode();
+    // A reset also signs out every other session (whoever had the old password
+    // loses access) and lifts a login lockout.
+    const tokenVersion = (user.token_version || 0) + 1;
     const { error: updateErr } = await supabase
       .from('users')
       .update({
         password_hash: await bcrypt.hash(newPassword, 10),
-        recovery_hash: await hashRecoveryCode(nextCode)
+        recovery_hash: await hashRecoveryCode(nextCode),
+        token_version: tokenVersion,
+        failed_logins: 0,
+        locked_until: null
       })
       .eq('id', user.id);
     if (updateErr) throw new Error(updateErr.message);
 
-    const token = jwt.sign({ userId: user.id, nickname: user.nickname }, JWT_SECRET, { expiresIn: '7d' });
+    const token = signSession({ ...user, token_version: tokenVersion });
     res.json({ success: true, data: { token, nickname: user.nickname, recoveryCode: nextCode } });
   } catch (err) {
     return fail(res, err, 'auth/recover');
@@ -257,16 +313,93 @@ router.get('/me', async (req, res) => {
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at')
+      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at, token_version, terms_version')
       .eq('id', decoded.userId)
       .maybeSingle();
 
     if (error) throw new Error(error.message);
     if (!user) return res.json({ success: false, error: 'User not found' });
+    if (!tokenVersionMatches(decoded, user)) return res.json({ success: false, error: 'Invalid token' });
 
-    res.json({ success: true, data: user });
+    const { token_version: _tv, terms_version: termsVersion, ...profile } = user;
+    res.json({ success: true, data: { ...profile, termsOutdated: termsVersion !== TERMS_VERSION } });
   } catch (err) {
     res.json({ success: false, error: 'Invalid token' });
+  }
+});
+
+// Change password from inside the game. Signs out every other session (a thief
+// holding an old token loses it) and hands this device a fresh token.
+router.post('/change-password', authMiddleware, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (!isNonEmptyString(currentPassword) || currentPassword.length > MAX_PASSWORD_LENGTH) {
+      return res.json({ success: false, error: 'Inserisci la password attuale' });
+    }
+    const problem = passwordProblem(newPassword);
+    if (problem) return res.json({ success: false, error: problem });
+    if (newPassword === currentPassword) {
+      return res.json({ success: false, error: 'La nuova password deve essere diversa da quella attuale' });
+    }
+
+    const supabase = getDB();
+    const { data: user, error } = await supabase.from('users')
+      .select('id, nickname, password_hash, token_version')
+      .eq('id', req.user.userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!user) return res.status(401).json({ success: false, error: 'Account non trovato.' });
+    if (!await bcrypt.compare(currentPassword, user.password_hash)) {
+      return res.json({ success: false, error: 'Password attuale non corretta' });
+    }
+
+    const tokenVersion = (user.token_version || 0) + 1;
+    const { error: updateErr } = await supabase.from('users')
+      .update({ password_hash: await bcrypt.hash(newPassword, 10), token_version: tokenVersion })
+      .eq('id', user.id);
+    if (updateErr) throw new Error(updateErr.message);
+
+    return res.json({ success: true, data: { token: signSession({ ...user, token_version: tokenVersion }) } });
+  } catch (err) {
+    return fail(res, err, 'auth/change-password');
+  }
+});
+
+// "Esci da tutti i dispositivi": invalidates every token issued so far, then
+// keeps this device signed in with a new one.
+router.post('/logout-all', authMiddleware, async (req, res) => {
+  try {
+    const supabase = getDB();
+    const { data: user, error } = await supabase.from('users')
+      .select('id, nickname, token_version')
+      .eq('id', req.user.userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!user) return res.status(401).json({ success: false, error: 'Account non trovato.' });
+
+    const tokenVersion = (user.token_version || 0) + 1;
+    const { error: updateErr } = await supabase.from('users')
+      .update({ token_version: tokenVersion }).eq('id', user.id);
+    if (updateErr) throw new Error(updateErr.message);
+
+    return res.json({ success: true, data: { token: signSession({ ...user, token_version: tokenVersion }) } });
+  } catch (err) {
+    return fail(res, err, 'auth/logout-all');
+  }
+});
+
+// Records that a returning player accepted the current privacy notice and terms.
+router.post('/accept-terms', authMiddleware, async (req, res) => {
+  try {
+    const { version } = req.body || {};
+    if (version !== TERMS_VERSION) {
+      return res.json({ success: false, error: 'Versione dei termini non valida. Ricarica la pagina.' });
+    }
+    const { error } = await getDB().from('users')
+      .update({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() })
+      .eq('id', req.user.userId);
+    if (error) throw new Error(error.message);
+    return res.json({ success: true });
+  } catch (err) {
+    return fail(res, err, 'auth/accept-terms');
   }
 });
 
@@ -277,7 +410,7 @@ const EXPORT_TABLES = [
   'user_abilities', 'user_skins', 'achievements', 'scores', 'user_season_pass',
   'user_mission_progress', 'boss_rush_scores', 'boss_rush_stats'
 ];
-const EXPORT_HIDDEN_USER_FIELDS = ['password_hash', 'recovery_hash'];
+const EXPORT_HIDDEN_USER_FIELDS = ['password_hash', 'recovery_hash', 'run_id'];
 const exportLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
 
 router.get('/account/export', exportLimiter, authMiddleware, async (req, res) => {

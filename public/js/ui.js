@@ -124,20 +124,25 @@ async function loadProfile() {
 
 // A new code invalidates the old one, so ask for the password first: otherwise
 // anyone at an unattended screen could walk away with a way back into the account.
-async function regenerateRecoveryCode() {
-  const password = prompt('Conferma la tua password per generare un nuovo codice:');
-  if (!password) return;
-
-  const res = await apiFetch('/game/regenerate-recovery-code', {
-    method: 'POST',
-    body: JSON.stringify({ password })
+function regenerateRecoveryCode() {
+  let newCode = null;
+  openPasswordDialog({
+    title: 'NUOVO CODICE DI RECUPERO',
+    description: 'Il codice attuale smetterà di funzionare. Conferma con la tua password.',
+    confirmLabel: 'GENERA CODICE',
+    onSubmit: async ({ current }) => {
+      const res = await apiFetch('/game/regenerate-recovery-code', {
+        method: 'POST', body: JSON.stringify({ password: current })
+      });
+      if (!res.success || !res.data.recoveryCode) return getToken() ? (res.error || 'Impossibile generare il codice') : null;
+      newCode = res.data.recoveryCode;
+      return null;
+    }
   });
-
-  if (res.success && res.data.recoveryCode) {
-    await showRecoveryCode(res.data.recoveryCode);
-  } else {
-    alert(res.error || 'Impossibile generare il codice');
-  }
+  // Show the code once the password dialog has closed
+  document.getElementById('password-dialog').addEventListener('close', () => {
+    if (newCode) showRecoveryCode(newCode);
+  }, { once: true });
 }
 
 const ACHIEVEMENT_DEFS = [
@@ -1070,6 +1075,7 @@ async function maybeShowTutorial() {
 // overlays must not stack: a brand-new pilot does the tutorial first and meets
 // the season straight after claiming the welcome gift.
 async function runWelcomeFlow() {
+  await maybeShowTermsNotice();
   const tutorialShown = await maybeShowTutorial();
   if (tutorialShown) return;
   if (window.maybeShowSeasonIntro) await window.maybeShowSeasonIntro();

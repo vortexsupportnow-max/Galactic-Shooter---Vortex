@@ -1,0 +1,18 @@
+# Weekly dependency updates. Security fixes are also opened as soon as an
+# advisory is published (needs "Dependabot security updates" on in repo settings).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Test tooling (jest, supertest, esbuild) in one PR instead of many
+      dev-tooling:
+        dependency-type: development
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

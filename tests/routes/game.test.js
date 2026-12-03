@@ -12,6 +12,11 @@ process.env.SUPABASE_ANON_KEY = 'test-key';
 const request = require('supertest');
 const express = require('express');
 const { getDB } = require('../../db/database');
+// Run sessions have their own tests (tests/runSession.test.js); here every run is accepted
+jest.mock('../../lib/runSession', () => ({
+  startRun: jest.fn().mockResolvedValue('0'.repeat(32)),
+  consumeRun: jest.fn().mockResolvedValue({ ok: true })
+}));
 const gameRouter = require('../../routes/game');
 const { GENERIC_ERROR } = require('../../lib/respond');
 

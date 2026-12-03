@@ -12,7 +12,7 @@
   <main class="panel">
     <p class="eyebrow">GALACTIC SHOOTER · VORTEX</p>
     <h1>Informativa privacy</h1>
-    <p class="updated">Ultimo aggiornamento: 2 dicembre 2026</p>
+    <p class="updated">Ultimo aggiornamento: 3 dicembre 2026</p>
 
     <div class="summary">
       <p><strong>In breve:</strong> per giocare servono solo un nickname e una password. Non chiediamo email, nome o numero di telefono, non usiamo cookie di profilazione, analytics o pubblicità e non vendiamo dati a nessuno.</p>
@@ -32,10 +32,13 @@
           <tr><td>Password e codice di recupero</td><td>Accesso e recupero dell'account. Li conserviamo solo in forma cifrata con bcrypt: nessuno, nemmeno noi, può leggerli</td><td>Esecuzione del servizio (art. 6.1.b)</td></tr>
           <tr><td>Dati di gioco: punteggi, ondate, statistiche, monete e gemme, skin, abilità, obiettivi, pass stagionale, missioni, Boss Rush</td><td>Salvare i tuoi progressi e far funzionare classifiche e ricompense</td><td>Esecuzione del servizio (art. 6.1.b)</td></tr>
           <tr><td>Indirizzo IP e dati tecnici della richiesta</td><td>Limitare i tentativi di accesso e gli abusi e mantenere il servizio sicuro</td><td>Legittimo interesse alla sicurezza del servizio (art. 6.1.f)</td></tr>
+          <tr><td>Dati di sicurezza dell'account: numero di accessi falliti, eventuale blocco temporaneo, un contatore che invalida le sessioni quando cambi password o esci da tutti i dispositivi</td><td>Proteggere l'account da chi prova a indovinare la password e permetterti di disconnettere gli altri dispositivi</td><td>Legittimo interesse alla sicurezza del servizio (art. 6.1.f)</td></tr>
+          <tr><td>Ora di inizio della partita in corso</td><td>Anti-cheat: scartare risultati che dichiarano più ondate di quante se ne possano giocare nel tempo trascorso, e impedire di salvare due volte la stessa partita</td><td>Legittimo interesse a classifiche corrette (art. 6.1.f)</td></tr>
+          <tr><td>Versione e data dell'informativa e dei termini che hai accettato</td><td>Sapere quale versione hai letto e avvisarti quando cambiano</td><td>Legittimo interesse a documentare l'accettazione (art. 6.1.f)</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Non trattiamo categorie particolari di dati e non prendiamo decisioni automatizzate che producano effetti giuridici su di te. Il sistema anti-cheat può solo scartare punteggi impossibili.</p>
+    <p>Non trattiamo categorie particolari di dati e non prendiamo decisioni automatizzate che producano effetti giuridici su di te. Il sistema anti-cheat può solo scartare punteggi impossibili o partite troppo veloci per le ondate raggiunte.</p>
 
     <h2>3. Cosa resta nel tuo dispositivo</h2>
     <p>Il gioco non usa cookie. Nella memoria locale del browser (localStorage) salva:</p>
@@ -63,6 +66,8 @@
     <ul>
       <li><strong>Account e dati di gioco:</strong> li conserviamo finché l'account esiste. Quando lo elimini vengono cancellati subito dal database, insieme a tutti i dati collegati.</li>
       <li><strong>Indirizzi IP per i limiti di richieste:</strong> restano in memoria al massimo un'ora.</li>
+      <li><strong>Accessi falliti e blocco:</strong> il contatore si azzera al primo accesso riuscito; il blocco dura 15 minuti.</li>
+      <li><strong>Ora di inizio partita:</strong> viene cancellata quando la partita viene salvata o quando ne inizi un'altra.</li>
       <li><strong>Log tecnici del fornitore di hosting:</strong> vengono conservati per un periodo breve, secondo le sue politiche.</li>
     </ul>
 
@@ -83,7 +88,8 @@
     <ul>
       <li>connessioni cifrate (HTTPS);</li>
       <li>password e codici di recupero cifrati con bcrypt;</li>
-      <li>limiti ai tentativi di accesso;</li>
+      <li>limiti ai tentativi di accesso e blocco temporaneo dell'account dopo 10 password sbagliate;</li>
+      <li>cambio password e uscita da tutti i dispositivi direttamente dal gioco, che disconnettono subito ogni altra sessione;</li>
       <li>controlli di sicurezza sulle intestazioni HTTP;</li>
       <li>invalidazione immediata delle sessioni degli account eliminati.</li>
     </ul>

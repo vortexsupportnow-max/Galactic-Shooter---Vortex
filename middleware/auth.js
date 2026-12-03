@@ -3,6 +3,7 @@
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('../config');
 const { getDB } = require('../db/database');
+const { tokenVersionMatches } = require('../lib/session');
 
 module.exports = async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -21,12 +22,13 @@ module.exports = async function authMiddleware(req, res, next) {
     return res.status(401).json({ success: false, error: 'Invalid token' });
   }
 
-  // Check the account on every protected request. This makes account deletion
-  // effective immediately for previously issued JWTs instead of waiting 7 days.
+  // Check the account on every protected request. This makes account deletion,
+  // password changes and "sign out everywhere" take effect immediately for
+  // previously issued JWTs instead of waiting for them to expire.
   try {
     const { data: user, error } = await getDB()
       .from('users')
-      .select('id')
+      .select('id, token_version')
       .eq('id', decoded.userId)
       .maybeSingle();
 
@@ -37,7 +39,7 @@ module.exports = async function authMiddleware(req, res, next) {
         error: 'Authentication temporarily unavailable'
       });
     }
-    if (!user) {
+    if (!user || !tokenVersionMatches(decoded, user)) {
       return res.status(401).json({ success: false, error: 'Invalid token' });
     }
 

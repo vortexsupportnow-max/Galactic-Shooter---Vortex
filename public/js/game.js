@@ -572,8 +572,22 @@ class GalacticGame {
     };
 
     this._spawnWave(1);
+    // The server times the run from here (anti-cheat); save-score sends the id back
+    this._runIdPromise = getToken() ? this._requestRunId(this.gs) : Promise.resolve(null);
     this.lastTime = performance.now();
     this._loop(this.lastTime);
+  }
+
+  // A few retries cover a flaky connection at the start of a run without
+  // holding up the game, which never waits for this.
+  async _requestRunId(gs) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const res = await apiFetch('/game/start-run', { method: 'POST', body: '{}' });
+      if (res.success && res.data && res.data.runId) return res.data.runId;
+      if (this.gs !== gs || !getToken()) return null;
+      await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
+    }
+    return null;
   }
 
   stop() {
@@ -2120,6 +2134,10 @@ class GalacticGame {
       ctx.fillStyle = '#00ffff';
       ctx.fillText(`+${gs.gemsEarned} GEMME`, 240, y); y += 18;
     }
+    if (gs.saveError) {
+      ctx.fillStyle = '#ff6688';
+      ctx.fillText(gs.saveError, 240, y); y += 18;
+    }
     if (gs.newRecord) {
       this._glowText(ctx, 'NUOVO RECORD!', 240, y + 8, 11, '#ffff00', 12);
       y += 26;
@@ -2149,9 +2167,11 @@ class GalacticGame {
 
     const token = getToken();
     if (token) {
+      const runId = await this._runIdPromise;
       const res = await apiFetch('/game/save-score', {
         method: 'POST',
         body: JSON.stringify({
+          runId,
           score: gs.score,
           wave: gs.wave,
           enemiesKilled: gs.enemiesKilled,
@@ -2170,6 +2190,8 @@ class GalacticGame {
         gs.gemsEarned  = res.data.gemsEarned;
         gs.newAchievements = (res.data.newAchievements || [])
           .map(id => (typeof ACHIEVEMENT_DEFS !== 'undefined' && ACHIEVEMENT_DEFS.find(a => a.id === id)) || { name: id });
+      } else if (getToken()) {
+        gs.saveError = 'PARTITA NON SALVATA';
       }
     }
 
