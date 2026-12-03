@@ -31,8 +31,15 @@ beforeEach(async () => {
   userId = data.id;
 });
 
-const run = extra => request(buildApp()).post('/api/game/save-score')
-  .send({ score: 50000, wave: 12, enemiesKilled: 200, gemsCollected: 3, ...extra });
+// A run that started an hour ago, so the elapsed-time check never gets in the way
+async function armRun() {
+  const runId = 'ab'.repeat(16);
+  await db.from('users').update({ run_id: runId, run_started_at: new Date(Date.now() - 3600e3).toISOString() }).eq('id', userId);
+  return runId;
+}
+
+const run = async extra => request(buildApp()).post('/api/game/save-score')
+  .send({ score: 50000, wave: 12, enemiesKilled: 200, gemsCollected: 3, runId: await armRun(), ...extra });
 
 test('unlocks the run-detail achievements and reports only the new ones', async () => {
   const res = await run({ maxChain: 160, perfectWaves: 6, grazes: 120, medals: 60, weaponMax: true });
@@ -56,6 +63,6 @@ test('drops implausible detail stats instead of rejecting the run', async () => 
 
 test('weapon_max needs a real run behind it', async () => {
   const res = await request(buildApp()).post('/api/game/save-score')
-    .send({ score: 500, wave: 1, enemiesKilled: 3, weaponMax: true });
+    .send({ score: 500, wave: 1, enemiesKilled: 3, weaponMax: true, runId: await armRun() });
   expect(res.body.data.newAchievements).not.toContain('weapon_max');
 });

@@ -24,6 +24,8 @@ const DEFAULTS = {
     last_wheel_spin_at: null, free_mystery_crates: 0, free_void_crates: 0,
     equipped_skin: 'default', free_skin_crates: 0, streak_current: 0,
     streak_last_claim: null, role: 'player', recovery_hash: null,
+    token_version: 0, failed_logins: 0, locked_until: null,
+    terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
     created_at: new Date().toISOString()
   }),
   user_abilities: () => ({ level: 1 }),

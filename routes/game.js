@@ -4,6 +4,7 @@ const { getDB } = require('../db/database');
 const { fail } = require('../lib/respond');
 const { generateRecoveryCode, hashRecoveryCode } = require('../lib/recoveryCode');
 const userLock = require('../middleware/userLock');
+const { startRun, consumeRun } = require('../lib/runSession');
 
 const router = express.Router();
 
@@ -566,6 +567,16 @@ async function fetchUserProfileData(supabase, userId) {
   };
 }
 
+// Called when a run begins; the id it returns must come back with save-score.
+router.post('/start-run', userLock('start-run'), async (req, res) => {
+  try {
+    const runId = await startRun(getDB(), req.user.userId);
+    res.json({ success: true, data: { runId } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
 router.post('/save-score', userLock('save-score'), async (req, res) => {
   try {
     const validation = validateRunStats(req.body);
@@ -575,6 +586,9 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
 
     const supabase = getDB();
     const userId = req.user.userId;
+
+    const run = await consumeRun(supabase, userId, req.body.runId, wave);
+    if (!run.ok) return res.json({ success: false, error: run.error });
 
     const { data: user, error: userErr } = await supabase
       .from('users')

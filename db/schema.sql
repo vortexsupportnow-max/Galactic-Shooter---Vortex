@@ -47,6 +47,18 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS role                TEXT NOT NULL DEF
 -- bcrypt hash of the recovery code. Accounts have no email, so this is the only
 -- self-service way back in. NULL for old accounts: issued at their next login.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_hash       TEXT;
+-- Sessions: every login token carries this number. Bumping it (password change,
+-- recovery, "esci da tutti i dispositivi") invalidates all older tokens at once.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version       INTEGER NOT NULL DEFAULT 0;
+-- Per-account login lockout (on top of the per-IP rate limit)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_logins       INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until        TIMESTAMPTZ;
+-- Which version of the terms/privacy notice the player accepted, and when
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_version       TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at   TIMESTAMPTZ;
+-- The one run in progress: issued at game start, consumed by save-score
+ALTER TABLE users ADD COLUMN IF NOT EXISTS run_id              TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS run_started_at      TIMESTAMPTZ;
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.
