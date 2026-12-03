@@ -229,6 +229,8 @@ const IS_SANDBOX = typeof window !== 'undefined' && !!window.SandboxServer;
 // { current, next } and returns an error message, or null to close.
 function openPasswordDialog({ title, description, withNew = false, confirmLabel = 'CONFERMA', onSubmit }) {
   const dialog = document.getElementById('password-dialog');
+  // Page cached from an older version: reload to get the dialog
+  if (!dialog) { location.reload(); return; }
   const form = document.getElementById('password-dialog-form');
   const current = document.getElementById('password-dialog-current');
   const next = document.getElementById('password-dialog-new');
@@ -309,6 +311,7 @@ async function maybeShowTermsNotice() {
   if (!me.success || !me.data || !me.data.termsOutdated) return;
   const dialog = document.getElementById('terms-dialog');
   const error = document.getElementById('terms-dialog-error');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
   await new Promise(resolve => {
     const form = document.getElementById('terms-dialog-form');
     dialog.oncancel = e => e.preventDefault(); // an answer is needed
@@ -325,6 +328,8 @@ async function maybeShowTermsNotice() {
 function initAccountSecurityHandlers() {
   const changeBtn = document.getElementById('btn-change-password');
   const logoutAllBtn = document.getElementById('btn-logout-all');
+  // A page cached from before these buttons existed must still start
+  if (!changeBtn || !logoutAllBtn) return;
   if (IS_SANDBOX) { changeBtn.hidden = true; logoutAllBtn.hidden = true; return; }
   changeBtn.addEventListener('click', openChangePassword);
   logoutAllBtn.addEventListener('click', logoutEverywhere);
