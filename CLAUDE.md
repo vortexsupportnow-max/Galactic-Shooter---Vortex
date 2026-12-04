@@ -10,6 +10,7 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 
 ## Layout
 - `server.js`, `routes/{auth,game,leaderboard}.js`, `config.js`, `middleware/` — API. `routes/game.js` holds crates, wheel, skins, season pass, missions, Boss Rush, **anti-cheat** (`validateRunStats`: score/kill limits per wave, extra run stats only feed achievements)
+- `lib/season.js` — the current season's data and rules (WELCOME 2027 · Winter Season, id `winter_2027`, 14 Dec 2026 – 31 Jan 2027 Italian time): 70 missions, 30 pass tiers (part 2 = tiers 16–30, claimable from 28 Dec), 19-box advent calendar (3-day grace), 14-day season streak with one spare life (classic 30-day streak is paused meanwhile and resumes after), New Year gift. `routes/game.js` applies it through `grantRewards` (coins/gems/crate/spins/tokens/ability/skin/badge). Clock: `SEASON_NOW=...` for local runs, `?season=YYYY-MM-DD` in the sandbox, tests set `S.clock.now`
 - `db/database.js` (Supabase or local), `db/localDb.js` (supabase-js-compatible in-memory/JSON/localStorage store), `db/schema.sql` (single idempotent script: tables, functions, RLS lockdown; re-run it in the Supabase SQL Editor after schema changes)
 - `sandbox/` — the real routes bundled for the browser (esbuild shims), no login, everything unlocked
 - `public/js/` — client, loaded in this order by `index.html`:
@@ -33,4 +34,4 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 
 ## Status / next ideas
 - Supabase free tier: kept awake by Vercel cron `/api/health` (vercel.json) + GitHub Action (needs repo variable `SITE_URL`).
-- Open: real-phone playtest feedback (performance, drag sensitivity `1.2` in `_setupDrag`), audio overhaul (still simple oscillator beeps), cosmic bosses still flat-drawn (not forged), new season (theme TBD by the owner), Firebase migration was postponed (staying on Supabase).
+- Open: real-phone playtest feedback (performance, drag sensitivity `1.2` in `_setupDrag`), audio overhaul (still simple oscillator beeps), cosmic bosses still flat-drawn (not forged), WELCOME 2027 part 2 for 28 Dec (festive boss, menu countdown, midnight fireworks, New Year gift UI — server side of the gift already exists: `/event-gift`, `/claim-event-gift`), Firebase migration was postponed (staying on Supabase).

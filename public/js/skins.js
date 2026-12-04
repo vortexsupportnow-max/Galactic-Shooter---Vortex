@@ -142,6 +142,48 @@ const SKINS = {
     trail: { colors: ['#ff6600', '#ff2200', '#ffaa00', '#ffff44', '#ffffff'], count: 5, speed: 3.0, size: 5, decay: 0.015, spread: 10 }
   },
 
+  // ── WELCOME 2027 · Winter Season ─────────────────────────────────────────────
+  comet_sleigh: {
+    id: 'comet_sleigh', name: 'Slitta Cometa', rarity: 'epic',
+    color: '#ff3a4a', emoji: '🛷',
+    description: '+15% coins, +10% score',
+    season_exclusive: true, season_tag: '❄ WELCOME 2027',
+    boost: { coins_mult: 1.15, gems_mult: 1.00, score_mult: 1.10, extra_lives: 0, starting_shield: false },
+    trail: { colors: ['#ff3a4a', '#ffd23f', '#ffffff'], count: 3, speed: 2.2, size: 4, decay: 0.022, spread: 7 }
+  },
+  aurora_borealis: {
+    id: 'aurora_borealis', name: 'Aurora Boreale', rarity: 'legendary',
+    color: '#4cffb0', emoji: '🌌',
+    description: '+25% coins/gems, start shielded, +1 life',
+    season_exclusive: true, season_tag: '❄ WELCOME 2027',
+    boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true },
+    trail: { colors: ['#4cffb0', '#46f0ff', '#b05aff', '#ffffff'], count: 4, speed: 2.2, size: 5, decay: 0.018, spread: 9 }
+  },
+  midnight: {
+    id: 'midnight', name: 'Mezzanotte', rarity: 'epic',
+    color: '#ffd23f', emoji: '🎆',
+    description: '+15% gems, +15% score',
+    season_exclusive: true, season_tag: '❄ WELCOME 2027', unlock_label: '🎁 CALENDARIO 1 GEN',
+    boost: { coins_mult: 1.00, gems_mult: 1.15, score_mult: 1.15, extra_lives: 0, starting_shield: false },
+    trail: { colors: ['#ffd23f', '#7a5aff', '#ffffff', '#ff6ad5'], count: 3, speed: 2.4, size: 4, decay: 0.02, spread: 8 }
+  },
+  space_reindeer: {
+    id: 'space_reindeer', name: 'Renna Spaziale', rarity: 'legendary',
+    color: '#c8873a', emoji: '🦌',
+    description: '+30% coins, +20% gems/score, +1 life',
+    season_exclusive: true, season_tag: '❄ WELCOME 2027', unlock_label: '🦌 TUTTE LE MISSIONI',
+    boost: { coins_mult: 1.30, gems_mult: 1.20, score_mult: 1.20, extra_lives: 1, starting_shield: false },
+    trail: { colors: ['#c8873a', '#ff2a2a', '#ffe0b0'], count: 4, speed: 2.2, size: 5, decay: 0.018, spread: 9 }
+  },
+  north_star: {
+    id: 'north_star', name: 'Stella Polare', rarity: 'legendary',
+    color: '#bfe9ff', emoji: '⭐',
+    description: '+25% score, +1 life, start shielded',
+    streak_exclusive: true, streak_tag: '14 Giorni · Inverno', unlock_label: '❄ STREAK 14 GIORNI',
+    boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.25, extra_lives: 1, starting_shield: true },
+    trail: { colors: ['#ffffff', '#bfe9ff', '#46f0ff'], count: 4, speed: 2.6, size: 4, decay: 0.018, spread: 8 }
+  },
+
   // ── Boss Rush Exclusive Auras (unlockable via in-game objectives) ─────────────
   br_singularity: {
     id: 'br_singularity', name: 'SINGULARITY', rarity: 'legendary',
@@ -256,6 +298,12 @@ const SKIN_VISUALS = {
   colosseo:          { hull: 'fortress',    primary: '#e8c860', secondary: '#7a5a1a', accent: '#fff6d8', cockpit: '#fff0c0', engine: '#ffd070', aura: 'orbit', auraColor: '#d4af37', auraColor2: '#f5e6a8', orbitCount: 4 },
 
   streak_inferno:    { hull: 'dragon',      primary: '#ff5a00', secondary: '#6a0a00', accent: '#ffff66', cockpit: '#ffe066', engine: '#ff8800', aura: 'flame', auraColor: '#ff3300', auraColor2: '#ffdd00' },
+
+  comet_sleigh:      { hull: 'interceptor', primary: '#ff3a4a', secondary: '#7a0a14', accent: '#ffffff', cockpit: '#ffe0c0', engine: '#ffd23f', aura: 'comet', auraColor: '#ffd23f', auraColor2: '#ff8a5a' },
+  aurora_borealis:   { hull: 'manta',       primary: '#2ae8a0', secondary: '#123a6a', accent: '#e0fff4', cockpit: '#b8ffe8', engine: '#46f0ff', aura: 'aurora', auraColor: '#4cffb0', auraColor2: '#b05aff' },
+  midnight:          { hull: 'arrow',       primary: '#2a2a7a', secondary: '#0a0a2a', accent: '#ffd23f', cockpit: '#ffe89a', engine: '#ffd23f', aura: 'sparkle', auraColor: '#ffd23f', auraColor2: '#ff6ad5' },
+  space_reindeer:    { hull: 'dragon',      primary: '#b8742e', secondary: '#4a2a0a', accent: '#ffe0b0', cockpit: '#ffd8a0', engine: '#ff3a2a', aura: 'snow', auraColor: '#ff3a2a', auraColor2: '#ffffff' },
+  north_star:        { hull: 'crown',       primary: '#e8f6ff', secondary: '#4a7ab8', accent: '#ffffff', cockpit: '#c8eeff', engine: '#bfe9ff', aura: 'star', auraColor: '#ffffff', auraColor2: '#46f0ff' },
 
   br_singularity:    { hull: 'phantom',     primary: '#3a3a44', secondary: '#0a0a10', accent: '#cc66ff', cockpit: '#a066ff', engine: '#aa33ff', aura: 'void', auraColor: '#aa33ff' },
   br_nova_crown:     { hull: 'crown',       primary: '#ffe04a', secondary: '#a36a00', accent: '#ffffff', cockpit: '#fff8c8', engine: '#ffee66', aura: 'flame', auraColor: '#ffcc00', auraColor2: '#ffffff' },

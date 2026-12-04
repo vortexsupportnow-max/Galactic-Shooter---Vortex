@@ -15,6 +15,16 @@
   let ship = { x: 0, y: 0, tx: 0, cool: 0, bank: 0 };
   let waveTimer = 0, bossTimer = 14000, boss = null;
   let shipVisual = null;
+  // WELCOME 2027: snow over the attract mode
+  const snow = [];
+  function resetSnow() {
+    snow.length = 0;
+    if (typeof isWinterSeason !== 'function' || !isWinterSeason()) return;
+    const n = Math.round(Math.min(140, (W * H) / 9000));
+    for (let i = 0; i < n; i++) {
+      snow.push({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 2, vy: 0.015 + Math.random() * 0.035, sway: Math.random() * 6.28, a: 0.3 + Math.random() * 0.5 });
+    }
+  }
 
   function spriteSize(s) {
     return s.logicalW || s.width / (RES * 2);
@@ -27,6 +37,7 @@
     canvas.height = Math.round(H * dpr);
     ship.y = H - Math.max(70, H * 0.1);
     if (!ship.x) ship.x = ship.tx = W / 2;
+    resetSnow();
   }
 
   // A formation enters from the top and sweeps sideways while descending.
@@ -55,6 +66,12 @@
   }
 
   function update(dt, t) {
+    for (const f of snow) {
+      f.sway += dt * 0.0012;
+      f.y += f.vy * dt;
+      f.x += Math.sin(f.sway) * 0.012 * dt;
+      if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+    }
     waveTimer -= dt;
     if (waveTimer <= 0 && enemies.length < 24) { spawnWave(); waveTimer = 4200 + Math.random() * 2500; }
 
@@ -165,6 +182,15 @@
     ctx.globalAlpha = 1;
 
     ShipRenderer.draw(ctx, ship.x, ship.y, shipVisual, { time: t, bank: ship.bank, thrust: 1 });
+
+    if (snow.length) {
+      ctx.fillStyle = '#ffffff';
+      for (const f of snow) {
+        ctx.globalAlpha = f.a;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   function frame(now) {
@@ -259,7 +285,7 @@
       const me = typeof getNickname === 'function' ? getNickname() : null;
       list.innerHTML = rows.slice(0, 5).map((r, i) => {
         const rank = ['1ST', '2ND', '3RD', '4TH', '5TH'][i];
-        return `<li class="${r.nickname === me ? 'is-me' : ''}"><span>${rank}</span><span class="arc-hs-name">${esc(r.nickname)}</span><span>${pad(r.score)}</span></li>`;
+        return `<li class="${r.nickname === me ? 'is-me' : ''}"><span>${rank}</span><span class="arc-hs-name">${esc(r.nickname)}${typeof badgeHtml === 'function' ? badgeHtml(r.badges) : ''}</span><span>${pad(r.score)}</span></li>`;
       }).join('');
     } catch (_) {
       if (hi) hi.textContent = pad(mine);

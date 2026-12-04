@@ -563,6 +563,7 @@ class GalacticGame {
       sakuraStorm: null,
       pestoField: null,
       pizza: null,
+      snowball: null, garland: null, fireworks: null, toast: null,
       abilitiesUsed: 0,
       waveAnnounce: 1800,
       keys: this.keys,
@@ -985,6 +986,8 @@ class GalacticGame {
       if (pz.timer <= 0 || pz.y < -pz.radius) gs.pizza = null;
     }
 
+    if (gs.snowball || gs.garland || gs.fireworks || gs.toast) this._updateWinterAbilities(dt, dtF);
+
     if (gs.singularity) {
       const sg = gs.singularity;
       sg.timer -= dt;
@@ -1315,6 +1318,7 @@ class GalacticGame {
     gs.coinsCollected += 100;
     gs.gemsCollected++;
     gs.enemiesKilled++;
+    if (gs.bossFury) gs.furyKills = (gs.furyKills || 0) + 1; // season missions
     this._extendChain(10);
     gs.floaters.add(boss.x, boss.y, `+${formatNumber(pts)}`, '#ff66dd', 12, 1600);
     if (timeBonus > 0) gs.floaters.add(boss.x, boss.y + 22, `TEMPO +${formatNumber(timeBonus)}`, '#ffffff', 6, 1600);
@@ -1889,6 +1893,185 @@ class GalacticGame {
     ctx.restore();
   }
 
+  // ── WELCOME 2027 abilities: snowball, garland, fireworks, toast ──
+  _updateWinterAbilities(dt, dtF) {
+    const gs = this.gs;
+    const p = gs.player;
+    const boss = gs.boss;
+    const bossR = boss ? (boss.width || 120) / 2 : 0;
+
+    const sb = gs.snowball;
+    if (sb) {
+      sb.timer -= dt;
+      sb.y += sb.vy * dtF;
+      sb.angle += 0.04 * dtF;
+      sb.radius = Math.min(sb.maxRadius, sb.radius + 0.35 * dtF);
+      for (const e of gs.enemies) {
+        if (Math.hypot(e.x - sb.x, e.y - sb.y) < sb.radius + e.width / 2 && !sb.hit.has(e)) {
+          sb.hit.add(e);
+          e.hit(sb.damage, 'ability');
+          e.slowMult = 0.25; e.slowTimer = sb.slowMs; e.slowColor = '#bfe9ff';
+          gs.particles.emit(e.x, e.y, 10, '#e8f6ff', { speed: 4, decay: 0.03 });
+        }
+      }
+      if (boss && !sb.bossHit && Math.hypot(boss.x - sb.x, boss.y - sb.y) < sb.radius + bossR) {
+        sb.bossHit = true;
+        hurt(boss, sb.damage);
+        boss.slowMult = 0.6; boss.slowTimer = sb.slowMs * 0.5;
+        gs.particles.emit(boss.x, boss.y, 25, '#bfe9ff', { speed: 5, decay: 0.025 });
+        Sounds.explosion(false);
+      }
+      for (const b of gs.bullets) if (b.owner === 'enemy' && Math.hypot(b.x - sb.x, b.y - sb.y) < sb.radius) b.dead = true;
+      if (Math.random() < 0.5) gs.particles.emit(sb.x + (Math.random() - 0.5) * sb.radius, sb.y + sb.radius * 0.6, 1, '#ffffff', { speed: 1, decay: 0.04 });
+      if (sb.timer <= 0 || sb.y < -sb.radius) gs.snowball = null;
+    }
+
+    const gl = gs.garland;
+    if (gl) {
+      gl.timer -= dt;
+      gl.angle += 0.045 * dtF;
+      for (const [e, t] of gl.cooldowns) { if (t - dt <= 0) gl.cooldowns.delete(e); else gl.cooldowns.set(e, t - dt); }
+      for (let i = 0; i < gl.count; i++) {
+        const a = gl.angle + (i / gl.count) * Math.PI * 2;
+        const lx = p.x + Math.cos(a) * gl.radius, ly = p.y + Math.sin(a) * gl.radius;
+        for (const e of gs.enemies) {
+          if (!gl.cooldowns.has(e) && Math.hypot(e.x - lx, e.y - ly) < 9 + e.width / 2) {
+            gl.cooldowns.set(e, 300);
+            e.hit(gl.damage, 'ability');
+            gs.particles.emit(lx, ly, 5, i % 2 ? '#ff3a4a' : '#4cffb0', { speed: 3, decay: 0.05 });
+          }
+        }
+        if (boss && !gl.cooldowns.has(boss) && Math.hypot(boss.x - lx, boss.y - ly) < 9 + bossR) {
+          gl.cooldowns.set(boss, 300);
+          hurt(boss, gl.damage * 0.5);
+        }
+        for (const b of gs.bullets) if (b.owner === 'enemy' && !b.dead && Math.hypot(b.x - lx, b.y - ly) < 11) b.dead = true;
+      }
+      if (gl.timer <= 0) gs.garland = null;
+    }
+
+    const fw = gs.fireworks;
+    if (fw) {
+      fw.elapsed += dt;
+      for (const r of fw.rockets) {
+        if (!r.launched && fw.elapsed >= r.delay) {
+          r.launched = true;
+          r.x = p.x + (Math.random() - 0.5) * 30; r.y = p.y - 10;
+          const pool = gs.enemies.filter(e => e.hp > 0 && e.y > 20 && e.y < 600);
+          const tgt = pool.length ? pool[Math.floor(Math.random() * pool.length)] : (boss || null);
+          r.tx = tgt ? tgt.x : 60 + Math.random() * 360;
+          r.ty = tgt ? tgt.y : 120 + Math.random() * 200;
+          r.sx = r.x; r.sy = r.y;
+          Sounds.shoot && Sounds.shoot();
+        }
+        if (!r.launched || r.done) continue;
+        r.t = Math.min(1, r.t + dt / 520);
+        const k = 1 - (1 - r.t) * (1 - r.t);
+        r.x = r.sx + (r.tx - r.sx) * k;
+        r.y = r.sy + (r.ty - r.sy) * k - Math.sin(r.t * Math.PI) * 40;
+        gs.particles.emit(r.x, r.y + 4, 1, r.color, { speed: 0.8, decay: 0.06 });
+        if (r.t >= 1) {
+          r.done = true;
+          for (const e of gs.enemies) if (Math.hypot(e.x - r.x, e.y - r.y) < fw.radius + e.width / 2) e.hit(fw.damage, 'ability');
+          if (boss && Math.hypot(boss.x - r.x, boss.y - r.y) < fw.radius + bossR) hurt(boss, fw.damage * 0.6);
+          for (const b of gs.bullets) if (b.owner === 'enemy' && Math.hypot(b.x - r.x, b.y - r.y) < fw.radius * 0.7) b.dead = true;
+          gs.particles.emit(r.x, r.y, 34, r.color, { speed: 6, decay: 0.022 });
+          gs.particles.emit(r.x, r.y, 12, '#ffffff', { speed: 3, decay: 0.04 });
+          fw.bursts.push({ x: r.x, y: r.y, color: r.color, life: 380 });
+          Sounds.explosion(false);
+        }
+      }
+      for (const b of fw.bursts) b.life -= dt;
+      fw.bursts = fw.bursts.filter(b => b.life > 0);
+      if (fw.rockets.every(r => r.done) && !fw.bursts.length) gs.fireworks = null;
+    }
+
+    const ts = gs.toast;
+    if (ts) {
+      ts.timer -= dt; ts.lastSpawn += dt;
+      if (ts.lastSpawn >= ts.interval) {
+        ts.lastSpawn = 0;
+        const vx = (Math.random() - 0.5) * 2.4;
+        gs.bullets.push(new Bullet(p.x + (Math.random() - 0.5) * 16, p.y - 18, vx, -7, ts.damage, 'player', { color: '#ffd23f', homing: true }));
+        if (Math.random() < 0.5) gs.particles.emit(p.x, p.y - 20, 2, '#fff2b0', { speed: 2, decay: 0.05 });
+      }
+      if (ts.timer <= 0) gs.toast = null;
+    }
+  }
+
+  _drawWinterAbilities(ctx, now) {
+    const gs = this.gs;
+    const sb = gs.snowball;
+    if (sb) {
+      // Mid-tone blues on purpose: a white disc this size saturates the bloom pass.
+      FX.glow(ctx, sb.x, sb.y, sb.radius * 1.35, '#6fa8e0', 0.18);
+      ctx.save();
+      ctx.translate(sb.x, sb.y);
+      ctx.rotate(sb.angle);
+      const g = ctx.createRadialGradient(-sb.radius * 0.35, -sb.radius * 0.35, sb.radius * 0.1, 0, 0, sb.radius);
+      g.addColorStop(0, '#d4e8fa'); g.addColorStop(0.55, '#9cc0e4'); g.addColorStop(1, '#4f78a8');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, sb.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2c4a78'; ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(60,100,160,0.45)';
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.05;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * sb.radius * 0.55, Math.sin(a) * sb.radius * 0.55, sb.radius * 0.12, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    const gl = gs.garland;
+    if (gl) {
+      const p = gs.player;
+      const fade = Math.min(1, gl.timer / 600);
+      ctx.save();
+      ctx.globalAlpha = 0.35 * fade;
+      ctx.strokeStyle = '#2e8b57';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, gl.radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      const cols = ['#ff3a4a', '#ffd23f', '#4cffb0', '#46f0ff'];
+      for (let i = 0; i < gl.count; i++) {
+        const a = gl.angle + (i / gl.count) * Math.PI * 2;
+        const lx = p.x + Math.cos(a) * gl.radius, ly = p.y + Math.sin(a) * gl.radius;
+        const c = cols[i % cols.length];
+        const tw = 0.7 + Math.sin(now * 0.012 + i) * 0.3;
+        FX.glow(ctx, lx, ly, 12, c, 0.8 * tw * fade);
+        ctx.fillStyle = c;
+        ctx.globalAlpha = fade;
+        ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    const fw = gs.fireworks;
+    if (fw) {
+      for (const r of fw.rockets) {
+        if (!r.launched || r.done) continue;
+        FX.glow(ctx, r.x, r.y, 8, r.color, 0.9);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(r.x - 1, r.y - 3, 2, 6);
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const b of fw.bursts) {
+        const k = 1 - b.life / 380;
+        ctx.globalAlpha = (1 - k) * 0.8;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const r0 = fw.radius * k * 0.5, r1 = fw.radius * (0.2 + k * 0.9);
+          ctx.beginPath();
+          ctx.moveTo(b.x + Math.cos(a) * r0, b.y + Math.sin(a) * r0);
+          ctx.lineTo(b.x + Math.cos(a) * r1, b.y + Math.sin(a) * r1);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
   _drawPizza(ctx, pz) {
     ctx.save();
     ctx.translate(pz.x, pz.y);
@@ -1991,6 +2174,7 @@ class GalacticGame {
     for (const e of gs.enemies) e.draw(ctx);
     if (gs.boss) gs.boss.draw(ctx);
     if (gs.pizza) this._drawPizza(ctx, gs.pizza);
+    if (gs.snowball || gs.garland || gs.fireworks) this._drawWinterAbilities(ctx, now);
 
     if (gs.turret) {
       const t = gs.turret;
@@ -2250,6 +2434,7 @@ class GalacticGame {
           maxChain: gs.maxChain,
           perfectWaves: gs.perfectWaves,
           grazes: gs.grazes,
+          furyKills: gs.furyKills || 0,
           medals: gs.medalsCollected,
           weaponMax: gs.reachedWeaponMax === true
         })

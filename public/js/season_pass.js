@@ -1,79 +1,87 @@
 // ===== SEASON PASS MODULE =====
 
-// Synced with backend PASS_TIERS (30 tiers, max 50,000 Pulsar)
-const SEASON_PASS_TIERS = [
-  { tier: 1,  pulsar: 1000,  reward: { label: '🪙 1,000 MONETE' } },
-  { tier: 2,  pulsar: 2000,  reward: { label: '💎 20 GEMME' } },
-  { tier: 3,  pulsar: 3500,  reward: { label: '🪙 2,500 MONETE' } },
-  { tier: 4,  pulsar: 5000,  reward: { label: '💎 40 GEMME' } },
-  { tier: 5,  pulsar: 6500,  reward: { label: '🪙 4,000 MONETE' } },
-  { tier: 6,  pulsar: 8000,  reward: { label: '🌿 PESTO GENOVESE' } },
-  { tier: 7,  pulsar: 9500,  reward: { label: '💎 60 GEMME' } },
-  { tier: 8,  pulsar: 11000, reward: { label: '🪙 6,000 MONETE' } },
-  { tier: 9,  pulsar: 13000, reward: { label: '<span class="it-flag"></span> AURA: TRICOLORE' } },
-  { tier: 10, pulsar: 15000, reward: { label: '💎 80 GEMME' } },
-  { tier: 11, pulsar: 17000, reward: { label: '🪙 8,000 MONETE' } },
-  { tier: 12, pulsar: 19000, reward: { label: '💎 100 GEMME' } },
-  { tier: 13, pulsar: 21000, reward: { label: '🪙 10,000 MONETE' } },
-  { tier: 14, pulsar: 23000, reward: { label: '🍕 PIZZA GIGANTE' } },
-  { tier: 15, pulsar: 25000, reward: { label: '💎 120 GEMME' } },
-  { tier: 16, pulsar: 27000, reward: { label: '🪙 12,000 MONETE' } },
-  { tier: 17, pulsar: 29000, reward: { label: '💎 150 GEMME' } },
-  { tier: 18, pulsar: 31000, reward: { label: '🪙 15,000 MONETE' } },
-  { tier: 19, pulsar: 33000, reward: { label: '💎 180 GEMME' } },
-  { tier: 20, pulsar: 35000, reward: { label: '🪙 18,000 MONETE' } },
-  { tier: 21, pulsar: 37000, reward: { label: '💎 200 GEMME' } },
-  { tier: 22, pulsar: 39000, reward: { label: '🪙 22,000 MONETE' } },
-  { tier: 23, pulsar: 41000, reward: { label: '💎 250 GEMME' } },
-  { tier: 24, pulsar: 43000, reward: { label: '🪙 28,000 MONETE' } },
-  { tier: 25, pulsar: 44500, reward: { label: '💎 300 GEMME' } },
-  { tier: 26, pulsar: 46000, reward: { label: '🪙 35,000 MONETE' } },
-  { tier: 27, pulsar: 47500, reward: { label: '💎 350 GEMME' } },
-  { tier: 28, pulsar: 48500, reward: { label: '🪙 45,000 MONETE' } },
-  { tier: 29, pulsar: 49500, reward: { label: '💎 400 GEMME' } },
-  { tier: 30, pulsar: 50000, reward: { label: '🏛️ AURA: COLOSSEO ★' } }
-];
-
-const PASS_MAX_PULSAR = 50000;
+// Tiers, thresholds and reward texts come from the server (/game/season-pass);
+// this is only the fallback for the bar before the first response.
+let PASS_MAX_PULSAR = 46000;
 
 const DIFFICULTY_LABELS = { easy: 'FACILE', medium: 'MEDIO', hard: 'DIFFICILE', epic: 'EPICA' };
+const MONTHS_SHORT = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 
 // ── Season intro ─────────────────────────────────────────────────────────────
 // Shown once per player per season. `id` must match the backend SEASON_ID so a
 // new season automatically re-arms the intro for everyone.
-// `emblemHtml` is a CSS flag, not the 🇮🇹 emoji: Windows renders that emoji as
-// the bare letters "IT". Same reason for `flag: true` on the Tricolore card.
 const SEASON_INTRO = {
-  id: 'italy_s2',
-  emblemHtml: '<span class="it-flag"></span>',
-  title: 'ITALIA SEASON',
-  number: 2,
-  tagline: 'Sette settimane di missioni tricolori, due abilità esclusive e due aure che non torneranno.',
+  id: 'winter_2027',
+  emblemHtml: '<span class="winter-flake" aria-hidden="true">❄</span>',
+  title: 'WELCOME 2027',
+  number: 3,
+  tagline: 'Sette settimane di neve: calendario dell\'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive.',
   items: [
-    { emoji: '🌿', name: 'PESTO GENOVESE', rarity: 'rare',      tier: 6,  desc: 'Impantana i nemici nel pesto' },
-    { emoji: '🍕', name: 'PIZZA GIGANTE',  rarity: 'epic',      tier: 14, desc: 'Danno ad area e nemici sbalzati' },
-    { flag: true,  name: 'TRICOLORE',      rarity: 'epic',      tier: 9,  desc: 'Aura a bandiera · +20% score' },
-    { emoji: '🏛️', name: 'COLOSSEO',       rarity: 'legendary', tier: 30, desc: 'Aura dorata · scudo e vita extra' }
+    { emoji: '❄️', name: 'PALLA DI NEVE', rarity: 'rare',      where: 'TIER 6',      desc: 'Una palla gigante che rotola e congela' },
+    { emoji: '🛷', name: 'SLITTA COMETA', rarity: 'epic',      where: 'TIER 12',     desc: 'Aura con scia di comete · +15% monete' },
+    { emoji: '🎄', name: 'GHIRLANDA',     rarity: 'rare',      where: 'AVVENTO 25',  desc: 'Luci in orbita che colpiscono i nemici' },
+    { emoji: '🌌', name: 'AURORA BOREALE', rarity: 'legendary', where: 'TIER 30',    desc: 'Aura leggendaria · scudo e vita extra' }
   ]
 };
 
-const SEASON_INTRO_FLAKE_COLORS = ['#009246', '#f4f5f0', '#ce2b37'];
-const SEASON_INTRO_FLAKE_COUNT = 26;
+const SEASON_INTRO_FLAKE_COLORS = ['#ffffff', '#bfe9ff', '#ffd23f'];
+const SEASON_INTRO_FLAKE_COUNT = 30;
+
+// Icons for the reward types the server sends (lib/season.js)
+const REWARD_ICONS = { coins: '🪙', gems: '💎', crate: '📦', spins: '🎡', tokens: '⬆️', ability: '✨', skin: '🌟', badge: '🏅' };
+
+function rewardText(r) {
+  return r?.description || '';
+}
+
+// "14 Dic" from an ISO date or 'YYYY-MM-DD' (read in Italian time)
+function shortItalianDate(iso) {
+  const d = new Date(Date.parse(iso) + 3600000);
+  return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}`;
+}
 
 let _passData = null;
 let _seasonPauseTimer = null;
 
+// Menu ticker: "coming on 14 Dec" before the season, "season over" after it.
+// Re-checks itself at the next deadline even if the menu stays open.
 function updateSeasonPauseNotice(data) {
   clearTimeout(_seasonPauseTimer);
   const notice = document.getElementById('season-pause-notice');
   const end = Date.parse(data?.season_end);
   if (!notice || !Number.isFinite(end)) return;
+  const title = document.getElementById('season-pause-title');
+  const text = notice.querySelector ? notice.querySelector('p span') : null;
+  const label = document.querySelector('.season-panel-end');
+  const start = Date.parse(data.season_start);
+
+  if (data.started === false && Number.isFinite(start)) {
+    notice.classList.toggle('hidden', false);
+    if (title) title.textContent = `DAL ${shortItalianDate(data.season_start).toUpperCase()}`;
+    if (text) text.textContent = `${data.season_name || 'La nuova stagione'} sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!`;
+    if (label) label.textContent = `Dal ${shortItalianDate(data.season_start)}`;
+    const wait = start - Date.now();
+    if (wait > 0) _seasonPauseTimer = setTimeout(() => fetchPassData(), Math.min(wait + 1500, 2147483647));
+    return;
+  }
+
   const remaining = end - Date.now();
   const ended = data.active === false || remaining <= 0;
-  notice.classList.toggle('hidden', !ended);
-  const label = document.querySelector('.season-panel-end');
-  if (ended && label) label.textContent = 'Stagione terminata';
-  if (!ended) {
+  // During the holidays the same ticker says BUONE FESTE (until Epiphany).
+  const festive = !ended && Number.isFinite(start) && Date.now() < Date.parse('2027-01-06T23:00:00Z');
+  notice.classList.toggle('hidden', !ended && !festive);
+  if (festive) {
+    if (title) title.textContent = 'BUONE FESTE';
+    if (text) text.textContent = data.advent && data.advent.boxes.some(b => b.state === 'open')
+      ? 'Una casella del calendario ti aspetta! Gioca ogni giorno per la streak invernale e la Stella Polare. Felice 2027 da Vortex!'
+      : 'Buon Natale e felice 2027 da Vortex! Gioca ogni giorno per la streak invernale, il calendario e le aure di WELCOME 2027.';
+  }
+  if (ended) {
+    if (title) title.textContent = 'STAGIONE TERMINATA';
+    if (text) text.textContent = `${data.season_name || 'La stagione'} è finita: la prossima è in preparazione. Il gioco continua a ricevere aggiornamenti e i tuoi progressi restano salvati.`;
+    if (label) label.textContent = 'Stagione terminata';
+  } else {
+    if (label && data.season_start) label.textContent = `Fino al ${shortItalianDate(data.season_end)}`;
     // Recheck even when the player leaves the menu open across the deadline.
     _seasonPauseTimer = setTimeout(() => updateSeasonPauseNotice(data), Math.min(remaining, 2147483647));
   }
@@ -85,7 +93,11 @@ async function fetchPassData() {
   const res = await apiFetch('/game/season-pass');
   if (res.success) {
     _passData = res.data;
+    if (res.data.max_pulsar) PASS_MAX_PULSAR = res.data.max_pulsar;
+    const serverNow = Date.parse(res.data.server_now);
+    if (Number.isFinite(serverNow)) window.__serverClockSkew = serverNow - Date.now();
     updateSeasonPauseNotice(res.data);
+    updateAdventChip(res.data);
     return res.data;
   }
   return null;
@@ -100,6 +112,8 @@ function updateMenuPassPanel(passData) {
   const pulsarEl = document.getElementById('menu-pulsar');
   const fillEl   = document.getElementById('menu-pulsar-fill');
   if (!passData) return;
+  const titleEl = document.querySelector('.arc-season .season-panel-title');
+  if (titleEl && passData.season_name) titleEl.textContent = passData.season_name;
   const pulsar = passData.pulsar || 0;
   if (pulsarEl) pulsarEl.textContent = formatNumber(pulsar);
   if (fillEl)   fillEl.style.width = `${getPulsarPercent(pulsar)}%`;
@@ -126,14 +140,14 @@ function buildSeasonIntroConfetti() {
     flake.style.left = `${Math.random() * 100}%`;
     flake.style.background = SEASON_INTRO_FLAKE_COLORS[i % SEASON_INTRO_FLAKE_COLORS.length];
     flake.style.animationDuration = `${2.8 + Math.random() * 2.6}s`;
-    // Start after the tricolore wipe clears, then keep falling on a loop.
+    // Start after the opening wipe clears, then keep falling on a loop.
     flake.style.animationDelay = `${1 + Math.random() * 3}s`;
     wrap.appendChild(flake);
   }
 }
 
 function renderSeasonIntro(passData) {
-  document.getElementById('season-intro-emblem').innerHTML = '<span class="it-flag it-flag--lg"></span>';
+  document.getElementById('season-intro-emblem').innerHTML = SEASON_INTRO.emblemHtml;
   document.getElementById('season-intro-title').textContent = passData?.season_name || SEASON_INTRO.title;
 
   const daysLeft = getSeasonDaysLeft(passData);
@@ -147,11 +161,11 @@ function renderSeasonIntro(passData) {
   const cards = document.getElementById('season-intro-cards');
   cards.innerHTML = SEASON_INTRO.items.map((item, i) => `
     <div class="season-intro-card ${item.rarity}" style="--i:${i}">
-      <div class="season-intro-card-emoji">${item.flag ? '<span class="it-flag"></span>' : item.emoji}</div>
+      <div class="season-intro-card-emoji">${item.emoji}</div>
       <div class="season-intro-card-name">${item.name}</div>
       <div class="season-intro-card-tag">${item.rarity.toUpperCase()}</div>
       <div class="season-intro-card-desc">${item.desc}</div>
-      <div class="season-intro-card-tier">TIER ${item.tier}</div>
+      <div class="season-intro-card-tier">${item.where}</div>
     </div>
   `).join('');
 
@@ -192,7 +206,7 @@ async function maybeShowSeasonIntro() {
 
   const data = _passData || await fetchPassData();
   // Only pitch a season that is actually running.
-  if (!data || data.active === false) return false;
+  if (!data || data.active === false || data.started === false) return false;
   if (data.season_id && data.season_id !== SEASON_INTRO.id) return false;
 
   showSeasonIntro(data);
@@ -232,18 +246,22 @@ async function loadSeasonPass() {
   updateMenuPassPanel(data);
 
   const daysLeft = getSeasonDaysLeft(data) ?? 0;
+  const number = data.season_number || SEASON_INTRO.number;
+  const info = data.started === false
+    ? `Stagione ${number} · inizia il ${shortItalianDate(data.season_start)}`
+    : `Stagione ${number} · ${daysLeft} giorni rimanenti`;
 
   content.innerHTML = `
     <div class="pass-header-card">
-      <div class="pass-season-name">${SEASON_INTRO.emblemHtml} ${data.season_name}</div>
-      <div class="pass-season-info">Stagione ${SEASON_INTRO.number} · ${daysLeft} giorni rimanenti</div>
+      <div class="pass-season-name">${SEASON_INTRO.emblemHtml} ${data.season_name} <span class="pass-season-sub">${data.season_subtitle || ''}</span></div>
+      <div class="pass-season-info">${info}</div>
       <div class="pass-pulsar-section">
         <div class="pass-pulsar-label">⚡ PULSAR: <strong>${formatNumber(pulsar)}</strong> / ${formatNumber(PASS_MAX_PULSAR)}</div>
         <div class="pass-bar-outer">
           <div class="pass-bar-fill" style="width:${getPulsarPercent(pulsar)}%"></div>
         </div>
       </div>
-      <div class="pass-how">Completa le MISSIONI per guadagnare Pulsar e sbloccare ricompense!</div>
+      <div class="pass-how">Completa le MISSIONI per guadagnare Pulsar. I tier PARTE 2 si riscattano dal ${shortItalianDate(data.part2_at)}.</div>
       <button class="btn btn-ghost pass-replay-intro-btn" id="pass-replay-intro">▶ RIVEDI INTRO STAGIONE</button>
     </div>
   `;
@@ -251,34 +269,37 @@ async function loadSeasonPass() {
   const replayBtn = document.getElementById('pass-replay-intro');
   if (replayBtn) replayBtn.addEventListener('click', () => showSeasonIntro(data));
 
-  // Tier rewards list
   const tiersEl = document.createElement('div');
   tiersEl.className = 'pass-tiers';
+  const tiers = data.tiers || [];
+  const lastTier = tiers.length ? tiers[tiers.length - 1].tier : 0;
 
-  for (const tier of SEASON_PASS_TIERS) {
+  for (const tier of tiers) {
     const tierKey    = `tier_${tier.tier}`;
     const isUnlocked = pulsar >= tier.pulsar;
     const isClaimed  = claimed.includes(tierKey);
-    const isGrand    = tier.tier === 30;
+    const isGrand    = tier.tier === lastTier;
+    const waitsPart2 = tier.part === 2 && !data.part2;
+    const special    = ['ability', 'skin'].includes(tier.reward.type);
 
     const card = document.createElement('div');
-    card.className = `pass-tier-card ${isUnlocked ? 'unlocked' : ''} ${isClaimed ? 'claimed' : ''} ${isGrand ? 'grand' : ''}`;
+    card.className = `pass-tier-card ${isUnlocked ? 'unlocked' : ''} ${isClaimed ? 'claimed' : ''} ${isGrand ? 'grand' : ''} ${special ? 'special' : ''}`;
+
+    let action;
+    if (isClaimed) action = '<div class="pass-tier-claimed">✓ RISCATTATO</div>';
+    else if (isUnlocked && waitsPart2) action = `<div class="pass-tier-locked">❄ DAL ${shortItalianDate(data.part2_at).toUpperCase()}</div>`;
+    else if (isUnlocked) action = `<button class="btn btn-season pass-claim-btn" data-tier="${tier.tier}">RISCATTA</button>`;
+    else action = `<div class="pass-tier-locked">🔒 ${formatNumber(tier.pulsar - pulsar)} Pulsar</div>`;
 
     card.innerHTML = `
-      <div class="pass-tier-num">TIER ${tier.tier}</div>
+      <div class="pass-tier-num">TIER ${tier.tier}${tier.part === 2 ? ' <span class="pass-tier-part">PARTE 2</span>' : ''}</div>
       <div class="pass-tier-pulsar">⚡ ${formatNumber(tier.pulsar)}</div>
-      <div class="pass-tier-reward">${tier.reward.label}</div>
-      ${isClaimed
-        ? '<div class="pass-tier-claimed">✓ RISCATTATO</div>'
-        : isUnlocked
-          ? `<button class="btn btn-season pass-claim-btn" data-tier="${tier.tier}">RISCATTA</button>`
-          : `<div class="pass-tier-locked">🔒 ${formatNumber(tier.pulsar - pulsar)} Pulsar</div>`
-      }
+      <div class="pass-tier-reward">${rewardText(tier)}</div>
+      ${action}
     `;
 
-    if (isUnlocked && !isClaimed) {
-      card.querySelector('.pass-claim-btn').addEventListener('click', () => claimPassTier(tier.tier));
-    }
+    const btn = card.querySelector('.pass-claim-btn');
+    if (btn) btn.addEventListener('click', () => { btn.disabled = true; claimPassTier(tier.tier); });
 
     tiersEl.appendChild(card);
   }
@@ -328,8 +349,16 @@ async function loadMissions() {
     !m.reward_claimed
   ).length;
 
+  const all = data.all_missions_reward;
+  const allBanner = all ? `
+    <div class="missions-all-reward ${all.owned ? 'done' : ''}">
+      🦌 ${all.owned ? 'RENNA SPAZIALE OTTENUTA!' : `Riscatta tutte le ${all.total} missioni: ${rewardText(all)}`}
+      <span class="missions-all-count">${all.claimed} / ${all.total}</span>
+    </div>` : '';
+
   content.innerHTML = `
-    <div class="missions-week-info">📅 Settimana ${currentWeek} / 7 · ⚡ ${formatNumber(data.pulsar || 0)} Pulsar totali</div>
+    <div class="missions-week-info">📅 ${data.started === false ? `Le missioni partono il ${shortItalianDate(data.season_start)}` : `Settimana ${currentWeek} / 7`} · ⚡ ${formatNumber(data.pulsar || 0)} Pulsar totali</div>
+    ${allBanner}
     <div class="missions-actions">
       <button id="claimAllMissionsBtn" class="btn btn-season mission-claim-all-btn" ${claimableCount > 0 ? '' : 'disabled'}>
         RISCATTA TUTTE (${claimableCount})
@@ -411,6 +440,7 @@ async function claimMissionReward(missionId) {
     if (coinsEarned > 0) msg += `\n🪙 +${formatNumber(coinsEarned)} Monete`;
     if (gemsEarned  > 0) msg += `\n💎 +${gemsEarned} Gemme`;
     msg += `\n\nTotale: ${formatNumber(totalPulsar)} Pulsar`;
+    if (res.data.allMissionsReward) msg += `\n\n🦌 TUTTE LE MISSIONI COMPLETATE!\n${res.data.allMissionsReward.description}`;
     alert(msg);
     loadMissions();
     updateMenuPassPanel({ pulsar: totalPulsar });
@@ -430,6 +460,7 @@ async function claimAllMissionRewards() {
     if (coinsEarned > 0) msg += `\n🪙 +${formatNumber(coinsEarned)} Monete`;
     if (gemsEarned > 0) msg += `\n💎 +${gemsEarned} Gemme`;
     msg += `\n\nTotale: ${formatNumber(totalPulsar)} Pulsar`;
+    if (res.data.allMissionsReward) msg += `\n\n🦌 TUTTE LE MISSIONI COMPLETATE!\n${res.data.allMissionsReward.description}`;
     alert(msg);
     loadMissions();
     updateMenuPassPanel({ pulsar: totalPulsar });
@@ -439,6 +470,95 @@ async function claimAllMissionRewards() {
   }
 }
 
+// ── Advent calendar ──────────────────────────────────────────────────────────
+// 19 boxes, 14 Dec → 1 Jan. The server decides what can be opened; a box stays
+// openable for a few days after its own (data.advent.grace_days).
+
+const ADVENT_LABELS = { opened: 'APERTA', open: 'APRI', missed: 'SCADUTA', locked: '' };
+
+function adventOpenable(advent) {
+  return advent ? advent.boxes.filter(b => b.state === 'open').length : 0;
+}
+
+function updateAdventChip(data) {
+  const chip = document.getElementById('btn-advent');
+  if (!chip) return;
+  const advent = data?.advent;
+  chip.classList.toggle('hidden', !advent || data.active === false);
+  const tag = document.getElementById('advent-button-status');
+  const n = adventOpenable(advent);
+  if (tag) tag.textContent = n ? `● ${n} DA APRIRE` : '';
+}
+
+function openAdventOverlay() {
+  const overlay = document.getElementById('advent-overlay');
+  if (!overlay) return;
+  document.getElementById('advent-result').classList.add('hidden');
+  overlay.classList.remove('hidden');
+  const grid = document.getElementById('advent-grid');
+  grid.innerHTML = '<div class="loading">LOADING...</div>';
+  fetchPassData().then(data => renderAdvent(data?.advent));
+}
+
+function closeAdventOverlay() {
+  document.getElementById('advent-overlay').classList.add('hidden');
+  if (_passData) updateAdventChip(_passData);
+}
+
+function renderAdvent(advent) {
+  const grid = document.getElementById('advent-grid');
+  const sub = document.getElementById('advent-sub');
+  if (!advent) {
+    grid.innerHTML = '<div class="loading">Il calendario apre il 14 dicembre</div>';
+    return;
+  }
+  const opened = advent.boxes.filter(b => b.state === 'opened').length;
+  if (sub) {
+    sub.textContent = `${opened} / ${advent.boxes.length} aperte · le caselle perse si recuperano per ${advent.grace_days} giorni`;
+  }
+  grid.innerHTML = advent.boxes.map(b => {
+    const day = Number(b.date.slice(8, 10));
+    const icons = b.rewards ? b.rewards.map(r => REWARD_ICONS[r.type] || '🎁').join('') : '🎁';
+    const big = b.rewards && b.rewards.some(r => r.type === 'ability' || r.type === 'skin');
+    const title = b.rewards ? b.rewards.map(rewardText).join(' + ') : 'Sorpresa';
+    return `<button class="advent-cell is-${b.state} ${b.today ? 'is-today' : ''} ${big ? 'is-big' : ''}"
+      data-box="${b.box}" ${b.state === 'open' ? '' : 'disabled'} title="${title}">
+      <span class="advent-day">${day}</span>
+      <span class="advent-icon">${b.state === 'locked' ? '🎁' : icons}</span>
+      <span class="advent-state">${b.today && b.state === 'open' ? 'OGGI' : ADVENT_LABELS[b.state]}</span>
+    </button>`;
+  }).join('') + `<div class="advent-bonus ${advent.allOpened ? 'done' : ''}">
+      ⭐ TUTTE E 19: ${advent.bonus.map(rewardText).join(' + ')}
+    </div>`;
+
+  grid.querySelectorAll('.advent-cell.is-open').forEach(btn => {
+    btn.addEventListener('click', () => openAdventBox(Number(btn.dataset.box), btn));
+  });
+}
+
+async function openAdventBox(box, btn) {
+  if (btn) btn.disabled = true;
+  const res = await apiFetch('/game/open-advent', { method: 'POST', body: JSON.stringify({ box }) });
+  const result = document.getElementById('advent-result');
+  result.classList.remove('hidden');
+  if (!res.success) {
+    result.innerHTML = `<div class="advent-result-err">${res.error || 'Errore'}</div>`;
+    if (btn) btn.disabled = false;
+    return;
+  }
+  const lines = res.data.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
+  const bonus = res.data.bonus
+    ? `<div class="advent-result-bonus">⭐ CALENDARIO COMPLETO!</div>${res.data.bonus.map(r => `<div>${rewardText(r)}</div>`).join('')}`
+    : '';
+  const date = res.data.advent?.boxes.find(b => b.box === box)?.date;
+  result.innerHTML = `<div class="advent-result-title">${date ? shortItalianDate(date).toUpperCase() : `CASELLA ${box}`}</div>${lines}${bonus}`;
+  try { Sounds.levelup(); } catch (e) {}
+  if (_passData) _passData.advent = res.data.advent;
+  renderAdvent(res.data.advent);
+  if (_passData) updateAdventChip(_passData);
+  updateCurrency();
+}
+
 // ── Init ─────────────────────────────────────────────────────────────────────
 
 function initPassHandlers() {
@@ -446,6 +566,8 @@ function initPassHandlers() {
   document.getElementById('btn-missions').addEventListener('click', showMissions);
   document.getElementById('pass-back').addEventListener('click', showMainMenu);
   document.getElementById('missions-back').addEventListener('click', showMainMenu);
+  document.getElementById('btn-advent')?.addEventListener('click', openAdventOverlay);
+  document.getElementById('advent-close')?.addEventListener('click', closeAdventOverlay);
   initSeasonIntroHandlers();
 }
 

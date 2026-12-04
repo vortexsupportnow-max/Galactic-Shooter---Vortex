@@ -111,6 +111,10 @@ const SECTORS = [
   { name: 'VUOTO VIOLA',        base: '#05020b', nebula: ['#4a1c8a', '#8a1c6a', '#1c1c5a'], star: '#e8d9ff', planet: ['#a05ae8', '#22104a'] }
 ];
 
+// WELCOME 2027: the first sector is snowed in while the season runs.
+const WINTER_SECTOR = { name: 'SETTORE INNEVATO', base: '#030812', nebula: ['#3a6ab8', '#9ad4ff', '#24407a'], star: '#e8f6ff', planet: ['#e8f6ff', '#3a6ab8'] };
+if (typeof isWinterSeason === 'function' && isWinterSeason()) SECTORS[0] = WINTER_SECTOR;
+
 function sectorForWave(wave) {
   return Math.floor(Math.max(0, wave - 1) / 10) % SECTORS.length;
 }
@@ -144,6 +148,18 @@ class SpaceBackground {
           alpha: l.alpha * (0.6 + Math.random() * 0.4),
           tw: Math.random() * Math.PI * 2, twSpeed: 0.001 + Math.random() * 0.003,
           tinted: Math.random() < 0.35
+        });
+      }
+    }
+    // Falling snow over the whole run during the winter season
+    this.snow = [];
+    if (typeof isWinterSeason === 'function' && isWinterSeason()) {
+      for (let i = 0; i < 46; i++) {
+        this.snow.push({
+          x: Math.random() * this.W, y: Math.random() * this.H,
+          r: 0.8 + Math.random() * 1.8, vy: 0.35 + Math.random() * 0.7,
+          sway: Math.random() * Math.PI * 2, swaySpeed: 0.0008 + Math.random() * 0.0014,
+          alpha: 0.35 + Math.random() * 0.45
         });
       }
     }
@@ -294,6 +310,12 @@ class SpaceBackground {
       s.tw += s.twSpeed * dt;
       if (s.y > this.H + 10) { s.y = -10; s.x = Math.random() * this.W; }
     }
+    for (const f of this.snow) {
+      f.sway += f.swaySpeed * dt;
+      f.y += f.vy * dtF * (1 + this.warp * 3);
+      f.x += Math.sin(f.sway) * 0.35 * dtF;
+      if (f.y > this.H + 6) { f.y = -6; f.x = Math.random() * this.W; }
+    }
 
     this.planetTimer -= dt;
     if (this.planetTimer <= 0 && this.planets.length < (this.gpu ? 3 : 2)) {
@@ -345,6 +367,13 @@ class SpaceBackground {
         ctx.fillRect(s.x, s.y - len, Math.max(0.8, s.size * 0.6), len + s.size);
       } else {
         ctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+      }
+    }
+    if (this.snow.length) {
+      ctx.fillStyle = '#ffffff';
+      for (const f of this.snow) {
+        ctx.globalAlpha = f.alpha;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.globalAlpha = 1;
@@ -756,6 +785,85 @@ const ShipRenderer = (function () {
           ctx.fillRect(sx - 0.5, sy - s / 2, 1, s);
           FX.glow(ctx, sx, sy, 5, col, 0.5);
         }
+        break;
+      }
+      case 'snow': {
+        // Six-armed flakes drifting round the ship (WELCOME 2027)
+        FX.glow(ctx, x, y, 32, col, 0.28);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 6; i++) {
+          const a = t * 0.0011 + (i / 6) * Math.PI * 2;
+          const r = 24 + Math.sin(t * 0.002 + i) * 4;
+          const fx = x + Math.cos(a) * r, fy = y + Math.sin(a) * r * 0.8;
+          const s = 3 + (i % 2);
+          ctx.globalAlpha = 0.9;
+          for (let k = 0; k < 3; k++) {
+            const ka = k * Math.PI / 3 + t * 0.002;
+            ctx.beginPath();
+            ctx.moveTo(fx - Math.cos(ka) * s, fy - Math.sin(ka) * s);
+            ctx.lineTo(fx + Math.cos(ka) * s, fy + Math.sin(ka) * s);
+            ctx.stroke();
+          }
+          FX.glow(ctx, fx, fy, 6, col2, 0.5);
+        }
+        break;
+      }
+      case 'aurora': {
+        // Rippling curtains of light behind the ship
+        ctx.globalCompositeOperation = 'lighter';
+        for (let band = 0; band < 3; band++) {
+          ctx.beginPath();
+          for (let k = 0; k <= 16; k++) {
+            const u = k / 16;
+            const bx = x - 34 + u * 68;
+            const by = y + 6 - band * 7 + Math.sin(u * 6 + t * 0.003 + band * 1.3) * 5;
+            if (k === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+          }
+          ctx.strokeStyle = FX.rgba(band === 1 ? col2 : col, 0.55 - band * 0.12);
+          ctx.lineWidth = 3 - band * 0.6;
+          ctx.stroke();
+        }
+        FX.glow(ctx, x, y, 34, col, 0.25);
+        FX.glow(ctx, x, y - 6, 22, col2, 0.18);
+        break;
+      }
+      case 'comet': {
+        // Two comets chasing each other with fading tails
+        FX.glow(ctx, x, y, 28, col, 0.22);
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 2; i++) {
+          const a = t * 0.0035 + i * Math.PI;
+          for (let k = 0; k < 8; k++) {
+            const ta = a - k * 0.12;
+            const tx = x + Math.cos(ta) * 26, ty = y + Math.sin(ta) * 26 * 0.75;
+            ctx.globalAlpha = (1 - k / 8) * 0.8;
+            ctx.fillStyle = k ? col2 : '#ffffff';
+            ctx.beginPath(); ctx.arc(tx, ty, Math.max(0.6, 2.6 - k * 0.28), 0, Math.PI * 2); ctx.fill();
+          }
+          FX.glow(ctx, x + Math.cos(a) * 26, y + Math.sin(a) * 26 * 0.75, 9, col, 0.8);
+        }
+        break;
+      }
+      case 'star': {
+        // A four-point guiding star above the nose, slowly turning
+        FX.glow(ctx, x, y, 32, col, 0.3);
+        const sx = x, sy = y - 30;
+        const pulse = 1 + Math.sin(t * 0.004) * 0.15;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(t * 0.0006);
+        ctx.fillStyle = col;
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath(); ctx.moveTo(0, -9 * pulse); ctx.lineTo(1.8, 0); ctx.lineTo(-1.8, 0); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        FX.glow(ctx, sx, sy, 12, col2, 0.9);
+        ctx.strokeStyle = FX.rgba(col, 0.35);
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, 24 + Math.sin(t * 0.003) * 2, 0, Math.PI * 2); ctx.stroke();
         break;
       }
       case 'binary': {
