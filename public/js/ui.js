@@ -856,8 +856,9 @@ function initModeSelectHandlers() {
     const skinStripes     = getEquippedSkinStripes(equippedSkin);
     const skinVisual      = getSkinVisual(equippedSkin);
     const bestScore       = res.success ? (res.data.max_score || 0) : 0;
+    const partsHunt       = res.success && res.data.parts_hunt === true;
     showScreen('game');
-    startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore });
+    startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore, partsHunt });
   });
 
   document.getElementById('mode-btn-campaign').addEventListener('click', () => {

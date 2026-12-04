@@ -5,76 +5,123 @@
 // the chapter map, the briefing, the dialogue box and the result window.
 
 // ── Portraits ────────────────────────────────────────────────────────────────
-// Drawn at 32×32 with plain rectangles and scaled up with crisp pixels.
-const PORTRAIT_SIZE = 32;
+// Drawn at 48×48 with plain rectangles and scaled up with crisp pixels. Light
+// comes from the top left, like the planets. `t` drives the blink; `talking`
+// moves the mouth while a dialogue line is being typed.
+const PORTRAIT_SIZE = 48;
 
-function drawPortrait(canvas, who, t = 0) {
-  canvas.width = PORTRAIT_SIZE; canvas.height = PORTRAIT_SIZE;
+function drawPortrait(canvas, who, t = 0, talking = false) {
+  if (canvas.width !== PORTRAIT_SIZE) { canvas.width = PORTRAIT_SIZE; canvas.height = PORTRAIT_SIZE; }
   const c = canvas.getContext('2d');
   c.imageSmoothingEnabled = false;
   const px = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-  const bg = { irina: '#06243a', bullone: '#2e2006', kira: '#2a0626', voce: '#160204', pilota: '#0b0e2e' }[who] || '#0b0e2e';
-  px(0, 0, 32, 32, bg);
-  for (let y = 0; y < 32; y += 2) px(0, y, 32, 1, 'rgba(255,255,255,0.04)');
+  const S = PORTRAIT_SIZE;
+  const bg = { irina: ['#06243a', '#0b3a5a'], bullone: ['#2a1c06', '#4a3410'], kira: ['#22061f', '#3a0d36'], voce: ['#120203', '#1e0405'], pilota: ['#0b0e2e', '#1a2050'] }[who] || ['#0b0e2e', '#1a2050'];
+  px(0, 0, S, S, bg[0]);
+  for (let i = 0; i < 6; i++) px(i * 4, i * 4, S - i * 8, S - i * 8, i % 2 ? bg[0] : bg[1]);
+  px(4, 4, S - 8, S - 8, bg[0]);
+  for (let y = 0; y < S; y += 2) px(0, y, S, 1, 'rgba(255,255,255,0.035)');
 
   if (who === 'voce') {
-    // No face: a silhouette in static, one red eye
-    for (let i = 0; i < 70; i++) {
-      const x = (Math.random() * 32) | 0, y = (Math.random() * 32) | 0;
-      px(x, y, 1, 1, Math.random() < 0.5 ? '#3a0a0e' : '#1c0507');
+    for (let i = 0; i < 140; i++) {
+      const x = (Math.random() * S) | 0, y = (Math.random() * S) | 0;
+      px(x, y, 1, 1, Math.random() < 0.5 ? '#3a0a0e' : '#220608');
     }
-    px(9, 6, 14, 14, '#050102'); px(7, 10, 18, 8, '#050102'); px(5, 22, 22, 10, '#050102'); px(3, 26, 26, 6, '#050102');
-    const glow = 0.6 + Math.sin(t * 0.008) * 0.4;
-    px(13, 12, 6, 3, `rgba(255,40,40,${0.35 * glow})`);
-    px(14, 12, 4, 2, '#ff2a2a');
-    px(15, 12, 2, 1, '#ffd0d0');
-    const gy = (t * 0.05 | 0) % 32;
-    px(0, gy, 32, 1, 'rgba(255,60,60,0.35)');
+    const sil = '#040101';
+    px(16, 8, 16, 4, sil); px(13, 12, 22, 18, sil); px(15, 30, 18, 4, sil); px(19, 34, 10, 4, sil);
+    px(7, 38, 34, 10, sil); px(4, 42, 40, 6, sil);
+    const glow = 0.55 + Math.sin(t * 0.008) * 0.45 + (talking ? 0.3 : 0);
+    px(19, 18, 10, 5, `rgba(255,40,40,${Math.min(0.6, 0.3 * glow)})`);
+    px(20, 19, 8, 3, '#b01414'); px(21, 19, 6, 2, '#ff2a2a'); px(23, 19, 2, 1, '#ffe0e0');
+    const glitches = talking ? 4 : 1;
+    for (let i = 0; i < glitches; i++) {
+      const gy = ((t * 0.05 + i * 13) | 0) % S;
+      px(0, gy, S, 1, 'rgba(255,60,60,0.35)');
+      if (talking) px(((Math.random() * 20) | 0) + 10, gy, 14, 2, 'rgba(255,90,90,0.5)');
+    }
     return;
   }
 
-  const skin = { irina: '#e9b48f', bullone: '#c98a62', kira: '#d9a6a0', pilota: '#e9b48f' }[who];
-  const shade = { irina: '#c48a68', bullone: '#9c6444', kira: '#b07c78', pilota: '#c48a68' }[who];
+  const P = {
+    irina:   { skin: '#eab892', shade: '#c48a68', dark: '#9a6248', suit: '#1d3f8a', suitHi: '#3a6ad8', suitLo: '#12285a', iris: '#2a6ab8', brow: '#8a93b8' },
+    bullone: { skin: '#cf9068', shade: '#a26646', dark: '#7a4a30', suit: '#c9661a', suitHi: '#f08a2a', suitLo: '#8a4210', iris: '#3a2a1a', brow: '#4a2c14' },
+    kira:    { skin: '#dcaaa2', shade: '#b07c78', dark: '#8a5a58', suit: '#2a1640', suitHi: '#4a2a6a', suitLo: '#160a24', iris: '#ff6ad5', brow: '#2a0a20' },
+    pilota:  { skin: '#eab892', shade: '#c48a68', dark: '#9a6248', suit: '#3a4278', suitHi: '#5a64a8', suitLo: '#22285a', iris: '#2a3a6a', brow: '#3a2a20' }
+  }[who] || null;
+  if (!P) return;
 
-  // shoulders + neck
-  const suit = { irina: '#1d3f8a', bullone: '#c9661a', kira: '#2a1640', pilota: '#3a4278' }[who];
-  const suitHi = { irina: '#3a6ad8', bullone: '#f08a2a', kira: '#4a2a6a', pilota: '#5a64a8' }[who];
-  px(4, 25, 24, 7, suit); px(6, 24, 20, 2, suit); px(6, 25, 20, 1, suitHi);
-  px(13, 21, 6, 4, shade);
-  // head
-  px(10, 8, 12, 13, skin); px(9, 10, 14, 9, skin); px(11, 20, 10, 2, shade);
-  // eyes + mouth
-  px(12, 13, 2, 2, '#1a1020'); px(18, 13, 2, 2, '#1a1020');
-  px(12, 13, 1, 1, '#ffffff'); px(18, 13, 1, 1, '#ffffff');
-  px(14, 18, 4, 1, shade);
+  // shoulders, collar, neck
+  px(5, 40, 38, 8, P.suit); px(8, 38, 32, 3, P.suit); px(8, 38, 32, 1, P.suitHi); px(5, 41, 3, 7, P.suitHi);
+  px(37, 41, 6, 7, P.suitLo);
+  px(20, 32, 8, 7, P.shade); px(20, 32, 8, 2, P.dark);
+  // head (light from the top left)
+  px(17, 11, 14, 2, P.skin); px(15, 13, 18, 17, P.skin); px(16, 30, 16, 2, P.skin); px(18, 32, 12, 1, P.skin);
+  px(30, 14, 3, 16, P.shade); px(29, 30, 3, 2, P.shade); px(27, 32, 3, 1, P.shade);
+  px(13, 20, 2, 6, P.shade); px(33, 20, 2, 6, P.dark);
+  // brows, eyes (blink every ~3.2 s), nose, mouth
+  const blink = t > 0 && (t % 3200) < 130;
+  px(18, 18, 4, 1, P.brow); px(26, 18, 4, 1, P.brow);
+  if (blink) {
+    px(18, 21, 4, 1, P.dark); px(26, 21, 4, 1, P.dark);
+  } else {
+    px(18, 20, 4, 3, '#f4f6ff'); px(26, 20, 4, 3, '#f4f6ff');
+    px(20, 20, 2, 3, P.iris); px(26, 20, 2, 3, P.iris);
+    px(20, 21, 1, 1, '#0a0610'); px(27, 21, 1, 1, '#0a0610');
+    px(18, 20, 4, 1, P.dark); px(26, 20, 4, 1, P.dark);
+  }
+  px(24, 22, 1, 4, P.shade); px(23, 26, 3, 1, P.dark);
+  const open = talking && ((t / 110) | 0) % 2 === 0;
+  if (open) { px(21, 28, 6, 2, '#3a0a14'); px(22, 29, 4, 1, '#c24a5a'); }
+  else px(21, 28, 6, 1, P.dark);
 
   if (who === 'irina') {
-    // silver bob, cyan earpiece band, gold epaulettes and collar pin
-    px(9, 5, 14, 4, '#d6dcef'); px(8, 7, 3, 12, '#d6dcef'); px(21, 7, 3, 12, '#d6dcef'); px(10, 4, 12, 2, '#f4f6ff');
-    px(11, 8, 10, 2, '#d6dcef'); px(9, 6, 2, 2, '#aab3cf');
-    px(11, 12, 10, 1, '#46f0ff'); px(21, 12, 2, 5, '#46f0ff');
-    px(4, 25, 6, 2, '#ffd23f'); px(22, 25, 6, 2, '#ffd23f'); px(15, 27, 2, 2, '#ffd23f');
-    px(12, 12, 1, 1, '#46f0ff'); px(14, 16, 4, 1, shade);
+    const hair = '#d6dcef', hairHi = '#f4f6ff', hairLo = '#9aa3c0';
+    px(15, 7, 18, 5, hair); px(13, 9, 22, 5, hair); px(12, 12, 4, 18, hair); px(32, 12, 4, 18, hair);
+    px(15, 12, 11, 3, hair); px(15, 15, 5, 2, hair);         // fringe swept to her right
+    px(16, 7, 8, 1, hairHi); px(14, 10, 3, 6, hairHi); px(18, 12, 6, 1, hairHi);
+    px(33, 14, 3, 16, hairLo); px(12, 28, 4, 2, hairLo); px(32, 28, 4, 2, hairLo);
+    // earpiece + mic
+    px(34, 20, 3, 6, '#46f0ff'); px(35, 21, 1, 4, '#c8fbff'); px(31, 26, 4, 1, '#46f0ff'); px(30, 27, 2, 1, '#46f0ff');
+    // uniform: high collar, gold epaulettes, insignia
+    px(18, 36, 12, 3, P.suitHi); px(23, 37, 2, 4, '#ffd23f');
+    px(5, 39, 9, 3, '#ffd23f'); px(34, 39, 9, 3, '#ffd23f'); px(5, 42, 9, 1, '#a37a10'); px(34, 42, 9, 1, '#a37a10');
+    px(28, 43, 4, 2, '#ff4a4a'); px(28, 45, 4, 1, '#ffd23f');
   } else if (who === 'bullone') {
-    // bald, goggles on the forehead, big beard, a wrench on the shoulder
-    px(10, 7, 12, 2, skin); px(11, 6, 10, 1, shade);
-    px(10, 9, 12, 2, '#3a2a1a'); px(11, 9, 4, 2, '#ffd23f'); px(17, 9, 4, 2, '#ffd23f'); px(12, 9, 2, 1, '#fff6c8'); px(18, 9, 2, 1, '#fff6c8');
-    px(9, 16, 14, 6, '#7a4a22'); px(10, 22, 12, 2, '#7a4a22'); px(12, 17, 8, 1, '#5a3416');
-    px(13, 16, 6, 1, '#7a4a22');
-    px(24, 18, 2, 8, '#aab3cf'); px(23, 17, 4, 2, '#aab3cf'); px(23, 16, 1, 1, '#aab3cf'); px(26, 16, 1, 1, '#aab3cf');
-    px(8, 26, 3, 3, '#3a2a1a'); px(21, 26, 3, 3, '#3a2a1a');
+    // bald head with a shine, goggles on the forehead
+    px(16, 9, 16, 3, P.skin); px(18, 8, 12, 1, P.skin); px(19, 9, 4, 2, '#f0b890');
+    px(13, 14, 22, 3, '#3a2a1a');
+    px(15, 13, 7, 5, '#5a4020'); px(26, 13, 7, 5, '#5a4020');
+    px(16, 14, 5, 3, '#ffd23f'); px(27, 14, 5, 3, '#ffd23f'); px(16, 14, 2, 1, '#fff6c8'); px(27, 14, 2, 1, '#fff6c8');
+    px(17, 18, 5, 2, P.brow); px(26, 18, 5, 2, P.brow);
+    // beard + moustache (the mouth shows through the beard)
+    const beard = '#7a4a22', beardHi = '#9a6230', beardLo = '#5a3416';
+    px(14, 25, 20, 9, beard); px(15, 34, 18, 3, beard); px(18, 37, 12, 2, beard);
+    px(13, 21, 3, 8, beard); px(32, 21, 3, 8, beardLo);
+    px(15, 26, 4, 6, beardHi); px(29, 27, 4, 8, beardLo);
+    px(18, 25, 12, 2, '#5a3416'); px(17, 26, 3, 1, beardHi);
+    if (open) { px(21, 28, 6, 2, '#2a0a10'); px(22, 29, 4, 1, '#a23a4a'); } else px(21, 28, 6, 1, '#2a1408');
+    // overalls with straps and a wrench on the shoulder
+    px(14, 40, 4, 8, P.suitLo); px(30, 40, 4, 8, P.suitLo); px(15, 42, 2, 2, '#ffd23f'); px(31, 42, 2, 2, '#ffd23f');
+    px(36, 26, 3, 14, '#aab3cf'); px(35, 24, 5, 3, '#aab3cf'); px(35, 23, 1, 1, '#aab3cf'); px(39, 23, 1, 1, '#aab3cf'); px(37, 26, 1, 14, '#d6dcef');
   } else if (who === 'kira') {
-    // hood, pink fringe, mask over the mouth, scar
-    px(7, 4, 18, 5, '#1a0c2a'); px(6, 7, 4, 16, '#1a0c2a'); px(22, 7, 4, 16, '#1a0c2a'); px(8, 3, 16, 2, '#2a1640');
-    px(10, 8, 8, 3, '#ff6ad5'); px(10, 11, 3, 2, '#ff6ad5'); px(17, 8, 3, 1, '#c23a9e');
-    px(10, 16, 12, 5, '#120818'); px(10, 16, 12, 1, '#2a1640');
-    px(20, 11, 1, 4, '#c23a9e');
-    px(12, 13, 2, 1, '#ff6ad5'); px(18, 13, 2, 1, '#ff6ad5');
-    px(15, 26, 2, 4, '#ff6ad5');
+    // hood framing the face
+    const hood = '#1a0c2a', hoodHi = '#2e1848', hoodLo = '#0e0618';
+    px(13, 4, 22, 5, hood); px(10, 7, 28, 5, hood); px(9, 11, 5, 26, hood); px(34, 11, 5, 26, hood);
+    px(11, 36, 26, 4, hood); px(14, 5, 10, 2, hoodHi); px(10, 9, 3, 16, hoodHi); px(35, 12, 4, 24, hoodLo);
+    // pink fringe and a strand
+    px(15, 11, 13, 4, '#ff6ad5'); px(15, 15, 6, 2, '#ff6ad5'); px(15, 17, 3, 10, '#ff6ad5');
+    px(17, 11, 5, 1, '#ffb0ea'); px(24, 13, 4, 1, '#c23a9e'); px(15, 24, 3, 3, '#c23a9e');
+    // scar over the right eye
+    px(30, 17, 1, 8, '#c23a9e');
+    // mask over the mouth (its light pulses while she talks)
+    px(16, 26, 17, 8, '#120818'); px(18, 34, 12, 2, '#120818'); px(16, 26, 17, 1, hoodHi);
+    px(19, 30, 10, 1, open ? '#ff6ad5' : '#6a2a5a');
+    // coat with a pink line
+    px(23, 40, 2, 8, '#ff6ad5');
   } else {
     // the player: helmet with a cyan visor
-    px(8, 5, 16, 6, '#c8cfe8'); px(7, 9, 3, 12, '#c8cfe8'); px(22, 9, 3, 12, '#c8cfe8');
-    px(9, 11, 14, 5, '#46f0ff'); px(10, 12, 5, 1, '#e8fdff');
+    px(13, 6, 22, 8, '#c8cfe8'); px(11, 12, 5, 20, '#c8cfe8'); px(32, 12, 5, 20, '#9aa3c0');
+    px(14, 15, 20, 8, '#46f0ff'); px(15, 16, 7, 2, '#e8fdff'); px(14, 6, 8, 2, '#f4f6ff');
   }
 }
 
@@ -401,6 +448,76 @@ const CampaignUI = (() => {
       return;
     }
     renderMap();
+    renderTasks();
+  }
+
+  function setTab(tab) {
+    for (const t of ['levels', 'tasks']) {
+      $(`cmp-tab-${t}`).classList.toggle('hidden', t !== tab);
+      $(`cmp-tab-btn-${t}`).classList.toggle('is-active', t === tab);
+      $(`cmp-tab-btn-${t}`).setAttribute('aria-selected', t === tab ? 'true' : 'false');
+    }
+  }
+
+  const taskGoal = t => ({
+    parts: `Pezzi raccolti`, kills: `Nemici abbattuti`, wave: `Ondata raggiunta in una partita`,
+    fury: `Boss sconfitti in FURIA`, boss: `${t.bossName || 'Boss'} abbattuto`
+  }[t.type] || '');
+
+  function renderTasks() {
+    const box = $('campaign-tasks');
+    box.innerHTML = '';
+    let ready = false;
+    for (const giver of Object.keys(data.tasks || {})) {
+      const st = data.tasks[giver];
+      const who = data.characters[giver];
+      const card = document.createElement('div');
+      const t = st.current;
+      const done = t && t.progress >= t.target;
+      if (st.unlocked && done) ready = true;
+      card.className = 'cmp-task' + (st.unlocked ? '' : ' is-locked') + (done && st.unlocked ? ' is-ready' : '');
+      let body;
+      if (!st.unlocked) {
+        body = `<div class="cmp-task-lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Si sblocca completando la missione ${st.unlockAfter.n} · ${escapeHtml(st.unlockAfter.title)}</div>`;
+      } else if (!t) {
+        body = '<div class="cmp-task-title">TUTTI GLI INCARICHI COMPLETATI</div>';
+      } else {
+        const pct = Math.round(100 * t.progress / t.target);
+        body = `
+          <div class="cmp-task-step">INCARICO ${st.index + 1}/${st.total}</div>
+          <div class="cmp-task-title">${escapeHtml(t.title)}</div>
+          <p class="cmp-task-text">${escapeHtml(t.text)}</p>
+          <div class="cmp-task-goal"><span>${escapeHtml(taskGoal(t))}</span><span>${t.progress}/${t.target}</span></div>
+          <div class="cmp-task-bar"><i style="width:${pct}%"></i></div>
+          <div class="cmp-task-rw">${t.rewards.map(r => `<div>${escapeHtml(r.description)}</div>`).join('')}</div>
+          ${done ? '<button class="btn btn-primary cmp-task-claim">RISCUOTI</button>' : ''}`;
+      }
+      card.innerHTML = `
+        <div class="cmp-task-head">
+          <canvas class="cmp-face cmp-face--big" aria-hidden="true"></canvas>
+          <div><div class="cmp-task-name" style="color:${who.color}">${escapeHtml(who.name)}</div><div class="cmp-dlg-role">${escapeHtml(who.role)}</div></div>
+        </div>${body}`;
+      drawPortrait(card.querySelector('canvas'), giver);
+      const claim = card.querySelector('.cmp-task-claim');
+      if (claim) claim.addEventListener('click', () => claimTask(giver, claim));
+      box.appendChild(card);
+    }
+    $('cmp-tasks-dot').classList.toggle('hidden', !ready);
+  }
+
+  async function claimTask(giver, btn) {
+    btn.disabled = true;
+    const title = data.tasks[giver].current.title;
+    const res = await apiFetch('/game/campaign/claim-task', { method: 'POST', body: JSON.stringify({ giver }) });
+    if (!res.success) { btn.disabled = false; alert(res.error || 'Errore'); return; }
+    await dialog([[giver, res.data.done]]);
+    $('cmp-reward-task').textContent = title;
+    $('cmp-reward-list').innerHTML = res.data.rewards.map(r => `<div>${escapeHtml(r.description)}</div>`).join('');
+    $('campaign-reward').classList.remove('hidden');
+    if (typeof updateCurrency === 'function') updateCurrency();
+    await load();
+    renderMap();
+    renderTasks();
   }
 
   function renderMap() {
@@ -460,8 +577,8 @@ const CampaignUI = (() => {
       let i = -1, typed = 0, full = '', who = null;
       box.classList.remove('hidden');
       const tick = () => {
-        if (who === 'voce') drawPortrait(face, 'voce', performance.now());
         if (typed < full.length) { typed = Math.min(full.length, typed + 2); text.textContent = full.slice(0, typed); }
+        drawPortrait(face, who, performance.now(), typed < full.length);
       };
       const next = () => {
         if (typed < full.length) { typed = full.length; text.textContent = full; return; }
@@ -568,6 +685,8 @@ const CampaignUI = (() => {
     $('cmp-res-retry').addEventListener('click', () => { if (fail()) afterResult(); else if (current) play(current, false); });
     $('cmp-res-continue').addEventListener('click', () => { if (fail()) { if (current) play(current, false); } else afterResult(); });
     $('campaign-chapter-done-close').addEventListener('click', () => $('campaign-chapter-done').classList.add('hidden'));
+    $('cmp-reward-close').addEventListener('click', () => $('campaign-reward').classList.add('hidden'));
+    for (const t of ['levels', 'tasks']) $(`cmp-tab-btn-${t}`).addEventListener('click', () => setTab(t));
   }
 
   return { open, init, showResult, dialog, get data() { return data; } };

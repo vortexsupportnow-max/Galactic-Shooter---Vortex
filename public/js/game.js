@@ -591,7 +591,11 @@ class GalacticGame {
       keys: this.keys,
       time: 0,
       bestScore: opts.bestScore || 0,
-      recordBroken: false
+      recordBroken: false,
+      // campaign tasks: ship parts drop in classic runs once Bullone's tasks are open
+      partsHunt: !!opts.partsHunt,
+      partsCollected: 0,
+      bossKills: []
     };
 
     this._spawnWave(1);
@@ -1341,6 +1345,7 @@ class GalacticGame {
     if (Math.random() < enemy.gemDropChance) gs.gemsCollected++;
     if (enemy.elite || Math.random() < gs.coreChance) gs.pickups.push(new Pickup('core', enemy.x, enemy.y));
     if (enemy.elite || Math.random() < 0.18) gs.pickups.push(new Pickup('medal', enemy.x + 6, enemy.y));
+    if (gs.partsHunt && enemy.elite && Math.random() < 0.12) gs.pickups.push(new Pickup('part', enemy.x - 6, enemy.y));
     // Power-ups are common; extra abilities (owned, not equipped) are rare
     if (Math.random() < (enemy.elite ? 0.3 : BOOSTER_DROP)) {
       gs.boosters.push(new Booster(enemy.x, enemy.y, rollBooster()));
@@ -1362,6 +1367,8 @@ class GalacticGame {
     gs.gemsCollected++;
     gs.enemiesKilled++;
     if (gs.bossFury) gs.furyKills = (gs.furyKills || 0) + 1; // season missions
+    if (gs.bossKills && gs.lastBossId) gs.bossKills.push(gs.lastBossId); // campaign bounties
+    if (gs.partsHunt) gs.pickups.push(new Pickup('part', boss.x, boss.y));
     this._extendChain(10);
     gs.floaters.add(boss.x, boss.y, `+${formatNumber(pts)}`, '#ff66dd', 12, 1600);
     if (timeBonus > 0) gs.floaters.add(boss.x, boss.y + 22, `TEMPO +${formatNumber(timeBonus)}`, '#ffffff', 6, 1600);
@@ -1530,8 +1537,14 @@ class GalacticGame {
     if (gs.bonusSlot && gs.bonusSlot.flash > 0) gs.bonusSlot.flash -= dt;
   }
 
-  // Ship parts only exist in the campaign (campaign.js)
-  _onPartCollected() {}
+  // Ship parts: counted for Bullone's tasks (the campaign overrides these)
+  _onPartCollected(pk) {
+    const gs = this.gs;
+    gs.partsCollected++;
+    gs.floaters.add(pk.x, pk.y - 24, `PEZZO +1 (${gs.partsCollected})`, '#46f0ff', 8, 1100);
+    gs.particles.emit(pk.x, pk.y, 18, '#46f0ff', { speed: 4, decay: 0.03 });
+    Sounds.powerup();
+  }
   _onPartMissed() {}
 
   _updateTrail(dt) {
@@ -2434,6 +2447,7 @@ class GalacticGame {
       ['WAVE PERFETTE', gs.perfectWaves],
       ['UPGRADE', Object.values(gs.perks).reduce((a, b) => a + b, 0)]
     ];
+    if (gs.partsHunt) rows.push(['PEZZI', gs.partsCollected]);
     ctx.font = gameFont(7);
     rows.forEach(([k, v], i) => {
       const y = 290 + i * 18;
@@ -2453,6 +2467,10 @@ class GalacticGame {
     if (gs.saveError) {
       ctx.fillStyle = '#ff6688';
       ctx.fillText(gs.saveError, 240, y); y += 18;
+    }
+    if (gs.tasksChanged) {
+      ctx.fillStyle = '#4cffb0';
+      ctx.fillText('INCARICHI AGGIORNATI · CAMPAGNA', 240, y); y += 18;
     }
     if (gs.newRecord) {
       this._glowText(ctx, 'NUOVO RECORD!', 240, y + 8, 11, '#ffff00', 12);
@@ -2497,6 +2515,8 @@ class GalacticGame {
           perfectWaves: gs.perfectWaves,
           grazes: gs.grazes,
           furyKills: gs.furyKills || 0,
+          parts: gs.partsCollected || 0,
+          bossKills: gs.bossKills || [],
           medals: gs.medalsCollected,
           weaponMax: gs.reachedWeaponMax === true
         })
@@ -2505,6 +2525,7 @@ class GalacticGame {
         if (res.data.newMaxScore >= gs.score && gs.score > 0) gs.newRecord = true;
         gs.coinsEarned = res.data.coinsEarned;
         gs.gemsEarned  = res.data.gemsEarned;
+        gs.tasksChanged = res.data.tasksChanged === true;
         gs.newAchievements = (res.data.newAchievements || [])
           .map(id => (typeof ACHIEVEMENT_DEFS !== 'undefined' && ACHIEVEMENT_DEFS.find(a => a.id === id)) || { name: id });
       } else if (getToken()) {

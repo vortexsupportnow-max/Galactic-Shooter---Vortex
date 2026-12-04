@@ -3008,3 +3008,32 @@ body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none
 .cmp-res-rows > div:not(.cmp-res-rw):not(.cmp-error) { display: flex; justify-content: space-between; color: var(--arc-dim); }
 .cmp-res-rows > div > span:last-child { color: var(--arc-white); }
 .cmp-res-rw { padding: 8px; border: 2px dashed #3a4278; line-height: 2.1; text-align: center; color: var(--arc-yellow); }
+.cmp-tabs { display: flex; gap: 6px; }
+.cmp-tab { flex: 1; padding: 9px 4px; font-family: var(--arc-font); font-size: 8px; color: var(--arc-dim); background: var(--arc-panel); border: 2px solid var(--arc-edge); cursor: pointer; }
+.cmp-tab.is-active { color: #07091f; background: var(--arc-yellow); border-color: var(--arc-yellow); }
+.cmp-tab:hover:not(.is-active) { color: var(--arc-cyan); border-color: var(--arc-cyan); }
+.cmp-tab-dot { color: #4cffb0; }
+.cmp-tab.is-active .cmp-tab-dot { color: #0a6a3a; }
+.cmp-pane { display: flex; flex-direction: column; gap: 10px; }
+.cmp-pane.hidden { display: none; }
+.cmp-tasks { display: flex; flex-direction: column; gap: 12px; }
+.cmp-task {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  background: var(--arc-panel); border: 2px solid var(--arc-edge);
+  box-shadow: inset 0 0 0 2px var(--arc-ring), 0 0 0 2px var(--arc-ring);
+}
+.cmp-task.is-ready { border-color: #4cffb0; }
+.cmp-task.is-locked { opacity: 0.6; }
+.cmp-task-head { display: flex; align-items: center; gap: 12px; }
+.cmp-task-name { font-size: 8px; margin-bottom: 6px; }
+.cmp-task-step { font-size: 6px; color: var(--arc-red); letter-spacing: 0.12em; }
+.cmp-task-title { font-size: 9px; color: var(--arc-yellow); }
+.cmp-task-text { margin: 0; font-size: 7px; line-height: 1.9; color: var(--arc-white); }
+.cmp-task-goal { display: flex; justify-content: space-between; gap: 8px; font-size: 7px; color: var(--arc-dim); }
+.cmp-task-goal span:last-child { color: var(--arc-white); }
+.cmp-task-bar { height: 8px; background: #0a1030; border: 2px solid var(--arc-edge); }
+.cmp-task-bar i { display: block; height: 100%; background: var(--arc-cyan); }
+.cmp-task.is-ready .cmp-task-bar i { background: #4cffb0; }
+.cmp-task-rw { font-size: 7px; line-height: 2; color: var(--arc-yellow); }
+.cmp-task-lock { font-size: 7px; line-height: 1.9; color: var(--arc-dim); }
+.cmp-task-lock .i { width: 12px; height: 12px; vertical-align: -2px; }

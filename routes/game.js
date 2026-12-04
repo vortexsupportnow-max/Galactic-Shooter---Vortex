@@ -253,6 +253,11 @@ function validateRunStats(body) {
   stats.weaponMax = raw.weaponMax === true && stats.enemiesKilled >= 30;
   // A boss every 5 waves; at most one per boss wave reached can die in FURIA.
   stats.furyKills = within(toCount(raw.furyKills), bosses);
+  // Campaign tasks: ship parts drop from bosses (one each) and rarely from
+  // elites; boss kills must be known boss ids, at most one per boss wave.
+  stats.parts = within(toCount(raw.parts), bosses + Math.ceil(stats.wave / 2));
+  const bossKills = Array.isArray(raw.bossKills) ? raw.bossKills.filter(id => typeof id === 'string' && C.BOSS_IDS.includes(id)) : [];
+  stats.bossKills = bossKills.length <= bosses ? bossKills : [];
 
   return { ok: true, stats };
 }
@@ -524,7 +529,7 @@ async function fetchUserProfileData(supabase, userId) {
   const [userResult, abilitiesResult, achievementsResult, skinsResult, passResult, missionsResult] = await Promise.all([
     supabase
       .from('users')
-      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, ${STREAK_USER_COLUMNS}`)
+      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, campaign, ${STREAK_USER_COLUMNS}`)
       .eq('id', userId)
       .maybeSingle(),
     supabase
@@ -564,6 +569,9 @@ async function fetchUserProfileData(supabase, userId) {
     bonus_wheel_spins: userResult.data.bonus_wheel_spins || 0,
     upgrade_tokens: userResult.data.upgrade_tokens || 0,
     badges: userResult.data.badges || [],
+    // Classic runs drop ship parts once Bullone's tasks are open and unfinished
+    parts_hunt: C.taskUnlocked('bullone', (userResult.data.campaign || {}).stars || {})
+      && C.taskOf(userResult.data.campaign, 'bullone').i < C.TASKS.bullone.chain.length,
     wheel_available: getWheelAvailability(userResult.data.last_wheel_spin_at),
     streak: getStreakStatus(userResult.data),
     abilities: abilitiesResult.data || [],
@@ -603,7 +611,7 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
 
     const { data: user, error: userErr } = await supabase
       .from('users')
-      .select('nickname, max_score, max_wave, games_played, coins, gems, equipped_skin')
+      .select('nickname, max_score, max_wave, games_played, coins, gems, equipped_skin, campaign')
       .eq('id', userId)
       .single();
     if (userErr) throw new Error(userErr.message);
@@ -650,6 +658,19 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
 
     const newAchievements = await checkAchievements(supabase, userId, runStats);
 
+    // Campaign tasks (Bullone, Kira) advance with classic runs (non-fatal)
+    let tasksChanged = false;
+    try {
+      const camp = C.applyRunToTasks(user.campaign, runStats);
+      if (camp) {
+        const { error: campErr } = await supabase.from('users').update({ campaign: camp }).eq('id', userId);
+        if (campErr) throw new Error(campErr.message);
+        tasksChanged = true;
+      }
+    } catch (e) {
+      console.warn('campaign task update failed (non-fatal):', e.message);
+    }
+
     const { error: trimErr } = await supabase.rpc('trim_user_scores', { p_user_id: userId, p_keep: 10 });
     if (trimErr) console.warn('trim_user_scores failed (non-fatal):', trimErr.message);
 
@@ -673,7 +694,7 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
       }
     }
 
-    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements } });
+    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
@@ -1722,7 +1743,50 @@ router.get('/campaign', async (req, res) => {
         lv.rewards = { clear: describeRewards(lv.rewards.clear), perfect: describeRewards(lv.rewards.perfect) };
       }
     }
+    data.tasks = {};
+    for (const [giver, chain] of Object.entries(C.TASKS)) {
+      const st = C.taskOf(user && user.campaign, giver);
+      const task = chain.chain[st.i];
+      const unlockLevel = C.LEVELS.get(chain.unlockAfter);
+      data.tasks[giver] = {
+        unlocked: C.taskUnlocked(giver, stars),
+        unlockAfter: { id: unlockLevel.id, title: unlockLevel.title, n: unlockLevel.index + 1 },
+        index: st.i, total: chain.chain.length,
+        current: task ? {
+          id: task.id, title: task.title, text: task.text, type: task.type, target: task.target,
+          bossName: task.boss ? C.BOSS_NAMES[task.boss] : null,
+          progress: Math.min(st.p, task.target), rewards: describeRewards(task.rewards)
+        } : null
+      };
+    }
     res.json({ success: true, data });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+router.post('/campaign/claim-task', userLock('campaign-claim-task'), async (req, res) => {
+  try {
+    const giver = String((req.body || {}).giver || '');
+    const chain = C.TASKS[giver];
+    if (!chain) return res.json({ success: false, error: 'Incarico sconosciuto' });
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: user, error } = await supabase.from('users').select('campaign').eq('id', userId).single();
+    if (error) throw new Error(error.message);
+    const camp = user.campaign && typeof user.campaign === 'object' ? user.campaign : {};
+    if (!C.taskUnlocked(giver, camp.stars || {})) return res.json({ success: false, error: 'Incarichi ancora bloccati' });
+    const st = C.taskOf(camp, giver);
+    const task = chain.chain[st.i];
+    if (!task) return res.json({ success: false, error: 'Hai già completato tutti gli incarichi' });
+    if (st.p < task.target) return res.json({ success: false, error: 'Incarico non ancora completato' });
+
+    // Advance first: a second claim can't pay the same task twice
+    const next = { ...camp, tasks: { ...(camp.tasks || {}), [giver]: { i: st.i + 1, p: 0 } } };
+    const { error: upErr } = await supabase.from('users').update({ campaign: next }).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+    const items = await grantRewards(supabase, userId, task.rewards);
+    res.json({ success: true, data: { taskId: task.id, done: task.done, rewards: items, chainComplete: st.i + 1 >= chain.chain.length } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }

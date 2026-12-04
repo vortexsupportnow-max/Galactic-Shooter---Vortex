@@ -408,9 +408,19 @@
       </div>
       <div class="cmp-wrap">
         <div class="cmp-kicker">LUNAR MISSION</div>
-        <h3 class="cmp-chapter" id="campaign-chapter">CAPITOLO 1</h3>
-        <p class="cmp-intro" id="campaign-intro"></p>
-        <div class="cmp-levels" id="campaign-levels"></div>
+        <div class="cmp-tabs" role="tablist">
+          <button class="cmp-tab is-active" id="cmp-tab-btn-levels" role="tab" data-tab="levels">MISSIONI</button>
+          <button class="cmp-tab" id="cmp-tab-btn-tasks" role="tab" data-tab="tasks">INCARICHI <span class="cmp-tab-dot hidden" id="cmp-tasks-dot">●</span></button>
+        </div>
+        <div class="cmp-pane" id="cmp-tab-levels">
+          <h3 class="cmp-chapter" id="campaign-chapter">CAPITOLO 1</h3>
+          <p class="cmp-intro" id="campaign-intro"></p>
+          <div class="cmp-levels" id="campaign-levels"></div>
+        </div>
+        <div class="cmp-pane hidden" id="cmp-tab-tasks">
+          <p class="cmp-intro">Bullone e Kira ti affidano incarichi da completare nella modalità classica. Gli ultimi di ogni catena sbloccano abilità leggendarie.</p>
+          <div class="cmp-tasks" id="campaign-tasks"></div>
+        </div>
       </div>
     </div>
 
@@ -745,6 +755,16 @@
         <div class="cmp-res-rows" id="cmp-res-rows"></div>
         <button class="btn btn-primary" id="cmp-res-continue">CONTINUA</button>
         <button class="btn btn-ghost" id="cmp-res-retry">RIPROVA</button>
+      </div>
+    </div>
+
+    <!-- Campaign: task reward -->
+    <div id="campaign-reward" class="overlay hidden">
+      <div class="advent-panel cmp-panel" role="dialog" aria-labelledby="cmp-reward-title">
+        <h3 id="cmp-reward-title">INCARICO COMPLETATO</h3>
+        <div class="cmp-res-level" id="cmp-reward-task"></div>
+        <div class="cmp-res-rw" id="cmp-reward-list"></div>
+        <button class="btn btn-primary" id="cmp-reward-close">OK</button>
       </div>
     </div>
 

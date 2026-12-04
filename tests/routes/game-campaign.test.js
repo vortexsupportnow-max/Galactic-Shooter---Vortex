@@ -173,3 +173,71 @@ describe('POST /campaign/complete', () => {
     expect(skins.map(s => s.skin_id)).toContain('br_binary_star');
   });
 });
+
+describe('tasks (Bullone, Kira)', () => {
+  const run = (extra = {}) => post('/save-score', { runId: RUN, score: 1000, wave: 12, enemiesKilled: 120, gemsCollected: 0, ...extra });
+  const tasks = async () => (await get('/campaign')).body.data.tasks;
+
+  it('stay locked until the character is met in the campaign', async () => {
+    let t = await tasks();
+    expect(t.bullone.unlocked).toBe(false);
+    expect(t.bullone.unlockAfter.id).toBe('c1_l2');
+    await run({ parts: 3 });
+    expect(((await user()).campaign.tasks || {}).bullone).toBeUndefined();
+    expect((await post('/campaign/claim-task', { giver: 'bullone' })).body.success).toBe(false);
+    expect((await get('/profile')).body.data.parts_hunt).toBe(false);
+  });
+
+  it('advance with classic runs and pay once when claimed', async () => {
+    await win('c1_l1'); await win('c1_l2');
+    expect((await get('/profile')).body.data.parts_hunt).toBe(true);
+    await run({ parts: 2 });
+    let t = await tasks();
+    expect(t.bullone.unlocked).toBe(true);
+    expect(t.bullone.current.progress).toBe(2);
+    expect(t.kira.unlocked).toBe(false);
+    expect((await post('/campaign/claim-task', { giver: 'bullone' })).body.success).toBe(false);
+
+    await run({ parts: 5 });
+    t = await tasks();
+    expect(t.bullone.current.progress).toBe(3); // capped at the target
+    const coins = (await user()).coins;
+    const res = await post('/campaign/claim-task', { giver: 'bullone' });
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.done).toMatch(/materiale/);
+    expect((await user()).coins).toBe(coins + 1500);
+    t = await tasks();
+    expect(t.bullone.index).toBe(1);
+    expect(t.bullone.current.type).toBe('wave');
+    expect(t.bullone.current.progress).toBe(0);
+    expect((await post('/campaign/claim-task', { giver: 'bullone' })).body.success).toBe(false);
+
+    // wave tasks keep the best single run
+    await run({ wave: 8 });
+    await run({ wave: 11 });
+    await run({ wave: 9 });
+    expect((await tasks()).bullone.current.progress).toBe(10);
+  });
+
+  it('count only known boss ids, at most one per boss wave', async () => {
+    await win('c1_l1'); await win('c1_l2'); await win('c1_l3');
+    // Kira: k1 = 400 kills
+    await run({ enemiesKilled: 400 });
+    expect((await post('/campaign/claim-task', { giver: 'kira' })).body.success).toBe(true);
+    // k2 = the Hive Queen (mega0)
+    await run({ wave: 12, bossKills: ['mega0', 'mega0', 'mega0'] }); // 3 kills in 2 boss waves: dropped
+    expect((await tasks()).kira.current.progress).toBe(0);
+    await run({ wave: 12, bossKills: ['fake', 'mega1'] });
+    expect((await tasks()).kira.current.progress).toBe(0);
+    await run({ wave: 12, bossKills: ['classic', 'mega0'] });
+    const t = await tasks();
+    expect(t.kira.current.progress).toBe(1);
+    expect(t.kira.current.bossName).toMatch(/REGINA/);
+  });
+
+  it('drop implausible part counts', async () => {
+    await win('c1_l1'); await win('c1_l2');
+    await run({ wave: 4, parts: 50 });
+    expect((await tasks()).bullone.current.progress).toBe(0);
+  });
+});
