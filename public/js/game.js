@@ -25,7 +25,7 @@ class GalacticGame {
     this.canvas = document.getElementById('gameCanvas');
     // Render above the logical 480×700 playfield so everything stays crisp when
     // scaled up: 2× on desktop, 1.5× on phones (about half the pixels to fill).
-    const SR = this.sceneRes = (typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE) ? 1.5 : RES;
+    const SR = this.sceneRes = this._baseRes = (typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE) ? 1.5 : RES;
     this.canvas.width = 480 * SR;
     this.canvas.height = 700 * SR;
     // With WebGL the 2D scene goes to an offscreen canvas and postfx.js builds
@@ -56,6 +56,9 @@ class GalacticGame {
     this.vignette = this._makeVignette();
 
     this._boundLoop = this._loop.bind(this);
+    this._frameDue = createFrameLimiter(60);
+    this._quality = 0;
+    this._slowMs = 0;
     this._onSurrenderClick = this._onSurrenderClick.bind(this);
     this._setupInput();
     this.surrenderBtn = document.getElementById('btn-surrender');
@@ -77,19 +80,38 @@ class GalacticGame {
   }
 
   // ── Adaptive quality ───────────────────────────────────────────────────────
-  // If the game runs under ~40 fps for 3 seconds of play, switch to reduced
-  // effects for the rest of the session (the saved setting is untouched).
+  // If the game runs under ~40 fps for 3 seconds of play it steps down one
+  // level, and again after another 3 slow seconds, for the rest of the session
+  // (the saved settings are untouched):
+  //   1 = scene drawn at a lower resolution, 2 = reduced effects too,
+  //   3 = native resolution.
   _adaptQuality(frameMs) {
     const gs = this.gs;
     if (!gs || gs.paused || gs.gameOver || document.hidden || frameMs <= 0 || frameMs > 250) return;
-    const settings = window.gameSettings || {};
-    if (settings.lowfx || this._autoLow) return;
-    this._slowMs = Math.max(0, (this._slowMs || 0) + (frameMs > 25 ? frameMs : -frameMs * 0.5));
+    if (this._quality >= 3) return;
+    this._slowMs = Math.max(0, this._slowMs + (frameMs > 25 ? frameMs : -frameMs * 0.5));
     if (this._slowMs > 3000) {
-      this._autoLow = true;
-      settings.lowfx = true;
-      if (gs.floaters) gs.floaters.add(240, 560, 'GRAFICA ALLEGGERITA PER LA FLUIDITÀ', '#9aa3c8', 5, 2200);
+      this._slowMs = 0;
+      this._quality++;
+      this._applyQuality();
+      if (this._quality === 1 && gs.floaters) gs.floaters.add(240, 560, 'GRAFICA ALLEGGERITA PER LA FLUIDITÀ', '#9aa3c8', 5, 2200);
     }
+  }
+
+  _applyQuality() {
+    const q = this._quality;
+    if (q >= 2 && window.gameSettings) window.gameSettings.lowfx = true;
+    this._setSceneRes(q >= 3 ? 1 : q >= 1 ? (this._baseRes >= 2 ? 1.5 : 1.25) : this._baseRes);
+  }
+
+  // Resize the backing stores; the logical 480×700 playfield never changes
+  _setSceneRes(sr) {
+    if (sr === this.sceneRes) return;
+    this.sceneRes = sr;
+    const w = Math.round(480 * sr), h = Math.round(700 * sr);
+    this.canvas.width = w; this.canvas.height = h;
+    if (this.sceneCanvas) { this.sceneCanvas.width = w; this.sceneCanvas.height = h; }
+    this.ctx.setTransform(sr, 0, 0, sr, 0, 0);
   }
 
   // ── Gamepad ────────────────────────────────────────────────────────────────
@@ -616,6 +638,7 @@ class GalacticGame {
 
   _loop(now) {
     this.animId = requestAnimationFrame(this._boundLoop);
+    if (!this._frameDue(now)) return;
     const dt = Math.min(now - this.lastTime, 50);
     this.lastTime = now;
 

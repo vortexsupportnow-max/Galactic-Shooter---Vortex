@@ -53,8 +53,10 @@ const MenuBackdrop = (function () {
     sun.gpuA = [1, 0.86, 0.62];
   }
 
+  const frameDue = createFrameLimiter(60);
   function frame(now) {
     raf = requestAnimationFrame(frame);
+    if (!frameDue(now)) return;
     const gameOn = document.getElementById('screen-game')?.classList.contains('active');
     document.body.classList.toggle('in-game', !!gameOn);
     if (wasGame && !gameOn) seedScene();     // back to the menu: restore its planets

@@ -119,6 +119,7 @@ class BossRushGame extends GalacticGame {
 
   // Override _loop to use boss rush update/render
   _loop(now) {
+    if (!this._frameDue(now)) { this.animId = requestAnimationFrame(this._boundLoop); return; }
     const dt = Math.min(now - this.lastTime, 50);
     this.lastTime = now;
     if (!this.gs) return;
