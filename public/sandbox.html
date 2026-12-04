@@ -274,7 +274,13 @@
             <div class="mode-card-desc">Onde infinite di nemici.<br>Sopravvivi il più a lungo possibile.</div>
             <button class="btn btn-cyan btn-primary" id="mode-btn-normal"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>GIOCA</span></button>
           </div>
-          <div class="mode-card mode-card--boss-rush" id="mode-card-boss-rush">
+          <div class="mode-card mode-card--campaign" id="mode-card-campaign">
+            <div class="mode-card-icon"><svg class="i" aria-hidden="true"><use href="#i-modes"/></svg></div>
+            <div class="mode-card-name">CAMPAGNA</div>
+            <div class="mode-card-desc">Lunar Mission: difendi la Base Selene.<br>Missioni, personaggi e ricompense uniche.</div>
+            <button class="btn btn-cyan btn-primary" id="mode-btn-campaign"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>CAMPAGNA</span></button>
+          </div>
+          <div class="mode-card mode-card--boss-rush hidden" id="mode-card-boss-rush">
             <div class="mode-card-icon"><svg class="i" aria-hidden="true"><use href="#i-skull"/></svg></div>
             <div class="mode-card-name">BOSS RUSH</div>
             <div class="mode-card-desc">5 boss cosmici in sequenza.<br>Nessun respawn. Solo il migliore sopravvive.</div>
@@ -393,6 +399,21 @@
     </div>
 
     <!-- Profile Screen -->
+    <!-- Campaign Screen -->
+    <div id="screen-campaign" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="campaign-back">‹ INDIETRO</button>
+        <h2 class="screen-title">CAMPAGNA</h2>
+        <div class="header-currency" id="campaign-stars">★ 0</div>
+      </div>
+      <div class="cmp-wrap">
+        <div class="cmp-kicker">LUNAR MISSION</div>
+        <h3 class="cmp-chapter" id="campaign-chapter">CAPITOLO 1</h3>
+        <p class="cmp-intro" id="campaign-intro"></p>
+        <div class="cmp-levels" id="campaign-levels"></div>
+      </div>
+    </div>
+
     <div id="screen-profile" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="profile-back">‹ INDIETRO</button>
@@ -680,6 +701,62 @@
     </div>
 
     <!-- New Year gift (31 Dec – 1 Jan) -->
+    <!-- Campaign: briefing -->
+    <div id="campaign-brief" class="overlay hidden">
+      <div class="advent-panel cmp-panel" role="dialog" aria-labelledby="cmp-brief-title">
+        <div class="cmp-brief-head">
+          <canvas class="cmp-face cmp-face--big" id="cmp-brief-face" aria-hidden="true"></canvas>
+          <div>
+            <div class="cmp-brief-giver" id="cmp-brief-giver"></div>
+            <h3 id="cmp-brief-title"></h3>
+          </div>
+        </div>
+        <div class="cmp-label">OBIETTIVO</div>
+        <p class="cmp-brief-objective" id="cmp-brief-objective"></p>
+        <div class="cmp-label">STELLE</div>
+        <div class="cmp-brief-stars" id="cmp-brief-stars"></div>
+        <div class="cmp-label">RICOMPENSE</div>
+        <div class="cmp-brief-rewards" id="cmp-brief-rewards"></div>
+        <button class="btn btn-primary" id="cmp-brief-play">INIZIA MISSIONE</button>
+        <button class="btn btn-ghost" id="cmp-brief-close">CHIUDI</button>
+      </div>
+    </div>
+
+    <!-- Campaign: dialogue -->
+    <div id="campaign-dialog" class="cmp-dialog hidden" role="dialog" aria-live="polite">
+      <div class="cmp-dlg-box">
+        <canvas class="cmp-face cmp-face--big" id="cmp-dlg-face" aria-hidden="true"></canvas>
+        <div class="cmp-dlg-main">
+          <div class="cmp-dlg-name" id="cmp-dlg-name"></div>
+          <div class="cmp-dlg-role" id="cmp-dlg-role"></div>
+          <p class="cmp-dlg-text" id="cmp-dlg-text"></p>
+          <div class="cmp-dlg-hint">TOCCA PER CONTINUARE ▸</div>
+        </div>
+        <button class="btn btn-ghost cmp-dlg-skip" id="cmp-dlg-skip">SALTA</button>
+      </div>
+    </div>
+
+    <!-- Campaign: result -->
+    <div id="campaign-result" class="overlay hidden">
+      <div class="advent-panel cmp-panel cmp-result" role="dialog" aria-labelledby="cmp-res-title">
+        <h3 id="cmp-res-title">MISSIONE COMPIUTA</h3>
+        <div class="cmp-res-level" id="cmp-res-level"></div>
+        <div class="cmp-res-stars" id="cmp-res-stars"></div>
+        <div class="cmp-res-rows" id="cmp-res-rows"></div>
+        <button class="btn btn-primary" id="cmp-res-continue">CONTINUA</button>
+        <button class="btn btn-ghost" id="cmp-res-retry">RIPROVA</button>
+      </div>
+    </div>
+
+    <!-- Campaign: chapter complete -->
+    <div id="campaign-chapter-done" class="overlay hidden">
+      <div class="advent-panel cmp-panel" role="dialog" aria-labelledby="cmp-done-title">
+        <h3 id="cmp-done-title">CAPITOLO COMPLETATO</h3>
+        <p class="advent-sub">Il Confine regge. Ma la Voce ha promesso di tornare a mezzanotte...<br>Il prossimo capitolo arriva il 28 dicembre.</p>
+        <button class="btn btn-primary" id="campaign-chapter-done-close">OK</button>
+      </div>
+    </div>
+
     <div id="newyear-overlay" class="overlay hidden">
       <div class="advent-panel newyear-panel" role="dialog" aria-labelledby="newyear-title">
         <div class="newyear-year">2027</div>
@@ -756,6 +833,7 @@
   <script src="/js/hud.js"></script>
   <script src="/js/game.js"></script>
   <script src="/js/boss_rush.js"></script>
+  <script src="/js/campaign.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/season_pass.js"></script>

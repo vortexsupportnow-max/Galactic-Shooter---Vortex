@@ -15,6 +15,7 @@ function showScreen(name) {
   if (name !== 'game') {
     if (gameInstance) gameInstance.stop();
     if (window.bossRushInstance) window.bossRushInstance.stop();
+    if (typeof campaignInstance !== 'undefined' && campaignInstance) campaignInstance.stop();
   }
 }
 

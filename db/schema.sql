@@ -69,6 +69,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak            INTEGER NOT 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_last       DATE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_life_used  BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_cycles     INTEGER NOT NULL DEFAULT 0;
+-- Campaign progress (lib/campaign.js): { "stars": { "<levelId>": 1..3 } }
+ALTER TABLE users ADD COLUMN IF NOT EXISTS campaign                 JSONB   NOT NULL DEFAULT '{}';
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.

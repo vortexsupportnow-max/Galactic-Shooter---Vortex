@@ -1,0 +1,175 @@
+'use strict';
+
+// Campaign: level data, unlock order, stars, one-time rewards and the checks
+// on what the client reports (time, kills, parts, objective).
+
+jest.mock('../../db/database', () => ({
+  getDB: jest.fn(),
+  initDB: jest.fn().mockResolvedValue(undefined)
+}));
+jest.mock('../../lib/runSession', () => ({
+  startRun: jest.fn().mockResolvedValue('0'.repeat(32)),
+  consumeRun: jest.fn()
+}));
+
+process.env.JWT_SECRET = 'test-secret';
+
+const request = require('supertest');
+const express = require('express');
+const { getDB } = require('../../db/database');
+const { consumeRun } = require('../../lib/runSession');
+const { createLocalClient } = require('../../db/localDb');
+const C = require('../../lib/campaign');
+const gameRouter = require('../../routes/game');
+
+let db, userId, app;
+
+async function user() {
+  const { data } = await db.from('users').select('*').eq('id', userId).single();
+  return data;
+}
+
+beforeAll(() => {
+  app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => { req.user = { userId, nickname: 'Tester' }; next(); });
+  app.use('/api/game', gameRouter);
+});
+beforeEach(async () => {
+  db = createLocalClient(null);
+  getDB.mockReturnValue(db);
+  await db.from('users').insert({ nickname: 'Tester', password_hash: 'x' });
+  const { data } = await db.from('users').select('id').eq('nickname', 'Tester').single();
+  userId = data.id;
+  consumeRun.mockReset();
+  consumeRun.mockResolvedValue({ ok: true, elapsed: 600000 });
+});
+
+const post = (path, body = {}) => request(app).post(`/api/game${path}`).send(body);
+const get = path => request(app).get(`/api/game${path}`);
+const RUN = '0'.repeat(32);
+// A clean completion of a level: no life lost, inside par
+const win = (levelId, extra = {}) => {
+  const lv = C.LEVELS.get(levelId);
+  const timeMs = lv.objective.type === 'survive' ? lv.objective.ms : Math.max(C.levelMinMs(lv), 60000);
+  const kills = lv.objective.type === 'kills' ? lv.objective.count : 40;
+  const parts = lv.objective.type === 'parts' ? lv.objective.count : 0;
+  return post('/campaign/complete', { levelId, runId: RUN, timeMs, livesLost: 0, kills, parts, ...extra });
+};
+
+describe('campaign data', () => {
+  it('has unique level ids, valid objectives and a boss as the last step of boss levels', () => {
+    const all = C.CHAPTERS.flatMap(ch => ch.levels);
+    expect(all.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(all.map(l => l.id)).size).toBe(all.length);
+    for (const lv of all) {
+      expect(['clear', 'boss', 'kills', 'parts', 'survive']).toContain(lv.objective.type);
+      expect(C.CHARACTERS[lv.giver]).toBeDefined();
+      for (const [who] of [...lv.before, ...lv.after]) expect(C.CHARACTERS[who]).toBeDefined();
+      if (lv.objective.type === 'boss') expect(lv.steps[lv.steps.length - 1].boss).toBeTruthy();
+      expect(lv.par * 1000).toBeGreaterThan(C.levelMinMs(lv));
+    }
+  });
+});
+
+describe('GET /campaign', () => {
+  it('opens only the first level for a new player and describes rewards', async () => {
+    const res = await get('/campaign');
+    expect(res.body.success).toBe(true);
+    const levels = res.body.data.chapters[0].levels;
+    expect(levels[0].unlocked).toBe(true);
+    expect(levels[1].unlocked).toBe(false);
+    expect(levels[0].stars).toBe(0);
+    expect(levels[0].rewards.clear[0].description).toMatch(/MONETE/);
+    expect(res.body.data.characters.irina.name).toMatch(/IRINA/);
+  });
+});
+
+describe('POST /campaign/complete', () => {
+  it('pays the first clear once, then only better stars', async () => {
+    let res = await win('c1_l1', { livesLost: 1 });
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.stars).toBe(1);
+    expect(res.body.data.firstClear).toBe(true);
+    expect((await user()).coins).toBe(600);
+
+    res = await win('c1_l1', { livesLost: 1 });
+    expect(res.body.data.rewards).toHaveLength(0);
+    expect((await user()).coins).toBe(600);
+
+    res = await win('c1_l1');
+    expect(res.body.data.stars).toBe(3);
+    expect(res.body.data.rewards.map(r => r.type)).toEqual(['gems']);
+    expect((await user()).gems).toBe(10);
+    expect((await user()).campaign.stars.c1_l1).toBe(3);
+
+    res = await win('c1_l1');
+    expect(res.body.data.rewards).toHaveLength(0);
+  });
+
+  it('gives 2 stars without a life lost but over par', async () => {
+    const res = await win('c1_l1', { timeMs: 200000 });
+    expect(res.body.data.stars).toBe(2);
+  });
+
+  it('keeps levels locked until the previous one is done', async () => {
+    let res = await win('c1_l2');
+    expect(res.body.success).toBe(false);
+    await win('c1_l1');
+    res = await win('c1_l2');
+    expect(res.body.success).toBe(true);
+    const levels = (await get('/campaign')).body.data.chapters[0].levels;
+    expect(levels[2].unlocked).toBe(true);
+    expect(levels[3].unlocked).toBe(false);
+  });
+
+  it('refuses runs that are faster than real time or than the level allows', async () => {
+    consumeRun.mockResolvedValue({ ok: true, elapsed: 20000 });
+    let res = await win('c1_l1', { timeMs: 90000 });
+    expect(res.body.success).toBe(false);
+    consumeRun.mockResolvedValue({ ok: true, elapsed: 5000 });
+    res = await win('c1_l1', { timeMs: 5000 });
+    expect(res.body.success).toBe(false);
+    expect((await user()).coins).toBe(0);
+  });
+
+  it('refuses a used run id', async () => {
+    consumeRun.mockResolvedValue({ ok: false, error: 'Partita già salvata o non valida.' });
+    const res = await win('c1_l1');
+    expect(res.body.success).toBe(false);
+  });
+
+  it('checks the objective numbers', async () => {
+    await win('c1_l1');
+    let res = await win('c1_l2', { parts: 2 });
+    expect(res.body.success).toBe(false);
+    res = await win('c1_l2', { parts: 999 });
+    expect(res.body.success).toBe(false);
+    res = await win('c1_l2');
+    expect(res.body.success).toBe(true);
+
+    res = await win('c1_l3', { kills: 59 });
+    expect(res.body.success).toBe(false);
+    consumeRun.mockResolvedValue({ ok: true, elapsed: 60000 });
+    res = await win('c1_l3', { kills: 500 });
+    expect(res.body.success).toBe(false);
+  });
+
+  it('refuses a lost level and unknown levels', async () => {
+    expect((await win('c1_l1', { livesLost: 3 })).body.success).toBe(false);
+    expect((await post('/campaign/complete', { levelId: 'nope', runId: RUN, timeMs: 60000, livesLost: 0, kills: 0, parts: 0 })).body.success).toBe(false);
+  });
+
+  it('reports the chapter as complete on the last first clear and grants the finale aura', async () => {
+    const levels = C.CHAPTERS[0].levels;
+    let res;
+    for (const lv of levels) {
+      consumeRun.mockResolvedValue({ ok: true, elapsed: 600000 });
+      res = await win(lv.id);
+      expect(res.body.success).toBe(true);
+    }
+    expect(res.body.data.chapterComplete).toBe(true);
+    const { data: skins } = await db.from('user_skins').select('skin_id').eq('user_id', userId);
+    expect(skins.map(s => s.skin_id)).toContain('br_binary_star');
+  });
+});

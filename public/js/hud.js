@@ -96,7 +96,7 @@ class HUD {
     ctx.textAlign = 'center';
     ctx.font = gameFont(6);
     ctx.fillStyle = '#00e5ff';
-    ctx.fillText(`WAVE ${gs.wave}`, W / 2, 13);
+    ctx.fillText(gs.waveName || `WAVE ${gs.wave}`, W / 2, 13);
     ctx.font = gameFont(11);
     ctx.fillStyle = '#ffffff';
     ctx.shadowColor = gs.odTimer > 0 ? '#ffcc33' : '#00ffff';

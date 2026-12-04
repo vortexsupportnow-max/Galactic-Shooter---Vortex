@@ -860,6 +860,11 @@ function initModeSelectHandlers() {
     startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore });
   });
 
+  document.getElementById('mode-btn-campaign').addEventListener('click', () => {
+    closeModeSelect();
+    window.openCampaign();
+  });
+
   document.getElementById('mode-btn-boss-rush').addEventListener('click', async () => {
     if (!_isBossRushUnlocked()) return;
     closeModeSelect();

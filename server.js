@@ -73,7 +73,7 @@ app.use('/api/leaderboard', apiLimiter, leaderboardRoutes);
 
 // The newest columns in db/schema.sql: if selecting them fails, the SQL script
 // has not been re-run on this database yet.
-const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles';
+const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign';
 
 // Deployment diagnostics. Deliberately says whether things work, never why in
 // detail and never a secret — the reasons go to the server logs.

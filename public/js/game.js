@@ -869,29 +869,35 @@ class GalacticGame {
     }
 
     // Wave flow
-    if (!gs.waveComplete && !gs.bossWave && gs.enemies.length === 0 && gs.spawnQueue.length === 0 && !gs.boss) {
+    if (!gs.waveComplete && !gs.bossWave && !gs.halted && gs.enemies.length === 0 && gs.spawnQueue.length === 0 && !gs.boss) {
       this._onWaveCleared();
     }
     if (gs.waveComplete) {
       gs.waveCountdown -= dt;
       if (gs.waveCountdown <= 0) {
         gs.waveComplete = false;
-        gs.wave++;
-        gs.coinsCollected += gs.wave * 10;
-        const sector = sectorForWave(gs.wave);
-        if (sector !== this.background.sectorIndex) {
-          this.background.setSector(sector);
-          gs.sectorLabel = `SETTORE ${sector + 1}: ${SECTORS[sector].name}`;
-        } else {
-          gs.sectorLabel = null;
-        }
-        if (gs.wave % 5 === 0) {
-          gs.bossWave = true;
-          this._spawnBoss();
-        } else {
-          this._spawnWave(gs.wave);
-        }
+        this._advanceWave();
       }
+    }
+  }
+
+  // Next wave of an endless run (the campaign overrides this with its script)
+  _advanceWave() {
+    const gs = this.gs;
+    gs.wave++;
+    gs.coinsCollected += gs.wave * 10;
+    const sector = sectorForWave(gs.wave);
+    if (sector !== this.background.sectorIndex) {
+      this.background.setSector(sector);
+      gs.sectorLabel = `SETTORE ${sector + 1}: ${SECTORS[sector].name}`;
+    } else {
+      gs.sectorLabel = null;
+    }
+    if (gs.wave % 5 === 0) {
+      gs.bossWave = true;
+      this._spawnBoss();
+    } else {
+      this._spawnWave(gs.wave);
     }
   }
 
@@ -1453,6 +1459,7 @@ class GalacticGame {
       pk.update(dt, p, magnetAll, gs.magnetRange);
       if (pk.dead) {
         gs.pickups.splice(i, 1);
+        if (pk.missed && pk.kind === 'part') this._onPartMissed(pk);
         if (pk.missed && pk.kind === 'medal' && gs.medalLevel > 0) {
           gs.medalLevel = Math.max(0, gs.medalLevel - gs.medalMissPenalty);
         }
@@ -1460,7 +1467,9 @@ class GalacticGame {
       }
       if (!pk.collides(p)) continue;
       gs.pickups.splice(i, 1);
-      if (pk.kind === 'medal') {
+      if (pk.kind === 'part') {
+        this._onPartCollected(pk);
+      } else if (pk.kind === 'medal') {
         const value = Math.round(MEDAL_VALUES[Math.min(gs.medalLevel, MEDAL_VALUES.length - 1)] * this._scoreMult());
         gs.score += value;
         gs.medalLevel++;
@@ -1520,6 +1529,10 @@ class GalacticGame {
     }
     if (gs.bonusSlot && gs.bonusSlot.flash > 0) gs.bonusSlot.flash -= dt;
   }
+
+  // Ship parts only exist in the campaign (campaign.js)
+  _onPartCollected() {}
+  _onPartMissed() {}
 
   _updateTrail(dt) {
     const gs = this.gs;
@@ -1652,6 +1665,7 @@ class GalacticGame {
     const special = this._waveSpecial(wave);
     const formation = special === 'swarm_rush' ? 'swarm' : this._waveFormation(wave);
     let count = Math.min(5 + wave * 2, 40);
+    if (gs.countBoost) count = Math.round(count * gs.countBoost); // campaign: bigger waves
     if (special === 'swarm_rush') count = Math.min(count + 6, 46);
     if (special === 'meteor_storm' || special === 'sniper_nest') count = Math.ceil(count * 0.6);
     const eliteP = this._eliteChance(wave, special);
@@ -2290,6 +2304,7 @@ class GalacticGame {
     }
 
     if (!gs.gameOver) this.hud.draw(ctx, gs);
+    if (gs.campaign) this._renderObjective(ctx, gs, now);
 
     if (gs.perkChoice && !gs.gameOver) this._renderPerkChoice(ctx, gs, now);
     else this._renderAnnouncements(ctx, gs, now);
@@ -2349,13 +2364,13 @@ class GalacticGame {
       const t = gs.waveAnnounce;
       ctx.globalAlpha = Math.min(1, t / 500);
       const slide = Math.max(0, (t - 1500) / 300) * 40;
-      this._glowText(ctx, `WAVE ${gs.wave}`, 240 - slide, 320, 22, '#ffffff', 30);
+      this._glowText(ctx, gs.waveName || `WAVE ${gs.wave}`, 240 - slide, 320, 22, '#ffffff', 30);
       let y = 352;
       if (gs.sectorLabel) {
         this._glowText(ctx, gs.sectorLabel, 240, y, 7, SECTORS[this.background.sectorIndex].star, 12);
         y += 22;
       }
-      if (gs.bossWave || gs.wave % 5 === 0) {
+      if (gs.bossWave || (!gs.campaign && gs.wave % 5 === 0)) {
         this._glowText(ctx, '⚠ BOSS IN ARRIVO', 240, y, 10, '#ff3388', 18);
       } else if (gs.waveLabel) {
         this._glowText(ctx, gs.waveLabel, 240, y, 9, '#00e0c0', 15);
@@ -2377,7 +2392,7 @@ class GalacticGame {
       this._glowText(ctx, gs.lastWaveBonus > 0 ? 'PERFETTO!' : 'WAVE CLEAR!', 240, 310, Math.round(18 * scale), gs.lastWaveBonus > 0 ? '#ffdd33' : '#00ffff', 25);
       ctx.font = gameFont(8);
       ctx.fillStyle = '#ffff66';
-      ctx.fillText(`+${gs.wave * 10} MONETE`, 240, 342);
+      if (!gs.campaign) ctx.fillText(`+${gs.wave * 10} MONETE`, 240, 342);
       let y = 362;
       if (gs.lastWaveBonus > 0) {
         ctx.fillStyle = '#ffdd33';
@@ -2389,7 +2404,7 @@ class GalacticGame {
       }
       ctx.font = gameFont(6);
       ctx.fillStyle = '#9aa3c8';
-      ctx.fillText(`WAVE ${gs.wave + 1} TRA ${(gs.waveCountdown / 1000).toFixed(1)}s`, 240, 414);
+      ctx.fillText(`${gs.nextWaveName || `WAVE ${gs.wave + 1}`} TRA ${(gs.waveCountdown / 1000).toFixed(1)}s`, 240, 414);
     }
     ctx.restore();
   }

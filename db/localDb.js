@@ -28,6 +28,7 @@ const DEFAULTS = {
     terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
     bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
     season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
+    campaign: {},
     created_at: new Date().toISOString()
   }),
   user_abilities: () => ({ level: 1 }),

@@ -6,6 +6,7 @@ const { generateRecoveryCode, hashRecoveryCode } = require('../lib/recoveryCode'
 const userLock = require('../middleware/userLock');
 const { startRun, consumeRun } = require('../lib/runSession');
 const S = require('../lib/season');
+const C = require('../lib/campaign');
 
 const router = express.Router();
 
@@ -1689,6 +1690,101 @@ router.post('/claim-event-gift', userLock('claim-event-gift'), async (req, res) 
 // ── Boss Rush Mode ────────────────────────────────────────────────────────────
 
 // A Boss Rush run is exactly 5 bosses; everything else is derived from that.
+// ===== CAMPAIGN (lib/campaign.js) =====
+// Levels run on the normal engine in the browser. Like save-score, the server
+// cannot replay a level, but it checks what it can: the level must be unlocked,
+// the run id must be fresh and enough real time must have passed, and the
+// reported numbers must fit the objective. Rewards are paid once per level
+// (first completion) and once more for the first 3-star result.
+const CAMPAIGN_MAX_KILLS_PER_SEC = 4;
+const CAMPAIGN_MAX_PARTS = 30;
+
+function campaignStars(u) {
+  const c = u && u.campaign && typeof u.campaign === 'object' ? u.campaign : {};
+  return c.stars && typeof c.stars === 'object' ? c.stars : {};
+}
+
+function describeRewards(list) {
+  return (list || []).map(r => ({ ...r, description: describeReward(r) }));
+}
+
+router.get('/campaign', async (req, res) => {
+  try {
+    const { data: user, error } = await getDB().from('users')
+      .select('campaign').eq('id', req.user.userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    const stars = campaignStars(user);
+    const data = C.publicCampaign();
+    for (const ch of data.chapters) {
+      for (const lv of ch.levels) {
+        lv.stars = stars[lv.id] || 0;
+        lv.unlocked = C.isUnlocked(lv.id, stars);
+        lv.rewards = { clear: describeRewards(lv.rewards.clear), perfect: describeRewards(lv.rewards.perfect) };
+      }
+    }
+    res.json({ success: true, data });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+router.post('/campaign/complete', userLock('campaign-complete'), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const lv = C.LEVELS.get(String(body.levelId || ''));
+    if (!lv) return res.json({ success: false, error: 'Livello sconosciuto' });
+    const timeMs = toCount(body.timeMs, -1);
+    const livesLost = toCount(body.livesLost, -1);
+    const kills = toCount(body.kills, -1);
+    const parts = toCount(body.parts, -1);
+    if (timeMs < 0 || livesLost < 0 || kills < 0 || parts < 0) return res.json({ success: false, error: 'Dati della missione non validi' });
+    if (livesLost > 2) return res.json({ success: false, error: 'Missione non completata' });
+    if (parts > CAMPAIGN_MAX_PARTS) return res.json({ success: false, error: 'Dati della missione non validi' });
+
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: user, error: userErr } = await supabase.from('users')
+      .select('campaign').eq('id', userId).single();
+    if (userErr) throw new Error(userErr.message);
+    const stars = { ...campaignStars(user) };
+    if (!C.isUnlocked(lv.id, stars)) return res.json({ success: false, error: 'Livello ancora bloccato' });
+
+    const run = await consumeRun(supabase, userId, body.runId, 1);
+    if (!run.ok) return res.json({ success: false, error: run.error });
+    // Game time can't exceed real time (a little slack for clocks), and a
+    // level can't be finished faster than its waves arrive.
+    const minMs = C.levelMinMs(lv);
+    if (run.elapsed + 3000 < timeMs || run.elapsed < minMs || timeMs < minMs - 3000) {
+      return res.json({ success: false, error: 'Missione rifiutata: tempi non validi' });
+    }
+    if (kills > Math.ceil(run.elapsed / 1000) * CAMPAIGN_MAX_KILLS_PER_SEC) {
+      return res.json({ success: false, error: 'Missione rifiutata: dati non validi' });
+    }
+    const obj = lv.objective;
+    if (obj.type === 'kills' && kills < obj.count) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
+    if (obj.type === 'parts' && parts < obj.count) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
+    if (obj.type === 'survive' && timeMs < obj.ms - 1000) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
+
+    const got = C.computeStars(lv, { livesLost, timeMs });
+    const before = stars[lv.id] || 0;
+    const rewards = [];
+    if (before === 0) rewards.push(...lv.rewards.clear);
+    if (got === 3 && before < 3) rewards.push(...lv.rewards.perfect);
+    stars[lv.id] = Math.max(before, got);
+
+    const { error: upErr } = await supabase.from('users')
+      .update({ campaign: { ...(user.campaign || {}), stars } }).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+    const items = rewards.length ? await grantRewards(supabase, userId, rewards) : [];
+
+    const chapter = C.CHAPTERS.find(ch => ch.id === lv.chapter);
+    const chapterComplete = before === 0 && chapter.levels.every(l => (stars[l.id] || 0) > 0);
+    res.json({ success: true, data: { stars: got, best: stars[lv.id], firstClear: before === 0, rewards: items, chapterComplete } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
 const BR_BOSS_IDS = ['nebulox', 'void_tyrant', 'star_crusher', 'chronos_rex', 'astral_sentinel'];
 const BR_MAX_BOSSES_PER_RUN = 5;
 const BR_MAX_RUN_MS = 2 * 60 * 60 * 1000; // 2h is already absurd for a 5-boss run

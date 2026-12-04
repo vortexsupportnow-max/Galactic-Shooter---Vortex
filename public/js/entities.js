@@ -206,6 +206,33 @@ class Pickup {
 
   draw(ctx) {
     const t = this.age;
+    if (this.kind === 'part') {
+      // Campaign ship part: a spinning cyan hull plate with a bolt in the middle
+      const pulse = 0.75 + Math.sin(t * 0.01) * 0.25;
+      FX.glow(ctx, this.x, this.y, 20, '#46f0ff', 0.9 * pulse);
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(t * 0.003);
+      ctx.fillStyle = '#0d3a4a';
+      ctx.strokeStyle = '#9af6ff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 8, Math.sin(a) * 8);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8fdff';
+      ctx.fillRect(-2, -2, 4, 4);
+      ctx.fillStyle = '#46f0ff';
+      ctx.fillRect(-6, -0.75, 3, 1.5); ctx.fillRect(3, -0.75, 3, 1.5);
+      ctx.restore();
+      ctx.font = gameFont(5);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#9af6ff';
+      ctx.fillText('PEZZO', this.x, this.y + 17);
+      return;
+    }
     if (this.kind === 'core') {
       FX.glow(ctx, this.x, this.y, 14, '#ff7a1a', 0.85);
       ctx.save();

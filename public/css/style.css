@@ -2937,3 +2937,74 @@ body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none
 }
 .newyear-rewards { width: 100%; font-size: 9px; line-height: 2.2; text-align: center; padding: 8px; border: 2px dashed #3a4278; }
 @media (prefers-reduced-motion: reduce) { #screen-menu.arcade .arc-countdown.is-final { animation: none; } }
+
+/* ===== CAMPAIGN · LUNAR MISSION (campaign.js) ===== */
+.cmp-wrap { width: 100%; max-width: 480px; padding: 14px 12px 28px; display: flex; flex-direction: column; gap: 10px; font-family: var(--arc-font); }
+.cmp-kicker { font-size: 7px; letter-spacing: 0.2em; color: var(--arc-red); text-align: center; }
+.cmp-chapter { margin: 0; font-size: 12px; font-weight: 400; text-align: center; color: var(--arc-yellow); text-shadow: 2px 2px 0 #1a0638, 0 0 10px rgba(255, 210, 63, 0.35); }
+.cmp-intro { margin: 0 0 4px; font-size: 7px; line-height: 1.9; color: var(--arc-dim); text-align: center; }
+.cmp-levels { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.cmp-levels::before { content: ''; position: absolute; left: 22px; top: 10px; bottom: 10px; width: 2px; background: repeating-linear-gradient(to bottom, var(--arc-edge) 0 6px, transparent 6px 10px); }
+.cmp-node {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px; text-align: left; cursor: pointer; font-family: var(--arc-font); color: var(--arc-white);
+  background: var(--arc-panel); border: 2px solid var(--arc-edge);
+  box-shadow: inset 0 0 0 2px var(--arc-ring), 0 0 0 2px var(--arc-ring);
+}
+.cmp-node:hover:not(:disabled), .cmp-node:focus-visible { border-color: var(--arc-cyan); outline: none; }
+.cmp-node.is-next { border-color: var(--arc-yellow); animation: cmp-pulse 1.6s steps(2) infinite; }
+.cmp-node.is-finale { border-color: var(--arc-red); }
+.cmp-node.is-locked { cursor: default; opacity: 0.5; }
+@keyframes cmp-pulse { 50% { box-shadow: inset 0 0 0 2px var(--arc-ring), 0 0 0 2px var(--arc-ring), 0 0 14px -2px var(--arc-yellow); } }
+.cmp-num { flex: 0 0 26px; height: 26px; display: grid; place-items: center; font-size: 9px; color: #07091f; background: var(--arc-cyan); z-index: 1; }
+.cmp-node.is-locked .cmp-num { background: var(--arc-edge); color: var(--arc-dim); }
+.cmp-node.is-finale .cmp-num { background: var(--arc-red); color: #fff; }
+.cmp-face { width: 40px; height: 40px; image-rendering: pixelated; image-rendering: crisp-edges; border: 2px solid var(--arc-edge); flex: 0 0 auto; }
+.cmp-face--big { width: 72px; height: 72px; }
+.cmp-body { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-title { font-size: 9px; color: var(--arc-white); }
+.cmp-giver { font-size: 6px; }
+.cmp-stars { font-size: 11px; white-space: nowrap; color: var(--arc-dim); }
+.cmp-stars .i { width: 14px; height: 14px; }
+.cmp-star { color: #2a3166; }
+.cmp-star.is-on { color: var(--arc-yellow); text-shadow: 0 0 6px rgba(255, 210, 63, 0.6); }
+.cmp-error { font-size: 7px; color: var(--arc-red); text-align: center; line-height: 1.8; }
+
+.cmp-panel { border-color: var(--arc-cyan); }
+.cmp-brief-head { display: flex; align-items: center; gap: 12px; width: 100%; }
+.cmp-brief-head h3 { text-align: left; margin-top: 6px; }
+.cmp-brief-giver { font-size: 7px; }
+.cmp-label { align-self: stretch; font-size: 7px; color: var(--arc-red); letter-spacing: 0.12em; border-bottom: 2px solid #1a1f4a; padding-bottom: 4px; }
+.cmp-brief-objective { margin: 0; align-self: stretch; font-size: 8px; line-height: 1.9; color: var(--arc-white); }
+.cmp-brief-stars, .cmp-brief-rewards { align-self: stretch; font-size: 7px; line-height: 2.2; color: var(--arc-white); }
+.cmp-brief-stars .cmp-star { font-size: 9px; }
+.cmp-rw-head { color: var(--arc-dim); margin-top: 2px; }
+.cmp-rw-head.is-got { color: #4cffb0; }
+
+.cmp-dialog { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; padding: 0 8px 18px; background: linear-gradient(to top, rgba(0, 0, 8, 0.85), rgba(0, 0, 8, 0.25) 60%); cursor: pointer; }
+.cmp-dialog.hidden { display: none; }
+.cmp-dlg-box {
+  position: relative; width: min(100%, 520px); display: flex; gap: 12px; padding: 12px;
+  font-family: var(--arc-font); background: rgba(3, 4, 16, 0.97); border: 2px solid var(--arc-cyan);
+  box-shadow: inset 0 0 0 2px var(--arc-ring), 0 0 0 2px var(--arc-ring);
+}
+.cmp-dialog.is-voce .cmp-dlg-box { border-color: var(--arc-red); }
+.cmp-dlg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.cmp-dlg-name { font-size: 8px; }
+.cmp-dlg-role { font-size: 6px; color: var(--arc-dim); }
+.cmp-dlg-text { margin: 4px 0 0; min-height: 4.6em; font-size: 8px; line-height: 1.9; color: var(--arc-white); }
+.cmp-dialog.is-voce .cmp-dlg-text { color: #ffb0b0; }
+.cmp-dlg-hint { font-size: 6px; color: var(--arc-dim); text-align: right; animation: cmp-blink 1s steps(2) infinite; }
+@keyframes cmp-blink { 50% { opacity: 0; } }
+.cmp-dlg-skip { position: absolute; top: -34px; right: 0; width: auto; padding: 6px 10px; font-size: 7px; }
+
+.cmp-result h3 { font-size: 12px; }
+#campaign-result.is-fail .cmp-result { border-color: var(--arc-red); }
+#campaign-result.is-fail h3 { color: var(--arc-red); text-shadow: 2px 2px 0 #1a0638; }
+.cmp-res-level { font-size: 8px; color: var(--arc-cyan); }
+.cmp-res-stars { font-size: 26px; letter-spacing: 6px; }
+.cmp-res-stars:empty { display: none; }
+.cmp-res-rows { align-self: stretch; display: flex; flex-direction: column; gap: 8px; font-size: 8px; }
+.cmp-res-rows > div:not(.cmp-res-rw):not(.cmp-error) { display: flex; justify-content: space-between; color: var(--arc-dim); }
+.cmp-res-rows > div > span:last-child { color: var(--arc-white); }
+.cmp-res-rw { padding: 8px; border: 2px dashed #3a4278; line-height: 2.1; text-align: center; color: var(--arc-yellow); }
