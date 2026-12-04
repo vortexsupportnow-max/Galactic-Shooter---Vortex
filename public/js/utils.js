@@ -56,6 +56,57 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+// ===== WINTER SEASON DRESSING =====
+// Snow, the snowy sector and festive enemies are on while WELCOME 2027 runs
+// (14 Dec 2026 – 31 Jan 2027, Italian time). season_pass.js corrects the client
+// clock with the server's; ?winter=1 / ?winter=0 forces it for testing.
+const WINTER_SEASON_RANGE = {
+  start: Date.parse('2026-12-13T23:00:00Z'),   // 14 Dec, 00:00 Rome
+  part2: Date.parse('2026-12-27T23:00:00Z'),   // 28 Dec: festive boss, New Year event
+  newYear: Date.parse('2026-12-31T23:00:00Z'), // 1 Jan 2027, 00:00 Rome
+  end: Date.parse('2027-01-31T23:00:00Z')
+};
+let _winterForced = null;
+try {
+  const params = new URLSearchParams(location.search);
+  const q = params.get('winter');
+  if (q === '1' || q === '0') _winterForced = q === '1';
+  // Sandbox preview of a season day (?season=2026-12-24), same as the server
+  const day = params.get('season');
+  const at = day && Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T11:00:00Z` : day);
+  if (at) window.__serverClockSkew = at - Date.now();
+} catch (e) { /* no location (tests) */ }
+
+// Server-corrected time (season_pass.js sets the skew from server_now)
+function seasonNow() { return Date.now() + (window.__serverClockSkew || 0); }
+
+function isWinterSeason() {
+  if (_winterForced !== null) return _winterForced;
+  const now = seasonNow();
+  return now >= WINTER_SEASON_RANGE.start && now < WINTER_SEASON_RANGE.end;
+}
+
+// Part 2 (from 28 Dec): the festive boss joins the boss bag
+function isWinterPart2() {
+  if (_winterForced !== null) return _winterForced;
+  const now = seasonNow();
+  return now >= WINTER_SEASON_RANGE.part2 && now < WINTER_SEASON_RANGE.end;
+}
+
+// ===== PILOT BADGES =====
+// Earned badges shown next to a nickname (leaderboards, menu, profile).
+// Only known ids are rendered, so nothing user-supplied reaches the markup.
+const PILOT_BADGES = {
+  og26: { label: 'OG 26', title: 'Streak invernale completata · WELCOME 2027' }
+};
+
+function badgeHtml(badges) {
+  if (!Array.isArray(badges)) return '';
+  return badges.filter(id => PILOT_BADGES[id])
+    .map(id => `<span class="pilot-badge pilot-badge--${id}" title="${PILOT_BADGES[id].title}">${PILOT_BADGES[id].label}</span>`)
+    .join('');
+}
+
 // ===== RARITY COLORS =====
 const RARITY_COLORS = {
   common: '#aaaaaa',

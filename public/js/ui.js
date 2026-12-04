@@ -39,6 +39,7 @@ function showMainMenu() {
   updateStreakButton();
   refreshPatchNotesBadge();
   initStarField('menuStars');
+  if (window.refreshNewYearGift) window.refreshNewYearGift().catch(() => {});
   // Refresh season pass mini-panel
   if (window.fetchPassData) {
     window.fetchPassData().then(data => {
@@ -53,6 +54,8 @@ async function updateCurrency() {
     document.getElementById('menu-coins').textContent = formatNumber(res.data.coins || 0);
     document.getElementById('menu-gems').textContent = formatNumber(res.data.gems || 0);
     _profileData = res.data;
+    const nickEl = document.getElementById('menu-nickname');
+    if (nickEl && res.data.nickname) nickEl.innerHTML = escapeHtml(res.data.nickname) + badgeHtml(res.data.badges);
     refreshWheelStatus();
     updateStreakButton();
   }
@@ -82,7 +85,7 @@ async function loadProfile() {
   content.innerHTML = `
     <div class="profile-card">
       <h3>PILOT INFO</h3>
-      <div class="stat-row"><span>NICKNAME</span><span class="val">${escapeHtml(d.nickname)}</span></div>
+      <div class="stat-row"><span>NICKNAME</span><span class="val">${escapeHtml(d.nickname)}${badgeHtml(d.badges)}</span></div>
       <div class="stat-row"><span>JOINED</span><span class="val">${new Date(d.created_at).toLocaleDateString()}</span></div>
     </div>
     <div class="profile-card">
@@ -98,6 +101,8 @@ async function loadProfile() {
       <div class="stat-row"><span>MAX WAVE</span><span class="val">${d.max_wave}</span></div>
       <div class="stat-row"><span>ABILITÀ</span><span class="val">${aCount}/${Object.values(ABILITIES).filter(a => !a.season_exclusive).length}</span></div>
       <div class="stat-row"><span>CASSE GRATIS</span><span class="val">${(d.free_mystery_crates || 0) + (d.free_void_crates || 0)}</span></div>
+      ${d.upgrade_tokens ? `<div class="stat-row"><span>⬆️ GETTONI</span><span class="val">${d.upgrade_tokens}</span></div>` : ''}
+      ${d.bonus_wheel_spins ? `<div class="stat-row"><span>🎡 GIRI EXTRA</span><span class="val">${d.bonus_wheel_spins}</span></div>` : ''}
       <div class="stat-row"><span>AURE POSSEDUTE</span><span class="val">${skinsOwned}/${Object.values(SKINS).filter(s => !s.season_exclusive && !s.streak_exclusive).length}</span></div>
     </div>
     <div class="profile-card">
@@ -105,7 +110,7 @@ async function loadProfile() {
       <div class="stat-row"><span>AURA</span><span class="val" style="color:#ff66cc">${skinLabel}</span></div>
       ${skinObj ? `<div class="stat-row"><span>BOOST</span><span class="val" style="font-size:0.38rem;color:var(--yellow)">${skinObj.description}</span></div>` : ''}
       ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#ff4400">★ SEASON EXCLUSIVE</span><span class="val" style="color:#ff4400">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
-      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ff6600">🔥 STREAK EXCLUSIVE</span><span class="val" style="color:#ff6600">30 Giorni</span></div>` : ''}
+      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ff6600">🔥 STREAK EXCLUSIVE</span><span class="val" style="color:#ff6600">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
     </div>
     <div class="profile-card">
       <h3>🔑 CODICE DI RECUPERO</h3>
@@ -192,6 +197,11 @@ async function loadCollection() {
   _profileData = res.data;
 
   document.getElementById('coll-coins').textContent = formatNumber(res.data.coins || 0);
+  // (optional elements: a page cached from before the season lacks them)
+  const tokens = res.data.upgrade_tokens || 0;
+  const tokensEl = document.getElementById('coll-tokens');
+  if (tokensEl) tokensEl.textContent = tokens;
+  document.getElementById('coll-tokens-wrap')?.classList.toggle('hidden', !tokens);
 
   renderAbilityGrid(res.data);
 }
@@ -222,7 +232,7 @@ function renderAbilityGrid(profile) {
       ${slotIdx >= 0 ? `<div class="ability-slot-badge">${SLOT_KEYS[slotIdx]}</div>` : ''}
       <div class="ability-name">${ability.name}</div>
       ${ability.season_exclusive ? `<div class="ability-season-tag">${ability.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? '<div class="ability-level" style="color:#ff4400">SOLO DAL PASS</div>' : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
+      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
     `;
 
     if (owned) {
@@ -236,6 +246,18 @@ function renderAbilityGrid(profile) {
           upgradeAbility(ability.id, btn, profile);
         });
         card.appendChild(btn);
+        // Season streak tokens: +1 level for free on the ability the player picks
+        if (profile.upgrade_tokens > 0) {
+          const tokenBtn = document.createElement('button');
+          tokenBtn.className = 'upgrade-btn token-btn';
+          tokenBtn.textContent = '⬆ GETTONE';
+          tokenBtn.title = 'Usa un gettone potenziamento: +1 livello gratis';
+          tokenBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            useUpgradeToken(ability, tokenBtn);
+          });
+          card.appendChild(tokenBtn);
+        }
       } else {
         const maxEl = document.createElement('div');
         maxEl.style.cssText = 'font-size:0.35rem;color:#ffaa00;padding:0.2rem';
@@ -274,6 +296,22 @@ async function upgradeAbility(abilityId, btn, profile) {
     loadCollection();
   } else {
     alert(res.error || 'UPGRADE FAILED');
+    btn.disabled = false;
+  }
+}
+
+async function useUpgradeToken(ability, btn) {
+  if (!confirm(`Usare 1 gettone per portare ${ability.name} al livello successivo?`)) return;
+  btn.disabled = true;
+  const res = await apiFetch('/game/use-upgrade-token', {
+    method: 'POST',
+    body: JSON.stringify({ abilityId: ability.id })
+  });
+  if (res.success) {
+    try { Sounds.levelup(); } catch (e) {}
+    loadCollection();
+  } else {
+    alert(res.error || 'Errore');
     btn.disabled = false;
   }
 }
@@ -626,7 +664,7 @@ async function loadLeaderboard() {
     const waveVal = _lbType === 'scores' ? row.wave : formatNumber(row.score);
     return `<tr class="${isCurrent ? 'current-user' : ''}">
       <td>${i+1}</td>
-      <td>${escapeHtml(row.nickname)}</td>
+      <td>${escapeHtml(row.nickname)}${badgeHtml(row.badges)}</td>
       <td>${val}</td>
       <td>${waveVal}</td>
     </tr>`;
@@ -653,7 +691,7 @@ async function loadBossRushLeaderboard() {
     const ss = (totalSec % 60).toString().padStart(2,'0');
     return `<tr class="${isCurrent ? 'current-user' : ''}">
       <td>${i+1}</td>
-      <td>${escapeHtml(row.nickname)}</td>
+      <td>${escapeHtml(row.nickname)}${badgeHtml(row.badges)}</td>
       <td>${row.bosses_defeated} 💀</td>
       <td>${mm}:${ss}</td>
     </tr>`;
@@ -719,7 +757,7 @@ function initMenuHandlers() {
 
 // ===== PATCH NOTES =====
 // Bump this when the notes in index.html change: it re-arms the "unread" dot.
-const PATCH_NOTES_VERSION = 'v3_0';
+const PATCH_NOTES_VERSION = 'v3_1';
 
 function patchNotesSeenKey() {
   return `gs_patchnotes_seen_${PATCH_NOTES_VERSION}`;
@@ -1078,7 +1116,9 @@ async function runWelcomeFlow() {
   await maybeShowTermsNotice();
   const tutorialShown = await maybeShowTutorial();
   if (tutorialShown) return;
-  if (window.maybeShowSeasonIntro) await window.maybeShowSeasonIntro();
+  const introShown = window.maybeShowSeasonIntro ? await window.maybeShowSeasonIntro() : false;
+  // The New Year gift waits for the next visit rather than stacking on the intro
+  if (!introShown && window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
 }
 
 function getWheelAvailability(profile = _profileData) {
@@ -1116,19 +1156,28 @@ function refreshWheelStatus() {
   const status = document.getElementById('wheel-status');
   const spinBtn = document.getElementById('wheel-spin-btn');
 
+  // Extra spins (pass, advent calendar) are used only while the free one recharges.
+  const bonus = Number(_profileData?.bonus_wheel_spins || 0);
+  const extra = !availability.canSpin && bonus > 0;
+  const extraLabel = bonus ? ` · +${bonus} EXTRA` : '';
+
   if (buttonStatus) {
-    buttonStatus.textContent = availability.canSpin ? 'PRONTA' : `IN ${formatWheelCountdown(availability.remainingMs)}`;
+    buttonStatus.textContent = availability.canSpin ? 'PRONTA'
+      : extra ? `${bonus} EXTRA` : `IN ${formatWheelCountdown(availability.remainingMs)}`;
   }
 
   if (status) {
     status.innerHTML = availability.canSpin
-      ? 'Spin available now.<br>8 rewards with common and rare drops.'
-      : `Next spin available in<br>${formatWheelCountdown(availability.remainingMs)}`;
+      ? `Giro gratis pronto.${bonus ? `<br>Hai anche ${bonus} ${bonus === 1 ? 'giro extra' : 'giri extra'}.` : ''}`
+      : extra
+        ? `${bonus} ${bonus === 1 ? 'giro extra disponibile' : 'giri extra disponibili'}.<br>Giro gratis tra ${formatWheelCountdown(availability.remainingMs)}`
+        : `Prossimo giro tra<br>${formatWheelCountdown(availability.remainingMs)}`;
   }
 
   if (spinBtn && !_wheelSpinning) {
-    spinBtn.disabled = !availability.canSpin;
-    spinBtn.textContent = availability.canSpin ? 'GIRA ORA' : `ATTENDI ${formatWheelCountdown(availability.remainingMs)}`;
+    spinBtn.disabled = !availability.canSpin && !extra;
+    spinBtn.textContent = availability.canSpin ? `GIRA ORA${extraLabel}`
+      : extra ? `GIRO EXTRA (${bonus})` : `ATTENDI ${formatWheelCountdown(availability.remainingMs)}`;
   }
 }
 
@@ -1269,7 +1318,7 @@ function openAbilityInfo(ability, ownedLevel) {
 
   const levelEl = document.getElementById('ability-info-level');
   if (ability.season_exclusive && !ownedLevel) {
-    levelEl.textContent = `${ability.season_tag || 'SEASON PASS'} — Esclusiva, riscatta dal PASS`;
+    levelEl.textContent = `${ability.season_tag || 'SEASON PASS'} — Esclusiva: ${ability.unlock_hint || 'riscatta dal PASS'}`;
     levelEl.style.color = '#ff4400';
   } else {
     levelEl.textContent = ownedLevel ? `LEVEL ${ownedLevel} / 10` : '🔒 BLOCCATA — APRI CASSE PER SBLOCCARE';
@@ -1409,6 +1458,8 @@ function renderSkinGrid() {
     if (skin.boss_rush_exclusive) {
       const obj = skin.unlock_objective || 'Obiettivo Boss Rush';
       lockLabel = `<div class="skin-locked-label br-lock-label-card" title="${obj}">🔒 <span class="br-lock-obj">${obj}</span></div>`;
+    } else if (skin.unlock_label) {
+      lockLabel = `<div class="skin-locked-label">${skin.unlock_label}</div>`;
     } else if (skin.season_exclusive) {
       lockLabel = '<div class="skin-locked-label">★ SOLO DAL PASS</div>';
     } else if (skin.streak_exclusive) {
@@ -1428,7 +1479,7 @@ function renderSkinGrid() {
       <div class="skin-desc">${skin.description}</div>
       <div class="skin-boosts">${boostLines.join(' · ')}</div>
       ${skin.season_exclusive ? `<div class="skin-season-tag">${skin.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${skin.streak_exclusive ? '<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">🔥 STREAK EXCLUSIVE</div>' : ''}
+      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">${skin.streak_tag ? '❄ STREAK INVERNALE' : '🔥 STREAK EXCLUSIVE'}</div>` : ''}
       ${skin.boss_rush_exclusive ? '<div class="skin-season-tag skin-br-tag">⚡ BOSS RUSH</div>' : ''}
       ${isOwned
         ? isEquipped
@@ -1596,7 +1647,68 @@ function refreshStreakUI() {
   if (!_profileData || !_profileData.streak) return;
   const streak = _profileData.streak;
   _streakData = streak;
+  if (streak.mode === 'season14') refreshSeasonStreakUI(streak);
+  else refreshClassicStreakUI(streak);
+  setStreakClaimButton(streak.canClaim);
+}
 
+function setStreakClaimButton(canClaim) {
+  const claimBtn = document.getElementById('streak-claim-btn');
+  if (canClaim) {
+    claimBtn.textContent = 'RISCUOTI';
+    claimBtn.disabled = false;
+    claimBtn.classList.remove('btn-ghost');
+    claimBtn.classList.add('btn-yellow');
+  } else {
+    claimBtn.textContent = '✓ GIÀ RISCOSSO OGGI';
+    claimBtn.disabled = true;
+    claimBtn.classList.remove('btn-yellow');
+    claimBtn.classList.add('btn-ghost');
+  }
+}
+
+const STREAK_REWARD_ICONS = { coins: '🪙', gems: '💎', crate: '📦', spins: '🎡', tokens: '⬆️', ability: '⚡', skin: '🌟', badge: '🏅' };
+
+// WELCOME 2027: 14 days in a row with one spare life per cycle.
+function refreshSeasonStreakUI(streak) {
+  const box = document.querySelector('.streak-box');
+  box.classList.add('is-winter');
+  box.querySelector('h3').textContent = '❄ STREAK INVERNALE · 14 GIORNI';
+  const current = streak.current || 0;
+  document.getElementById('streak-day-num').textContent = current;
+  document.getElementById('streak-progress-bar').style.width = `${(current / streak.days) * 100}%`;
+  const life = streak.willUseLife
+    ? '♥ OGGI USI LA VITA DI SCORTA'
+    : streak.lifeAvailable ? '♥ VITA DI SCORTA PRONTA' : '♡ VITA DI SCORTA USATA';
+  document.getElementById('streak-progress-label').textContent = `${current} / ${streak.days} · ${life}`;
+
+  const nextDay = streak.canClaim ? streak.nextDay : null;
+  document.getElementById('streak-rewards-grid').innerHTML = streak.allRewards.map(d => {
+    const done = streak.canClaim ? d.day < nextDay && !streak.willReset : d.day <= current;
+    const icons = d.rewards.map(r => STREAK_REWARD_ICONS[r.type] || '🎁').join('');
+    const main = d.rewards[0];
+    const label = main.type === 'skin' ? 'AURA' : main.type === 'tokens' ? `×${main.amount}` : main.amount ? formatNumber(main.amount) : '';
+    return `<div class="streak-reward-cell ${done ? 'claimed' : ''} ${d.day === nextDay ? 'next' : ''} ${d.day === streak.days ? 'final' : ''}"
+      title="${d.rewards.map(r => r.description).join(' + ')}">
+      <div class="streak-reward-day">G${d.day}</div>
+      <div class="streak-reward-icon">${icons}</div>
+      <div class="streak-reward-label">${label}</div>
+    </div>`;
+  }).join('');
+
+  const next = document.getElementById('streak-next-reward');
+  if (streak.canClaim) {
+    const reset = streak.willReset ? 'Streak interrotta: si riparte dal giorno 1. ' : '';
+    next.textContent = `${reset}Oggi (G${nextDay}): ${streak.nextRewards.map(r => r.description).join(' + ')}`;
+  } else {
+    next.textContent = `Torna domani per il giorno ${current >= streak.days ? 1 : current + 1}. Giorno 14: aura STELLA POLARE + badge OG 26.`;
+  }
+}
+
+function refreshClassicStreakUI(streak) {
+  const box = document.querySelector('.streak-box');
+  box.classList.remove('is-winter');
+  box.querySelector('h3').textContent = '🔥 STREAK GIORNALIERA';
   const current = streak.current || 0;
   const dayInCycle = current === 0 ? 0 : (((current - 1) % 30) + 1);
   document.getElementById('streak-day-num').textContent = current;
@@ -1636,20 +1748,6 @@ function refreshStreakUI() {
   else if (nr.type === 'ability') nrText = `Prossimo: ⚡ Abilità ${nr.rarity.toUpperCase()}`;
   else if (nr.type === 'skin') nrText = `Prossimo: 🔥 AURA LEGGENDARIA ESCLUSIVA`;
   nextRewardEl.textContent = nrText;
-
-  // Claim button state
-  const claimBtn = document.getElementById('streak-claim-btn');
-  if (streak.canClaim) {
-    claimBtn.textContent = 'RISCUOTI';
-    claimBtn.disabled = false;
-    claimBtn.classList.remove('btn-ghost');
-    claimBtn.classList.add('btn-yellow');
-  } else {
-    claimBtn.textContent = '✓ GIÀ RISCOSSO OGGI';
-    claimBtn.disabled = true;
-    claimBtn.classList.remove('btn-yellow');
-    claimBtn.classList.add('btn-ghost');
-  }
 }
 
 async function claimStreak() {
@@ -1668,10 +1766,14 @@ async function claimStreak() {
   // Show result
   const resultEl = document.getElementById('streak-result');
   resultEl.classList.remove('hidden');
+  const winter = res.data.mode === 'season14';
+  const note = res.data.usedLife ? '<div class="streak-result-note">♥ Vita di scorta usata per il giorno perso</div>'
+    : res.data.reset ? '<div class="streak-result-note">Streak ripartita dal giorno 1</div>' : '';
   resultEl.innerHTML = `
     <div class="streak-result-content">
-      <div class="streak-result-day">GIORNO ${res.data.streakDay} 🔥</div>
-      <div class="streak-result-reward">${res.data.description}</div>
+      <div class="streak-result-day">GIORNO ${res.data.streakDay} ${winter ? '❄' : '🔥'}</div>
+      <div class="streak-result-reward">${winter ? res.data.rewards.map(r => r.description).join('<br>') : res.data.description}</div>
+      ${note}
     </div>
   `;
 
@@ -1680,8 +1782,9 @@ async function claimStreak() {
   btn.classList.remove('btn-yellow');
   btn.classList.add('btn-ghost');
 
-  // Refresh profile data
-  updateCurrency();
+  // Refresh profile data, then the grid (day reached, spare life)
+  await updateCurrency();
+  refreshStreakUI();
 }
 
 function updateStreakButton() {

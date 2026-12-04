@@ -59,6 +59,16 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at   TIMESTAMPTZ;
 -- The one run in progress: issued at game start, consumed by save-score
 ALTER TABLE users ADD COLUMN IF NOT EXISTS run_id              TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS run_started_at      TIMESTAMPTZ;
+-- WELCOME 2027 season: extra wheel spins, ability upgrade tokens, profile
+-- badges, one-off event gifts and the 14-day season streak
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bonus_wheel_spins        INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS upgrade_tokens           INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS badges                   TEXT[]  NOT NULL DEFAULT '{}';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS event_claims             TEXT[]  NOT NULL DEFAULT '{}';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak            INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_last       DATE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_life_used  BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_cycles     INTEGER NOT NULL DEFAULT 0;
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.
@@ -100,13 +110,17 @@ CREATE TABLE IF NOT EXISTS user_skins (
 CREATE TABLE IF NOT EXISTS user_season_pass (
   id            BIGSERIAL PRIMARY KEY,
   user_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  season_id     TEXT NOT NULL DEFAULT 'italy_s2',
+  season_id     TEXT NOT NULL DEFAULT 'winter_2027',
   pulsar        INTEGER NOT NULL DEFAULT 0,
   claimed_tiers TEXT[] NOT NULL DEFAULT '{}',
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE(user_id, season_id)
 );
+
+ALTER TABLE user_season_pass ALTER COLUMN season_id SET DEFAULT 'winter_2027';
+-- Advent calendar boxes opened (1–19)
+ALTER TABLE user_season_pass ADD COLUMN IF NOT EXISTS advent_opened INTEGER[] NOT NULL DEFAULT '{}';
 
 -- Per-user progress on each season mission
 CREATE TABLE IF NOT EXISTS user_mission_progress (

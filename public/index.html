@@ -160,10 +160,11 @@
           <span class="arc-t2" data-text="SHOOTER">SHOOTER</span>
           <span class="arc-t3">— VORTEX —</span>
         </h1>
+        <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
 
         <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
-          <h2 id="season-pause-title">STAGIONE TERMINATA</h2>
-          <p><span>La Stagione Italia è finita: la prossima è in preparazione. Il gioco continua a ricevere aggiornamenti e i tuoi progressi restano salvati.</span></p>
+          <h2 id="season-pause-title">DAL 14 DIC</h2>
+          <p><span>WELCOME 2027 sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!</span></p>
         </section>
 
         <nav class="arc-list" id="arc-list" aria-label="Menu principale">
@@ -177,8 +178,8 @@
 
         <div class="arc-season">
           <div class="arc-season-row">
-            <span class="season-panel-title arc-yellow">ITALIA SEASON</span>
-            <span class="season-panel-end">Fino al 5 Ott</span>
+            <span class="season-panel-title arc-yellow">WELCOME 2027</span>
+            <span class="season-panel-end">Dal 14 Dic</span>
           </div>
           <div class="arc-season-row">
             <span class="arc-dim">PULSAR <span id="menu-pulsar">0</span></span>
@@ -188,6 +189,8 @@
             <button class="arc-chip" id="btn-pass">SPACE PASS</button>
             <button class="arc-chip" id="btn-missions">MISSIONI</button>
             <button class="arc-chip" id="btn-streak">STREAK <span class="arc-tag" id="streak-button-status"></span></button>
+            <button class="arc-chip hidden" id="btn-advent">CALENDARIO <span class="arc-tag" id="advent-button-status"></span></button>
+            <button class="arc-chip arc-chip--gift hidden" id="btn-newyear-gift">REGALO 2027 <span class="arc-tag">● DA APRIRE</span></button>
           </div>
         </div>
 
@@ -293,41 +296,34 @@
           <span class="patchnotes-badge">NOVITÀ</span>
           <h3 class="patchnotes-title"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg> NOVITÀ DELLA VERSIONE</h3>
         </div>
-        <div class="patchnotes-version">V3.0 · Rinascita</div>
-        <div class="patchnotes-date">Novembre 2026</div>
+        <div class="patchnotes-version">V3.1 · WELCOME 2027</div>
+        <div class="patchnotes-date">Dicembre 2026</div>
         <div class="patchnotes-list">
           <div class="patchnotes-section">
-            <div class="patchnotes-section-title">GAMEPLAY</div>
+            <div class="patchnotes-section-title">WINTER SEASON · DAL 14 DICEMBRE</div>
             <ul>
-              <li>Movimento libero in tutte le direzioni; SHIFT per la precisione (si viene colpiti solo al centro della nave)</li>
-              <li>Arma a livelli 1→6 con i nuclei P, missili a ricerca ai livelli alti</li>
-              <li>Le 3 abilità equipaggiate si ricaricano; le abilità extra vanno nello slot bonus F</li>
-              <li>9 potenziamenti da raccogliere e un Upgrade a scelta dopo ogni boss</li>
-              <li>Catena fino a ×10, graze, medaglie e Overdrive per punteggi enormi</li>
+              <li>Space Pass da 30 tier fino al 31 gennaio: la parte 2 si sblocca il 28 dicembre</li>
+              <li>Calendario dell'avvento: una casella al giorno dal 14 dicembre al 1° gennaio, recuperabile per 3 giorni</li>
+              <li>Streak invernale da 14 giorni con una vita di scorta: gettoni potenziamento, casse e l'aura Stella Polare con il badge OG 26</li>
+              <li>4 abilità esclusive: Palla di Neve Cosmica, Ghirlanda Orbitale, Fuochi di Mezzanotte, Brindisi Stellare</li>
+              <li>5 aure: Slitta Cometa, Aurora Boreale, Mezzanotte, Renna Spaziale (tutte le missioni) e Stella Polare</li>
+              <li>70 nuove missioni, anche per graze, onde senza danni e boss sconfitti in FURIA</li>
+              <li>Settore innevato, neve e nemici in festa; giri extra della ruota e casse gratis come premi</li>
             </ul>
           </div>
           <div class="patchnotes-section">
-            <div class="patchnotes-section-title">NEMICI E BOSS</div>
+            <div class="patchnotes-section-title">BOSS E DIFFICOLTÀ</div>
             <ul>
-              <li>Formazioni in volo con picchiate, 5 nuovi nemici e varianti élite</li>
-              <li>Eventi a sorpresa: meteore, imboscate, campi minati, nidi di cecchini</li>
-              <li>6 nuovi boss: Regina dell'Alveare, Gemelli Siderali, Leviatano, Nucleo Specchio, Stella Nera, Corazzata d'Assedio</li>
+              <li>Boss più resistenti e aggressivi con le onde; sotto il 30% di vita (o dopo 40 secondi) entrano in FURIA</li>
+              <li>Dalla wave 10 i boss arrivano con una scorta di nemici</li>
+              <li>Bilanciamento leggero delle abilità</li>
             </ul>
           </div>
           <div class="patchnotes-section">
-            <div class="patchnotes-section-title">GRAFICA</div>
+            <div class="patchnotes-section-title">INTERFACCIA</div>
             <ul>
-              <li>Nebulose, pianeti illuminati e soli lontani in tempo reale; bloom e onde d'urto</li>
-              <li>Ogni aura è una nave diversa; navi e nemici modellati con luci e riflessi</li>
-              <li>Nuova interfaccia in vetro con icone e font rinnovati</li>
-            </ul>
-          </div>
-          <div class="patchnotes-section">
-            <div class="patchnotes-section-title">TELEFONO E CONTROLLI</div>
-            <ul>
-              <li>Trascina il dito ovunque per muovere la nave; tocca gli slot per le abilità</li>
-              <li>Grafica che si alleggerisce da sola se il telefono fatica</li>
-              <li>Supporto controller e pausa automatica</li>
+              <li>Tutte le schermate in stile arcade, come il menu principale</li>
+              <li>Account più sicuro: cambio password, esci da tutti i dispositivi, codice di recupero</li>
             </ul>
           </div>
         </div>
@@ -359,8 +355,8 @@
         <div class="season-intro-confetti" id="season-intro-confetti" aria-hidden="true"></div>
         <div class="season-intro-content">
           <div class="season-intro-kicker">NUOVA STAGIONE</div>
-          <div class="season-intro-emblem" id="season-intro-emblem"><span class="it-flag it-flag--lg"></span></div>
-          <h2 class="season-intro-title" id="season-intro-title">ITALIA SEASON</h2>
+          <div class="season-intro-emblem" id="season-intro-emblem"></div>
+          <h2 class="season-intro-title" id="season-intro-title">WELCOME 2027</h2>
           <div class="season-intro-sub" id="season-intro-sub"></div>
           <div class="season-intro-tagline" id="season-intro-tagline"></div>
           <div class="season-intro-cards" id="season-intro-cards"></div>
@@ -413,6 +409,7 @@
         <h2 class="screen-title">ABILITÀ</h2>
         <div class="header-currency">
           🪙 <span id="coll-coins">0</span>
+          <span class="coll-tokens hidden" id="coll-tokens-wrap" title="Gettoni potenziamento: +1 livello a un'abilità a scelta">⬆️ <span id="coll-tokens">0</span></span>
         </div>
       </div>
       <div class="ability-filters">
@@ -670,6 +667,29 @@
       </div>
     </div>
 
+    <!-- Advent Calendar Overlay (WELCOME 2027) -->
+    <div id="advent-overlay" class="overlay hidden">
+      <div class="advent-panel" role="dialog" aria-labelledby="advent-title">
+        <h3 id="advent-title">❄ CALENDARIO DELL'AVVENTO</h3>
+        <div class="advent-sub" id="advent-sub"></div>
+        <div class="advent-grid" id="advent-grid"></div>
+        <div class="advent-result hidden" id="advent-result" aria-live="polite"></div>
+        <button class="btn btn-ghost" id="advent-close">CHIUDI</button>
+      </div>
+    </div>
+
+    <!-- New Year gift (31 Dec – 1 Jan) -->
+    <div id="newyear-overlay" class="overlay hidden">
+      <div class="advent-panel newyear-panel" role="dialog" aria-labelledby="newyear-title">
+        <div class="newyear-year">2027</div>
+        <h3 id="newyear-title">🎆 REGALO DI CAPODANNO</h3>
+        <div class="advent-sub" id="newyear-sub">Un regalo per tutti i piloti, solo il 31 dicembre e il 1° gennaio.</div>
+        <div class="newyear-rewards" id="newyear-rewards"></div>
+        <button class="btn btn-primary" id="newyear-claim">APRI IL REGALO</button>
+        <button class="btn btn-ghost" id="newyear-close">CHIUDI</button>
+      </div>
+    </div>
+
     <!-- Daily Streak Overlay -->
     <div id="streak-overlay" class="overlay hidden">
       <div class="streak-box">
@@ -693,7 +713,7 @@
     <div id="screen-pass" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="pass-back">‹ INDIETRO</button>
-        <h2 class="screen-title"><span class="it-flag"></span> SPACE PASS</h2>
+        <h2 class="screen-title">❄ SPACE PASS</h2>
         <div class="header-currency">
           ⚡ <span id="pass-pulsar-header">0</span> Pulsar
         </div>

@@ -632,10 +632,31 @@ function enemyThreatMult(wave) { return 1 + Math.max(0, wave - 8) * 0.03; }
 // Formation fire picks up on later waves (capped at twice the base rate)
 function enemyAggroMult(wave) { return Math.min(2, 1 + Math.max(0, wave - 10) * 0.025); }
 
+// Santa-style hat drawn once and reused by every festive enemy
+let _festiveHat = null;
+function festiveHatSprite() {
+  if (_festiveHat) return _festiveHat;
+  const c = document.createElement('canvas');
+  c.width = c.height = 48;
+  const g = c.getContext('2d');
+  g.fillStyle = '#d8202a';
+  g.beginPath(); g.moveTo(8, 36); g.quadraticCurveTo(20, 4, 40, 10); g.quadraticCurveTo(30, 20, 40, 36); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.18)';
+  g.beginPath(); g.moveTo(12, 34); g.quadraticCurveTo(20, 12, 34, 12); g.quadraticCurveTo(24, 20, 22, 34); g.closePath(); g.fill();
+  g.fillStyle = '#f4f6ff';
+  g.fillRect(5, 34, 38, 8);
+  g.beginPath(); g.arc(41, 10, 5, 0, Math.PI * 2); g.fill();
+  _festiveHat = c;
+  return c;
+}
+
 class Enemy {
   constructor(type, x, y, wave, opts = {}) {
     const def = ENEMY_TYPES[type] || ENEMY_TYPES.basic;
     this.type = ENEMY_TYPES[type] ? type : 'basic';
+    // WELCOME 2027: about half the fleet wears a festive hat
+    this.festive = typeof isWinterSeason === 'function' && isWinterSeason() &&
+      this.type !== 'fragment' && this.type !== 'mine' && Math.random() < 0.5;
     this.x = x; this.y = y;
     this.wave = wave;
     this.dead = false;
@@ -780,7 +801,7 @@ class Enemy {
 
     if (this.slowTimer > 0) {
       this.slowTimer -= dt;
-      if (this.slowTimer <= 0) this.slowMult = 1;
+      if (this.slowTimer <= 0) { this.slowMult = 1; this.slowColor = null; }
     }
 
     if (this.type === 'shielder' && this.shieldHp < this.shieldMax) {
@@ -1069,7 +1090,7 @@ class Enemy {
     if (this.slowTimer > 0) {
       ctx.save();
       ctx.globalAlpha = 0.4;
-      ctx.fillStyle = '#4caf2f';
+      ctx.fillStyle = this.slowColor || '#4caf2f';
       ctx.beginPath(); ctx.arc(this.x, this.y, this.width / 2 + 3, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
@@ -1123,6 +1144,16 @@ class Enemy {
       ctx.drawImage(FX.whiteOf(this.sprite), -w / 2, -h / 2, w, h);
     }
     ctx.restore();
+
+    if (this.festive) {
+      const hat = festiveHatSprite();
+      const hw = Math.max(15, w * 0.62);
+      ctx.save();
+      ctx.translate(this.x + w * 0.12, this.y - h * 0.42);
+      ctx.rotate(-0.35);
+      ctx.drawImage(hat, -hw / 2, -hw * 0.85, hw, hw);
+      ctx.restore();
+    }
 
     if (this.type === 'mine') {
       const rate = this.armed ? 0.03 : 0.008;

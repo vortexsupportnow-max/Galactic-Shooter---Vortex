@@ -13,9 +13,9 @@
 function getAbilityRarity(abilityId) {
   const rarities = {
     common:    ['shield','speed_boost','triple_shot','frag_bomb','rapid_fire','heal','spread_shot','homing'],
-    rare:      ['laser','magnetic_field','clone','time_slow','piercing','ricochet','overcharge','drone','bushido_blade','pesto_genovese'],
-    epic:      ['black_hole','emp','rain_of_fire','chain_lightning','vortex','gravity_well','turret','freeze','sakura_storm','pizza_gigante'],
-    legendary: ['god_mode','nuke','time_warp','phoenix','singularity','storm']
+    rare:      ['laser','magnetic_field','clone','time_slow','piercing','ricochet','overcharge','drone','bushido_blade','pesto_genovese','snowball','orbit_garland'],
+    epic:      ['black_hole','emp','rain_of_fire','chain_lightning','vortex','gravity_well','turret','freeze','sakura_storm','pizza_gigante','midnight_fireworks'],
+    legendary: ['god_mode','nuke','time_warp','phoenix','singularity','storm','stellar_toast']
   };
   for (const [rarity, ids] of Object.entries(rarities)) {
     if (ids.includes(abilityId)) return rarity;
@@ -472,6 +472,81 @@ const ABILITIES = {
       };
       gs.particles.emit(gs.player.x, gs.player.y - 30, 20, '#f0b429', { speed: 4, decay: 0.03 });
       Sounds.abilityUse();
+    }
+  },
+
+  // ===== WELCOME 2027 · Winter Season (pass / calendar exclusive) =====
+  snowball: {
+    id: 'snowball', name: 'Palla di Neve Cosmica', rarity: 'rare', icon: 'snowball',
+    season_exclusive: true, season_tag: '❄ WELCOME 2027',
+    description: 'Una palla di neve che cresce rotolando: 160 danni (+25/liv), rallenta i nemici colpiti per 1.5s (+0.1s/liv) e spegne i proiettili',
+    maxLevel: 10,
+    apply(gs, level) {
+      gs.snowball = {
+        x: gs.player.x,
+        y: gs.player.y - 30,
+        vy: -2.6,
+        radius: 22,
+        maxRadius: 58 + level * 2,
+        damage: abilityDmg(gs, 160 + level * 25),
+        slowMs: 1500 + level * 100,
+        angle: 0,
+        hit: new Set(),
+        bossHit: false,
+        timer: 6000
+      };
+      gs.particles.emit(gs.player.x, gs.player.y - 30, 24, '#e8f6ff', { speed: 4, decay: 0.025 });
+      Sounds.abilityUse();
+    }
+  },
+  orbit_garland: {
+    id: 'orbit_garland', name: 'Ghirlanda Orbitale', rarity: 'rare', icon: 'orbit_garland',
+    season_exclusive: true, season_tag: '❄ WELCOME 2027', unlock_label: '🎁 CALENDARIO 25 DIC', unlock_hint: 'casella del 25 dicembre del calendario',
+    description: '8 luci girano attorno alla nave per 7s (+0.4s/liv): 30 danni (+6/liv) a contatto e bloccano i proiettili',
+    maxLevel: 10,
+    apply(gs, level) {
+      gs.garland = {
+        timer: (7 + level * 0.4) * 1000,
+        maxTimer: (7 + level * 0.4) * 1000,
+        angle: 0,
+        radius: 58,
+        count: 8,
+        damage: abilityDmg(gs, 30 + level * 6),
+        cooldowns: new Map()
+      };
+      gs.particles.emit(gs.player.x, gs.player.y, 26, '#ffd23f', { speed: 4, decay: 0.02 });
+      Sounds.abilityUse();
+    }
+  },
+  midnight_fireworks: {
+    id: 'midnight_fireworks', name: 'Fuochi di Mezzanotte', rarity: 'epic', icon: 'midnight_fireworks',
+    season_exclusive: true, season_tag: '❄ WELCOME 2027',
+    description: '7 razzi (+1 ogni 2 liv) esplodono sui nemici: 120 danni (+20/liv) ad area per ogni scoppio',
+    maxLevel: 10,
+    apply(gs, level) {
+      const n = 7 + Math.floor(level / 2);
+      const rockets = [];
+      for (let i = 0; i < n; i++) {
+        rockets.push({ delay: i * 130, launched: false, x: 0, y: 0, tx: 0, ty: 0, t: 0, color: ['#ffd23f', '#ff6ad5', '#46f0ff', '#4cffb0', '#ff5a3a'][i % 5] });
+      }
+      gs.fireworks = { rockets, damage: abilityDmg(gs, 120 + level * 20), radius: 70, elapsed: 0, bursts: [] };
+      Sounds.abilityUse();
+    }
+  },
+  stellar_toast: {
+    id: 'stellar_toast', name: 'Brindisi Stellare', rarity: 'legendary', icon: 'stellar_toast',
+    season_exclusive: true, season_tag: '❄ WELCOME 2027',
+    description: 'Cin cin! Cancella i proiettili nemici, poi per 6s (+0.3s/liv) bollicine dorate inseguono i nemici (26 danni +5/liv) e ripari 3 HP/s',
+    maxLevel: 10,
+    apply(gs, level) {
+      clearEnemyBullets(gs, 5);
+      const p = gs.player;
+      const dur = (6 + level * 0.3) * 1000;
+      gs.toast = { timer: dur, interval: 90, lastSpawn: 0, damage: abilityDmg(gs, 26 + level * 5) };
+      p.regenTimer = Math.max(p.regenTimer || 0, dur); p.regenRate = Math.max(p.regenRate || 0, 3);
+      gs.particles.emit(p.x, p.y - 20, 50, '#ffd23f', { speed: 7, decay: 0.015 });
+      gs.screenFlash = Math.max(gs.screenFlash || 0, 0.35);
+      Sounds.levelup();
     }
   },
 

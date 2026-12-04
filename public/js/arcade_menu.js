@@ -15,6 +15,93 @@
   let ship = { x: 0, y: 0, tx: 0, cool: 0, bank: 0 };
   let waveTimer = 0, bossTimer = 14000, boss = null;
   let shipVisual = null;
+  // WELCOME 2027: New Year fireworks (rockets → bursts) over the attract mode
+  const FW_COLORS = ['#ffd23f', '#ff6ad5', '#46f0ff', '#4cffb0', '#ff5a3a', '#ffffff'];
+  const rockets = [], embers = [], flashes = [];
+  let fwTimer = 0, fwBoost = 0;
+  function launch() {
+    rockets.push({ x: W * (0.15 + Math.random() * 0.7), y: H + 10, vy: -(0.45 + Math.random() * 0.2), top: H * (0.12 + Math.random() * 0.3), color: FW_COLORS[(Math.random() * FW_COLORS.length) | 0] });
+  }
+  function explode(r) {
+    const n = 46 + ((Math.random() * 24) | 0);
+    const big = 0.11 + Math.random() * 0.06;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.08, v = big * (0.75 + Math.random() * 0.35);
+      embers.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1200 + Math.random() * 600, color: Math.random() < 0.2 ? '#ffffff' : r.color });
+    }
+    flashes.push({ x: r.x, y: r.y, life: 260, color: r.color });
+    if (typeof playTone === 'function' && running) playTone(120 + Math.random() * 60, 'sawtooth', 0.12, 0.04);
+  }
+  // Show of fireworks: midnight itself, the first hour of 1 Jan, or on demand
+  window.newYearBurst = () => { fwBoost = Math.max(fwBoost, 6000); };
+  function fireworksRate() {
+    if (typeof WINTER_SEASON_RANGE === 'undefined' || typeof seasonNow !== 'function') return 0;
+    const d = seasonNow() - WINTER_SEASON_RANGE.newYear;
+    if (fwBoost > 0 || (d >= 0 && d < 120000)) return 260;  // the big show
+    if (d >= 0 && d < 3600000) return 900;                  // rest of the first hour
+    if (d >= 0 && d < 86400000) return 4000;                 // all of 1 Jan, now and then
+    return 0;
+  }
+  function updateFireworks(dt) {
+    if (fwBoost > 0) fwBoost -= dt;
+    const rate = fireworksRate();
+    if (rate) { fwTimer -= dt; if (fwTimer <= 0) { launch(); fwTimer = rate * (0.6 + Math.random() * 0.8); } }
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.y += r.vy * dt;
+      if (r.y <= r.top) { explode(r); rockets.splice(i, 1); }
+    }
+    for (let i = embers.length - 1; i >= 0; i--) {
+      const e = embers[i];
+      e.px = e.x; e.py = e.y;
+      e.x += e.vx * dt; e.y += e.vy * dt; e.vy += 0.00012 * dt; e.vx *= 0.995;
+      e.life -= dt;
+      if (e.life <= 0) embers.splice(i, 1);
+    }
+    for (let i = flashes.length - 1; i >= 0; i--) { flashes[i].life -= dt; if (flashes[i].life <= 0) flashes.splice(i, 1); }
+  }
+  function drawFireworks() {
+    if (!rockets.length && !embers.length && !flashes.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of flashes) {
+      const k = f.life / 260, rad = 46 * (1.4 - k);
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rad);
+      g.addColorStop(0, 'rgba(255,255,255,' + (0.9 * k) + ')');
+      g.addColorStop(0.35, f.color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = k; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(f.x, f.y, rad, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const r of rockets) {
+      ctx.fillStyle = r.color; ctx.globalAlpha = 1;
+      ctx.fillRect(r.x - 1.5, r.y - 5, 3, 10);
+      ctx.globalAlpha = 0.5; ctx.fillRect(r.x - 1, r.y + 5, 2, 22);
+      ctx.fillStyle = '#ffd23f'; ctx.globalAlpha = 0.8;
+      ctx.fillRect(r.x - 1 + (Math.random() - 0.5) * 4, r.y + 8 + Math.random() * 14, 2, 2);
+    }
+    ctx.lineCap = 'round';
+    for (const e of embers) {
+      const a = Math.min(1, e.life / 600);
+      ctx.strokeStyle = e.color;
+      ctx.globalAlpha = a * 0.55; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(e.px - (e.x - e.px) * 5, e.py - (e.y - e.py) * 5); ctx.lineTo(e.x, e.y); ctx.stroke();
+      ctx.globalAlpha = a; ctx.fillStyle = e.color;
+      ctx.fillRect(e.x - 2, e.y - 2, 4, 4);
+    }
+    ctx.restore();
+  }
+
+  // WELCOME 2027: snow over the attract mode
+  const snow = [];
+  function resetSnow() {
+    snow.length = 0;
+    if (typeof isWinterSeason !== 'function' || !isWinterSeason()) return;
+    const n = Math.round(Math.min(140, (W * H) / 9000));
+    for (let i = 0; i < n; i++) {
+      snow.push({ x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 2, vy: 0.015 + Math.random() * 0.035, sway: Math.random() * 6.28, a: 0.3 + Math.random() * 0.5 });
+    }
+  }
 
   function spriteSize(s) {
     return s.logicalW || s.width / (RES * 2);
@@ -27,6 +114,7 @@
     canvas.height = Math.round(H * dpr);
     ship.y = H - Math.max(70, H * 0.1);
     if (!ship.x) ship.x = ship.tx = W / 2;
+    resetSnow();
   }
 
   // A formation enters from the top and sweeps sideways while descending.
@@ -55,6 +143,13 @@
   }
 
   function update(dt, t) {
+    updateFireworks(dt);
+    for (const f of snow) {
+      f.sway += dt * 0.0012;
+      f.y += f.vy * dt;
+      f.x += Math.sin(f.sway) * 0.012 * dt;
+      if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+    }
     waveTimer -= dt;
     if (waveTimer <= 0 && enemies.length < 24) { spawnWave(); waveTimer = 4200 + Math.random() * 2500; }
 
@@ -165,6 +260,16 @@
     ctx.globalAlpha = 1;
 
     ShipRenderer.draw(ctx, ship.x, ship.y, shipVisual, { time: t, bank: ship.bank, thrust: 1 });
+
+    drawFireworks();
+    if (snow.length) {
+      ctx.fillStyle = '#ffffff';
+      for (const f of snow) {
+        ctx.globalAlpha = f.a;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   function frame(now) {
@@ -259,7 +364,7 @@
       const me = typeof getNickname === 'function' ? getNickname() : null;
       list.innerHTML = rows.slice(0, 5).map((r, i) => {
         const rank = ['1ST', '2ND', '3RD', '4TH', '5TH'][i];
-        return `<li class="${r.nickname === me ? 'is-me' : ''}"><span>${rank}</span><span class="arc-hs-name">${esc(r.nickname)}</span><span>${pad(r.score)}</span></li>`;
+        return `<li class="${r.nickname === me ? 'is-me' : ''}"><span>${rank}</span><span class="arc-hs-name">${esc(r.nickname)}${typeof badgeHtml === 'function' ? badgeHtml(r.badges) : ''}</span><span>${pad(r.score)}</span></li>`;
       }).join('');
     } catch (_) {
       if (hi) hi.textContent = pad(mine);
