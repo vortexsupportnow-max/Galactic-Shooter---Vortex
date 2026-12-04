@@ -26,6 +26,8 @@ const DEFAULTS = {
     streak_last_claim: null, role: 'player', recovery_hash: null,
     token_version: 0, failed_logins: 0, locked_until: null,
     terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
+    bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
+    season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
     created_at: new Date().toISOString()
   }),
   user_abilities: () => ({ level: 1 }),
@@ -33,7 +35,7 @@ const DEFAULTS = {
   achievements: () => ({ unlocked_at: new Date().toISOString() }),
   user_skins: () => ({}),
   user_season_pass: () => ({
-    season_id: 'italy_s2', pulsar: 0, claimed_tiers: [],
+    season_id: 'winter_2027', pulsar: 0, claimed_tiers: [], advent_opened: [],
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()
   }),
   user_mission_progress: () => ({ progress: 0, completed: false, reward_claimed: false, updated_at: new Date().toISOString() }),

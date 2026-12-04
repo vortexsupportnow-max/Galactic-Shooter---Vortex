@@ -5,6 +5,7 @@ const { fail } = require('../lib/respond');
 const { generateRecoveryCode, hashRecoveryCode } = require('../lib/recoveryCode');
 const userLock = require('../middleware/userLock');
 const { startRun, consumeRun } = require('../lib/runSession');
+const S = require('../lib/season');
 
 const router = express.Router();
 
@@ -88,7 +89,9 @@ const SKINS = {
   br_nova_crown:     { id: 'br_nova_crown',      name: 'NOVA CROWN',        rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.40, gems_mult: 1.40, score_mult: 1.00, extra_lives: 0, starting_shield: false } },
   br_void_wraith:    { id: 'br_void_wraith',     name: 'VOID WRAITH',       rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.35, extra_lives: 1, starting_shield: false } },
   br_binary_star:    { id: 'br_binary_star',     name: 'BINARY STAR',       rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.20, gems_mult: 1.20, score_mult: 1.20, extra_lives: 0, starting_shield: true  } },
-  br_eternal_nemesis:{ id: 'br_eternal_nemesis', name: 'ETERNAL NEMESIS',   rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.50, extra_lives: 2, starting_shield: true  } }
+  br_eternal_nemesis:{ id: 'br_eternal_nemesis', name: 'ETERNAL NEMESIS',   rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.50, extra_lives: 2, starting_shield: true  } },
+  // WELCOME 2027 · Winter Season (pass, calendar, missions and streak — see lib/season.js)
+  ...S.SEASON_SKINS
 };
 
 const SKINS_BY_RARITY = {
@@ -112,14 +115,15 @@ const SKIN_CRATE_TYPES = {
 
 // ── Season-exclusive content (pass-only abilities/skins) ──────────────────────
 // These IDs exist in the game but are NOT in the regular ABILITIES_BY_RARITY crate pools.
-const SEASON_EXCLUSIVE_ABILITIES = ['bushido_blade', 'sakura_storm', 'pesto_genovese', 'pizza_gigante'];
-const SEASON_EXCLUSIVE_SKINS     = ['rising_sun', 'torii_gate', 'tricolore', 'colosseo'];
-const STREAK_EXCLUSIVE_SKINS     = ['streak_inferno'];
+const SEASON_EXCLUSIVE_ABILITIES = ['bushido_blade', 'sakura_storm', 'pesto_genovese', 'pizza_gigante', ...Object.keys(S.SEASON_ABILITIES)];
+const SEASON_EXCLUSIVE_SKINS     = ['rising_sun', 'torii_gate', 'tricolore', 'colosseo', 'comet_sleigh', 'aurora_borealis', 'midnight', 'space_reindeer'];
+const STREAK_EXCLUSIVE_SKINS     = ['streak_inferno', 'north_star'];
 const ABILITY_RARITY_OVERRIDES = {
   bushido_blade: 'rare',
   sakura_storm: 'epic',
   pesto_genovese: 'rare',
-  pizza_gigante: 'epic'
+  pizza_gigante: 'epic',
+  ...S.SEASON_ABILITIES
 };
 
 // Every ability a user can legitimately own — used to reject made-up ids.
@@ -175,154 +179,12 @@ const CLAIM_MISSION_LOCKS = new Set();
 
 // ── Season Pass ───────────────────────────────────────────────────────────────
 
-// Season 2 — ITALIA. Season 1 (japan_s1) ended 2026-06-30; its pass rewards stay
-// owned by whoever claimed them but are no longer obtainable.
-const SEASON_ID   = 'italy_s2';
-const SEASON_NAME = 'ITALIA SEASON';
-const SEASON_END  = new Date('2026-10-05T23:59:59Z');
-
-// Season start = Aug 17 2026 (week anchor for unlocking missions)
-const SEASON_START = new Date('2026-08-17T00:00:00Z');
-
-// difficulty → pulsar/coins/gems rewards
-const MISSION_REWARDS = {
-  easy:   { pulsar: 400,  coins: 500,   gems: 0  },
-  medium: { pulsar: 700,  coins: 1500,  gems: 5  },
-  hard:   { pulsar: 1200, coins: 3000,  gems: 15 },
-  epic:   { pulsar: 1800, coins: 6000,  gems: 30 }
-};
-
-// 70 missions – 10 per week for 7 weeks. Each has: id, week, difficulty, title, desc, type, target
-// pulsar/reward_coins/reward_gems are derived from MISSION_REWARDS at runtime.
-// NOTE: ids are prefixed per season (s2_) because user_mission_progress is keyed by
-// mission_id alone — reusing Season 1 ids would carry over completed/claimed rows.
-const SEASON_MISSIONS_DEF = [
-  // ── Week 1: La Partenza ──────────────────────────────────────────────────
-  { id: 's2_w1_1',  week: 1, difficulty: 'easy',   title: 'Buongiorno Pilota',      desc: 'Gioca 1 partita',                      type: 'games_played',          target: 1    },
-  { id: 's2_w1_2',  week: 1, difficulty: 'easy',   title: 'Antipasto',              desc: 'Abbatti 20 nemici',                    type: 'enemies_killed',        target: 20   },
-  { id: 's2_w1_3',  week: 1, difficulty: 'easy',   title: 'Prima Portata',          desc: "Raggiungi l'onda 3",                   type: 'max_wave_single',       target: 3    },
-  { id: 's2_w1_4',  week: 1, difficulty: 'easy',   title: 'Primi Spiccioli',        desc: 'Guadagna 300 monete in una partita',   type: 'coins_earned_session',  target: 300  },
-  { id: 's2_w1_5',  week: 1, difficulty: 'medium', title: 'Il Vespista',            desc: 'Gioca 5 partite',                      type: 'games_played',          target: 5    },
-  { id: 's2_w1_6',  week: 1, difficulty: 'medium', title: 'Battesimo del Fuoco',    desc: 'Abbatti 80 nemici in totale',          type: 'enemies_killed',        target: 80   },
-  { id: 's2_w1_7',  week: 1, difficulty: 'medium', title: 'Sulla Via Appia',        desc: "Raggiungi l'onda 5",                   type: 'max_wave_single',       target: 5    },
-  { id: 's2_w1_8',  week: 1, difficulty: 'hard',   title: 'Passo del Gran Sasso',   desc: "Raggiungi l'onda 8",                   type: 'max_wave_single',       target: 8    },
-  { id: 's2_w1_9',  week: 1, difficulty: 'hard',   title: 'Bottino da Mercante',    desc: 'Guadagna 1,000 monete in una partita', type: 'coins_earned_session',  target: 1000 },
-  { id: 's2_w1_10', week: 1, difficulty: 'epic',   title: 'Il Condottiero',         desc: "Raggiungi l'onda 12",                  type: 'max_wave_single',       target: 12   },
-
-  // ── Week 2: Il Gladiatore ────────────────────────────────────────────────
-  { id: 's2_w2_1',  week: 2, difficulty: 'easy',   title: "Ritorno nell'Arena",     desc: 'Gioca 3 partite',                      type: 'games_played',          target: 3    },
-  { id: 's2_w2_2',  week: 2, difficulty: 'easy',   title: 'Duello nel Circo',       desc: 'Abbatti 40 nemici',                    type: 'enemies_killed',        target: 40   },
-  { id: 's2_w2_3',  week: 2, difficulty: 'easy',   title: 'Armi del Gladiatore',    desc: 'Usa 2 abilità in una partita',         type: 'abilities_used_single', target: 2    },
-  { id: 's2_w2_4',  week: 2, difficulty: 'easy',   title: "Tesoro dell'Arena",      desc: 'Raccogli 10 gemme in totale',          type: 'gems_collected',        target: 10   },
-  { id: 's2_w2_5',  week: 2, difficulty: 'medium', title: 'Pollice Verso',          desc: 'Abbatti 180 nemici in totale',         type: 'enemies_killed',        target: 180  },
-  { id: 's2_w2_6',  week: 2, difficulty: 'medium', title: 'Il Colosseo',            desc: "Raggiungi l'onda 7",                   type: 'max_wave_single',       target: 7    },
-  { id: 's2_w2_7',  week: 2, difficulty: 'medium', title: 'Bottino del Circo',      desc: 'Raccogli 30 gemme in totale',          type: 'gems_collected',        target: 30   },
-  { id: 's2_w2_8',  week: 2, difficulty: 'hard',   title: 'Trionfo Romano',         desc: "Raggiungi l'onda 10",                  type: 'max_wave_single',       target: 10   },
-  { id: 's2_w2_9',  week: 2, difficulty: 'hard',   title: 'Retiario Esperto',       desc: 'Usa 5 abilità in una partita',         type: 'abilities_used_single', target: 5    },
-  { id: 's2_w2_10', week: 2, difficulty: 'epic',   title: 'Legione Invincibile',    desc: 'Abbatti 400 nemici in totale',         type: 'enemies_killed',        target: 400  },
-
-  // ── Week 3: Il Rinascimento ──────────────────────────────────────────────
-  { id: 's2_w3_1',  week: 3, difficulty: 'easy',   title: 'La Bottega',             desc: 'Gioca 5 partite',                      type: 'games_played',          target: 5    },
-  { id: 's2_w3_2',  week: 3, difficulty: 'easy',   title: 'Pennellate di Fuoco',    desc: 'Abbatti 60 nemici',                    type: 'enemies_killed',        target: 60   },
-  { id: 's2_w3_3',  week: 3, difficulty: 'easy',   title: 'Firenze',                desc: "Raggiungi l'onda 5",                   type: 'max_wave_single',       target: 5    },
-  { id: 's2_w3_4',  week: 3, difficulty: 'easy',   title: 'Il Mecenate',            desc: 'Guadagna 500 monete in una partita',   type: 'coins_earned_session',  target: 500  },
-  { id: 's2_w3_5',  week: 3, difficulty: 'medium', title: "Opera d'Arte",           desc: 'Abbatti 300 nemici in totale',         type: 'enemies_killed',        target: 300  },
-  { id: 's2_w3_6',  week: 3, difficulty: 'medium', title: 'La Cupola',              desc: "Raggiungi l'onda 10",                  type: 'max_wave_single',       target: 10   },
-  { id: 's2_w3_7',  week: 3, difficulty: 'medium', title: "Fiorini d'Oro",          desc: 'Raccogli 60 gemme in totale',          type: 'gems_collected',        target: 60   },
-  { id: 's2_w3_8',  week: 3, difficulty: 'hard',   title: 'Il Genio di Vinci',      desc: "Raggiungi l'onda 13",                  type: 'max_wave_single',       target: 13   },
-  { id: 's2_w3_9',  week: 3, difficulty: 'hard',   title: 'Banco dei Medici',       desc: 'Guadagna 2,000 monete in una partita', type: 'coins_earned_session',  target: 2000 },
-  { id: 's2_w3_10', week: 3, difficulty: 'epic',   title: 'Capolavoro',             desc: 'Abbatti 700 nemici in totale',         type: 'enemies_killed',        target: 700  },
-
-  // ── Week 4: Il Doge ──────────────────────────────────────────────────────
-  { id: 's2_w4_1',  week: 4, difficulty: 'easy',   title: 'Rotta per Venezia',      desc: 'Gioca 8 partite',                      type: 'games_played',          target: 8    },
-  { id: 's2_w4_2',  week: 4, difficulty: 'easy',   title: 'Cannoni della Laguna',   desc: 'Abbatti 80 nemici',                    type: 'enemies_killed',        target: 80   },
-  { id: 's2_w4_3',  week: 4, difficulty: 'easy',   title: 'Maschere e Inganni',     desc: 'Usa 3 abilità in una partita',         type: 'abilities_used_single', target: 3    },
-  { id: 's2_w4_4',  week: 4, difficulty: 'easy',   title: 'Perle della Laguna',     desc: 'Raccogli 20 gemme',                    type: 'gems_collected',        target: 20   },
-  { id: 's2_w4_5',  week: 4, difficulty: 'medium', title: 'Arsenale Veneziano',     desc: 'Abbatti 500 nemici in totale',         type: 'enemies_killed',        target: 500  },
-  { id: 's2_w4_6',  week: 4, difficulty: 'medium', title: 'Ponte dei Sospiri',      desc: "Raggiungi l'onda 12",                  type: 'max_wave_single',       target: 12   },
-  { id: 's2_w4_7',  week: 4, difficulty: 'medium', title: 'Mercante di Rialto',     desc: 'Gioca 15 partite in totale',           type: 'games_played',          target: 15   },
-  { id: 's2_w4_8',  week: 4, difficulty: 'hard',   title: 'Il Carnevale',           desc: "Raggiungi l'onda 15",                  type: 'max_wave_single',       target: 15   },
-  { id: 's2_w4_9',  week: 4, difficulty: 'hard',   title: 'Tesoro di San Marco',    desc: 'Raccogli 100 gemme in totale',         type: 'gems_collected',        target: 100  },
-  { id: 's2_w4_10', week: 4, difficulty: 'epic',   title: 'Il Doge',                desc: 'Abbatti 1,000 nemici in totale',       type: 'enemies_killed',        target: 1000 },
-
-  // ── Week 5: La Dolce Vita ────────────────────────────────────────────────
-  { id: 's2_w5_1',  week: 5, difficulty: 'easy',   title: 'Passeggiata a Roma',     desc: 'Gioca 5 partite',                      type: 'games_played',          target: 5    },
-  { id: 's2_w5_2',  week: 5, difficulty: 'easy',   title: 'Notte in Via Veneto',    desc: 'Abbatti 100 nemici',                   type: 'enemies_killed',        target: 100  },
-  { id: 's2_w5_3',  week: 5, difficulty: 'easy',   title: 'Fontana di Trevi',       desc: "Raggiungi l'onda 6",                   type: 'max_wave_single',       target: 6    },
-  { id: 's2_w5_4',  week: 5, difficulty: 'easy',   title: 'Vita da Star',           desc: 'Guadagna 800 monete in una partita',   type: 'coins_earned_session',  target: 800  },
-  { id: 's2_w5_5',  week: 5, difficulty: 'medium', title: 'Paparazzi',              desc: 'Abbatti 700 nemici in totale',         type: 'enemies_killed',        target: 700  },
-  { id: 's2_w5_6',  week: 5, difficulty: 'medium', title: 'Cinecittà',              desc: "Raggiungi l'onda 14",                  type: 'max_wave_single',       target: 14   },
-  { id: 's2_w5_7',  week: 5, difficulty: 'medium', title: 'Regista Provetto',       desc: 'Usa 8 abilità in una partita',         type: 'abilities_used_single', target: 8    },
-  { id: 's2_w5_8',  week: 5, difficulty: 'hard',   title: 'Il Sorpasso',            desc: "Raggiungi l'onda 18",                  type: 'max_wave_single',       target: 18   },
-  { id: 's2_w5_9',  week: 5, difficulty: 'hard',   title: 'Milano da Bere',         desc: 'Guadagna 3,500 monete in una partita', type: 'coins_earned_session',  target: 3500 },
-  { id: 's2_w5_10', week: 5, difficulty: 'epic',   title: 'La Dolce Vita',          desc: 'Abbatti 1,500 nemici in totale',       type: 'enemies_killed',        target: 1500 },
-
-  // ── Week 6: Il Vulcano ───────────────────────────────────────────────────
-  { id: 's2_w6_1',  week: 6, difficulty: 'easy',   title: 'Ai Piedi del Vesuvio',   desc: 'Gioca 5 partite',                      type: 'games_played',          target: 5    },
-  { id: 's2_w6_2',  week: 6, difficulty: 'easy',   title: 'Colata Lavica',          desc: 'Abbatti 100 nemici',                   type: 'enemies_killed',        target: 100  },
-  { id: 's2_w6_3',  week: 6, difficulty: 'easy',   title: "Fuoco dell'Etna",        desc: 'Usa 5 abilità in una partita',         type: 'abilities_used_single', target: 5    },
-  { id: 's2_w6_4',  week: 6, difficulty: 'easy',   title: 'Gemme di Ossidiana',     desc: 'Raccogli 30 gemme',                    type: 'gems_collected',        target: 30   },
-  { id: 's2_w6_5',  week: 6, difficulty: 'medium', title: 'Pioggia di Cenere',      desc: 'Abbatti 1,000 nemici in totale',       type: 'enemies_killed',        target: 1000 },
-  { id: 's2_w6_6',  week: 6, difficulty: 'medium', title: 'Stromboli',              desc: "Raggiungi l'onda 16",                  type: 'max_wave_single',       target: 16   },
-  { id: 's2_w6_7',  week: 6, difficulty: 'medium', title: 'Sentiero dei Crateri',   desc: 'Gioca 25 partite in totale',           type: 'games_played',          target: 25   },
-  { id: 's2_w6_8',  week: 6, difficulty: 'hard',   title: 'Eruzione',               desc: "Raggiungi l'onda 20",                  type: 'max_wave_single',       target: 20   },
-  { id: 's2_w6_9',  week: 6, difficulty: 'hard',   title: 'Tesoro di Pompei',       desc: 'Raccogli 200 gemme in totale',         type: 'gems_collected',        target: 200  },
-  { id: 's2_w6_10', week: 6, difficulty: 'epic',   title: 'Ira del Vesuvio',        desc: 'Abbatti 2,500 nemici in totale',       type: 'enemies_killed',        target: 2500 },
-
-  // ── Week 7: Campione d'Italia ────────────────────────────────────────────
-  { id: 's2_w7_1',  week: 7, difficulty: 'easy',   title: 'Ultimo Giro',            desc: 'Gioca 5 partite',                      type: 'games_played',          target: 5    },
-  { id: 's2_w7_2',  week: 7, difficulty: 'easy',   title: 'Assalto Azzurro',        desc: 'Abbatti 150 nemici',                   type: 'enemies_killed',        target: 150  },
-  { id: 's2_w7_3',  week: 7, difficulty: 'easy',   title: 'Girone Finale',          desc: "Raggiungi l'onda 8",                   type: 'max_wave_single',       target: 8    },
-  { id: 's2_w7_4',  week: 7, difficulty: 'easy',   title: 'Catenaccio',             desc: 'Usa 5 abilità in una partita',         type: 'abilities_used_single', target: 5    },
-  { id: 's2_w7_5',  week: 7, difficulty: 'medium', title: 'Contropiede',            desc: 'Abbatti 1,500 nemici in totale',       type: 'enemies_killed',        target: 1500 },
-  { id: 's2_w7_6',  week: 7, difficulty: 'medium', title: 'Semifinale',             desc: "Raggiungi l'onda 18",                  type: 'max_wave_single',       target: 18   },
-  { id: 's2_w7_7',  week: 7, difficulty: 'medium', title: 'Maratona Tricolore',     desc: 'Gioca 35 partite in totale',           type: 'games_played',          target: 35   },
-  { id: 's2_w7_8',  week: 7, difficulty: 'hard',   title: 'La Finale',              desc: "Raggiungi l'onda 25",                  type: 'max_wave_single',       target: 25   },
-  { id: 's2_w7_9',  week: 7, difficulty: 'hard',   title: "Coppa d'Oro",            desc: 'Raccogli 350 gemme in totale',         type: 'gems_collected',        target: 350  },
-  { id: 's2_w7_10', week: 7, difficulty: 'epic',   title: "Campione d'Italia",      desc: 'Abbatti 4,000 nemici in totale',       type: 'enemies_killed',        target: 4000 }
-];
-
-// Attach reward fields from MISSION_REWARDS based on difficulty
-const SEASON_MISSIONS = SEASON_MISSIONS_DEF.map(m => ({
-  ...m,
-  pulsar:        MISSION_REWARDS[m.difficulty].pulsar,
-  reward_coins:  MISSION_REWARDS[m.difficulty].coins,
-  reward_gems:   MISSION_REWARDS[m.difficulty].gems
-}));
-
-// Pass rewards per tier (each tier unlocked at pulsar threshold)
-const PASS_TIERS = [
-  { tier: 1,  pulsar: 1000,  reward: { type: 'coins',   amount: 1000 } },
-  { tier: 2,  pulsar: 2000,  reward: { type: 'gems',    amount: 20 } },
-  { tier: 3,  pulsar: 3500,  reward: { type: 'coins',   amount: 2500 } },
-  { tier: 4,  pulsar: 5000,  reward: { type: 'gems',    amount: 40 } },
-  { tier: 5,  pulsar: 6500,  reward: { type: 'coins',   amount: 4000 } },
-  { tier: 6,  pulsar: 8000,  reward: { type: 'ability', abilityId: 'pesto_genovese' } },
-  { tier: 7,  pulsar: 9500,  reward: { type: 'gems',    amount: 60 } },
-  { tier: 8,  pulsar: 11000, reward: { type: 'coins',   amount: 6000 } },
-  { tier: 9,  pulsar: 13000, reward: { type: 'skin',    skinId: 'tricolore' } },
-  { tier: 10, pulsar: 15000, reward: { type: 'gems',    amount: 80 } },
-  { tier: 11, pulsar: 17000, reward: { type: 'coins',   amount: 8000 } },
-  { tier: 12, pulsar: 19000, reward: { type: 'gems',    amount: 100 } },
-  { tier: 13, pulsar: 21000, reward: { type: 'coins',   amount: 10000 } },
-  { tier: 14, pulsar: 23000, reward: { type: 'ability', abilityId: 'pizza_gigante' } },
-  { tier: 15, pulsar: 25000, reward: { type: 'gems',    amount: 120 } },
-  { tier: 16, pulsar: 27000, reward: { type: 'coins',   amount: 12000 } },
-  { tier: 17, pulsar: 29000, reward: { type: 'gems',    amount: 150 } },
-  { tier: 18, pulsar: 31000, reward: { type: 'coins',   amount: 15000 } },
-  { tier: 19, pulsar: 33000, reward: { type: 'gems',    amount: 180 } },
-  { tier: 20, pulsar: 35000, reward: { type: 'coins',   amount: 18000 } },
-  { tier: 21, pulsar: 37000, reward: { type: 'gems',    amount: 200 } },
-  { tier: 22, pulsar: 39000, reward: { type: 'coins',   amount: 22000 } },
-  { tier: 23, pulsar: 41000, reward: { type: 'gems',    amount: 250 } },
-  { tier: 24, pulsar: 43000, reward: { type: 'coins',   amount: 28000 } },
-  { tier: 25, pulsar: 44500, reward: { type: 'gems',    amount: 300 } },
-  { tier: 26, pulsar: 46000, reward: { type: 'coins',   amount: 35000 } },
-  { tier: 27, pulsar: 47500, reward: { type: 'gems',    amount: 350 } },
-  { tier: 28, pulsar: 48500, reward: { type: 'coins',   amount: 45000 } },
-  { tier: 29, pulsar: 49500, reward: { type: 'gems',    amount: 400 } },
-  { tier: 30, pulsar: 50000, reward: { type: 'skin',    skinId: 'colosseo' } }
-];
+// Season 3 — WELCOME 2027 · Winter Season. All of its data (dates, missions,
+// tiers, advent calendar, 14-day streak) lives in lib/season.js. Older seasons
+// (japan_s1, italy_s2) are archived: what players claimed stays owned.
+const SEASON_ID = S.SEASON.id;
+const SEASON_MISSIONS = S.MISSIONS;
+const PASS_TIERS = S.PASS_TIERS;
 
 // ── Submitted-run validation ──────────────────────────────────────────────────
 // The run itself is simulated on the client, so the numbers below arrive from an
@@ -388,33 +250,63 @@ function validateRunStats(body) {
   stats.grazes = within(toCount(raw.grazes), stats.wave * 500);
   stats.medals = within(toCount(raw.medals), stats.enemiesKilled + bosses * 6);
   stats.weaponMax = raw.weaponMax === true && stats.enemiesKilled >= 30;
+  // A boss every 5 waves; at most one per boss wave reached can die in FURIA.
+  stats.furyKills = within(toCount(raw.furyKills), bosses);
 
   return { ok: true, stats };
 }
 
-function getCurrentSeasonWeek() {
-  const now = Date.now();
-  const ms = now - SEASON_START.getTime();
-  if (ms < 0) return 0;
-  return Math.min(Math.floor(ms / (7 * 24 * 60 * 60 * 1000)) + 1, 7);
-}
-
-function isSeasonActive() {
-  return Date.now() < SEASON_END.getTime();
-}
+const getCurrentSeasonWeek = () => S.getSeasonWeek();
+const isSeasonActive = () => S.isSeasonActive();
 
 function pickRandom(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function getStreakStatus(streakCurrent, lastClaim) {
-  const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+// While the winter season runs, the daily streak is the season's 14-day one;
+// the classic 30-day streak is paused and picks up again afterwards.
+const STREAK_USER_COLUMNS = 'streak_current, streak_last_claim, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles';
+
+function seasonStreakOf(u) {
+  return {
+    day: u.season_streak || 0,
+    last: u.season_streak_last || null,
+    lifeUsed: !!u.season_streak_life_used,
+    cycles: u.season_streak_cycles || 0
+  };
+}
+
+// Days between two classic-streak claims, not counting the season's days.
+function classicStreakGap(last, today) {
+  let gap = S.dayDiff(last, today);
+  const from = S.romeDay(S.SEASON.start.getTime());
+  const to = S.romeDay(S.SEASON.end.getTime());
+  if (last < from && today > to) gap -= S.dayDiff(from, to) + 1;
+  return gap;
+}
+
+function getStreakStatus(u) {
+  if (S.isSeasonActive()) {
+    const st = S.streakStatus(seasonStreakOf(u));
+    const described = list => list && list.map(r => ({ ...r, description: describeReward(r) }));
+    return {
+      ...st,
+      nextRewards: described(st.nextRewards),
+      allRewards: st.allRewards.map(d => ({ ...d, rewards: described(d.rewards) }))
+    };
+  }
+  return classicStreakStatus(u.streak_current || 0, u.streak_last_claim);
+}
+
+function classicStreakStatus(streakCurrent, lastClaim) {
+  const today = new Date(S.clock.now()).toISOString().slice(0, 10); // YYYY-MM-DD
   const canClaim = lastClaim !== today;
   const nextDay = streakCurrent + 1;
   // Find reward for next claim day (capped at 30, then cycles)
   const rewardDay = ((nextDay - 1) % 30) + 1;
   const reward = STREAK_REWARDS.find(r => r.day === rewardDay) || { type: 'coins', amount: 100 };
   return {
+    mode: 'classic30',
     current: streakCurrent,
     canClaim,
     nextDay,
@@ -508,11 +400,130 @@ async function grantAbilityReward(supabase, userId, rarity) {
   };
 }
 
+// Dates and state of the running season, shared by /profile and /season-pass.
+// server_now lets the client time countdowns without trusting its own clock.
+function seasonMeta() {
+  const now = S.clock.now();
+  return {
+    season_id: SEASON_ID,
+    season_name: S.SEASON.name,
+    season_subtitle: S.SEASON.subtitle,
+    season_number: S.SEASON.number,
+    season_start: S.SEASON.start.toISOString(),
+    season_end: S.SEASON.end.toISOString(),
+    part2_at: S.SEASON.part2.toISOString(),
+    new_year_at: S.SEASON.newYear.toISOString(),
+    server_now: new Date(now).toISOString(),
+    started: S.isSeasonStarted(now),
+    active: S.isSeasonActive(now),
+    part2: S.isPart2(now),
+    current_week: S.getSeasonWeek(now),
+    max_pulsar: S.PASS_MAX_PULSAR
+  };
+}
+
+// ── Season rewards ────────────────────────────────────────────────────────────
+// One granter for pass tiers, advent boxes, the 14-day streak and event gifts.
+// Reward shapes (lib/season.js): coins/gems/spins/tokens {amount},
+// crate {crateType, amount}, ability {abilityId}, skin {skinId}, badge {badgeId}.
+// Callers hold the per-user lock, so read-modify-write on the user row is safe.
+
+const FREE_CRATE_COLUMNS = { mystery: 'free_mystery_crates', void: 'free_void_crates' };
+const DUPLICATE_SKIN_COINS = { common: 500, rare: 1500, epic: 5000, legendary: 20000 };
+const SEASON_ABILITY_NAMES = {
+  snowball: 'PALLA DI NEVE COSMICA',
+  orbit_garland: 'GHIRLANDA ORBITALE',
+  midnight_fireworks: 'FUOCHI DI MEZZANOTTE',
+  stellar_toast: 'BRINDISI STELLARE'
+};
+const abilityLabel = id => SEASON_ABILITY_NAMES[id] || id.replace(/_/g, ' ').toUpperCase();
+const thousands = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+function describeReward(r) {
+  const n = r.amount;
+  switch (r.type) {
+    case 'coins':   return `🪙 +${thousands(n)} MONETE`;
+    case 'gems':    return `💎 +${thousands(n)} GEMME`;
+    case 'crate':   return `📦 ${n}× CASSA ${r.crateType === 'void' ? 'VOID' : 'MYSTERY'}`;
+    case 'spins':   return `🎡 +${n} ${n === 1 ? 'GIRO' : 'GIRI'} RUOTA`;
+    case 'tokens':  return `⬆️ +${n} ${n === 1 ? 'GETTONE' : 'GETTONI'} POTENZIAMENTO`;
+    case 'ability': return `✨ ABILITÀ: ${abilityLabel(r.abilityId)}`;
+    case 'skin':    return `🌟 AURA: ${(SKINS[r.skinId]?.name || r.skinId).toUpperCase()}`;
+    case 'badge':   return `🏅 BADGE: ${S.BADGES[r.badgeId]?.label || r.badgeId}`;
+    default:        return '';
+  }
+}
+
+async function grantRewards(supabase, userId, rewards) {
+  const { data: user, error } = await supabase
+    .from('users')
+    .select('coins, gems, free_mystery_crates, free_void_crates, bonus_wheel_spins, upgrade_tokens, badges')
+    .eq('id', userId)
+    .single();
+  if (error) throw new Error(error.message);
+
+  const patch = {};
+  const add = (col, n) => { patch[col] = (col in patch ? patch[col] : Number(user[col] || 0)) + n; };
+  const items = [];
+
+  for (const r of rewards) {
+    const item = { ...r, description: describeReward(r) };
+    if (r.type === 'coins') add('coins', r.amount);
+    else if (r.type === 'gems') add('gems', r.amount);
+    else if (r.type === 'spins') add('bonus_wheel_spins', r.amount);
+    else if (r.type === 'tokens') add('upgrade_tokens', r.amount);
+    else if (r.type === 'crate') add(FREE_CRATE_COLUMNS[r.crateType], r.amount);
+    else if (r.type === 'ability') {
+      const { data: existing, error: abErr } = await supabase.from('user_abilities')
+        .select('level').eq('user_id', userId).eq('ability_id', r.abilityId).maybeSingle();
+      if (abErr) throw new Error(abErr.message);
+      if (!existing) {
+        const { error: insErr } = await supabase.from('user_abilities').insert({ user_id: userId, ability_id: r.abilityId, level: 1 });
+        if (insErr) throw new Error(insErr.message);
+        item.level = 1;
+      } else if (existing.level < 10) {
+        const { error: upErr } = await supabase.from('user_abilities').update({ level: existing.level + 1 })
+          .eq('user_id', userId).eq('ability_id', r.abilityId);
+        if (upErr) throw new Error(upErr.message);
+        item.level = existing.level + 1;
+        item.description += ` · LV ${item.level}`;
+      } else {
+        item.coinsCompensation = MAXED_ABILITY_COMPENSATION[getAbilityRarity(r.abilityId)] || 1000;
+        add('coins', item.coinsCompensation);
+        item.description += ` già al MAX · 🪙 +${thousands(item.coinsCompensation)}`;
+      }
+    } else if (r.type === 'skin') {
+      const { data: owned, error: skErr } = await supabase.from('user_skins')
+        .select('skin_id').eq('user_id', userId).eq('skin_id', r.skinId).maybeSingle();
+      if (skErr) throw new Error(skErr.message);
+      if (!owned) {
+        const { error: insErr } = await supabase.from('user_skins').insert({ user_id: userId, skin_id: r.skinId });
+        if (insErr) throw new Error(insErr.message);
+        item.newSkin = true;
+      } else {
+        item.coinsCompensation = DUPLICATE_SKIN_COINS[SKINS[r.skinId]?.rarity] || 5000;
+        add('coins', item.coinsCompensation);
+        item.description += ` già posseduta · 🪙 +${thousands(item.coinsCompensation)}`;
+      }
+    } else if (r.type === 'badge') {
+      const badges = patch.badges || user.badges || [];
+      if (!badges.includes(r.badgeId)) patch.badges = [...badges, r.badgeId];
+    }
+    items.push(item);
+  }
+
+  if (Object.keys(patch).length) {
+    const { error: upErr } = await supabase.from('users').update(patch).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+  }
+  return items;
+}
+
 async function fetchUserProfileData(supabase, userId) {
   const [userResult, abilitiesResult, achievementsResult, skinsResult, passResult, missionsResult] = await Promise.all([
     supabase
       .from('users')
-      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, streak_current, streak_last_claim, role')
+      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, ${STREAK_USER_COLUMNS}`)
       .eq('id', userId)
       .maybeSingle(),
     supabase
@@ -549,17 +560,16 @@ async function fetchUserProfileData(supabase, userId) {
     free_void_crates: userResult.data.free_void_crates || 0,
     equipped_skin: userResult.data.equipped_skin || 'default',
     free_skin_crates: userResult.data.free_skin_crates || 0,
+    bonus_wheel_spins: userResult.data.bonus_wheel_spins || 0,
+    upgrade_tokens: userResult.data.upgrade_tokens || 0,
+    badges: userResult.data.badges || [],
     wheel_available: getWheelAvailability(userResult.data.last_wheel_spin_at),
-    streak: getStreakStatus(userResult.data.streak_current || 0, userResult.data.streak_last_claim),
+    streak: getStreakStatus(userResult.data),
     abilities: abilitiesResult.data || [],
     achievements: achievementsResult.data || [],
     skins: (skinsResult.data || []).map(s => s.skin_id),
     season_pass: {
-      season_id: SEASON_ID,
-      season_name: SEASON_NAME,
-      season_end: SEASON_END.toISOString(),
-      current_week: getCurrentSeasonWeek(),
-      active: isSeasonActive(),
+      ...seasonMeta(),
       pulsar: passResult.data?.pulsar || 0,
       claimed_tiers: passResult.data?.claimed_tiers || [],
       missions: (missionsResult.data || [])
@@ -642,16 +652,24 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
     const { error: trimErr } = await supabase.rpc('trim_user_scores', { p_user_id: userId, p_keep: 10 });
     if (trimErr) console.warn('trim_user_scores failed (non-fatal):', trimErr.message);
 
-    // Update season mission progress (non-fatal)
+    // Update season mission progress (non-fatal). Awaited: a serverless
+    // function may be frozen as soon as the response is sent.
     if (isSeasonActive()) {
-      updateMissionProgress(supabase, userId, {
-        score,
-        wave,
-        enemiesKilled: enemiesKilled || 0,
-        gemsCollected: gemsCollected || 0,
-        coinsEarned,
-        abilitiesUsed: abilitiesUsed || 0
-      }).catch(e => console.warn('mission progress update failed (non-fatal):', e.message));
+      try {
+        await updateMissionProgress(supabase, userId, {
+          score,
+          wave,
+          enemiesKilled: enemiesKilled || 0,
+          gemsCollected: gemsCollected || 0,
+          coinsEarned,
+          abilitiesUsed: abilitiesUsed || 0,
+          grazes: runStats.grazes,
+          perfectWaves: runStats.perfectWaves,
+          furyKills: runStats.furyKills
+        });
+      } catch (e) {
+        console.warn('mission progress update failed (non-fatal):', e.message);
+      }
     }
 
     res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements } });
@@ -702,22 +720,45 @@ router.post('/claim-streak', userLock('claim-streak'), async (req, res) => {
 
     const { data: user, error: userErr } = await supabase
       .from('users')
-      .select('coins, gems, streak_current, streak_last_claim')
+      .select(`coins, gems, ${STREAK_USER_COLUMNS}`)
       .eq('id', userId)
       .single();
     if (userErr) throw new Error(userErr.message);
 
-    const today = new Date().toISOString().slice(0, 10);
+    if (isSeasonActive()) {
+      const next = S.nextStreak(seasonStreakOf(user));
+      if (!next.canClaim) return res.json({ success: false, error: 'Already claimed today' });
+      const { error: streakErr } = await supabase.from('users').update({
+        season_streak: next.day,
+        season_streak_last: next.today,
+        season_streak_life_used: next.lifeUsed,
+        season_streak_cycles: next.cycles
+      }).eq('id', userId);
+      if (streakErr) throw new Error(streakErr.message);
+      const items = await grantRewards(supabase, userId, next.rewards);
+      return res.json({
+        success: true,
+        data: {
+          mode: 'season14',
+          streakDay: next.day,
+          usedLife: next.usedLife,
+          reset: next.reset,
+          cycles: next.cycles,
+          rewards: items,
+          description: items.map(i => i.description).join(' · ')
+        }
+      });
+    }
+
+    const today = new Date(S.clock.now()).toISOString().slice(0, 10);
     if (user.streak_last_claim === today) {
       return res.json({ success: false, error: 'Already claimed today' });
     }
 
-    // Check if streak continues or resets
+    // Check if streak continues or resets (the season's days don't count)
     let newStreak;
     if (user.streak_last_claim) {
-      const lastDate = new Date(user.streak_last_claim);
-      const todayDate = new Date(today);
-      const diffDays = Math.floor((todayDate - lastDate) / (24 * 60 * 60 * 1000));
+      const diffDays = classicStreakGap(user.streak_last_claim, today);
       newStreak = diffDays === 1 ? (user.streak_current || 0) + 1 : 1;
     } else {
       newStreak = 1;
@@ -981,13 +1022,17 @@ router.post('/spin-wheel', userLock('spin-wheel'), async (req, res) => {
 
     const { data: user, error: userErr } = await supabase
       .from('users')
-      .select('coins, gems, last_wheel_spin_at, free_mystery_crates, free_void_crates')
+      .select('coins, gems, last_wheel_spin_at, free_mystery_crates, free_void_crates, bonus_wheel_spins')
       .eq('id', userId)
       .single();
     if (userErr) throw new Error(userErr.message);
 
     const availability = getWheelAvailability(user.last_wheel_spin_at);
-    if (!availability.canSpin) {
+    // The free spin goes first; extra spins (pass, calendar) skip the cooldown
+    // and leave its timer alone.
+    const bonusSpins = Number(user.bonus_wheel_spins || 0);
+    const usingBonusSpin = !availability.canSpin && bonusSpins > 0;
+    if (!availability.canSpin && !usingBonusSpin) {
       return res.json({
         success: false,
         error: 'Wheel not ready yet',
@@ -996,7 +1041,9 @@ router.post('/spin-wheel', userLock('spin-wheel'), async (req, res) => {
     }
 
     const reward = pickWheelReward();
-    const userUpdate = { last_wheel_spin_at: new Date().toISOString() };
+    const userUpdate = usingBonusSpin
+      ? { bonus_wheel_spins: bonusSpins - 1 }
+      : { last_wheel_spin_at: new Date().toISOString() };
     let rewardData = {
       id: reward.id,
       kind: reward.kind,
@@ -1024,14 +1071,18 @@ router.post('/spin-wheel', userLock('spin-wheel'), async (req, res) => {
     const { error: updateErr } = await supabase.from('users').update(userUpdate).eq('id', userId);
     if (updateErr) throw new Error(updateErr.message);
 
-    const nextSpinAt = new Date(new Date(userUpdate.last_wheel_spin_at).getTime() + WHEEL_COOLDOWN_MS).toISOString();
+    const nextSpinAt = usingBonusSpin
+      ? availability.nextSpinAt
+      : new Date(new Date(userUpdate.last_wheel_spin_at).getTime() + WHEEL_COOLDOWN_MS).toISOString();
 
     res.json({
       success: true,
       data: {
         segmentId: reward.id,
         reward: rewardData,
-        nextSpinAt
+        nextSpinAt,
+        usedBonusSpin: usingBonusSpin,
+        bonusSpinsLeft: usingBonusSpin ? bonusSpins - 1 : bonusSpins
       }
     });
   } catch (err) {
@@ -1166,7 +1217,7 @@ router.post('/equip-skin', async (req, res) => {
   }
 });
 
-async function updateMissionProgress(supabase, userId, { score, wave, enemiesKilled, gemsCollected, coinsEarned, abilitiesUsed }) {
+async function updateMissionProgress(supabase, userId, { score, wave, enemiesKilled, gemsCollected, coinsEarned, abilitiesUsed, grazes = 0, perfectWaves = 0, furyKills = 0 }) {
   const currentWeek = getCurrentSeasonWeek();
   const availableMissions = SEASON_MISSIONS.filter(m => m.week <= currentWeek);
 
@@ -1195,6 +1246,9 @@ async function updateMissionProgress(supabase, userId, { score, wave, enemiesKil
       case 'max_wave_single':      isSingle = true; increment = wave >= mission.target ? mission.target : 0; break;
       case 'abilities_used_single':isSingle = true; increment = abilitiesUsed >= mission.target ? mission.target : 0; break;
       case 'score_single':         isSingle = true; increment = score >= mission.target ? mission.target : 0; break;
+      case 'grazes_total':         increment = grazes; break;
+      case 'perfect_waves':        increment = perfectWaves; break;
+      case 'fury_boss_kills':      increment = furyKills; break;
     }
 
     if (increment === 0 && !isSingle) continue;
@@ -1229,47 +1283,93 @@ router.get('/season-pass', async (req, res) => {
     const supabase = getDB();
     const userId = req.user.userId;
 
-    const [passResult, missionsResult] = await Promise.all([
+    const [passResult, missionsResult, skinResult] = await Promise.all([
       supabase.from('user_season_pass')
-        .select('pulsar, claimed_tiers')
+        .select('pulsar, claimed_tiers, advent_opened')
         .eq('user_id', userId)
         .eq('season_id', SEASON_ID)
         .maybeSingle(),
       supabase.from('user_mission_progress')
         .select('mission_id, progress, completed, reward_claimed')
         .eq('user_id', userId)
+        .in('mission_id', SEASON_MISSIONS.map(m => m.id)),
+      supabase.from('user_skins')
+        .select('skin_id')
+        .eq('user_id', userId)
+        .eq('skin_id', S.ALL_MISSIONS_REWARD.skinId)
+        .maybeSingle()
     ]);
+    if (passResult.error) throw new Error(passResult.error.message);
 
-    const currentWeek = getCurrentSeasonWeek();
+    const meta = seasonMeta();
     const missionProgress = missionsResult.data || [];
+    const missions = SEASON_MISSIONS.map(m => {
+      const prog = missionProgress.find(p => p.mission_id === m.id);
+      return {
+        ...m,
+        unlocked: m.week <= meta.current_week,
+        progress: prog?.progress || 0,
+        completed: prog?.completed || false,
+        reward_claimed: prog?.reward_claimed || false
+      };
+    });
 
     res.json({
       success: true,
       data: {
-        season_id: SEASON_ID,
-        season_name: SEASON_NAME,
-        season_end: SEASON_END.toISOString(),
-        current_week: currentWeek,
-        active: isSeasonActive(),
+        ...meta,
         pulsar: passResult.data?.pulsar || 0,
         claimed_tiers: passResult.data?.claimed_tiers || [],
-        missions: SEASON_MISSIONS.map(m => {
-          const prog = missionProgress.find(p => p.mission_id === m.id);
-          return {
-            ...m,
-            unlocked: m.week <= currentWeek,
-            progress: prog?.progress || 0,
-            completed: prog?.completed || false,
-            reward_claimed: prog?.reward_claimed || false
-          };
-        }),
-        tiers: PASS_TIERS
+        missions,
+        tiers: PASS_TIERS.map(t => ({ ...t, description: describeReward(t.reward) })),
+        all_missions_reward: {
+          ...S.ALL_MISSIONS_REWARD,
+          description: describeReward(S.ALL_MISSIONS_REWARD),
+          claimed: missions.filter(m => m.reward_claimed).length,
+          total: missions.length,
+          owned: !!skinResult.data
+        },
+        advent: meta.started ? adventView(passResult.data?.advent_opened || []) : null
       }
     });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
 });
+
+function adventView(opened) {
+  const st = S.adventState(opened);
+  return {
+    today: st.today,
+    allOpened: st.allOpened,
+    grace_days: S.ADVENT_GRACE_DAYS,
+    bonus: st.bonus.map(r => ({ ...r, description: describeReward(r) })),
+    // Unopened future boxes stay a surprise.
+    boxes: st.boxes.map(b => ({
+      box: b.box,
+      date: b.date,
+      state: b.state,
+      today: b.today,
+      rewards: b.state === 'locked' ? null : b.rewards.map(r => ({ ...r, description: describeReward(r) }))
+    }))
+  };
+}
+
+// Gives the Renna Spaziale aura once every season mission has been claimed.
+async function maybeGrantAllMissionsReward(supabase, userId) {
+  const { data, error } = await supabase.from('user_mission_progress')
+    .select('mission_id')
+    .eq('user_id', userId)
+    .eq('reward_claimed', true)
+    .in('mission_id', SEASON_MISSIONS.map(m => m.id));
+  if (error) throw new Error(error.message);
+  if ((data || []).length < SEASON_MISSIONS.length) return null;
+  const { data: owned } = await supabase.from('user_skins')
+    .select('skin_id').eq('user_id', userId).eq('skin_id', S.ALL_MISSIONS_REWARD.skinId).maybeSingle();
+  if (owned) return null;
+  const [item] = await grantRewards(supabase, userId, [S.ALL_MISSIONS_REWARD]);
+  return item;
+}
 
 router.post('/claim-mission-reward', async (req, res) => {
   const userId = req.user.userId;
@@ -1331,11 +1431,14 @@ router.post('/claim-mission-reward', async (req, res) => {
       .eq('user_id', userId)
       .eq('mission_id', missionId);
 
+    const allMissionsReward = await maybeGrantAllMissionsReward(supabase, userId);
+
     res.json({ success: true, data: {
       pulsarEarned: mission.pulsar,
       totalPulsar: newPulsar,
       coinsEarned: mission.reward_coins || 0,
-      gemsEarned:  mission.reward_gems  || 0
+      gemsEarned:  mission.reward_gems  || 0,
+      allMissionsReward
     } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
@@ -1405,6 +1508,8 @@ router.post('/claim-all-mission-rewards', async (req, res) => {
       .eq('user_id', userId)
       .in('mission_id', missionIds);
 
+    const allMissionsReward = await maybeGrantAllMissionsReward(supabase, userId);
+
     res.json({
       success: true,
       data: {
@@ -1413,7 +1518,8 @@ router.post('/claim-all-mission-rewards', async (req, res) => {
         pulsarEarned,
         totalPulsar,
         coinsEarned,
-        gemsEarned
+        gemsEarned,
+        allMissionsReward
       }
     });
   } catch (err) {
@@ -1425,12 +1531,14 @@ router.post('/claim-all-mission-rewards', async (req, res) => {
 
 router.post('/claim-pass-tier', userLock('claim-pass-tier'), async (req, res) => {
   try {
-    const { tier } = req.body;
+    const tier = Number(req.body?.tier);
     const supabase = getDB();
     const userId = req.user.userId;
-
     const tierDef = PASS_TIERS.find(t => t.tier === tier);
     if (!tierDef) return res.json({ success: false, error: 'Invalid tier' });
+    if (tierDef.part === 2 && !S.isPart2()) {
+      return res.json({ success: false, error: 'Disponibile dal 28 dicembre' });
+    }
 
     const { data: passRow } = await supabase.from('user_season_pass')
       .select('pulsar, claimed_tiers')
@@ -1446,42 +1554,133 @@ router.post('/claim-pass-tier', userLock('claim-pass-tier'), async (req, res) =>
     if (claimedTiers.includes(tierKey)) return res.json({ success: false, error: 'Tier already claimed' });
     if (passRow.pulsar < tierDef.pulsar) return res.json({ success: false, error: 'Not enough Pulsar' });
 
-    const newClaimedTiers = [...claimedTiers, tierKey];
-    await supabase.from('user_season_pass')
-      .update({ claimed_tiers: newClaimedTiers })
+    const { error: claimErr } = await supabase.from('user_season_pass')
+      .update({ claimed_tiers: [...claimedTiers, tierKey] })
       .eq('user_id', userId)
       .eq('season_id', SEASON_ID);
+    if (claimErr) throw new Error(claimErr.message);
 
-    const { data: user } = await supabase.from('users').select('coins, gems').eq('id', userId).single();
-    const reward = tierDef.reward;
-    let rewardDesc = '';
+    const [item] = await grantRewards(supabase, userId, [tierDef.reward]);
+    res.json({ success: true, data: { tier, reward: item, rewardDesc: item.description } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
 
-    if (reward.type === 'coins') {
-      await supabase.from('users').update({ coins: (user.coins || 0) + reward.amount }).eq('id', userId);
-      rewardDesc = `+${reward.amount} monete`;
-    } else if (reward.type === 'gems') {
-      await supabase.from('users').update({ gems: (user.gems || 0) + reward.amount }).eq('id', userId);
-      rewardDesc = `+${reward.amount} gemme`;
-    } else if (reward.type === 'ability') {
-      const { data: existing } = await supabase.from('user_abilities')
-        .select('level').eq('user_id', userId).eq('ability_id', reward.abilityId).maybeSingle();
-      if (!existing) {
-        await supabase.from('user_abilities').insert({ user_id: userId, ability_id: reward.abilityId, level: 1 });
-      } else if (existing.level < 10) {
-        await supabase.from('user_abilities').update({ level: existing.level + 1 })
-          .eq('user_id', userId).eq('ability_id', reward.abilityId);
-      }
-      rewardDesc = `Abilità: ${reward.abilityId.replace(/_/g, ' ')}`;
-    } else if (reward.type === 'skin') {
-      const { data: ownedSkin } = await supabase.from('user_skins')
-        .select('skin_id').eq('user_id', userId).eq('skin_id', reward.skinId).maybeSingle();
-      if (!ownedSkin) {
-        await supabase.from('user_skins').insert({ user_id: userId, skin_id: reward.skinId });
-      }
-      rewardDesc = `Aura: ${SKINS[reward.skinId]?.name || reward.skinId}`;
+// ── Advent calendar ───────────────────────────────────────────────────────────
+// Box n opens on its own day and stays openable for ADVENT_GRACE_DAYS more.
+router.post('/open-advent', userLock('open-advent'), async (req, res) => {
+  try {
+    const box = Number(req.body?.box);
+    const supabase = getDB();
+    const userId = req.user.userId;
+    if (!S.isSeasonActive()) return res.json({ success: false, error: 'La stagione non è attiva' });
+    if (!S.ADVENT.some(b => b.box === box)) return res.json({ success: false, error: 'Casella non valida' });
+
+    const { data: passRow, error: passErr } = await supabase.from('user_season_pass')
+      .select('advent_opened')
+      .eq('user_id', userId)
+      .eq('season_id', SEASON_ID)
+      .maybeSingle();
+    if (passErr) throw new Error(passErr.message);
+
+    const opened = passRow?.advent_opened || [];
+    const state = S.adventState(opened).boxes.find(b => b.box === box);
+    if (state.state === 'opened') return res.json({ success: false, error: 'Casella già aperta' });
+    if (state.state === 'locked') return res.json({ success: false, error: 'Non ancora disponibile' });
+    if (state.state === 'missed') return res.json({ success: false, error: 'Casella scaduta' });
+
+    const nowOpened = [...opened, box];
+    const write = passRow
+      ? supabase.from('user_season_pass').update({ advent_opened: nowOpened }).eq('user_id', userId).eq('season_id', SEASON_ID)
+      : supabase.from('user_season_pass').insert({ user_id: userId, season_id: SEASON_ID, pulsar: 0, claimed_tiers: [], advent_opened: nowOpened });
+    const { error: writeErr } = await write;
+    if (writeErr) throw new Error(writeErr.message);
+
+    const rewards = await grantRewards(supabase, userId, state.rewards);
+    const complete = S.ADVENT.every(b => nowOpened.includes(b.box));
+    const bonus = complete ? await grantRewards(supabase, userId, S.ADVENT_BONUS) : null;
+
+    res.json({ success: true, data: { box, rewards, bonus, advent: adventView(nowOpened) } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// ── Upgrade tokens (14-day streak) ────────────────────────────────────────────
+// +1 level to an owned ability the player picks.
+router.post('/use-upgrade-token', userLock('use-upgrade-token'), async (req, res) => {
+  try {
+    const { abilityId } = req.body || {};
+    if (typeof abilityId !== 'string' || !KNOWN_ABILITY_IDS.has(abilityId)) {
+      return res.json({ success: false, error: 'Unknown ability' });
     }
+    const supabase = getDB();
+    const userId = req.user.userId;
 
-    res.json({ success: true, data: { tier, reward, rewardDesc } });
+    const { data: user, error: userErr } = await supabase.from('users')
+      .select('upgrade_tokens').eq('id', userId).single();
+    if (userErr) throw new Error(userErr.message);
+    const tokens = Number(user.upgrade_tokens || 0);
+    if (tokens < 1) return res.json({ success: false, error: 'Nessun gettone disponibile' });
+
+    const { data: ability, error: abErr } = await supabase.from('user_abilities')
+      .select('level').eq('user_id', userId).eq('ability_id', abilityId).maybeSingle();
+    if (abErr) throw new Error(abErr.message);
+    if (!ability) return res.json({ success: false, error: 'Ability not unlocked' });
+    if (ability.level >= 10) return res.json({ success: false, error: 'Already max level' });
+
+    const { error: tokErr } = await supabase.from('users').update({ upgrade_tokens: tokens - 1 }).eq('id', userId);
+    if (tokErr) throw new Error(tokErr.message);
+    const { error: upErr } = await supabase.from('user_abilities').update({ level: ability.level + 1 })
+      .eq('user_id', userId).eq('ability_id', abilityId);
+    if (upErr) throw new Error(upErr.message);
+
+    res.json({ success: true, data: { abilityId, newLevel: ability.level + 1, tokensLeft: tokens - 1 } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// ── New Year gift (31 Dec – 1 Jan) ────────────────────────────────────────────
+router.get('/event-gift', async (req, res) => {
+  try {
+    const { data: user, error } = await getDB().from('users')
+      .select('event_claims').eq('id', req.user.userId).single();
+    if (error) throw new Error(error.message);
+    const g = S.NEW_YEAR_GIFT;
+    res.json({
+      success: true,
+      data: {
+        id: g.id,
+        open: S.newYearGiftOpen(),
+        claimed: (user.event_claims || []).includes(g.id),
+        from: g.from,
+        to: g.to,
+        rewards: g.rewards.map(r => ({ ...r, description: describeReward(r) }))
+      }
+    });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+router.post('/claim-event-gift', userLock('claim-event-gift'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const g = S.NEW_YEAR_GIFT;
+    if (!S.newYearGiftOpen()) return res.json({ success: false, error: 'Regalo non disponibile' });
+
+    const { data: user, error } = await supabase.from('users').select('event_claims').eq('id', userId).single();
+    if (error) throw new Error(error.message);
+    const claims = user.event_claims || [];
+    if (claims.includes(g.id)) return res.json({ success: false, error: 'Regalo già riscattato' });
+
+    const { error: upErr } = await supabase.from('users').update({ event_claims: [...claims, g.id] }).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+    const rewards = await grantRewards(supabase, userId, g.rewards);
+    res.json({ success: true, data: { id: g.id, rewards } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
