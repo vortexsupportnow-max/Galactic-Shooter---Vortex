@@ -272,8 +272,10 @@
     }
   }
 
+  const frameDue = createFrameLimiter(60);
   function frame(now) {
     if (!running) return;
+    if (!frameDue(now)) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(50, now - (last || now));
     last = now;
     update(dt, now);

@@ -369,6 +369,19 @@ const Sounds = {
   }
 })();
 
+// Frame limiter for every animation loop. 90/120/144 Hz screens would
+// otherwise draw up to twice as often as a 60 Hz one, and phones heat up and
+// slow down after a few minutes. Returns true when a frame is due.
+function createFrameLimiter(fps = 60) {
+  const step = 1000 / fps;
+  let next = 0;
+  return now => {
+    if (now < next - 2) return false;
+    next = now - next > step ? now + step : next + step;
+    return true;
+  };
+}
+
 // Phones and tablets (touch-first): lighter rendering defaults
 const IS_TOUCH_DEVICE = (() => {
   try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; }
