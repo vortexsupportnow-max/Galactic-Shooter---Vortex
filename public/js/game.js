@@ -988,6 +988,20 @@ class GalacticGame {
 
     if (gs.snowball || gs.garland || gs.fireworks || gs.toast) this._updateWinterAbilities(dt, dtF);
 
+    // Midnight on New Year's Eve while playing: banner and a few bursts
+    if (!gs.newYearShown && typeof WINTER_SEASON_RANGE !== 'undefined' && typeof seasonNow === 'function') {
+      const d = seasonNow() - WINTER_SEASON_RANGE.newYear;
+      if (d >= 0 && d < 600000) {
+        gs.newYearShown = true;
+        gs.floaters.add(240, 300, 'BUON 2027!', '#ffd23f', 18, 3200);
+        for (let i = 0; i < 6; i++) {
+          const col = ['#ffd23f', '#ff6ad5', '#46f0ff', '#4cffb0'][i % 4];
+          gs.particles.emit(60 + Math.random() * 360, 80 + Math.random() * 260, 40, col, { speed: 6, decay: 0.012 });
+        }
+        Sounds.levelup();
+      } else if (d >= 600000) gs.newYearShown = true;
+    }
+
     if (gs.singularity) {
       const sg = gs.singularity;
       sg.timer -= dt;
@@ -1773,6 +1787,10 @@ class GalacticGame {
     if (typeof MEGA_BOSSES !== 'undefined') {
       MEGA_BOSSES.forEach((Cls, i) => list.push({ id: 'mega' + i, make: w => new Cls(w) }));
     }
+    // WELCOME 2027 part 2: the festive boss joins the bag
+    if (typeof BossMidnightClock !== 'undefined' && typeof isWinterPart2 === 'function' && isWinterPart2()) {
+      list.push({ id: 'festive_clock', make: w => new BossMidnightClock(w) });
+    }
     return list;
   }
 
@@ -1796,9 +1814,15 @@ class GalacticGame {
       if (gs.bossBag[gs.bossBag.length - 1] === gs.lastBossId && gs.bossBag.length > 1) {
         gs.bossBag.unshift(gs.bossBag.pop());
       }
+      // Everyone meets the festive boss: first in the first bag of the run
+      if (!gs.metFestive && gs.bossBag.includes('festive_clock')) {
+        gs.bossBag.splice(gs.bossBag.indexOf('festive_clock'), 1);
+        gs.bossBag.push('festive_clock');
+      }
     }
     const id = gs.bossBag.pop();
     gs.lastBossId = id;
+    if (id === 'festive_clock') gs.metFestive = true;
     return roster.find(r => r.id === id).make(wave);
   }
 

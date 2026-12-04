@@ -60,7 +60,12 @@ function escapeHtml(value) {
 // Snow, the snowy sector and festive enemies are on while WELCOME 2027 runs
 // (14 Dec 2026 – 31 Jan 2027, Italian time). season_pass.js corrects the client
 // clock with the server's; ?winter=1 / ?winter=0 forces it for testing.
-const WINTER_SEASON_RANGE = { start: Date.parse('2026-12-13T23:00:00Z'), end: Date.parse('2027-01-31T23:00:00Z') };
+const WINTER_SEASON_RANGE = {
+  start: Date.parse('2026-12-13T23:00:00Z'),   // 14 Dec, 00:00 Rome
+  part2: Date.parse('2026-12-27T23:00:00Z'),   // 28 Dec: festive boss, New Year event
+  newYear: Date.parse('2026-12-31T23:00:00Z'), // 1 Jan 2027, 00:00 Rome
+  end: Date.parse('2027-01-31T23:00:00Z')
+};
 let _winterForced = null;
 try {
   const params = new URLSearchParams(location.search);
@@ -72,10 +77,20 @@ try {
   if (at) window.__serverClockSkew = at - Date.now();
 } catch (e) { /* no location (tests) */ }
 
+// Server-corrected time (season_pass.js sets the skew from server_now)
+function seasonNow() { return Date.now() + (window.__serverClockSkew || 0); }
+
 function isWinterSeason() {
   if (_winterForced !== null) return _winterForced;
-  const now = Date.now() + (window.__serverClockSkew || 0);
+  const now = seasonNow();
   return now >= WINTER_SEASON_RANGE.start && now < WINTER_SEASON_RANGE.end;
+}
+
+// Part 2 (from 28 Dec): the festive boss joins the boss bag
+function isWinterPart2() {
+  if (_winterForced !== null) return _winterForced;
+  const now = seasonNow();
+  return now >= WINTER_SEASON_RANGE.part2 && now < WINTER_SEASON_RANGE.end;
 }
 
 // ===== PILOT BADGES =====

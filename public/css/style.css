@@ -2919,3 +2919,21 @@ body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none
     radial-gradient(120% 90% at 50% 100%, rgba(58, 106, 184, 0.28), transparent 60%),
     var(--dark);
 }
+
+/* New Year countdown above the menu, and the gift window */
+#screen-menu.arcade .arc-countdown {
+  font-size: 10px; letter-spacing: 0.08em; color: #bfe9ff; text-align: center;
+  margin-top: -6px; text-shadow: 0 0 8px rgba(70, 240, 255, 0.5);
+}
+#screen-menu.arcade .arc-countdown span { color: var(--arc-yellow); }
+#screen-menu.arcade .arc-countdown.is-final { color: var(--arc-red); animation: arc-blink 1s steps(1) infinite; }
+#screen-menu.arcade .arc-countdown .arc-countdown-big { font-size: 28px; color: var(--arc-yellow); text-shadow: 3px 3px 0 #1a0638, 0 0 16px rgba(255, 210, 63, 0.7); }
+#screen-menu.arcade .arc-countdown.is-new { font-size: 14px; color: var(--arc-yellow); text-shadow: 2px 2px 0 #1a0638, 0 0 14px rgba(255, 210, 63, 0.7); }
+#screen-menu.arcade .arc-chip--gift { border-color: var(--arc-yellow); color: var(--arc-yellow); grid-column: 1 / -1; }
+.newyear-panel { border-color: var(--arc-yellow); }
+.newyear-year {
+  font-size: 34px; color: var(--arc-yellow); letter-spacing: 0.1em;
+  text-shadow: 3px 3px 0 #1a0638, 0 0 18px rgba(255, 210, 63, 0.6);
+}
+.newyear-rewards { width: 100%; font-size: 9px; line-height: 2.2; text-align: center; padding: 8px; border: 2px dashed #3a4278; }
+@media (prefers-reduced-motion: reduce) { #screen-menu.arcade .arc-countdown.is-final { animation: none; } }

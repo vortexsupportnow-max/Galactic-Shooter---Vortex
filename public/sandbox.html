@@ -161,6 +161,7 @@
           <span class="arc-t2" data-text="SHOOTER">SHOOTER</span>
           <span class="arc-t3">— VORTEX —</span>
         </h1>
+        <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
 
         <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
           <h2 id="season-pause-title">DAL 14 DIC</h2>
@@ -190,6 +191,7 @@
             <button class="arc-chip" id="btn-missions">MISSIONI</button>
             <button class="arc-chip" id="btn-streak">STREAK <span class="arc-tag" id="streak-button-status"></span></button>
             <button class="arc-chip hidden" id="btn-advent">CALENDARIO <span class="arc-tag" id="advent-button-status"></span></button>
+            <button class="arc-chip arc-chip--gift hidden" id="btn-newyear-gift">REGALO 2027 <span class="arc-tag">● DA APRIRE</span></button>
           </div>
         </div>
 
@@ -674,6 +676,18 @@
         <div class="advent-grid" id="advent-grid"></div>
         <div class="advent-result hidden" id="advent-result" aria-live="polite"></div>
         <button class="btn btn-ghost" id="advent-close">CHIUDI</button>
+      </div>
+    </div>
+
+    <!-- New Year gift (31 Dec – 1 Jan) -->
+    <div id="newyear-overlay" class="overlay hidden">
+      <div class="advent-panel newyear-panel" role="dialog" aria-labelledby="newyear-title">
+        <div class="newyear-year">2027</div>
+        <h3 id="newyear-title">🎆 REGALO DI CAPODANNO</h3>
+        <div class="advent-sub" id="newyear-sub">Un regalo per tutti i piloti, solo il 31 dicembre e il 1° gennaio.</div>
+        <div class="newyear-rewards" id="newyear-rewards"></div>
+        <button class="btn btn-primary" id="newyear-claim">APRI IL REGALO</button>
+        <button class="btn btn-ghost" id="newyear-close">CHIUDI</button>
       </div>
     </div>
 

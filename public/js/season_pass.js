@@ -559,6 +559,85 @@ async function openAdventBox(box, btn) {
   updateCurrency();
 }
 
+// ── New Year (part 2) ────────────────────────────────────────────────────────
+// Gift on 31 Dec / 1 Jan (server decides), the countdown to midnight above the
+// menu and "BUON 2027!" after it. Fireworks live in arcade_menu.js.
+
+let _giftData = null;
+
+async function refreshNewYearGift() {
+  const chip = document.getElementById('btn-newyear-gift');
+  if (!chip) return null;
+  const res = await apiFetch('/game/event-gift');
+  _giftData = res.success ? res.data : null;
+  chip.classList.toggle('hidden', !(_giftData && _giftData.open && !_giftData.claimed));
+  return _giftData;
+}
+
+function openNewYearGift() {
+  const overlay = document.getElementById('newyear-overlay');
+  if (!overlay || !_giftData) return;
+  document.getElementById('newyear-rewards').innerHTML = _giftData.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
+  const btn = document.getElementById('newyear-claim');
+  btn.disabled = _giftData.claimed;
+  btn.textContent = _giftData.claimed ? '✓ GIÀ APERTO' : 'APRI IL REGALO';
+  overlay.classList.remove('hidden');
+}
+
+async function claimNewYearGift() {
+  const btn = document.getElementById('newyear-claim');
+  btn.disabled = true;
+  const res = await apiFetch('/game/claim-event-gift', { method: 'POST' });
+  const list = document.getElementById('newyear-rewards');
+  if (!res.success) {
+    list.innerHTML += `<div class="advent-result-err">${res.error || 'Errore'}</div>`;
+    return;
+  }
+  list.innerHTML = '<div class="advent-result-title">FELICE 2027!</div>' + res.data.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
+  btn.textContent = '✓ GIÀ APERTO';
+  if (_giftData) _giftData.claimed = true;
+  document.getElementById('btn-newyear-gift')?.classList.add('hidden');
+  if (typeof window.newYearBurst === 'function') window.newYearBurst();
+  try { Sounds.levelup(); } catch (e) {}
+  updateCurrency();
+}
+
+// Pops the gift once per session when it is waiting (called by the welcome flow)
+async function maybeShowNewYearGift() {
+  const g = await refreshNewYearGift();
+  if (!g || !g.open || g.claimed || sessionStorage.getItem('gs_gift_seen')) return false;
+  sessionStorage.setItem('gs_gift_seen', '1');
+  openNewYearGift();
+  return true;
+}
+
+// Countdown on 31 Dec, BUON 2027 on 1 Jan. Ticks only while the menu shows.
+function updateNewYearCountdown() {
+  const el = document.getElementById('arc-countdown');
+  if (!el || typeof WINTER_SEASON_RANGE === 'undefined') return;
+  const now = seasonNow();
+  const ny = WINTER_SEASON_RANGE.newYear;
+  const H = 3600000;
+  if (now >= ny - 24 * H && now < ny) {
+    const s = Math.ceil((ny - now) / 1000);
+    const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    el.innerHTML = s <= 10 ? `<span class="arc-countdown-big">${s}</span>` : `2027 TRA <span>${hh}:${mm}:${ss}</span>`;
+    el.classList.toggle('is-final', s <= 60);
+    el.classList.remove('hidden', 'is-new');
+  } else if (now >= ny && now < ny + 24 * H) {
+    el.textContent = 'BUON 2027!';
+    el.classList.add('is-new');
+    el.classList.remove('hidden', 'is-final');
+  } else {
+    el.classList.add('hidden');
+  }
+}
+setInterval(() => {
+  if (document.getElementById('screen-menu')?.classList.contains('active')) updateNewYearCountdown();
+}, 250);
+
 // ── Init ─────────────────────────────────────────────────────────────────────
 
 function initPassHandlers() {
@@ -568,6 +647,9 @@ function initPassHandlers() {
   document.getElementById('missions-back').addEventListener('click', showMainMenu);
   document.getElementById('btn-advent')?.addEventListener('click', openAdventOverlay);
   document.getElementById('advent-close')?.addEventListener('click', closeAdventOverlay);
+  document.getElementById('btn-newyear-gift')?.addEventListener('click', openNewYearGift);
+  document.getElementById('newyear-claim')?.addEventListener('click', claimNewYearGift);
+  document.getElementById('newyear-close')?.addEventListener('click', () => document.getElementById('newyear-overlay').classList.add('hidden'));
   initSeasonIntroHandlers();
 }
 
@@ -575,4 +657,6 @@ window.initPassHandlers      = initPassHandlers;
 window.updateMenuPassPanel   = updateMenuPassPanel;
 window.fetchPassData         = fetchPassData;
 window.maybeShowSeasonIntro  = maybeShowSeasonIntro;
+window.maybeShowNewYearGift  = maybeShowNewYearGift;
+window.refreshNewYearGift    = refreshNewYearGift;
 window.showSeasonIntro       = showSeasonIntro;

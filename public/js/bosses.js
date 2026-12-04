@@ -118,6 +118,27 @@ const BossArt = (function () {
       for (const x of [-120, -60, 60, 120]) { ctx.fillRect(x - 2, -26, 4, 2); }
       light(ctx, -70, -18, 3, '#66ccff'); light(ctx, 70, -18, 3, '#66ccff');
     }, { metal: 0.7 }),
+    // WELCOME 2027: brass clock face with twelve hour lights (hands drawn live)
+    clock: () => make('clock', 112, 112, ctx => {
+      ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2);
+      const rim = ctx.createLinearGradient(-50, -50, 50, 50);
+      rim.addColorStop(0, '#ffe7a0'); rim.addColorStop(0.5, '#c8902a'); rim.addColorStop(1, '#5a3a0a');
+      ctx.fillStyle = rim; ctx.fill(); ctx.strokeStyle = '#2a1a04'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2);
+      const face = ctx.createRadialGradient(-10, -12, 4, 0, 0, 42);
+      face.addColorStop(0, '#2a3a7a'); face.addColorStop(1, '#0a0e2a');
+      ctx.fillStyle = face; ctx.fill();
+      seams(ctx, [[-42, 0, 42, 0], [0, -42, 0, 42]], 0.25);
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        light(ctx, Math.cos(a) * 34, Math.sin(a) * 34, i % 3 === 0 ? 5 : 3, i === 0 ? '#ff3a4a' : '#ffd23f');
+      }
+      // holly sprig at the top of the rim
+      ctx.fillStyle = '#2e8b57';
+      ctx.beginPath(); ctx.ellipse(-8, -50, 8, 3.5, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(8, -50, 8, 3.5, 0.4, 0, Math.PI * 2); ctx.fill();
+      light(ctx, 0, -50, 4, '#ff2a3a');
+    }, { metal: 0.75, shine: 30 }),
     turret: () => make('turret', 34, 34, ctx => {
       ctx.fillStyle = '#2a3040'; ctx.fillRect(-3, 0, 6, 16);
       ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2);
@@ -726,6 +747,143 @@ class BossSiegeDreadnought extends BossBase {
       ctx.beginPath(); ctx.arc(this.x, cy, 26, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
+  }
+}
+
+// ── Festive: Orologio di Mezzanotte (WELCOME 2027 part 2) ───────────────────
+// A clock that counts down to midnight. The minute hand sweeps a spiral of
+// ticks and, on every chime, stretches into a beam down the screen (with a
+// warning first). Glass baubles drift down and shatter into rings. In phase
+// 2 the "midnight" volley adds firework bursts.
+class BossMidnightClock extends BossBase {
+  constructor(wave) {
+    super('OROLOGIO DI MEZZANOTTE', wave, 104, 104, 135);
+    this.hpScale = 1.75;   // a big face that sits mid-screen: it fell in ~11 s at 1.25
+    this.minute = -Math.PI / 2; this.hour = -Math.PI / 2;
+    this.tickT = 900; this.baubleT = 2600; this.chimeT = 7000; this.fireworkT = 5000;
+    this.chime = { state: 'idle', t: 0 };
+    this.baubles = [];
+    this.chimes = 0;
+  }
+  get handLen() {
+    const c = this.chime;
+    if (c.state === 'fire') return 620;
+    return 62;
+  }
+  _tip(len) { return { x: this.x + Math.cos(this.minute) * len, y: this.y + Math.sin(this.minute) * len }; }
+  act(dt, dtF, bullets, player) {
+    const p2 = this.isPhase2;
+    this.x = 240 + Math.sin(this.t * 0.00045) * 90;
+    this.y = this.targetY + Math.sin(this.t * 0.0009) * 14;
+    const C = this.chime;
+    // The hands slow right down while the chime beam is out, so it can be outrun
+    const spin = C.state === 'fire' ? 0.00045 : C.state === 'warn' ? 0.0003 : (p2 ? 0.0019 : 0.0014);
+    this.minute += dt * spin;
+    this.hour += dt * spin / 12;
+
+    // Ticks: a bullet off the minute hand, which turns them into a spiral
+    this.tickT -= dt * this.k;
+    if (this.tickT <= 0 && C.state === 'idle') {
+      this.tickT = p2 ? 160 : 230;
+      const tip = this._tip(56);
+      _shoot(bullets, tip.x, tip.y, this.minute, 2.8, 14, { color: '#ffd23f' });
+      if (p2) _shoot(bullets, this.x - (tip.x - this.x), this.y - (tip.y - this.y), this.minute + Math.PI, 2.8, 14, { color: '#bfe9ff' });
+    }
+
+    // Baubles: slow glass balls that shatter into a ring
+    this.baubleT -= dt * this.k;
+    if (this.baubleT <= 0) {
+      this.baubleT = p2 ? 1900 : 2600;
+      const n = p2 ? 3 : 2;
+      const base = _aim(this.x, this.y, player);
+      for (let i = 0; i < n; i++) {
+        const a = base + (i - (n - 1) / 2) * 0.55;
+        const col = ['#ff3a4a', '#4cffb0', '#46f0ff'][i % 3];
+        const b = _shoot(bullets, this.x, this.y + 30, a, 1.7, 18, { color: col, style: 'big', radius: 8 });
+        this.baubles.push({ b, t: 1100 + i * 120, col });
+      }
+    }
+    for (let i = this.baubles.length - 1; i >= 0; i--) {
+      const o = this.baubles[i];
+      o.t -= dt;
+      if (o.b.dead) { this.baubles.splice(i, 1); continue; }
+      if (o.t <= 0) {
+        o.b.dead = true;
+        _ring(bullets, o.b.x, o.b.y, p2 ? 14 : 11, 2.6, 14, Math.random() * 6, { color: o.col });
+        this.baubles.splice(i, 1);
+      }
+    }
+
+    // Chime: warning line, then the minute hand becomes a beam for a moment
+    C.t -= dt;
+    this.chimeT -= dt * this.k;
+    if (C.state === 'idle' && this.chimeT <= 0) { C.state = 'warn'; C.t = 1100; }
+    else if (C.state === 'warn' && C.t <= 0) {
+      C.state = 'fire'; C.t = p2 ? 1500 : 1200;
+      this.chimes++;
+      _ring(bullets, this.x, this.y, 16, 2.6, 15, this.minute, { color: '#ffffff', style: 'needle' }, 8);
+    } else if (C.state === 'fire' && C.t <= 0) {
+      C.state = 'idle';
+      this.chimeT = p2 ? 4800 : 6500;
+    }
+
+    // Phase 2: midnight fireworks — shells that burst high on the screen
+    if (p2) {
+      this.fireworkT -= dt * this.k;
+      if (this.fireworkT <= 0) {
+        this.fireworkT = 3400;
+        for (let i = 0; i < 3; i++) {
+          const x = 80 + Math.random() * 320, y = 230 + Math.random() * 140;
+          const col = ['#ffd23f', '#ff6ad5', '#46f0ff', '#4cffb0'][(Math.random() * 4) | 0];
+          _ring(bullets, x, y, 12, 1.9, 13, Math.random() * 6, { color: col }, 6);
+        }
+      }
+    }
+  }
+  affectPlayer(p) {
+    const C = this.chime;
+    if (C.state === 'fire') {
+      const tip = this._tip(this.handLen);
+      if (_segDist(p.x, p.y, this.x, this.y, tip.x, tip.y) < 9) return 26;
+    }
+    return Math.hypot(p.x - this.x, p.y - this.y) < 50 ? 25 : 0;
+  }
+  draw(ctx) {
+    const C = this.chime;
+    if (C.state !== 'idle') {
+      const tip = this._tip(620);
+      ctx.save();
+      if (C.state === 'warn') {
+        ctx.globalAlpha = 0.35 + Math.sin(this.t * 0.03) * 0.25;
+        ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+      } else {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(255,210,63,0.45)'; ctx.lineWidth = 16;
+        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    this._phaseAura(ctx, '#ffd23f');
+    FX.glow(ctx, this.x, this.y, 80, '#3a6ab8', 0.3);
+    this._sprite(ctx, BossArt.clock(), this.x, this.y);
+    // hands
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#f4e6c0'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(this.x, this.y);
+    ctx.lineTo(this.x + Math.cos(this.hour) * 24, this.y + Math.sin(this.hour) * 24); ctx.stroke();
+    ctx.strokeStyle = C.state === 'idle' ? '#ffd23f' : '#ffffff'; ctx.lineWidth = 3;
+    const t = this._tip(40);
+    ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+    ctx.restore();
+    FX.glow(ctx, t.x, t.y, 10, '#ffd23f', 0.8);
+    ctx.fillStyle = '#ff3a4a';
+    ctx.beginPath(); ctx.arc(this.x, this.y, 4, 0, Math.PI * 2); ctx.fill();
+    // baubles glint
+    for (const o of this.baubles) FX.glow(ctx, o.b.x, o.b.y, 14, o.col, 0.45 + Math.sin(this.t * 0.02) * 0.2);
   }
 }
 

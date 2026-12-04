@@ -39,6 +39,7 @@ function showMainMenu() {
   updateStreakButton();
   refreshPatchNotesBadge();
   initStarField('menuStars');
+  if (window.refreshNewYearGift) window.refreshNewYearGift().catch(() => {});
   // Refresh season pass mini-panel
   if (window.fetchPassData) {
     window.fetchPassData().then(data => {
@@ -1115,7 +1116,9 @@ async function runWelcomeFlow() {
   await maybeShowTermsNotice();
   const tutorialShown = await maybeShowTutorial();
   if (tutorialShown) return;
-  if (window.maybeShowSeasonIntro) await window.maybeShowSeasonIntro();
+  const introShown = window.maybeShowSeasonIntro ? await window.maybeShowSeasonIntro() : false;
+  // The New Year gift waits for the next visit rather than stacking on the intro
+  if (!introShown && window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
 }
 
 function getWheelAvailability(profile = _profileData) {

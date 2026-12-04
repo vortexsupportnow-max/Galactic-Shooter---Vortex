@@ -8,7 +8,7 @@ function setup(now) {
   const label = { textContent: 'Fino al 5 Ott' };
   const context = {
     Date: class extends Date { static now() { return now; } },
-    window: {}, setTimeout: jest.fn(), clearTimeout: jest.fn(),
+    window: {}, setTimeout: jest.fn(), clearTimeout: jest.fn(), setInterval: jest.fn(),
     document: {
       getElementById: () => ({ classList: { toggle } }),
       querySelector: () => label
