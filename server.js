@@ -55,7 +55,7 @@ app.use(express.json({ limit: '16kb' }));
 // Malformed JSON / oversized bodies should answer in the API's own shape.
 app.use((err, req, res, next) => {
   if (err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large' || err instanceof SyntaxError)) {
-    return res.status(400).json({ success: false, error: 'Invalid request body' });
+    return res.status(400).json({ success: false, error: 'Richiesta non valida' });
   }
   return next(err);
 });
@@ -124,7 +124,7 @@ app.get('/api/health', apiLimiter, async (req, res) => {
 
 // Unknown API paths must not fall through to the SPA shell
 app.use('/api', (req, res) => {
-  res.status(404).json({ success: false, error: 'Not found' });
+  res.status(404).json({ success: false, error: 'Non trovato' });
 });
 
 // Public pages with clean URLs: account deletion for players who cannot sign in,
@@ -154,7 +154,7 @@ app.get('*', staticLimiter, (req, res) => {
 app.use((err, req, res, next) => {
   console.error('[unhandled]', err && (err.stack || err.message || err));
   if (res.headersSent) return;
-  res.status(500).json({ success: false, error: 'Something went wrong. Please try again.' });
+  res.status(500).json({ success: false, error: 'Qualcosa è andato storto. Riprova.' });
 });
 
 // Tests import the routers directly; don't bind a port under Jest.
@@ -163,7 +163,7 @@ if (!isTest) {
     .then(() => {
       if (IS_SERVERLESS) return; // nothing to listen on
       app.listen(PORT, () => {
-        console.log(`Galactic Shooter server running on port ${PORT} (${isProduction ? 'production' : 'development'})`);
+        console.log(`Pixels Invaders Shooter server running on port ${PORT} (${isProduction ? 'production' : 'development'})`);
       });
     })
     .catch(err => {

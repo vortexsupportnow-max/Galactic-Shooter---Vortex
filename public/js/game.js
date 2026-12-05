@@ -624,10 +624,12 @@ class GalacticGame {
     if (this.surrenderBtn) this.surrenderBtn.disabled = true;
   }
 
-  _onSurrenderClick() {
+  async _onSurrenderClick() {
     if (!this.gs || this.gs.gameOver) return;
-    const confirmed = window.confirm('Vuoi arrenderti? Punteggio e progressi verranno salvati.');
-    if (!confirmed) return;
+    const gs = this.gs;
+    const confirmed = await arcadeConfirm('Vuoi arrenderti? Punteggio e progressi verranno salvati.', 'ARRENDITI');
+    // The run may have ended or been replaced while the popup was open
+    if (!confirmed || this.gs !== gs || gs.gameOver) return;
     this.gs.paused = false;
     this.gs.gameOver = true;
     this.gs.surrendered = true;

@@ -73,8 +73,8 @@ function updateSeasonPauseNotice(data) {
   if (festive) {
     if (title) title.textContent = 'BUONE FESTE';
     if (text) text.textContent = data.advent && data.advent.boxes.some(b => b.state === 'open')
-      ? 'Una casella del calendario ti aspetta! Gioca ogni giorno per la streak invernale e la Stella Polare. Felice 2027 da Vortex!'
-      : 'Buon Natale e felice 2027 da Vortex! Gioca ogni giorno per la streak invernale, il calendario e le aure di WELCOME 2027.';
+      ? 'Una casella del calendario ti aspetta! Gioca ogni giorno per la streak invernale e la Stella Polare. Felice 2027 da MoonPixels!'
+      : 'Buon Natale e felice 2027 da MoonPixels! Gioca ogni giorno per la streak invernale, il calendario e le aure di WELCOME 2027.';
   }
   if (ended) {
     if (title) title.textContent = 'STAGIONE TERMINATA';
@@ -163,7 +163,7 @@ function renderSeasonIntro(passData) {
     <div class="season-intro-card ${item.rarity}" style="--i:${i}">
       <div class="season-intro-card-emoji">${item.emoji}</div>
       <div class="season-intro-card-name">${item.name}</div>
-      <div class="season-intro-card-tag">${item.rarity.toUpperCase()}</div>
+      <div class="season-intro-card-tag">${rarityLabel(item.rarity)}</div>
       <div class="season-intro-card-desc">${item.desc}</div>
       <div class="season-intro-card-tier">${item.where}</div>
     </div>
@@ -237,7 +237,7 @@ function showSeasonPass() {
 
 async function loadSeasonPass() {
   const content = document.getElementById('pass-content');
-  content.innerHTML = '<div class="loading">LOADING...</div>';
+  content.innerHTML = '<div class="loading">CARICAMENTO…</div>';
 
   const data = await fetchPassData();
   if (!data) { content.innerHTML = '<div class="loading">ERRORE CARICAMENTO PASS</div>'; return; }
@@ -317,11 +317,11 @@ async function claimPassTier(tier) {
   });
   if (res.success) {
     const desc = res.data.rewardDesc || '';
-    alert(`✅ Ricompensa riscattata!\n${desc}`);
+    arcadeAlert(`✅ Ricompensa riscattata!\n${desc}`);
     loadSeasonPass();
     updateCurrency();
   } else {
-    alert(res.error || 'Errore nel riscattare la ricompensa');
+    arcadeAlert(res.error || 'Errore nel riscattare la ricompensa');
   }
 }
 
@@ -334,7 +334,7 @@ function showMissions() {
 
 async function loadMissions() {
   const content = document.getElementById('missions-content');
-  content.innerHTML = '<div class="loading">LOADING...</div>';
+  content.innerHTML = '<div class="loading">CARICAMENTO…</div>';
 
   const data = await fetchPassData();
   if (!data) { content.innerHTML = '<div class="loading">ERRORE</div>'; return; }
@@ -444,12 +444,12 @@ async function claimMissionReward(missionId) {
     if (gemsEarned  > 0) msg += `\n💎 +${gemsEarned} Gemme`;
     msg += `\n\nTotale: ${formatNumber(totalPulsar)} Pulsar`;
     if (res.data.allMissionsReward) msg += `\n\n🦌 TUTTE LE MISSIONI COMPLETATE!\n${res.data.allMissionsReward.description}`;
-    alert(msg);
+    arcadeAlert(msg);
     loadMissions();
     updateMenuPassPanel({ pulsar: totalPulsar });
     updateCurrency();
   } else {
-    alert(res.error || 'Errore nel riscattare la missione');
+    arcadeAlert(res.error || 'Errore nel riscattare la missione');
   }
 }
 
@@ -464,12 +464,12 @@ async function claimAllMissionRewards() {
     if (gemsEarned > 0) msg += `\n💎 +${gemsEarned} Gemme`;
     msg += `\n\nTotale: ${formatNumber(totalPulsar)} Pulsar`;
     if (res.data.allMissionsReward) msg += `\n\n🦌 TUTTE LE MISSIONI COMPLETATE!\n${res.data.allMissionsReward.description}`;
-    alert(msg);
+    arcadeAlert(msg);
     loadMissions();
     updateMenuPassPanel({ pulsar: totalPulsar });
     updateCurrency();
   } else {
-    alert(res.error || 'Nessuna missione riscattabile');
+    arcadeAlert(res.error || 'Nessuna missione riscattabile');
   }
 }
 
@@ -499,7 +499,7 @@ function openAdventOverlay() {
   document.getElementById('advent-result').classList.add('hidden');
   overlay.classList.remove('hidden');
   const grid = document.getElementById('advent-grid');
-  grid.innerHTML = '<div class="loading">LOADING...</div>';
+  grid.innerHTML = '<div class="loading">CARICAMENTO…</div>';
   fetchPassData().then(data => renderAdvent(data?.advent));
 }
 

@@ -40,7 +40,7 @@ describe('authMiddleware', () => {
     const next = jest.fn();
     await authMiddleware(req, res, next);
     expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'No token provided' });
+    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Accesso richiesto' });
     expect(next).not.toHaveBeenCalled();
     expect(getDB).not.toHaveBeenCalled();
   });
@@ -51,7 +51,7 @@ describe('authMiddleware', () => {
     const next = jest.fn();
     await authMiddleware(req, res, next);
     expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Invalid token' });
+    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Sessione non valida' });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -61,7 +61,7 @@ describe('authMiddleware', () => {
     const next = jest.fn();
     await authMiddleware(req, res, next);
     expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Invalid token' });
+    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Sessione non valida' });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -72,7 +72,7 @@ describe('authMiddleware', () => {
     const next = jest.fn();
     await authMiddleware(req, res, next);
     expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Invalid token' });
+    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Sessione non valida' });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -83,7 +83,7 @@ describe('authMiddleware', () => {
     const next = jest.fn();
     await authMiddleware(req, res, next);
     expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Invalid token' });
+    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Sessione non valida' });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -95,7 +95,7 @@ describe('authMiddleware', () => {
     const next = jest.fn();
     await authMiddleware(req, res, next);
     expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Invalid token' });
+    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'Sessione non valida' });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -109,7 +109,7 @@ describe('authMiddleware', () => {
     expect(res.status).toHaveBeenCalledWith(503);
     expect(res.json).toHaveBeenCalledWith({
       success: false,
-      error: 'Authentication temporarily unavailable'
+      error: 'Accesso temporaneamente non disponibile'
     });
     expect(next).not.toHaveBeenCalled();
   });

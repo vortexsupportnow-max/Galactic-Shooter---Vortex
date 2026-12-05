@@ -509,7 +509,7 @@ const CampaignUI = (() => {
     btn.disabled = true;
     const title = data.tasks[giver].current.title;
     const res = await apiFetch('/game/campaign/claim-task', { method: 'POST', body: JSON.stringify({ giver }) });
-    if (!res.success) { btn.disabled = false; alert(res.error || 'Errore'); return; }
+    if (!res.success) { btn.disabled = false; arcadeAlert(res.error || 'Errore'); return; }
     await dialog([[giver, res.data.done]]);
     $('cmp-reward-task').textContent = title;
     $('cmp-reward-list').innerHTML = res.data.rewards.map(r => `<div>${escapeHtml(r.description)}</div>`).join('');

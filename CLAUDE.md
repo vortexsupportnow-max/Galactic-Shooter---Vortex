@@ -1,4 +1,6 @@
-# Galactic Shooter – Vortex
+# Pixels Invaders Shooter – Lunar Mission
+
+(formerly "Galactic Shooter – Vortex"; renamed for the 14 Dec 2026 relaunch, studio MoonPixels; the repo, package name and some code identifiers keep the old name)
 
 Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler for the client) with a Node/Express API on Vercel and Supabase (Postgres). UI text is Italian; code and comments are English.
 
@@ -30,6 +32,7 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 
 ## Conventions
 - Keep it dependency-free on the client; no new CDN scripts (server CSP is `script-src 'self'`).
+- All player-facing text is Italian (server errors too); arcade terms stay English (WAVE, SCORE, GAME OVER, HI-SCORE, CHAIN, GRAZE, OVERDRIVE). Never use `alert()`/`confirm()`: use `arcadeAlert(msg)` / `await arcadeConfirm(msg, okLabel)` from `utils.js`; rarity names via `rarityLabel()`.
 - Server changes: add/adjust Jest tests; never loosen anti-cheat without reason.
 - Test gameplay changes in the sandbox or `local:rich`; Playwright is handy for screenshots/simulations.
 - Commit messages: imperative subject + short body. Work on branch `claude/galactic-shooter-resume-1kyy0t` (PR #29, the big overhaul, is merged into main).

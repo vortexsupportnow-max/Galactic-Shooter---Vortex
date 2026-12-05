@@ -207,12 +207,12 @@ describe('upgrade tokens', () => {
     setDay('2026-12-20');
     expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.success).toBe(false); // no tokens
     await db.from('users').update({ upgrade_tokens: 2 }).eq('id', userId);
-    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Ability not unlocked');
+    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Abilità non sbloccata');
     await db.from('user_abilities').insert({ user_id: userId, ability_id: 'laser', level: 9 });
     const res = await post('/use-upgrade-token', { abilityId: 'laser' });
     expect(res.body.data).toEqual({ abilityId: 'laser', newLevel: 10, tokensLeft: 1 });
-    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Already max level');
-    expect((await post('/use-upgrade-token', { abilityId: 'not_real' })).body.error).toBe('Unknown ability');
+    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Livello massimo già raggiunto');
+    expect((await post('/use-upgrade-token', { abilityId: 'not_real' })).body.error).toBe('Abilità sconosciuta');
   });
 });
 

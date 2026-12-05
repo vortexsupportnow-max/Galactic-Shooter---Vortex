@@ -323,7 +323,7 @@ describe('GET /api/game/profile', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).get('/api/game/profile');
-    expect(res.body).toEqual({ success: false, error: 'User not found' });
+    expect(res.body).toEqual({ success: false, error: 'Utente non trovato' });
   });
 
   it('returns error on DB user query failure', async () => {
@@ -361,7 +361,7 @@ describe('POST /api/game/upgrade-ability', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: 'shield' });
-    expect(res.body).toEqual({ success: false, error: 'Ability not unlocked' });
+    expect(res.body).toEqual({ success: false, error: 'Abilità non sbloccata' });
   });
 
   it('returns error when ability is already max level', async () => {
@@ -373,7 +373,7 @@ describe('POST /api/game/upgrade-ability', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: 'shield' });
-    expect(res.body).toEqual({ success: false, error: 'Already max level' });
+    expect(res.body).toEqual({ success: false, error: 'Livello massimo già raggiunto' });
   });
 
   it('returns error when user does not have enough coins', async () => {
@@ -388,7 +388,7 @@ describe('POST /api/game/upgrade-ability', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: 'shield' });
-    expect(res.body).toEqual({ success: false, error: 'Not enough coins' });
+    expect(res.body).toEqual({ success: false, error: 'Monete insufficienti' });
   });
 
   it('upgrades ability and deducts coins on success (common ability)', async () => {
@@ -465,7 +465,7 @@ describe('POST /api/game/open-crate', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).post('/api/game/open-crate').send({});
-    expect(res.body).toEqual({ success: false, error: 'Not enough gems (need 10)' });
+    expect(res.body).toEqual({ success: false, error: 'Gemme insufficienti (servono 10)' });
   });
 
   it('unlocks new ability when user has enough gems', async () => {
@@ -552,7 +552,7 @@ describe('POST /api/game/spin-wheel', () => {
 
     const res = await request(app).post('/api/game/spin-wheel').send({});
     expect(res.body.success).toBe(false);
-    expect(res.body.error).toBe('Wheel not ready yet');
+    expect(res.body.error).toBe('La ruota non è ancora pronta');
   });
 
   it('awards coins when the wheel lands on the coin segment', async () => {

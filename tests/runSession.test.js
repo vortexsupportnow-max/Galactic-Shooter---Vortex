@@ -33,7 +33,7 @@ test('rejects a run that claims more waves than the elapsed time allows', async 
   const t0 = await startedAt();
   // wave 40 needs at least 39 × 2.5 s ≈ 97 s
   const res = await consumeRun(db, userId, runId, 40, t0 + 20 * 1000);
-  expect(res).toEqual({ ok: false, error: expect.stringMatching(/too fast/) });
+  expect(res).toEqual({ ok: false, error: expect.stringMatching(/troppo veloce/) });
   // and the run is spent: no retry with a later timestamp
   expect((await consumeRun(db, userId, runId, 40, t0 + 3600e3)).ok).toBe(false);
 });

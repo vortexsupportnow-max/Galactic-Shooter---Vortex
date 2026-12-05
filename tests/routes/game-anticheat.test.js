@@ -90,12 +90,12 @@ describe('POST /api/game/upgrade-ability — ability id validation', () => {
   it('rejects an ability id that does not exist', async () => {
     getDB.mockReturnValue(poisonedDB());
     const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: 'not_a_real_ability' });
-    expect(res.body).toEqual({ success: false, error: 'Unknown ability' });
+    expect(res.body).toEqual({ success: false, error: 'Abilità sconosciuta' });
   });
 
   it('rejects a non-string ability id', async () => {
     getDB.mockReturnValue(poisonedDB());
     const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: { toString: 'shield' } });
-    expect(res.body).toEqual({ success: false, error: 'Unknown ability' });
+    expect(res.body).toEqual({ success: false, error: 'Abilità sconosciuta' });
   });
 });

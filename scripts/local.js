@@ -24,6 +24,6 @@ require('../server');
 
 const port = process.env.PORT || 3000;
 setTimeout(() => {
-  console.log(`\n  Galactic Shooter (local) → http://localhost:${port}\n` +
+  console.log(`\n  Pixels Invaders Shooter (local) → http://localhost:${port}\n` +
     (process.env.LOCAL_RICH === '1' ? '  New accounts start rich (1,000,000 coins, 100,000 gems).\n' : ''));
 }, 300);

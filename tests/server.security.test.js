@@ -87,7 +87,7 @@ describe('API surface', () => {
   it('404s unknown API paths instead of serving the SPA shell', async () => {
     const res = await request(app).get('/api/does-not-exist');
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({ success: false, error: 'Not found' });
+    expect(res.body).toEqual({ success: false, error: 'Non trovato' });
   });
 
   it('requires a token on game routes', async () => {
@@ -109,7 +109,7 @@ describe('API surface', () => {
       .set('Content-Type', 'application/json')
       .send('{"nickname": broken');
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ success: false, error: 'Invalid request body' });
+    expect(res.body).toEqual({ success: false, error: 'Richiesta non valida' });
   });
 
   it('rejects bodies larger than the 16kb cap', async () => {

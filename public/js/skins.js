@@ -5,28 +5,28 @@ const SKINS = {
   aurora: {
     id: 'aurora', name: 'Aurora Drift', rarity: 'common',
     color: '#00ffff', emoji: '🔵',
-    description: '+10% coins earned',
+    description: '+10% monete',
     boost: { coins_mult: 1.10, gems_mult: 1.00, score_mult: 1.00, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#00ffff', '#0088ff'], count: 1, speed: 1.5, size: 3, decay: 0.04, spread: 4 }
   },
   solar_flare: {
     id: 'solar_flare', name: 'Solar Flare', rarity: 'common',
     color: '#ffff00', emoji: '🌟',
-    description: '+5% score',
+    description: '+5% punti',
     boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.05, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#ffff00', '#ffaa00'], count: 1, speed: 1.2, size: 3, decay: 0.04, spread: 4 }
   },
   ice_storm: {
     id: 'ice_storm', name: 'Ice Storm', rarity: 'common',
     color: '#aaddff', emoji: '❄️',
-    description: '+5% gems earned',
+    description: '+5% gemme',
     boost: { coins_mult: 1.00, gems_mult: 1.05, score_mult: 1.00, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#aaddff', '#ffffff'], count: 1, speed: 1.0, size: 2, decay: 0.035, spread: 5 }
   },
   toxic_drift: {
     id: 'toxic_drift', name: 'Toxic Drift', rarity: 'common',
     color: '#00ff88', emoji: '☣️',
-    description: '+5% coins earned',
+    description: '+5% monete',
     boost: { coins_mult: 1.05, gems_mult: 1.00, score_mult: 1.00, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#00ff88', '#44ff00'], count: 1, speed: 1.3, size: 3, decay: 0.04, spread: 4 }
   },
@@ -35,28 +35,28 @@ const SKINS = {
   phantom: {
     id: 'phantom', name: 'Phantom Eclipse', rarity: 'rare',
     color: '#aa00ff', emoji: '🔮',
-    description: '+15% coins earned',
+    description: '+15% monete',
     boost: { coins_mult: 1.15, gems_mult: 1.00, score_mult: 1.00, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#aa00ff', '#6600cc', '#dd88ff'], count: 2, speed: 1.8, size: 3, decay: 0.03, spread: 6 }
   },
   crimson_nova: {
     id: 'crimson_nova', name: 'Crimson Nova', rarity: 'rare',
     color: '#ff2244', emoji: '🌋',
-    description: '+10% score',
+    description: '+10% punti',
     boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.10, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#ff2244', '#ff6600', '#ffaa00'], count: 2, speed: 2.0, size: 3, decay: 0.03, spread: 5 }
   },
   nebula: {
     id: 'nebula', name: 'Nebula Ghost', rarity: 'rare',
     color: '#dd44ff', emoji: '👻',
-    description: '+10% gems earned',
+    description: '+10% gemme',
     boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.00, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#dd44ff', '#8800cc', '#ff88ff'], count: 2, speed: 1.5, size: 3, decay: 0.025, spread: 7 }
   },
   thunder: {
     id: 'thunder', name: 'Thunder Strike', rarity: 'rare',
     color: '#ffee00', emoji: '⚡',
-    description: '+1 extra life',
+    description: '+1 vita',
     boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.00, extra_lives: 1, starting_shield: false },
     trail: { colors: ['#ffee00', '#ffffff', '#88ccff'], count: 2, speed: 2.5, size: 2, decay: 0.05, spread: 3 }
   },
@@ -65,21 +65,21 @@ const SKINS = {
   void_wraith: {
     id: 'void_wraith', name: 'Void Wraith', rarity: 'epic',
     color: '#8800ff', emoji: '💀',
-    description: '+25% coins, +10% gems',
+    description: '+25% monete, +10% gemme',
     boost: { coins_mult: 1.25, gems_mult: 1.10, score_mult: 1.00, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#8800ff', '#440088', '#cc44ff', '#000000'], count: 3, speed: 2.0, size: 4, decay: 0.02, spread: 8 }
   },
   celestial: {
     id: 'celestial', name: 'Celestial Dragon', rarity: 'epic',
     color: '#ff4400', emoji: '🐉',
-    description: '+20% score, +1 extra life',
+    description: '+20% punti, +1 vita',
     boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.20, extra_lives: 1, starting_shield: false },
     trail: { colors: ['#ff4400', '#ff8800', '#ffcc00', '#ffffff'], count: 3, speed: 2.2, size: 4, decay: 0.025, spread: 6 }
   },
   quantum_rift: {
     id: 'quantum_rift', name: 'Quantum Rift', rarity: 'epic',
     color: '#00ffcc', emoji: '🌀',
-    description: '+15% coins/gems, start shielded',
+    description: '+15% monete/gemme, scudo iniziale',
     boost: { coins_mult: 1.15, gems_mult: 1.15, score_mult: 1.00, extra_lives: 0, starting_shield: true },
     trail: { colors: ['#00ffcc', '#0088ff', '#00ffff', '#88ffee'], count: 3, speed: 1.8, size: 4, decay: 0.02, spread: 9 }
   },
@@ -88,7 +88,7 @@ const SKINS = {
   galactic_overlord: {
     id: 'galactic_overlord', name: 'Galactic Overlord', rarity: 'legendary',
     color: '#ffaa00', emoji: '👑',
-    description: '+30% coins/gems, +25% score, +2 lives',
+    description: '+30% monete/gemme, +25% punti, +2 vite',
     boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.25, extra_lives: 2, starting_shield: false },
     trail: { colors: ['#ffaa00', '#ffdd44', '#ffffff', '#ffcc88', '#ff8800'], count: 4, speed: 2.5, size: 5, decay: 0.018, spread: 10 }
   },
@@ -97,7 +97,7 @@ const SKINS = {
   rising_sun: {
     id: 'rising_sun', name: 'Rising Sun', rarity: 'epic',
     color: '#ff4400', emoji: '🌅',
-    description: '+20% score, +10% gems',
+    description: '+20% punti, +10% gemme',
     season_exclusive: true, season_tag: '🌸 JAPAN SEASON',
     boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.20, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#ff4400', '#ff0000', '#ffcc00', '#ffffff'], count: 3, speed: 2.0, size: 4, decay: 0.022, spread: 7 }
@@ -105,7 +105,7 @@ const SKINS = {
   torii_gate: {
     id: 'torii_gate', name: 'Torii Gate', rarity: 'legendary',
     color: '#ff0033', emoji: '⛩️',
-    description: '+25% coins/gems, start shielded, +1 life',
+    description: '+25% monete/gemme, scudo iniziale, +1 vita',
     season_exclusive: true, season_tag: '🌸 JAPAN SEASON',
     boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true },
     trail: { colors: ['#ff0033', '#cc0000', '#ffffff', '#ffcccc', '#ff6688'], count: 4, speed: 2.2, size: 5, decay: 0.018, spread: 9 }
@@ -117,7 +117,7 @@ const SKINS = {
     // Emoji fallback for plain-text spots; the skin grid draws the CSS flag instead,
     // because Windows renders the 🇮🇹 emoji as the letters "IT".
     color: '#009246', emoji: '🟩⬜🟥',
-    description: '+20% score, +10% gems',
+    description: '+20% punti, +10% gemme',
     season_exclusive: true, season_tag: '🟩⬜🟥 ITALIA SEASON',
     stripes: ['#009246', '#ffffff', '#ce2b37'],
     boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.20, extra_lives: 0, starting_shield: false },
@@ -126,7 +126,7 @@ const SKINS = {
   colosseo: {
     id: 'colosseo', name: 'Colosseo', rarity: 'legendary',
     color: '#d4af37', emoji: '🏛️',
-    description: '+25% coins/gems, start shielded, +1 life',
+    description: '+25% monete/gemme, scudo iniziale, +1 vita',
     season_exclusive: true, season_tag: '🟩⬜🟥 ITALIA SEASON',
     boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true },
     trail: { colors: ['#d4af37', '#f5e6a8', '#b08d2f', '#e8d8a0', '#8a6d1f'], count: 4, speed: 2.2, size: 5, decay: 0.018, spread: 9 }
@@ -136,7 +136,7 @@ const SKINS = {
   streak_inferno: {
     id: 'streak_inferno', name: 'Streak Inferno', rarity: 'legendary',
     color: '#ff6600', emoji: '🔥',
-    description: '+35% coins/gems, +30% score, +2 lives, start shielded',
+    description: '+35% monete/gemme, +30% punti, +2 vite, scudo iniziale',
     streak_exclusive: true,
     boost: { coins_mult: 1.35, gems_mult: 1.35, score_mult: 1.30, extra_lives: 2, starting_shield: true },
     trail: { colors: ['#ff6600', '#ff2200', '#ffaa00', '#ffff44', '#ffffff'], count: 5, speed: 3.0, size: 5, decay: 0.015, spread: 10 }
@@ -146,7 +146,7 @@ const SKINS = {
   comet_sleigh: {
     id: 'comet_sleigh', name: 'Slitta Cometa', rarity: 'epic',
     color: '#ff3a4a', emoji: '🛷',
-    description: '+15% coins, +10% score',
+    description: '+15% monete, +10% punti',
     season_exclusive: true, season_tag: '❄ WELCOME 2027',
     boost: { coins_mult: 1.15, gems_mult: 1.00, score_mult: 1.10, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#ff3a4a', '#ffd23f', '#ffffff'], count: 3, speed: 2.2, size: 4, decay: 0.022, spread: 7 }
@@ -154,7 +154,7 @@ const SKINS = {
   aurora_borealis: {
     id: 'aurora_borealis', name: 'Aurora Boreale', rarity: 'legendary',
     color: '#4cffb0', emoji: '🌌',
-    description: '+25% coins/gems, start shielded, +1 life',
+    description: '+25% monete/gemme, scudo iniziale, +1 vita',
     season_exclusive: true, season_tag: '❄ WELCOME 2027',
     boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true },
     trail: { colors: ['#4cffb0', '#46f0ff', '#b05aff', '#ffffff'], count: 4, speed: 2.2, size: 5, decay: 0.018, spread: 9 }
@@ -162,7 +162,7 @@ const SKINS = {
   midnight: {
     id: 'midnight', name: 'Mezzanotte', rarity: 'epic',
     color: '#ffd23f', emoji: '🎆',
-    description: '+15% gems, +15% score',
+    description: '+15% gemme, +15% punti',
     season_exclusive: true, season_tag: '❄ WELCOME 2027', unlock_label: '🎁 CALENDARIO 1 GEN',
     boost: { coins_mult: 1.00, gems_mult: 1.15, score_mult: 1.15, extra_lives: 0, starting_shield: false },
     trail: { colors: ['#ffd23f', '#7a5aff', '#ffffff', '#ff6ad5'], count: 3, speed: 2.4, size: 4, decay: 0.02, spread: 8 }
@@ -170,7 +170,7 @@ const SKINS = {
   space_reindeer: {
     id: 'space_reindeer', name: 'Renna Spaziale', rarity: 'legendary',
     color: '#c8873a', emoji: '🦌',
-    description: '+30% coins, +20% gems/score, +1 life',
+    description: '+30% monete, +20% gemme/punti, +1 vita',
     season_exclusive: true, season_tag: '❄ WELCOME 2027', unlock_label: '🦌 TUTTE LE MISSIONI',
     boost: { coins_mult: 1.30, gems_mult: 1.20, score_mult: 1.20, extra_lives: 1, starting_shield: false },
     trail: { colors: ['#c8873a', '#ff2a2a', '#ffe0b0'], count: 4, speed: 2.2, size: 5, decay: 0.018, spread: 9 }
@@ -178,7 +178,7 @@ const SKINS = {
   north_star: {
     id: 'north_star', name: 'Stella Polare', rarity: 'legendary',
     color: '#bfe9ff', emoji: '⭐',
-    description: '+25% score, +1 life, start shielded',
+    description: '+25% punti, +1 vita, scudo iniziale',
     streak_exclusive: true, streak_tag: '14 Giorni · Inverno', unlock_label: '❄ STREAK 14 GIORNI',
     boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.25, extra_lives: 1, starting_shield: true },
     trail: { colors: ['#ffffff', '#bfe9ff', '#46f0ff'], count: 4, speed: 2.6, size: 4, decay: 0.018, spread: 8 }
@@ -234,21 +234,21 @@ const SKINS = {
 
 const SKIN_CRATE_DEFS = {
   stellar: {
-    icon: '✨', svg: 'crate-stellar', name: 'STELLAR CRATE', costCoins: 200, costGems: 5,
+    icon: '✨', svg: 'crate-stellar', name: 'CASSA STELLAR', costCoins: 200, costGems: 5,
     odds: [
-      { cls: 'common',    label: '■ COMMON: 50%' },
-      { cls: 'rare',      label: '■ RARE: 35%' },
-      { cls: 'epic',      label: '■ EPIC: 12%' },
-      { cls: 'legendary', label: '■ LEGENDARY: 3%' }
+      { cls: 'common',    label: '■ COMUNE: 50%' },
+      { cls: 'rare',      label: '■ RARA: 35%' },
+      { cls: 'epic',      label: '■ EPICA: 12%' },
+      { cls: 'legendary', label: '■ LEGGENDARIA: 3%' }
     ]
   },
   nova: {
-    icon: '🌠', svg: 'crate-nova', name: 'NOVA CRATE', costCoins: 1000, costGems: 20,
+    icon: '🌠', svg: 'crate-nova', name: 'CASSA NOVA', costCoins: 1000, costGems: 20,
     odds: [
-      { cls: 'common',    label: '■ COMMON: 15%' },
-      { cls: 'rare',      label: '■ RARE: 40%' },
-      { cls: 'epic',      label: '■ EPIC: 35%' },
-      { cls: 'legendary', label: '■ LEGENDARY: 10%' }
+      { cls: 'common',    label: '■ COMUNE: 15%' },
+      { cls: 'rare',      label: '■ RARA: 40%' },
+      { cls: 'epic',      label: '■ EPICA: 35%' },
+      { cls: 'legendary', label: '■ LEGGENDARIA: 10%' }
     ]
   }
 };
