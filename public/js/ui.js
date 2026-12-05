@@ -788,6 +788,8 @@ function openSettings() {
 function _updateMuteBtn() {
   const btn = document.getElementById('settings-mute-btn');
   if (btn) btn.textContent = window.audioMuted ? '🔇 AUDIO SPENTO' : '🔊 AUDIO ACCESO';
+  const mus = document.getElementById('settings-music-btn');
+  if (mus) mus.textContent = window.musicOn ? '♪ MUSICA ACCESA' : '♪ MUSICA SPENTA';
 }
 
 function initSettingsHandlers() {
@@ -817,6 +819,13 @@ function initSettingsHandlers() {
       localStorage.setItem('gs_audio_muted', 'false');
       _updateMuteBtn();
     }
+    if (window.syncBackgroundMusic) window.syncBackgroundMusic();
+  });
+
+  document.getElementById('settings-music-btn').addEventListener('click', () => {
+    window.musicOn = !window.musicOn;
+    localStorage.setItem('gs_music', window.musicOn ? 'on' : 'off');
+    _updateMuteBtn();
     if (window.syncBackgroundMusic) window.syncBackgroundMusic();
   });
 

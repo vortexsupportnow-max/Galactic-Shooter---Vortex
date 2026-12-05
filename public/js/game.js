@@ -629,6 +629,14 @@ class GalacticGame {
     this._onGameOver();
   }
 
+  // Music follows the run: boss track while a boss is up, quieter when paused
+  _syncMusic() {
+    if (typeof Music === 'undefined') return;
+    const gs = this.gs;
+    Music.play(gs.gameOver ? 'menu' : gs.boss && gs.boss.hp > 0 ? 'boss' : 'game');
+    Music.setDuck(gs.paused || gs.perkChoice ? 0.45 : 1);
+  }
+
   _pauseToggle() {
     if (!this.gs || this.gs.gameOver) return;
     this.gs.paused = !this.gs.paused;
@@ -643,6 +651,7 @@ class GalacticGame {
 
     if (!this.gs) return;
     this._pollGamepad();
+    this._syncMusic();
     this._adaptQuality(now - (this._prevFrameAt || now));
     this._prevFrameAt = now;
     if (this.gs.perkChoice && !this.gs.gameOver) {
@@ -1779,6 +1788,7 @@ class GalacticGame {
 
     // Escorts arrive in packs through the whole fight (see _bossPressure)
     gs.escortTimer = 7000;
+    Sounds.bossAlarm();
   }
 
   // A pack of escorts every few seconds from wave 10: kamikazes first, then

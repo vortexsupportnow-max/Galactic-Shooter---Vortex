@@ -13,6 +13,7 @@ function showScreen(name) {
 
   // Stop game when leaving game screen
   if (name !== 'game') {
+    if (typeof Music !== 'undefined') { Music.play('menu'); Music.setDuck(1); }
     if (gameInstance) gameInstance.stop();
     if (typeof campaignInstance !== 'undefined' && campaignInstance) campaignInstance.stop();
   }
