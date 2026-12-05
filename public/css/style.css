@@ -2578,6 +2578,9 @@ body.has-backdrop #screen-menu.arcade {
   margin: 0 0 0 6px; padding: 2px 5px; letter-spacing: 0.04em;
 }
 #screen-menu.arcade .arc-ticker p { margin: 0; color: var(--arc-white); overflow: hidden; white-space: nowrap; flex: 1; }
+#screen-menu.arcade .arc-ticker.is-alert { background: rgba(110, 0, 14, 0.8); }
+#screen-menu.arcade .arc-ticker.is-alert h2 { animation: arc-blink 1.2s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { #screen-menu.arcade .arc-ticker.is-alert h2 { animation: none; } }
 #screen-menu.arcade .arc-ticker p span { display: inline-block; padding-left: 100%; animation: arc-marquee 22s linear infinite; }
 @keyframes arc-marquee { to { transform: translateX(-100%); } }
 #screen-menu.arcade .hidden { display: none !important; }
