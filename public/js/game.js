@@ -172,8 +172,21 @@ class GalacticGame {
     const availW = wrapper ? wrapper.clientWidth  || window.innerWidth  : window.innerWidth;
     const availH = wrapper ? wrapper.clientHeight || window.innerHeight : window.innerHeight;
     const scale  = Math.min(availW / 480, availH / 700);
-    this.canvas.style.width  = `${Math.floor(480 * scale)}px`;
+    const cw = Math.floor(480 * scale);
+    this.canvas.style.width  = `${cw}px`;
     this.canvas.style.height = `${Math.floor(700 * scale)}px`;
+    // PC with room on both sides: the HUD moves into side panels (hud.js SideHud)
+    const side = (availW - cw) / 2;
+    const wide = !(typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE) && side >= 230;
+    document.body.classList.toggle('hud-wide', wide);
+    if (wrapper) wrapper.style.setProperty('--cw', `${cw}px`);
+    if (wide && wrapper) {
+      // bigger monitors: the panels grow with the screen height
+      const z = Math.max(1, Math.min(1.7, availH / 1080));
+      wrapper.style.setProperty('--hs-z', z.toFixed(3));
+      wrapper.style.setProperty('--hs-w', `${Math.min(320 * z, Math.floor(side - 32))}px`);
+      wrapper.style.setProperty('--cw', `${cw}px`);
+    }
   }
 
   _makeScanlines() {
@@ -2120,7 +2133,7 @@ class GalacticGame {
       ctx.restore();
     }
 
-    if (!gs.gameOver) this.hud.draw(ctx, gs);
+    if (!gs.gameOver) this.hud.draw(ctx, gs, this);
     if (gs.campaign) this._renderObjective(ctx, gs, now);
 
     if (gs.perkChoice && !gs.gameOver) this._renderPerkChoice(ctx, gs, now);

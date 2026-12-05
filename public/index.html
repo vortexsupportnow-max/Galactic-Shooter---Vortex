@@ -398,7 +398,54 @@
     <div id="screen-game" class="screen">
       <div class="game-wrapper">
         <button id="btn-surrender" class="btn btn-red game-surrender-btn" type="button">ARRENDITI</button>
+        <aside class="hud-side hud-side--left" id="hud-side-left" aria-hidden="true">
+          <div class="hs-box">
+            <div class="hs-label">SCORE</div>
+            <div class="hs-score" id="hs-score">0</div>
+            <div class="hs-row" id="hs-best-row"><span>HI-SCORE</span><span id="hs-best">-</span></div>
+          </div>
+          <div class="hs-box">
+            <div class="hs-label">ONDATA</div>
+            <div class="hs-big" id="hs-wave">WAVE 1</div>
+            <div class="hs-bar"><i id="hs-wave-bar"></i></div>
+          </div>
+          <div class="hs-box">
+            <div class="hs-label">MOLTIPLICATORE</div>
+            <div class="hs-mult" id="hs-mult">×1.00</div>
+            <div class="hs-row"><span>CHAIN</span><span id="hs-chain">0</span></div>
+            <div class="hs-bar hs-bar--thin"><i id="hs-chain-bar"></i></div>
+            <div class="hs-row"><span>MEDAGLIA</span><span class="hs-gold" id="hs-medal">100</span></div>
+          </div>
+          <div class="hs-box">
+            <div class="hs-row"><span>TEMPO</span><span id="hs-time">0:00</span></div>
+            <div class="hs-row"><span>ABBATTUTI</span><span id="hs-kills">0</span></div>
+          </div>
+        </aside>
         <canvas id="gameCanvas" width="480" height="700"></canvas>
+        <aside class="hud-side hud-side--right" id="hud-side-right" aria-hidden="true">
+          <div class="hs-box">
+            <div class="hs-row"><span class="hs-label">SCAFO</span><span id="hs-hp">100/100</span></div>
+            <div class="hs-bar hs-bar--hp"><i id="hs-hp-bar"></i></div>
+            <div class="hs-row"><span>VITE</span><span class="hs-lives" id="hs-lives">▲▲▲</span></div>
+            <div class="hs-row"><span>ARMA</span><span class="hs-pips" id="hs-weapon"></span></div>
+            <div class="hs-bar hs-bar--thin hs-bar--core"><i id="hs-cores"></i></div>
+          </div>
+          <div class="hs-box hs-od" id="hs-od-box">
+            <div class="hs-row"><span class="hs-label">OVERDRIVE</span><span class="hs-val" id="hs-od">0%</span></div>
+            <div class="hs-bar hs-bar--od"><i id="hs-od-bar"></i></div>
+          </div>
+          <div class="hs-box">
+            <div class="hs-label">ABILITÀ</div>
+            <div class="hs-slots" id="hs-slots"></div>
+          </div>
+          <div class="hs-box">
+            <div class="hs-label">EFFETTI</div>
+            <div class="hs-effects" id="hs-effects"></div>
+            <div class="hs-label">POTENZIAMENTI</div>
+            <div class="hs-perks" id="hs-perks"></div>
+          </div>
+          <div class="hs-keys">WASD/FRECCE muovi · SHIFT preciso<br>Q E R abilità · F bonus<br>SPAZIO overdrive · ESC pausa</div>
+        </aside>
         <!-- Touch controls (optimized for mobile) -->
         <div id="touch-controls">
           <div id="joystick-zone">
