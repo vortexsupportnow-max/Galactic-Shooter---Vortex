@@ -1017,7 +1017,7 @@ async function runWelcomeFlow() {
   const tutorialShown = await maybeShowTutorial();
   if (tutorialShown) return;
   const introShown = window.maybeShowSeasonIntro ? await window.maybeShowSeasonIntro() : false;
-  // The New Year gift waits for the next visit rather than stacking on the intro
+  // A waiting gift pops when the intro is closed (or right away without it)
   if (!introShown && window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
 }
 

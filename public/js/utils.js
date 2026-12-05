@@ -97,7 +97,8 @@ function isWinterPart2() {
 // Earned badges shown next to a nickname (leaderboards, menu, profile).
 // Only known ids are rendered, so nothing user-supplied reaches the markup.
 const PILOT_BADGES = {
-  og26: { label: 'OG 26', title: 'Streak invernale completata · WELCOME 2027' }
+  og26:    { label: 'OG 26',    title: 'Streak invernale completata · WELCOME 2027' },
+  pioneer: { label: 'PIONIERE', title: 'In volo prima del rilancio del 14 dicembre 2026' }
 };
 
 function badgeHtml(badges) {

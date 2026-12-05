@@ -1664,24 +1664,26 @@ router.post('/use-upgrade-token', userLock('use-upgrade-token'), async (req, res
   }
 });
 
-// ── New Year gift (31 Dec – 1 Jan) ────────────────────────────────────────────
+// ── Event gifts (welcome pack, PIONIERE pack, New Year) ───────────────────────
+// GET lists every gift open to this pilot; `current` is the first unclaimed
+// one (what the menu pops). POST claims `giftId`, or the current one if omitted.
+function giftView(g, claims) {
+  return {
+    id: g.id, kind: g.kind, title: g.title, sub: g.sub, from: g.from, to: g.to,
+    claimed: claims.includes(g.id),
+    rewards: g.rewards.map(r => ({ ...r, description: describeReward(r) }))
+  };
+}
+
 router.get('/event-gift', async (req, res) => {
   try {
     const { data: user, error } = await getDB().from('users')
-      .select('event_claims').eq('id', req.user.userId).single();
+      .select('event_claims, badges').eq('id', req.user.userId).single();
     if (error) throw new Error(error.message);
-    const g = S.NEW_YEAR_GIFT;
-    res.json({
-      success: true,
-      data: {
-        id: g.id,
-        open: S.newYearGiftOpen(),
-        claimed: (user.event_claims || []).includes(g.id),
-        from: g.from,
-        to: g.to,
-        rewards: g.rewards.map(r => ({ ...r, description: describeReward(r) }))
-      }
-    });
+    const claims = user.event_claims || [];
+    const gifts = S.giftsFor(user).map(g => giftView(g, claims));
+    const current = gifts.find(g => !g.claimed) || null;
+    res.json({ success: true, data: { gifts, current, open: !!current, claimed: !current && gifts.length > 0 } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
@@ -1691,26 +1693,25 @@ router.post('/claim-event-gift', userLock('claim-event-gift'), async (req, res) 
   try {
     const supabase = getDB();
     const userId = req.user.userId;
-    const g = S.NEW_YEAR_GIFT;
-    if (!S.newYearGiftOpen()) return res.json({ success: false, error: 'Regalo non disponibile' });
-
-    const { data: user, error } = await supabase.from('users').select('event_claims').eq('id', userId).single();
+    const { data: user, error } = await supabase.from('users').select('event_claims, badges').eq('id', userId).single();
     if (error) throw new Error(error.message);
     const claims = user.event_claims || [];
+    const open = S.giftsFor(user);
+    const giftId = typeof req.body?.giftId === 'string' ? req.body.giftId : null;
+    const g = giftId ? open.find(x => x.id === giftId) : open.find(x => !claims.includes(x.id));
+    if (!g) return res.json({ success: false, error: 'Regalo non disponibile' });
     if (claims.includes(g.id)) return res.json({ success: false, error: 'Regalo già riscattato' });
 
     const { error: upErr } = await supabase.from('users').update({ event_claims: [...claims, g.id] }).eq('id', userId);
     if (upErr) throw new Error(upErr.message);
     const rewards = await grantRewards(supabase, userId, g.rewards);
-    res.json({ success: true, data: { id: g.id, rewards } });
+    const next = open.find(x => x.id !== g.id && !claims.includes(x.id));
+    res.json({ success: true, data: { id: g.id, title: g.title, rewards, next: next ? next.id : null } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
 });
 
-// ── Boss Rush Mode ────────────────────────────────────────────────────────────
-
-// A Boss Rush run is exactly 5 bosses; everything else is derived from that.
 // ===== CAMPAIGN (lib/campaign.js) =====
 // Levels run on the normal engine in the browser. Like save-score, the server
 // cannot replay a level, but it checks what it can: the level must be unlocked,

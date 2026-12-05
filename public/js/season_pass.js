@@ -216,7 +216,10 @@ async function maybeShowSeasonIntro() {
 function initSeasonIntroHandlers() {
   const closeBtn = document.getElementById('season-intro-close');
   const openBtn  = document.getElementById('season-intro-open');
-  if (closeBtn) closeBtn.addEventListener('click', closeSeasonIntro);
+  if (closeBtn) closeBtn.addEventListener('click', () => {
+    closeSeasonIntro();
+    maybeShowNewYearGift().catch(() => {});
+  });
   if (openBtn) {
     openBtn.addEventListener('click', () => {
       closeSeasonIntro();
@@ -559,53 +562,81 @@ async function openAdventBox(box, btn) {
   updateCurrency();
 }
 
-// ── New Year (part 2) ────────────────────────────────────────────────────────
-// Gift on 31 Dec / 1 Jan (server decides), the countdown to midnight above the
-// menu and "BUON 2027!" after it. Fireworks live in arcade_menu.js.
+// ── Event gifts (welcome pack, PIONIERE pack, New Year) ──────────────────────
+// The server lists the gifts open to this pilot; `current` is the first one
+// still to open. The menu chip and the overlay always show `current`, and after
+// a claim the overlay moves on to the next gift. The New Year countdown above
+// the menu and "BUON 2027!" live below; fireworks live in arcade_menu.js.
 
 let _giftData = null;
+let _giftShown = null;   // gift currently in the overlay
+
+const GIFT_CHIP = { welcome: 'BENVENUTO', pioneer: 'PIONIERE', newyear: 'REGALO 2027' };
+const GIFT_DONE = { welcome: 'BUON VOLO!', pioneer: 'GRAZIE, PIONIERE!', newyear: 'FELICE 2027!' };
 
 async function refreshNewYearGift() {
   const chip = document.getElementById('btn-newyear-gift');
   if (!chip) return null;
   const res = await apiFetch('/game/event-gift');
   _giftData = res.success ? res.data : null;
-  chip.classList.toggle('hidden', !(_giftData && _giftData.open && !_giftData.claimed));
+  const cur = _giftData && _giftData.current;
+  chip.classList.toggle('hidden', !cur);
+  if (cur) chip.innerHTML = `${GIFT_CHIP[cur.kind] || 'REGALO'} <span class="arc-tag">● DA APRIRE</span>`;
   return _giftData;
+}
+
+function showGift(g) {
+  _giftShown = g;
+  document.getElementById('newyear-title').textContent = g.title;
+  document.getElementById('newyear-sub').textContent = g.sub;
+  const year = document.querySelector('#newyear-overlay .newyear-year');
+  if (year) year.textContent = g.kind === 'newyear' ? '2027' : g.kind === 'pioneer' ? '★' : 'SELENE';
+  document.getElementById('newyear-rewards').innerHTML = g.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
+  const btn = document.getElementById('newyear-claim');
+  btn.disabled = g.claimed;
+  btn.dataset.mode = 'claim';
+  btn.textContent = g.claimed ? '✓ GIÀ APERTO' : 'APRI IL REGALO';
 }
 
 function openNewYearGift() {
   const overlay = document.getElementById('newyear-overlay');
-  if (!overlay || !_giftData) return;
-  document.getElementById('newyear-rewards').innerHTML = _giftData.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
-  const btn = document.getElementById('newyear-claim');
-  btn.disabled = _giftData.claimed;
-  btn.textContent = _giftData.claimed ? '✓ GIÀ APERTO' : 'APRI IL REGALO';
+  if (!overlay || !_giftData || !_giftData.current) return;
+  showGift(_giftData.current);
   overlay.classList.remove('hidden');
 }
 
 async function claimNewYearGift() {
   const btn = document.getElementById('newyear-claim');
+  if (btn.dataset.mode === 'next') { openNewYearGift(); return; }
+  const g = _giftShown;
+  if (!g) return;
   btn.disabled = true;
-  const res = await apiFetch('/game/claim-event-gift', { method: 'POST' });
+  const res = await apiFetch('/game/claim-event-gift', { method: 'POST', body: JSON.stringify({ giftId: g.id }) });
   const list = document.getElementById('newyear-rewards');
   if (!res.success) {
     list.innerHTML += `<div class="advent-result-err">${res.error || 'Errore'}</div>`;
     return;
   }
-  list.innerHTML = '<div class="advent-result-title">FELICE 2027!</div>' + res.data.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
-  btn.textContent = '✓ GIÀ APERTO';
-  if (_giftData) _giftData.claimed = true;
-  document.getElementById('btn-newyear-gift')?.classList.add('hidden');
-  if (typeof window.newYearBurst === 'function') window.newYearBurst();
+  list.innerHTML = `<div class="advent-result-title">${GIFT_DONE[g.kind] || 'FATTO!'}</div>` + res.data.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
+  g.claimed = true;
+  if (g.kind === 'newyear' && typeof window.newYearBurst === 'function') window.newYearBurst();
   try { Sounds.levelup(); } catch (e) {}
   updateCurrency();
+  await refreshNewYearGift();
+  if (res.data.next && _giftData && _giftData.current) {
+    btn.dataset.mode = 'next';
+    btn.disabled = false;
+    btn.textContent = 'PROSSIMO REGALO ▶';
+  } else {
+    btn.textContent = '✓ GIÀ APERTO';
+  }
 }
 
-// Pops the gift once per session when it is waiting (called by the welcome flow)
+// Pops the waiting gift once per session (called by the welcome flow and
+// after the season intro is closed)
 async function maybeShowNewYearGift() {
   const g = await refreshNewYearGift();
-  if (!g || !g.open || g.claimed || sessionStorage.getItem('gs_gift_seen')) return false;
+  if (!g || !g.current || sessionStorage.getItem('gs_gift_seen')) return false;
   sessionStorage.setItem('gs_gift_seen', '1');
   openNewYearGift();
   return true;
