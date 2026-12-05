@@ -1404,6 +1404,7 @@ class CosmicBoss {
     const mult = this.coreBreached ? this.coreDamageMult : 1;
     const dmg = amount * mult;
     this.hp = Math.max(0, this.hp - dmg);
+    if (dmg > 0) this.flash = 1;
     if (this.hp <= 0) this.dead = true;
   }
 
@@ -1492,16 +1493,10 @@ class CosmicBoss {
   fireBullets(bullets) {}
 
   drawBase(ctx) {
-    // Phase 2 aura
+    // Phase 2 aura: a pulsing glow behind the shell
     if (this.isPhase2) {
-      const pulse = 0.3 + Math.sin(Date.now() * 0.006) * 0.2;
-      ctx.save();
-      ctx.globalAlpha = pulse;
-      ctx.fillStyle = this._phase2Color || '#ff0044';
-      ctx.beginPath();
-      ctx.arc(this.x, this.y, 52, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      const pulse = 0.45 + Math.sin(Date.now() * 0.006) * 0.2;
+      FX.glow(ctx, this.x, this.y, 80, this._phase2Color || '#ff0044', pulse);
     }
 
     // Core breach overlay
@@ -1574,6 +1569,18 @@ class CosmicBoss {
   }
 
   _bossName() { return 'COSMIC BOSS'; }
+
+  // Forged shell (bosses.js BossArt) at the boss position, with the hit flash
+  _art(ctx, sprite, rot = 0, scale = 1, x = this.x, y = this.y) {
+    const w = sprite.logicalW * scale, h = sprite.logicalH * scale;
+    ctx.save();
+    ctx.translate(x, y);
+    if (rot) ctx.rotate(rot);
+    ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
+    if (this.flash > 0) { ctx.globalAlpha = this.flash * 0.6; ctx.drawImage(FX.whiteOf(sprite), -w / 2, -h / 2, w, h); }
+    ctx.restore();
+    this.flash = Math.max(0, (this.flash || 0) - 0.12);
+  }
 }
 
 // ── 1. NEBULOX – Nebula Spiral Boss ─────────────────────────────────────────
@@ -1628,33 +1635,23 @@ class BossNebulox extends CosmicBoss {
 
   draw(ctx) {
     this.drawBase(ctx);
-    // Body: swirling nebula
     const t = Date.now() * 0.002;
+    // glow behind the bell, tentacles under it
+    FX.glow(ctx, this.x, this.y, 70, '#aa33ff', 0.35 + Math.sin(t * 2) * 0.1);
     ctx.save();
     ctx.translate(this.x, this.y);
-    ctx.rotate(t * 0.5);
-    const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, 40);
-    grad.addColorStop(0, '#cc44ff');
-    grad.addColorStop(0.5, '#6600cc');
-    grad.addColorStop(1, 'rgba(50,0,80,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, 40, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#aa44ff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    // Tentacles
+    ctx.lineCap = 'round';
     for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + t;
+      const a = (i / 6) * Math.PI * 2 + t * 0.5;
+      const wob = Math.sin(t * 3 + i) * 0.5;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(Math.cos(a+0.5)*28, Math.sin(a+0.5)*28, Math.cos(a)*44, Math.sin(a)*44);
-      ctx.strokeStyle = `rgba(170,68,255,0.5)`;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      ctx.moveTo(Math.cos(a) * 30, Math.sin(a) * 30);
+      ctx.quadraticCurveTo(Math.cos(a + 0.5 + wob) * 48, Math.sin(a + 0.5 + wob) * 48, Math.cos(a + wob * 0.6) * 62, Math.sin(a + wob * 0.6) * 62);
+      ctx.strokeStyle = '#5a1a8a'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,140,255,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
     }
     ctx.restore();
+    this._art(ctx, BossArt.nebulox(), Math.sin(t * 0.7) * 0.15, 1 + Math.sin(t * 2.4) * 0.03);
     this.drawHealthBar(ctx);
   }
 }
@@ -1718,35 +1715,24 @@ class BossVoidTyrant extends CosmicBoss {
   draw(ctx) {
     this.drawBase(ctx);
     const t = Date.now() * 0.003;
+    // the void pulls light in: a dark halo, then the shell, then the blades
+    FX.glow(ctx, this.x, this.y, 64, '#2a2aff', 0.3 + Math.sin(t) * 0.08);
+    this._art(ctx, BossArt.voidTyrant(), t * 0.15);
     ctx.save();
     ctx.translate(this.x, this.y);
-    // Void core
-    const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 38);
-    g.addColorStop(0, '#000000');
-    g.addColorStop(0.4, '#0000aa');
-    g.addColorStop(1, 'rgba(0,0,80,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, 38, 0, Math.PI*2);
-    ctx.fill();
-    // Orbiting triangles
     for (let i = 0; i < 3; i++) {
-      const a = t + (i/3)*Math.PI*2;
-      const ox = Math.cos(a)*28; const oy = Math.sin(a)*28;
+      const a = t + (i / 3) * Math.PI * 2;
       ctx.save();
-      ctx.translate(ox, oy);
-      ctx.rotate(a);
-      ctx.fillStyle = '#3333ff';
-      ctx.beginPath();
-      ctx.moveTo(0,-7); ctx.lineTo(6,5); ctx.lineTo(-6,5); ctx.closePath();
-      ctx.fill();
+      ctx.translate(Math.cos(a) * 54, Math.sin(a) * 54);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7, 6); ctx.lineTo(0, 3); ctx.lineTo(-7, 6); ctx.closePath();
+      ctx.fillStyle = '#1a1e6a'; ctx.fill();
+      ctx.strokeStyle = '#8a9aff'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.restore();
     }
-    ctx.strokeStyle = '#4444ff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0,0,36,0,Math.PI*2);
-    ctx.stroke();
+    // the eye in the core
+    const pulse = 0.6 + Math.sin(t * 2.5) * 0.4;
+    FX.glow(ctx, 0, 0, 16, '#6a7aff', 0.5 * pulse);
     ctx.restore();
     this.drawHealthBar(ctx);
   }
@@ -1806,33 +1792,11 @@ class BossStarCrusher extends CosmicBoss {
 
   draw(ctx) {
     this.drawBase(ctx);
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.spinAngle);
-    // Rocky octagon shape
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i/8)*Math.PI*2 - Math.PI/8;
-      const r = 36 + (i%2)*6;
-      i===0 ? ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r) : ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
-    }
-    ctx.closePath();
-    ctx.fillStyle = '#885533';
-    ctx.fill();
-    ctx.strokeStyle = '#ffaa44';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    // Cracks
-    ctx.strokeStyle = '#ffcc66';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 4; i++) {
-      const a = (i/4)*Math.PI*2;
-      ctx.beginPath();
-      ctx.moveTo(0,0);
-      ctx.lineTo(Math.cos(a)*24, Math.sin(a)*24);
-      ctx.stroke();
-    }
-    ctx.restore();
+    const t = Date.now() * 0.004;
+    FX.glow(ctx, this.x, this.y, 62, '#ff7a1a', 0.25 + Math.sin(t) * 0.08);
+    this._art(ctx, BossArt.starCrusher(), this.spinAngle);
+    // molten core breathes
+    FX.glow(ctx, this.x, this.y, 18, '#ffcc55', 0.45 + Math.sin(t * 1.7) * 0.25);
     this.drawHealthBar(ctx);
   }
 }
@@ -1902,39 +1866,21 @@ class BossChronosRex extends CosmicBoss {
 
   draw(ctx) {
     this.drawBase(ctx);
+    const t = Date.now() * 0.002;
+    FX.glow(ctx, this.x, this.y, 64, '#ffaa22', 0.22 + Math.sin(t * 2) * 0.06);
+    // the gear turns slowly the other way to the hands
+    this._art(ctx, BossArt.chronosRex(), -this.clockAngle * 0.25);
     ctx.save();
     ctx.translate(this.x, this.y);
-    // Clock face
-    ctx.beginPath();
-    ctx.arc(0, 0, 38, 0, Math.PI*2);
-    ctx.fillStyle = '#221100';
-    ctx.fill();
-    ctx.strokeStyle = '#ffdd44';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    // Hour markers
-    for (let i = 0; i < 12; i++) {
-      const a = (i/12)*Math.PI*2;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a)*28, Math.sin(a)*28);
-      ctx.lineTo(Math.cos(a)*34, Math.sin(a)*34);
-      ctx.strokeStyle = '#ffdd44';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    // Hands
-    ctx.strokeStyle = '#ff4400';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0,0);
-    ctx.lineTo(Math.cos(this.clockAngle)*26, Math.sin(this.clockAngle)*26);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffcc00';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0,0);
-    ctx.lineTo(Math.cos(this.clockAngle*12)*18, Math.sin(this.clockAngle*12)*18);
-    ctx.stroke();
+    ctx.lineCap = 'round';
+    const hand = (a, len, w, col) => {
+      ctx.beginPath(); ctx.moveTo(-Math.cos(a) * 6, -Math.sin(a) * 6); ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+      ctx.strokeStyle = '#140802'; ctx.lineWidth = w + 2; ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+    };
+    hand(this.clockAngle * 12, 20, 3, '#ffd23f');
+    hand(this.clockAngle, 28, 2, '#ff5a1a');
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fillStyle = '#ffe08a'; ctx.fill();
     ctx.restore();
     this.drawHealthBar(ctx);
   }
@@ -1996,50 +1942,23 @@ class BossAstralSentinel extends CosmicBoss {
 
   draw(ctx) {
     this.drawBase(ctx);
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    // Core
-    const g = ctx.createRadialGradient(0,0,6,0,0,36);
-    g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.3, '#88ffff');
-    g.addColorStop(1, 'rgba(0,180,180,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0,0,36,0,Math.PI*2);
-    ctx.fill();
-    ctx.strokeStyle = '#00ffff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    // Orbiting shield segments
+    const t = Date.now() * 0.003;
+    FX.glow(ctx, this.x, this.y, 60, '#33e8ff', 0.25 + Math.sin(t) * 0.08);
+    this._art(ctx, BossArt.sentinel(), this.shieldAngle * 0.3);
     if (this.shieldActive) {
+      const plate = BossArt.sentinelPlate();
       for (let i = 0; i < 4; i++) {
-        const a = this.shieldAngle + (i/4)*Math.PI*2;
-        const sx = Math.cos(a)*50; const sy = Math.sin(a)*50;
-        ctx.save();
-        ctx.translate(sx, sy);
-        ctx.rotate(a + Math.PI/2);
-        ctx.fillStyle = '#004488';
-        ctx.fillRect(-10, -4, 20, 8);
-        ctx.strokeStyle = '#00aaff';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(-10,-4,20,8);
-        ctx.restore();
+        const a = this.shieldAngle + (i / 4) * Math.PI * 2;
+        this._art(ctx, plate, a + Math.PI / 2, 1, this.x + Math.cos(a) * 54, this.y + Math.sin(a) * 54);
       }
+      // the shield ring
+      ctx.save();
+      ctx.globalAlpha = 0.25 + Math.sin(t * 2) * 0.1;
+      ctx.strokeStyle = '#66eaff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(this.x, this.y, 54, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     }
-    // Star shape
-    ctx.save();
-    ctx.rotate(this.shieldAngle*0.3);
-    ctx.strokeStyle = '#aaffff';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 8; i++) {
-      const a = (i/8)*Math.PI*2;
-      ctx.beginPath();
-      ctx.moveTo(0,0);
-      ctx.lineTo(Math.cos(a)*34, Math.sin(a)*34);
-      ctx.stroke();
-    }
-    ctx.restore();
-    ctx.restore();
+    FX.glow(ctx, this.x, this.y, 14, '#ffffff', 0.4 + Math.sin(t * 2.2) * 0.2);
     this.drawHealthBar(ctx);
   }
 }

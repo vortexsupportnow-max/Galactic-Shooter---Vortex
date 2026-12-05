@@ -145,7 +145,133 @@ const BossArt = (function () {
       const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, 12); g.addColorStop(0, '#e8ecf2'); g.addColorStop(1, '#4a5262');
       ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#10141c'; ctx.lineWidth = 1.2; ctx.stroke();
       light(ctx, 0, 0, 4.5, '#ff5533');
-    }, { metal: 0.7 })
+    }, { metal: 0.7 }),
+
+    // ── Cosmic bosses (entities.js): the static shells; their moving parts
+    // (tentacles, orbiting blades, hands, shields) are drawn live on top.
+    nebulox: () => make('nebulox', 96, 96, ctx => {
+      // a jellyfish bell of violet membrane with a ring of ribs
+      ctx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const r = 36 + Math.sin(a * 6) * 4;
+        i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      const g = ctx.createRadialGradient(-10, -12, 4, 0, 0, 40);
+      g.addColorStop(0, '#e6a8ff'); g.addColorStop(0.45, '#8a2ad8'); g.addColorStop(1, '#2a0848');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#14021f'; ctx.lineWidth = 1.4; ctx.stroke();
+      const ribs = [];
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; ribs.push([Math.cos(a) * 14, Math.sin(a) * 14, Math.cos(a) * 38, Math.sin(a) * 38]); }
+      seams(ctx, ribs, 0.35);
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2);
+      ctx.fillStyle = '#3a0a5a'; ctx.fill(); ctx.strokeStyle = '#14021f'; ctx.stroke();
+      light(ctx, 0, 0, 11, '#ff66ee');
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.26; light(ctx, Math.cos(a) * 26, Math.sin(a) * 26, 3, '#d0a0ff'); }
+    }, { metal: 0.25, shine: 18 }),
+
+    voidTyrant: () => make('voidTyrant', 96, 96, ctx => {
+      // an obsidian crown of shards around a black core
+      const shard = (a, r0, r1, w) => {
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a - w) * r0, Math.sin(a - w) * r0);
+        ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        ctx.lineTo(Math.cos(a + w) * r0, Math.sin(a + w) * r0);
+        ctx.closePath();
+        const g = ctx.createLinearGradient(-30, -30, 30, 30);
+        g.addColorStop(0, '#5a6ad8'); g.addColorStop(1, '#0a0c2a');
+        ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#02030c'; ctx.lineWidth = 1.2; ctx.stroke();
+      };
+      for (let i = 0; i < 8; i++) shard((i / 8) * Math.PI * 2 + Math.PI / 8, 22, i % 2 ? 36 : 44, 0.32);
+      ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2);
+      const g = ctx.createRadialGradient(-8, -8, 2, 0, 0, 25);
+      g.addColorStop(0, '#3a42a0'); g.addColorStop(0.6, '#10123a'); g.addColorStop(1, '#04040f');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#02030c'; ctx.lineWidth = 1.4; ctx.stroke();
+      seams(ctx, [[-25, 0, 25, 0], [0, -25, 0, 25]], 0.3);
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
+      ctx.strokeStyle = '#6a7aff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }, { metal: 0.9, shine: 45 }),
+
+    starCrusher: () => make('starCrusher', 100, 100, ctx => {
+      // a rock fortress with molten veins and riveted armour bands
+      ctx.beginPath();
+      const pts = [];
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; const r = 38 + ((i * 37) % 9) - (i % 3 ? 0 : 5); pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      const g = ctx.createRadialGradient(-12, -14, 4, 0, 0, 44);
+      g.addColorStop(0, '#c89060'); g.addColorStop(0.6, '#6a4022'); g.addColorStop(1, '#2a160a');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#140a04'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.save(); ctx.clip();
+      ctx.strokeStyle = '#ff8a2a'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      for (const [x1, y1, x2, y2, x3, y3] of [[-30, -10, -12, -4, -4, 10], [8, -30, 6, -12, 16, 2], [20, 22, 6, 12, -10, 26], [-26, 20, -14, 12, -2, -2]]) {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+      }
+      ctx.restore();
+      // iron band with rivets
+      ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#4a4e58'; ctx.fill(); ctx.strokeStyle = '#14161c'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = '#c8ced8';
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; ctx.fillRect(Math.cos(a) * 14 - 1, Math.sin(a) * 14 - 1, 2, 2); }
+      light(ctx, 0, 0, 8, '#ffaa33');
+    }, { metal: 0.35, shine: 15 }),
+
+    chronosRex: () => make('chronosRex', 100, 100, ctx => {
+      // a bronze gear with a dark enamel dial; the hands move live
+      const teeth = 16;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++) {
+        const a = (i / (teeth * 2)) * Math.PI * 2;
+        const r = i % 2 ? 40 : 46;
+        ctx.lineTo(Math.cos(a - 0.06) * r, Math.sin(a - 0.06) * r);
+        ctx.lineTo(Math.cos(a + 0.06) * r, Math.sin(a + 0.06) * r);
+      }
+      ctx.closePath();
+      const rim = ctx.createLinearGradient(-44, -44, 44, 44);
+      rim.addColorStop(0, '#ffe08a'); rim.addColorStop(0.5, '#b87a1a'); rim.addColorStop(1, '#4a2a06');
+      ctx.fillStyle = rim; ctx.fill(); ctx.strokeStyle = '#2a1604'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      const face = ctx.createRadialGradient(-10, -10, 4, 0, 0, 34);
+      face.addColorStop(0, '#4a2a14'); face.addColorStop(1, '#140802');
+      ctx.fillStyle = face; ctx.fill(); ctx.strokeStyle = '#2a1604'; ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.save(); ctx.rotate(a);
+        ctx.fillStyle = i % 3 ? '#c8902a' : '#ffdd66';
+        ctx.fillRect(-1.2, -31, 2.4, i % 3 ? 5 : 8);
+        ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,200,90,0.35)'; ctx.lineWidth = 1; ctx.stroke();
+    }, { metal: 0.8, shine: 35 }),
+
+    sentinel: () => make('sentinel', 96, 96, ctx => {
+      // an eight-pointed crystal star around a lens
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 ? 18 : (i % 4 ? 32 : 42);
+        i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      const g = ctx.createLinearGradient(-40, -40, 40, 40);
+      g.addColorStop(0, '#e8ffff'); g.addColorStop(0.45, '#4ac8e8'); g.addColorStop(1, '#063448');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#021820'; ctx.lineWidth = 1.3; ctx.stroke();
+      const lines = [];
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 - Math.PI / 2; lines.push([0, 0, Math.cos(a) * 42, Math.sin(a) * 42]); }
+      seams(ctx, lines, 0.3);
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fillStyle = '#0a2a38'; ctx.fill(); ctx.strokeStyle = '#021820'; ctx.stroke();
+      light(ctx, 0, 0, 11, '#aaffff');
+    }, { metal: 0.85, shine: 45 }),
+
+    sentinelPlate: () => make('sentinelPlate', 28, 14, ctx => {
+      ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(12, -4); ctx.lineTo(9, 5); ctx.lineTo(-9, 5); ctx.closePath();
+      const g = ctx.createLinearGradient(0, -4, 0, 5);
+      g.addColorStop(0, '#8ad8ff'); g.addColorStop(1, '#0a3a6a');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#021420'; ctx.lineWidth = 1; ctx.stroke();
+      light(ctx, 0, 0, 2.5, '#ffffff');
+    }, { metal: 0.8 })
   };
 })();
 
