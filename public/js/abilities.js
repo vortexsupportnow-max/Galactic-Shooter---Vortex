@@ -130,7 +130,7 @@ const ABILITIES = {
   },
   heal: {
     id: 'heal', name: 'Repair', rarity: 'common', icon: 'heal',
-    description: 'Cura 20 HP (+4/liv), poi +3 HP/s per 5s e 1s di scudo. Ricarica 22s',
+    description: 'Cura 20 HP (+4/liv), poi +3 HP/s per 5s e 1s di scudo',
     cooldown: 22000,
     maxLevel: 10,
     apply(gs, level) {
@@ -274,6 +274,7 @@ const ABILITIES = {
   // ===== EPIC =====
   black_hole: {
     id: 'black_hole', name: 'Black Hole', rarity: 'epic', icon: 'black_hole',
+    unlock: 'Campagna · Capitolo 1, missione 4',
     description: 'Buco nero che risucchia e logora i nemici per 3s (+0.3s/liv); al boss il 30%',
     maxLevel: 10,
     apply(gs, level) {
@@ -436,6 +437,7 @@ const ABILITIES = {
   // ===== LEGENDARY =====
   god_mode: {
     id: 'god_mode', name: 'God Mode', rarity: 'legendary', icon: 'god_mode',
+    unlock: 'Campagna · Capitolo 2 (dal 28 dicembre)',
     description: 'Invulnerabile e danni ×3 per 3s (+0.3s/livello)',
     maxLevel: 10,
     apply(gs, level) {
@@ -451,7 +453,8 @@ const ABILITIES = {
   },
   nuke: {
     id: 'nuke', name: 'Nuke', rarity: 'legendary', icon: 'nuke',
-    description: 'Cancella i proiettili e infligge 400 danni (+60/liv) a tutti i nemici; al boss il 6% (+0.5%/liv) degli HP. Ricarica 36s',
+    unlock: 'Campagna · Capitolo 2 (dal 28 dicembre)',
+    description: 'Cancella i proiettili e infligge 400 danni (+60/liv) a tutti i nemici; al boss il 6% (+0.5%/liv) degli HP',
     cooldown: 36000,
     maxLevel: 10,
     apply(gs, level) {
@@ -474,7 +477,8 @@ const ABILITIES = {
   },
   time_warp: {
     id: 'time_warp', name: 'Time Warp', rarity: 'legendary', icon: 'time_warp',
-    description: 'Riavvolge i nemici in cima infliggendo 150 danni (+30/liv), cancella i proiettili e li rallenta al 50% per 6s (+0.4s/liv). Ricarica 36s',
+    unlock: 'Campagna · finale del Capitolo 1',
+    description: 'Riavvolge i nemici in cima infliggendo 150 danni (+30/liv), cancella i proiettili e li rallenta al 50% per 6s (+0.4s/liv)',
     cooldown: 36000,
     maxLevel: 10,
     apply(gs, level) {
@@ -495,7 +499,8 @@ const ABILITIES = {
   },
   phoenix: {
     id: 'phoenix', name: 'Phoenix', rarity: 'legendary', icon: 'phoenix',
-    description: 'Arma una rinascita: alla prossima morte torni con 50 HP (+5/liv). Ricarica 60s',
+    unlock: 'Incarichi di Bullone · ultimo incarico',
+    description: 'Arma una rinascita: alla prossima morte torni con 50 HP (+5/liv)',
     cooldown: 60000,
     maxLevel: 10,
     apply(gs, level) {
@@ -507,6 +512,7 @@ const ABILITIES = {
   },
   storm: {
     id: 'storm', name: 'Storm', rarity: 'legendary', icon: 'storm',
+    unlock: 'Incarichi di Kira · ultimo incarico',
     description: 'Fulmini casuali per 6s (+0.5s/liv), 70 danni (+14/liv) ciascuno',
     maxLevel: 10,
     apply(gs, level) {

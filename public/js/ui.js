@@ -23,7 +23,7 @@ const WHEEL_SEGMENTS = [
   { id: 'ability_common', label: 'ABILITÀ<br>COMUNE', cssClass: 'common' },
   { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare' },
   { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic' },
-  { id: 'ability_legendary', label: 'ABILITÀ<br>LEGG.', cssClass: 'legendary' },
+  { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic' },
   { id: 'crate_mystery', label: 'CASSA<br>MYSTERY' },
   { id: 'crate_void', label: 'CASSA<br>VOID' }
 ];
@@ -230,7 +230,7 @@ function renderAbilityGrid(profile) {
       ${slotIdx >= 0 ? `<div class="ability-slot-badge">${SLOT_KEYS[slotIdx]}</div>` : ''}
       <div class="ability-name">${ability.name}</div>
       ${ability.season_exclusive ? `<div class="ability-season-tag">${ability.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
+      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">🔒 ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
     `;
 
     if (owned) {
@@ -414,8 +414,7 @@ const CRATE_DEFS = {
     odds: [
       { cls: 'common',    label: '■ COMUNE: 50%' },
       { cls: 'rare',      label: '■ RARA: 30%' },
-      { cls: 'epic',      label: '■ EPICA: 15%' },
-      { cls: 'legendary', label: '■ LEGGENDARIA: 5%' }
+      { cls: 'epic',      label: '■ EPICA: 20%' }
     ]
   },
   galactic: {
@@ -424,8 +423,7 @@ const CRATE_DEFS = {
     odds: [
       { cls: 'common',    label: '■ COMUNE: 20%' },
       { cls: 'rare',      label: '■ RARA: 40%' },
-      { cls: 'epic',      label: '■ EPICA: 30%' },
-      { cls: 'legendary', label: '■ LEGGENDARIA: 10%' }
+      { cls: 'epic',      label: '■ EPICA: 40%' }
     ]
   },
   void: {
@@ -433,8 +431,7 @@ const CRATE_DEFS = {
     count: 3,
     odds: [
       { cls: 'rare',      label: '■ RARA: 10%' },
-      { cls: 'epic',      label: '■ EPICA: 50%' },
-      { cls: 'legendary', label: '■ LEGGENDARIA: 40%' }
+      { cls: 'epic',      label: '■ EPICA: 90%' }
     ]
   }
 };
@@ -1221,7 +1218,7 @@ function openAbilityInfo(ability, ownedLevel) {
     levelEl.textContent = `${ability.season_tag || 'SEASON PASS'} — Esclusiva: ${ability.unlock_hint || 'riscatta dal PASS'}`;
     levelEl.style.color = '#ff4400';
   } else {
-    levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : '🔒 BLOCCATA — APRI CASSE PER SBLOCCARE';
+    levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : (ability.unlock ? `🔒 ${ability.unlock.toUpperCase()}` : '🔒 BLOCCATA — APRI CASSE PER SBLOCCARE');
     levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#555577';
   }
 
@@ -1492,7 +1489,7 @@ async function openSkinCrate() {
     <div class="skin-result-name">${skinName}</div>
     <div class="skin-result-desc">${skin?.description || ''}</div>
     <div style="font-size:0.4rem;margin-top:0.4rem;color:#aaa">
-      ${alreadyOwned ? `Already owned — +${formatNumber(coinsCompensation)} coins compensation` : '🎉 NUOVA AURA SBLOCCATA!'}
+      ${alreadyOwned ? `Già posseduta: +${formatNumber(coinsCompensation)} monete` : '🎉 NUOVA AURA SBLOCCATA!'}
       ${usedFreeCrate ? '<br>CASSA GRATIS USATA' : ''}
     </div>
     <div class="crate-continue-hint">[ TOCCA PER CONTINUARE ]</div>

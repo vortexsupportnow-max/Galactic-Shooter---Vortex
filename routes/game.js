@@ -17,8 +17,7 @@ const CRATE_TYPES = {
     pool: [
       ...Array(50).fill('common'),
       ...Array(30).fill('rare'),
-      ...Array(15).fill('epic'),
-      ...Array(5).fill('legendary')
+      ...Array(20).fill('epic')
     ]
   },
   galactic: {
@@ -27,8 +26,7 @@ const CRATE_TYPES = {
     pool: [
       ...Array(20).fill('common'),
       ...Array(40).fill('rare'),
-      ...Array(30).fill('epic'),
-      ...Array(10).fill('legendary')
+      ...Array(40).fill('epic')
     ]
   },
   void: {
@@ -36,8 +34,7 @@ const CRATE_TYPES = {
     abilitiesCount: 3,
     pool: [
       ...Array(10).fill('rare'),
-      ...Array(50).fill('epic'),
-      ...Array(40).fill('legendary')
+      ...Array(90).fill('epic')
     ]
   }
 };
@@ -49,6 +46,15 @@ const ABILITIES_BY_RARITY = {
   legendary: ['god_mode', 'nuke', 'time_warp', 'phoenix', 'storm']
 };
 
+// What crates, the wheel and the 30-day streak can give: every ability except
+// the ones earned in the campaign and the character tasks (lib/campaign.js).
+// Legendaries are all locked, so a 'legendary' roll falls back to epic.
+const DROP_POOL = Object.fromEntries(Object.entries(ABILITIES_BY_RARITY)
+  .map(([rarity, ids]) => [rarity, ids.filter(id => !C.LOCKED_ABILITIES[id])]));
+function dropPool(rarity) {
+  return DROP_POOL[rarity] && DROP_POOL[rarity].length ? DROP_POOL[rarity] : DROP_POOL.epic;
+}
+
 const WHEEL_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 const WHEEL_REWARDS = [
   { id: 'coins', kind: 'coins', amount: 750, weight: 28, title: 'MONETE', description: '🪙 +750 MONETE' },
@@ -56,7 +62,7 @@ const WHEEL_REWARDS = [
   { id: 'ability_common', kind: 'ability', rarity: 'common', weight: 16, title: 'ABILITÀ COMUNE', description: 'Sblocca o potenzia un’abilità COMUNE' },
   { id: 'ability_rare', kind: 'ability', rarity: 'rare', weight: 12, title: 'ABILITÀ RARA', description: 'Sblocca o potenzia un’abilità RARA' },
   { id: 'ability_epic', kind: 'ability', rarity: 'epic', weight: 8, title: 'ABILITÀ EPICA', description: 'Sblocca o potenzia un’abilità EPICA' },
-  { id: 'ability_legendary', kind: 'ability', rarity: 'legendary', weight: 4, title: 'ABILITÀ LEGGENDARIA', description: 'Sblocca o potenzia un’abilità LEGGENDARIA' },
+  { id: 'ability_epic_2', kind: 'ability', rarity: 'epic', weight: 4, title: 'ABILITÀ EPICA', description: 'Sblocca o potenzia un’abilità EPICA' },
   { id: 'crate_mystery', kind: 'crate', crateType: 'mystery', weight: 7, title: 'CASSA MYSTERY', description: '📦 Cassa Mystery gratis' },
   { id: 'crate_void', kind: 'crate', crateType: 'void', weight: 3, title: 'CASSA VOID', description: '🕳️ Cassa Void gratis' }
 ];
@@ -159,7 +165,7 @@ const STREAK_REWARDS = [
   { day: 24, type: 'ability', rarity: 'epic' },
   { day: 25, type: 'gems',    amount: 20 },
   { day: 26, type: 'coins',   amount: 2000 },
-  { day: 27, type: 'ability', rarity: 'legendary' },
+  { day: 27, type: 'ability', rarity: 'epic' },
   { day: 28, type: 'gems',    amount: 25 },
   { day: 29, type: 'coins',   amount: 3000 },
   { day: 30, type: 'skin',    skinId: 'streak_inferno' }
@@ -339,7 +345,7 @@ function pickWheelReward() {
 }
 
 async function grantAbilityReward(supabase, userId, rarity) {
-  const abilityId = pickRandom(ABILITIES_BY_RARITY[rarity] || ABILITIES_BY_RARITY.common);
+  const abilityId = pickRandom(dropPool(rarity));
   const { data: existing, error: existingErr } = await supabase
     .from('user_abilities')
     .select('level')
@@ -976,7 +982,7 @@ router.post('/open-crate', userLock('open-crate'), async (req, res) => {
 
     for (let i = 0; i < abilitiesCount; i++) {
       const rarity = crate.pool[Math.floor(Math.random() * crate.pool.length)];
-      const pool = ABILITIES_BY_RARITY[rarity];
+      const pool = dropPool(rarity);
       const abilityId = pool[Math.floor(Math.random() * pool.length)];
 
       const { data: existing } = await supabase

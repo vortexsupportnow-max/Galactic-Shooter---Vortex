@@ -171,6 +171,35 @@ describe('POST /campaign/complete', () => {
     expect(res.body.data.chapterComplete).toBe(true);
     const { data: skins } = await db.from('user_skins').select('skin_id').eq('user_id', userId);
     expect(skins.map(s => s.skin_id)).toContain('br_binary_star');
+    const { data: abilities } = await db.from('user_abilities').select('ability_id').eq('user_id', userId);
+    expect(abilities.map(a => a.ability_id).sort()).toEqual(['black_hole', 'time_warp']);
+  });
+});
+
+describe('locked abilities', () => {
+  const chapter2 = ['god_mode', 'nuke'];
+  const rewardIds = list => (list || []).filter(r => r.type === 'ability').map(r => r.abilityId);
+
+  it('are each the reward of a campaign level or the last task of a chain (Chapter 2 ones aside)', () => {
+    const given = new Set();
+    for (const lv of C.LEVELS.values()) for (const id of [...rewardIds(lv.rewards.clear), ...rewardIds(lv.rewards.perfect)]) given.add(id);
+    for (const t of Object.values(C.TASKS)) for (const step of t.chain) for (const id of rewardIds(step.rewards)) given.add(id);
+    for (const id of Object.keys(C.LOCKED_ABILITIES)) {
+      if (!chapter2.includes(id)) expect(given.has(id)).toBe(true);
+    }
+    for (const id of given) expect(C.LOCKED_ABILITIES[id]).toBeDefined();
+  });
+
+  it('never come out of crates, the wheel or the streak', async () => {
+    await db.from('users').update({ gems: 100000, free_void_crates: 0 }).eq('id', userId);
+    for (let i = 0; i < 40; i++) expect((await post('/open-crate', { crateType: 'void' })).body.success).toBe(true);
+    for (let i = 0; i < 30; i++) {
+      await db.from('users').update({ last_wheel_spin_at: null, bonus_wheel_spins: 1 }).eq('id', userId);
+      await post('/spin-wheel');
+    }
+    const { data: owned } = await db.from('user_abilities').select('ability_id').eq('user_id', userId);
+    expect(owned.length).toBeGreaterThan(0);
+    for (const a of owned) expect(C.LOCKED_ABILITIES[a.ability_id]).toBeUndefined();
   });
 });
 
