@@ -408,7 +408,7 @@ router.post('/accept-terms', authMiddleware, async (req, res) => {
 // would only help an attacker who got hold of the file.
 const EXPORT_TABLES = [
   'user_abilities', 'user_skins', 'achievements', 'scores', 'user_season_pass',
-  'user_mission_progress', 'boss_rush_scores', 'boss_rush_stats'
+  'user_mission_progress'
 ];
 const EXPORT_HIDDEN_USER_FIELDS = ['password_hash', 'recovery_hash', 'run_id'];
 const exportLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });

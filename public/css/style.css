@@ -2083,7 +2083,6 @@ html, body {
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .mode-card--normal { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,255,255,0.2); }
-.mode-card--boss-rush { border-color: #ff3355; box-shadow: 0 0 12px rgba(255,51,85,0.2); }
 .mode-card--locked { opacity: 0.75; }
 .mode-card-icon { font-size: 2rem; line-height: 1; }
 .mode-card-name { font-size: 0.75rem; letter-spacing: 0.12em; color: var(--white); }
@@ -2122,11 +2121,6 @@ html, body {
 .btn-ghost:hover { color: var(--white); border-color: var(--white); }
 
 /* ===== BOSS RUSH LEADERBOARD TAB ===== */
-.lb-tab--boss-rush { color: #ff3355 !important; }
-.lb-tab--boss-rush.active {
-  border-bottom-color: #ff3355 !important;
-  color: #ff3355 !important;
-}
 
 /* ===== BOSS RUSH SKIN FILTER ===== */
 .skin-filters {
@@ -2147,7 +2141,7 @@ html, body {
 .skin-filter-btn:hover, .skin-filter-btn.active {
   color: var(--white); border-color: var(--white);
 }
-.boss-rush-filter-btn.active { color: #ff3355; border-color: #ff3355; }
+.boss-rush-filter-btn.active { color: var(--arc-cyan); border-color: var(--arc-cyan); }
 
 /* ===== BOSS RUSH EXCLUSIVE SKIN TAG ===== */
 .skin-br-tag {
@@ -2335,7 +2329,6 @@ input, button, select, textarea { font-family: var(--ui-font); font-size-adjust:
 .mode-card { border-radius: 12px; }
 .mode-card-icon .i { width: 2.4rem; height: 2.4rem; stroke-width: 1.4; }
 .mode-card--normal .mode-card-icon { color: #3fd8ff; }
-.mode-card--boss-rush .mode-card-icon { color: #ff4d6a; }
 .br-lock-icon .i { width: 1.6rem; height: 1.6rem; color: var(--ui-dim); }
 .mode-card-name { font-family: var(--ui-display); letter-spacing: 0.16em; }
 
@@ -2807,7 +2800,6 @@ body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none
 .stat-row .val, .stat-row span:last-child { color: var(--arc-yellow); }
 .mode-card-name, .season-panel-title { font-family: var(--arc-font); font-weight: 400; }
 .mode-card--normal { border-color: var(--arc-cyan); }
-.mode-card--boss-rush { border-color: var(--arc-red); }
 .patchnotes-badge { background: var(--arc-red) !important; color: #000 !important; border-radius: 0 !important; }
 .coin-display, .gem-display, .menu-topbar-pilot { border-radius: 0; }
 

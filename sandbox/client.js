@@ -48,7 +48,7 @@
     const { data: owned } = await db.from('user_abilities').select('ability_id').eq('user_id', userId);
     const have = new Set((owned || []).map(a => a.ability_id));
     for (const id of Object.keys(ABILITIES)) {
-      if (ABILITIES[id].boss_rush_only || have.has(id)) continue;
+      if (have.has(id)) continue;
       await db.from('user_abilities').insert({ user_id: userId, ability_id: id, level: 10 });
     }
     const { data: skins } = await db.from('user_skins').select('skin_id').eq('user_id', userId);

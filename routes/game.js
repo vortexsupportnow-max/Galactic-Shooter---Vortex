@@ -85,12 +85,12 @@ const SKINS = {
   colosseo:          { id: 'colosseo',           name: 'Colosseo',          rarity: 'legendary', season_exclusive: true, boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true  } },
   // Streak-exclusive (day 30 reward — NOT obtainable from crates)
   streak_inferno:    { id: 'streak_inferno',     name: 'Streak Inferno',    rarity: 'legendary', streak_exclusive: true, boost: { coins_mult: 1.35, gems_mult: 1.35, score_mult: 1.30, extra_lives: 2, starting_shield: true  } },
-  // Boss Rush Exclusive auras
-  br_singularity:    { id: 'br_singularity',     name: 'SINGULARITY',       rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.40, extra_lives: 0, starting_shield: false } },
-  br_nova_crown:     { id: 'br_nova_crown',      name: 'NOVA CROWN',        rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.40, gems_mult: 1.40, score_mult: 1.00, extra_lives: 0, starting_shield: false } },
-  br_void_wraith:    { id: 'br_void_wraith',     name: 'VOID WRAITH',       rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.35, extra_lives: 1, starting_shield: false } },
-  br_binary_star:    { id: 'br_binary_star',     name: 'BINARY STAR',       rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.20, gems_mult: 1.20, score_mult: 1.20, extra_lives: 0, starting_shield: true  } },
-  br_eternal_nemesis:{ id: 'br_eternal_nemesis', name: 'ETERNAL NEMESIS',   rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.50, extra_lives: 2, starting_shield: true  } },
+  // Campaign auras (Lunar Mission rewards — NOT obtainable from crates)
+  br_singularity:    { id: 'br_singularity',     name: 'SINGULARITY',       rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.40, extra_lives: 0, starting_shield: false } },
+  br_nova_crown:     { id: 'br_nova_crown',      name: 'NOVA CROWN',        rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.40, gems_mult: 1.40, score_mult: 1.00, extra_lives: 0, starting_shield: false } },
+  br_void_wraith:    { id: 'br_void_wraith',     name: 'VOID WRAITH',       rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.35, extra_lives: 1, starting_shield: false } },
+  br_binary_star:    { id: 'br_binary_star',     name: 'BINARY STAR',       rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.20, gems_mult: 1.20, score_mult: 1.20, extra_lives: 0, starting_shield: true  } },
+  br_eternal_nemesis:{ id: 'br_eternal_nemesis', name: 'ETERNAL NEMESIS',   rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.50, extra_lives: 2, starting_shield: true  } },
   // WELCOME 2027 · Winter Season (pass, calendar, missions and streak — see lib/season.js)
   ...S.SEASON_SKINS
 };
@@ -1844,167 +1844,6 @@ router.post('/campaign/complete', userLock('campaign-complete'), async (req, res
     const chapter = C.CHAPTERS.find(ch => ch.id === lv.chapter);
     const chapterComplete = before === 0 && chapter.levels.every(l => (stars[l.id] || 0) > 0);
     res.json({ success: true, data: { stars: got, best: stars[lv.id], firstClear: before === 0, rewards: items, chapterComplete } });
-  } catch (err) {
-    return fail(res, err, `game${req.path}`);
-  }
-});
-
-const BR_BOSS_IDS = ['nebulox', 'void_tyrant', 'star_crusher', 'chronos_rex', 'astral_sentinel'];
-const BR_MAX_BOSSES_PER_RUN = 5;
-const BR_MAX_RUN_MS = 2 * 60 * 60 * 1000; // 2h is already absurd for a 5-boss run
-const BR_MAX_SCORE_PER_BOSS = 400000;
-
-// Returns { ok: true, stats } or { ok: false, error }.
-// Aura unlocks are permanent, so a forged payload here is worth more than coins:
-// without these checks a single crafted request unlocks every legendary aura.
-function validateBossRushRun(body) {
-  const raw = body || {};
-
-  const bossesDefeated = toCount(raw.bossesDefeated);
-  const totalTimeMs = toCount(raw.totalTimeMs);
-  const score = toCount(raw.score);
-  const fastBossStreak = toCount(raw.fastBossStreak);
-
-  if (bossesDefeated > BR_MAX_BOSSES_PER_RUN) {
-    return { ok: false, error: 'Run rejected: invalid boss count' };
-  }
-  if (totalTimeMs > BR_MAX_RUN_MS) {
-    return { ok: false, error: 'Run rejected: invalid run time' };
-  }
-  if (score > BR_MAX_BOSSES_PER_RUN * BR_MAX_SCORE_PER_BOSS) {
-    return { ok: false, error: 'Run rejected: implausible score' };
-  }
-  if (fastBossStreak > bossesDefeated) {
-    return { ok: false, error: 'Run rejected: invalid boss streak' };
-  }
-
-  // Only known boss ids, and no more kills than the run actually contained.
-  const bossKillCounts = {};
-  let totalKills = 0;
-  const rawCounts = raw.bossKillCounts;
-  if (rawCounts && typeof rawCounts === 'object' && !Array.isArray(rawCounts)) {
-    for (const bossId of BR_BOSS_IDS) {
-      const kills = toCount(rawCounts[bossId]);
-      if (kills > 0) {
-        bossKillCounts[bossId] = kills;
-        totalKills += kills;
-      }
-    }
-  }
-  if (totalKills > bossesDefeated) {
-    return { ok: false, error: 'Run rejected: invalid boss kill counts' };
-  }
-
-  return {
-    ok: true,
-    stats: {
-      bossesDefeated,
-      totalTimeMs,
-      score,
-      fastBossStreak,
-      bossKillCounts,
-      // These flags gate aura unlocks — they only mean anything if a boss died.
-      noAbilitiesUsed: raw.noAbilitiesUsed === true && bossesDefeated > 0,
-      noHitPhase2: raw.noHitPhase2 === true && bossesDefeated > 0
-    }
-  };
-}
-
-// Aura unlock objective IDs and their condition checks
-const BR_AURA_CONDITIONS = {
-  br_singularity:    stats => stats.fastest_boss_streak >= 5,
-  br_nova_crown:     stats => stats.no_ability_runs >= 1,
-  br_void_wraith:    stats => stats.no_hit_phase2_count >= 1,
-  br_binary_star:    stats => Object.values(stats.boss_kill_counts || {}).some(v => v >= 50),
-  br_eternal_nemesis: stats => stats.total_bosses_killed >= 100
-};
-
-router.post('/save-boss-rush-score', userLock('save-boss-rush-score'), async (req, res) => {
-  try {
-    const validation = validateBossRushRun(req.body);
-    if (!validation.ok) return res.json({ success: false, error: validation.error });
-    const {
-      bossesDefeated, totalTimeMs, score, bossKillCounts,
-      noAbilitiesUsed, noHitPhase2, fastBossStreak
-    } = validation.stats;
-
-    const supabase = getDB();
-    const userId = req.user.userId;
-
-    const { data: user, error: userErr } = await supabase
-      .from('users')
-      .select('nickname, coins, gems')
-      .eq('id', userId)
-      .single();
-    if (userErr) throw new Error(userErr.message);
-
-    // Save run score
-    await supabase
-      .from('boss_rush_scores')
-      .insert({ user_id: userId, nickname: user.nickname, bosses_defeated: bossesDefeated || 0, total_time_ms: totalTimeMs || 0, score: score || 0 });
-
-    // Upsert boss rush stats
-    const { data: existing } = await supabase
-      .from('boss_rush_stats')
-      .select('*')
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    const prevCounts = existing?.boss_kill_counts || {};
-    const newCounts = { ...prevCounts };
-    for (const [bossId, kills] of Object.entries(bossKillCounts || {})) {
-      newCounts[bossId] = (newCounts[bossId] || 0) + kills;
-    }
-
-    const newStats = {
-      user_id:              userId,
-      total_bosses_killed:  (existing?.total_bosses_killed || 0) + (bossesDefeated || 0),
-      total_runs:           (existing?.total_runs || 0) + 1,
-      no_ability_runs:      (existing?.no_ability_runs || 0) + (noAbilitiesUsed ? 1 : 0),
-      no_hit_phase2_count:  (existing?.no_hit_phase2_count || 0) + (noHitPhase2 ? 1 : 0),
-      fastest_boss_streak:  Math.max(existing?.fastest_boss_streak || 0, fastBossStreak || 0),
-      boss_kill_counts:     newCounts,
-      updated_at:           new Date().toISOString()
-    };
-
-    await supabase.from('boss_rush_stats').upsert(newStats, { onConflict: 'user_id' });
-
-    // Check aura unlocks
-    const auraUnlocked = [];
-    for (const [auraId, checkFn] of Object.entries(BR_AURA_CONDITIONS)) {
-      if (checkFn(newStats)) {
-        const { data: alreadyUnlocked } = await supabase
-          .from('user_skins').select('skin_id').eq('user_id', userId).eq('skin_id', auraId).maybeSingle();
-        if (!alreadyUnlocked) {
-          await supabase.from('user_skins').insert({ user_id: userId, skin_id: auraId });
-          auraUnlocked.push(auraId);
-        }
-      }
-    }
-
-    // Small coins/gems reward for boss rush
-    const coinsEarned = Math.floor((score || 0) / 100);
-    const gemsEarned  = bossesDefeated || 0;
-    await supabase.from('users').update({ coins: user.coins + coinsEarned, gems: user.gems + gemsEarned }).eq('id', userId);
-
-    res.json({ success: true, data: { coinsEarned, gemsEarned, auraUnlocked } });
-  } catch (err) {
-    return fail(res, err, `game${req.path}`);
-  }
-});
-
-router.get('/boss-rush-stats', async (req, res) => {
-  try {
-    const supabase = getDB();
-    const userId = req.user.userId;
-    const { data: stats } = await supabase.from('boss_rush_stats').select('*').eq('user_id', userId).maybeSingle();
-    const { data: skins  } = await supabase.from('user_skins').select('skin_id').eq('user_id', userId);
-    const ownedSkins = (skins || []).map(s => s.skin_id);
-    const auraStatus = {};
-    for (const auraId of Object.keys(BR_AURA_CONDITIONS)) {
-      auraStatus[auraId] = ownedSkins.includes(auraId);
-    }
-    res.json({ success: true, data: { stats: stats || {}, auraStatus } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }

@@ -10,9 +10,7 @@ let _brAuraStatus = {};
 let _wheelCountdownTimer = null;
 let _wheelRotation = 0;
 let _wheelSpinning = false;
-let _brCountdownTimer = null;
 
-const BR_UNLOCK_DATE = new Date('2026-06-01T00:00:00Z');
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -622,23 +620,10 @@ function showLeaderboard() {
   document.querySelectorAll('.lb-filter').forEach(f => f.classList.remove('active'));
   const firstFilter = document.querySelector('.lb-filter[data-filter="all"]');
   if (firstFilter) firstFilter.classList.add('active');
-  _syncLbTableVisibility();
   loadLeaderboard();
 }
 
-function _syncLbTableVisibility() {
-  const isBossRush = _lbType === 'boss_rush';
-  document.getElementById('lb-table-normal').classList.toggle('hidden', isBossRush);
-  document.getElementById('lb-table-boss-rush').classList.toggle('hidden', !isBossRush);
-  const filtersEl = document.getElementById('lb-filters-normal');
-  if (filtersEl) filtersEl.classList.toggle('hidden', isBossRush);
-}
-
 async function loadLeaderboard() {
-  if (_lbType === 'boss_rush') {
-    return loadBossRushLeaderboard();
-  }
-
   const tbody = document.getElementById('lb-tbody');
   tbody.innerHTML = '<tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>';
 
@@ -671,32 +656,6 @@ async function loadLeaderboard() {
   }).join('');
 }
 
-async function loadBossRushLeaderboard() {
-  const tbody = document.getElementById('lb-tbody-boss-rush');
-  tbody.innerHTML = '<tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>';
-  const res = await apiFetch('/leaderboard/boss-rush');
-  if (!res.success) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">ERROR</td></tr>';
-    return;
-  }
-  const currentNick = getNickname();
-  if (!res.data || res.data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">NO DATA</td></tr>';
-    return;
-  }
-  tbody.innerHTML = res.data.map((row, i) => {
-    const isCurrent = row.nickname === currentNick;
-    const totalSec = Math.floor((row.total_time_ms || 0) / 1000);
-    const mm = Math.floor(totalSec / 60).toString().padStart(2,'0');
-    const ss = (totalSec % 60).toString().padStart(2,'0');
-    return `<tr class="${isCurrent ? 'current-user' : ''}">
-      <td>${i+1}</td>
-      <td>${escapeHtml(row.nickname)}${badgeHtml(row.badges)}</td>
-      <td>${row.bosses_defeated} 💀</td>
-      <td>${mm}:${ss}</td>
-    </tr>`;
-  }).join('');
-}
 
 function initLeaderboardHandlers() {
   document.querySelectorAll('.lb-tab').forEach(tab => {
@@ -704,7 +663,6 @@ function initLeaderboardHandlers() {
       document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       _lbType = tab.dataset.type;
-      _syncLbTableVisibility();
       loadLeaderboard();
     });
   });
@@ -785,61 +743,10 @@ function initPatchNotesHandlers() {
 
 function openModeSelect() {
   document.getElementById('mode-select-overlay').classList.remove('hidden');
-  _updateBossRushLock();
-  _startBRCountdown();
 }
 
 function closeModeSelect() {
   document.getElementById('mode-select-overlay').classList.add('hidden');
-  _stopBRCountdown();
-}
-
-function _isBossRushUnlocked() {
-  const dateUnlocked = Date.now() >= BR_UNLOCK_DATE.getTime();
-  const isDeveloper = _profileData && _profileData.role === 'developer';
-  return dateUnlocked || isDeveloper;
-}
-
-function _updateBossRushLock() {
-  const lockEl  = document.getElementById('boss-rush-lock');
-  const btnEl   = document.getElementById('mode-btn-boss-rush');
-  const cardEl  = document.getElementById('mode-card-boss-rush');
-  if (_isBossRushUnlocked()) {
-    if (lockEl) lockEl.classList.add('hidden');
-    if (btnEl)  btnEl.classList.remove('hidden');
-    if (cardEl) cardEl.classList.remove('mode-card--locked');
-  } else {
-    if (lockEl) lockEl.classList.remove('hidden');
-    if (btnEl)  btnEl.classList.add('hidden');
-    if (cardEl) cardEl.classList.add('mode-card--locked');
-  }
-}
-
-function _startBRCountdown() {
-  _stopBRCountdown();
-  function tick() {
-    const el = document.getElementById('br-countdown');
-    if (!el) return;
-    const diff = BR_UNLOCK_DATE.getTime() - Date.now();
-    if (diff <= 0) {
-      el.textContent = 'UNLOCKED!';
-      _updateBossRushLock();
-      return;
-    }
-    const d = Math.floor(diff / 86400000);
-    const h = Math.floor((diff % 86400000) / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000);
-    const s = Math.floor((diff % 60000) / 1000);
-    el.textContent = d > 0
-      ? `${d}d ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`
-      : `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-  }
-  tick();
-  _brCountdownTimer = setInterval(tick, 1000);
-}
-
-function _stopBRCountdown() {
-  if (_brCountdownTimer) { clearInterval(_brCountdownTimer); _brCountdownTimer = null; }
 }
 
 function initModeSelectHandlers() {
@@ -864,19 +771,6 @@ function initModeSelectHandlers() {
   document.getElementById('mode-btn-campaign').addEventListener('click', () => {
     closeModeSelect();
     window.openCampaign();
-  });
-
-  document.getElementById('mode-btn-boss-rush').addEventListener('click', async () => {
-    if (!_isBossRushUnlocked()) return;
-    closeModeSelect();
-    const res = await apiFetch('/game/profile');
-    const equippedSkin = res.success ? (res.data.equipped_skin || 'default') : 'default';
-    const skinBoosts   = getEquippedSkinBoosts(equippedSkin);
-    const skinColor    = SKINS[equippedSkin]?.color || null;
-    const skinTrail    = getEquippedSkinTrail(equippedSkin);
-    const skinStripes  = getEquippedSkinStripes(equippedSkin);
-    showScreen('game');
-    startBossRush(skinBoosts, skinColor, skinTrail, skinStripes, getSkinVisual(equippedSkin));
   });
 }
 
@@ -1319,7 +1213,7 @@ function openAbilityInfo(ability, ownedLevel) {
   document.getElementById('ability-info-rarity').className = `ability-info-rarity ${ability.rarity}`;
   document.getElementById('ability-info-name').textContent = ability.name;
   const cdLevel = Math.max(1, ownedLevel || 1);
-  const cdText = ability.boss_rush_only ? '' : ` · Ricarica ${(getAbilityCooldown(ability.id, cdLevel) / 1000).toFixed(1)}s`;
+  const cdText = ` · Ricarica ${(getAbilityCooldown(ability.id, cdLevel) / 1000).toFixed(1)}s`;
   document.getElementById('ability-info-desc').textContent = ability.description + cdText;
 
   const levelEl = document.getElementById('ability-info-level');
@@ -1419,9 +1313,9 @@ function renderSkinGrid() {
 
   let all = Object.values(SKINS);
 
-  // Apply Boss Rush filter
-  if (_skinFilter === 'boss_rush') {
-    all = all.filter(s => s.boss_rush_exclusive);
+  // Campaign filter
+  if (_skinFilter === 'campaign') {
+    all = all.filter(s => s.campaign_exclusive);
   }
 
   grid.innerHTML = '';
@@ -1461,8 +1355,8 @@ function renderSkinGrid() {
     if (skin.boost.starting_shield)     boostLines.push(`🛡️ Start shielded`);
 
     let lockLabel = '<div class="skin-locked-label">🔒 BLOCCATA</div>';
-    if (skin.boss_rush_exclusive) {
-      const obj = skin.unlock_objective || 'Obiettivo Boss Rush';
+    if (skin.campaign_exclusive) {
+      const obj = skin.unlock_objective || 'Campagna';
       lockLabel = `<div class="skin-locked-label br-lock-label-card" title="${obj}">🔒 <span class="br-lock-obj">${obj}</span></div>`;
     } else if (skin.unlock_label) {
       lockLabel = `<div class="skin-locked-label">${skin.unlock_label}</div>`;
@@ -1486,7 +1380,7 @@ function renderSkinGrid() {
       <div class="skin-boosts">${boostLines.join(' · ')}</div>
       ${skin.season_exclusive ? `<div class="skin-season-tag">${skin.season_tag || 'SEASON PASS'}</div>` : ''}
       ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">${skin.streak_tag ? '❄ STREAK INVERNALE' : '🔥 STREAK EXCLUSIVE'}</div>` : ''}
-      ${skin.boss_rush_exclusive ? '<div class="skin-season-tag skin-br-tag">⚡ BOSS RUSH</div>' : ''}
+      ${skin.campaign_exclusive ? '<div class="skin-season-tag skin-br-tag">◆ CAMPAGNA</div>' : ''}
       ${isOwned
         ? isEquipped
           ? '<div class="skin-equipped-label">✓ EQUIPAGGIATA</div>'

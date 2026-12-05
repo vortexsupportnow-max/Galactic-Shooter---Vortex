@@ -39,12 +39,7 @@ const DEFAULTS = {
     season_id: 'winter_2027', pulsar: 0, claimed_tiers: [], advent_opened: [],
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()
   }),
-  user_mission_progress: () => ({ progress: 0, completed: false, reward_claimed: false, updated_at: new Date().toISOString() }),
-  boss_rush_scores: () => ({ bosses_defeated: 0, total_time_ms: 0, score: 0, created_at: new Date().toISOString() }),
-  boss_rush_stats: () => ({
-    total_bosses_killed: 0, total_runs: 0, no_ability_runs: 0, no_hit_phase2_count: 0,
-    fastest_boss_streak: 0, boss_kill_counts: {}, updated_at: new Date().toISOString()
-  })
+  user_mission_progress: () => ({ progress: 0, completed: false, reward_claimed: false, updated_at: new Date().toISOString() })
 };
 
 // Unique constraints (column lists). Nicknames are unique case-insensitively.
@@ -54,8 +49,7 @@ const UNIQUE = {
   achievements: [['user_id', 'achievement_id']],
   user_skins: [['user_id', 'skin_id']],
   user_season_pass: [['user_id', 'season_id']],
-  user_mission_progress: [['user_id', 'mission_id']],
-  boss_rush_stats: [['user_id']]
+  user_mission_progress: [['user_id', 'mission_id']]
 };
 
 const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
@@ -293,13 +287,6 @@ function createLocalClient(file) {
       return bestPerUser(rows, (a, b) => a.wave > b.wave)
         .sort((a, b) => b.wave - a.wave).slice(0, 100)
         .map(({ nickname, wave, score, enemies_killed, created_at, user_id }) => ({ nickname, wave, score, enemies_killed, created_at, user_id }));
-    },
-    get_boss_rush_leaderboard() {
-      const better = (a, b) => a.bosses_defeated > b.bosses_defeated ||
-        (a.bosses_defeated === b.bosses_defeated && a.total_time_ms < b.total_time_ms);
-      return bestPerUser(store.table('boss_rush_scores'), better)
-        .sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0)).slice(0, 100)
-        .map(({ nickname, bosses_defeated, total_time_ms, score, created_at, user_id }) => ({ nickname, bosses_defeated, total_time_ms, score, created_at, user_id }));
     },
     trim_user_scores({ p_user_id, p_keep = 10 } = {}) {
       const mine = store.table('scores').filter(s => s.user_id === p_user_id).sort((a, b) => b.score - a.score);

@@ -279,17 +279,6 @@
             <div class="mode-card-desc">Lunar Mission: difendi la Base Selene.<br>Missioni, personaggi e ricompense uniche.</div>
             <button class="btn btn-cyan btn-primary" id="mode-btn-campaign"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>CAMPAGNA</span></button>
           </div>
-          <div class="mode-card mode-card--boss-rush hidden" id="mode-card-boss-rush">
-            <div class="mode-card-icon"><svg class="i" aria-hidden="true"><use href="#i-skull"/></svg></div>
-            <div class="mode-card-name">BOSS RUSH</div>
-            <div class="mode-card-desc">5 boss cosmici in sequenza.<br>Nessun respawn. Solo il migliore sopravvive.</div>
-            <div class="mode-card-locked" id="boss-rush-lock">
-              <div class="br-lock-icon"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></div>
-              <div class="br-lock-label">SI SBLOCCA IL 1 GIUGNO 2026</div>
-              <div class="br-countdown" id="br-countdown">--:--:--</div>
-            </div>
-            <button class="btn btn-red hidden" id="mode-btn-boss-rush"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>GIOCA BOSS RUSH</span></button>
-          </div>
         </div>
         <button class="btn btn-ghost" id="mode-select-close">ANNULLA</button>
       </div>
@@ -467,7 +456,7 @@
 
       <div class="skin-filters" id="skin-filters">
         <button class="skin-filter-btn active" data-filter="all">ALL</button>
-        <button class="skin-filter-btn boss-rush-filter-btn" data-filter="boss_rush">⚡ BOSS RUSH</button>
+        <button class="skin-filter-btn boss-rush-filter-btn" data-filter="campaign">◆ CAMPAGNA</button>
       </div>
 
       <div class="skin-grid" id="skin-grid">
@@ -572,7 +561,6 @@
       <div class="lb-tabs">
         <button class="lb-tab active" data-type="scores">SCORE</button>
         <button class="lb-tab" data-type="waves">WAVE</button>
-        <button class="lb-tab lb-tab--boss-rush" data-type="boss_rush">⚡ BOSS RUSH</button>
       </div>
       <div class="lb-filters" id="lb-filters-normal">
         <button class="lb-filter active" data-filter="all">ALL TIME</button>
@@ -590,19 +578,6 @@
             </tr>
           </thead>
           <tbody id="lb-tbody">
-            <tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>
-          </tbody>
-        </table>
-        <table class="lb-table hidden" id="lb-table-boss-rush">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>PILOT</th>
-              <th>BOSS</th>
-              <th>TEMPO</th>
-            </tr>
-          </thead>
-          <tbody id="lb-tbody-boss-rush">
             <tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>
           </tbody>
         </table>
@@ -849,7 +824,6 @@
   <script src="/js/boosters.js"></script>
   <script src="/js/hud.js"></script>
   <script src="/js/game.js"></script>
-  <script src="/js/boss_rush.js"></script>
   <script src="/js/campaign.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>

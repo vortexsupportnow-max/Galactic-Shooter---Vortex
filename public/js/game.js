@@ -535,7 +535,7 @@ class GalacticGame {
       boss: null,
       abilitySlots: abilitySlots.map(a => this._makeSlot(a)),
       unlockedAbilityIds: Object.keys(abilityLevels),
-      extraAbilityIds: Object.keys(abilityLevels).filter(id => !abilitySlots.some(a => a && a.id === id) && ABILITIES[id] && !ABILITIES[id].boss_rush_only),
+      extraAbilityIds: Object.keys(abilityLevels).filter(id => !abilitySlots.some(a => a && a.id === id) && ABILITIES[id]),
       abilityLevels,
       skinBoosts: boosts,
       skinTrail: skinTrail || null,
@@ -710,7 +710,7 @@ class GalacticGame {
 
   _activateOverdrive() {
     const gs = this.gs;
-    if (!gs || this._brMode || gs.gameOver || gs.paused) return;
+    if (!gs || gs.gameOver || gs.paused) return;
     if (gs.od < 100 || gs.odTimer > 0) return;
     gs.od = 0;
     gs.odTimer = OVERDRIVE_DURATION;
