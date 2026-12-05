@@ -333,9 +333,8 @@ class HUD {
     if (gs.scoreBoostTimer > 0) effects.push({ name: 'PUNTI ×2', color: '#ffdd33', t: gs.scoreBoostTimer });
     if (gs.magnetTimer > 0)     effects.push({ name: 'CALAMITA', color: '#ff66aa', t: gs.magnetTimer });
     if (p.magneticField)  effects.push({ name: 'REFLECT',   color: '#44ffff', t: p.magneticFieldTimer });
-    if (p.gravityWell)    effects.push({ name: `GRAVITY ${p.gravityCharge}`, color: '#cc88ff', t: p.gravityWellTimer });
     if (gs.timeSlow)      effects.push({ name: 'SLOW',      color: '#aa44ff', t: gs.timeSlowTimer });
-    if (gs.freezeActive)  effects.push({ name: 'FREEZE',    color: '#44aaff', t: gs.freezeTimer });
+    if (gs.empActive)     effects.push({ name: 'EMP',       color: '#88ffff', t: gs.empTimer });
 
     for (const eff of effects.slice(0, 5)) {
       const label = `${eff.name} ${(Math.max(0, eff.t) / 1000).toFixed(1)}s`;

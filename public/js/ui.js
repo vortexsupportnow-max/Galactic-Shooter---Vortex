@@ -1221,7 +1221,7 @@ function openAbilityInfo(ability, ownedLevel) {
     levelEl.textContent = `${ability.season_tag || 'SEASON PASS'} — Esclusiva: ${ability.unlock_hint || 'riscatta dal PASS'}`;
     levelEl.style.color = '#ff4400';
   } else {
-    levelEl.textContent = ownedLevel ? `LEVEL ${ownedLevel} / 10` : '🔒 BLOCCATA — APRI CASSE PER SBLOCCARE';
+    levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : '🔒 BLOCCATA — APRI CASSE PER SBLOCCARE';
     levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#555577';
   }
 

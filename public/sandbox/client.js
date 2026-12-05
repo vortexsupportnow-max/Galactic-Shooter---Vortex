@@ -25,7 +25,7 @@
   // A ready-to-play loadout (change it from ABILITÀ → EQUIPAGGIA)
   try {
     if (!localStorage.getItem(`gs_loadout_${NICK}`)) {
-      localStorage.setItem(`gs_loadout_${NICK}`, JSON.stringify(['chain_lightning', 'gravity_well', 'nuke']));
+      localStorage.setItem(`gs_loadout_${NICK}`, JSON.stringify(['chain_lightning', 'black_hole', 'nuke']));
     }
   } catch { /* blocked */ }
 

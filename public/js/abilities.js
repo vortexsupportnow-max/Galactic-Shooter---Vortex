@@ -12,10 +12,10 @@
 
 function getAbilityRarity(abilityId) {
   const rarities = {
-    common:    ['shield','speed_boost','triple_shot','frag_bomb','rapid_fire','heal','spread_shot','homing'],
-    rare:      ['laser','magnetic_field','clone','time_slow','piercing','ricochet','overcharge','drone','bushido_blade','pesto_genovese','snowball','orbit_garland'],
-    epic:      ['black_hole','emp','rain_of_fire','chain_lightning','vortex','gravity_well','turret','freeze','sakura_storm','pizza_gigante','midnight_fireworks'],
-    legendary: ['god_mode','nuke','time_warp','phoenix','singularity','storm','stellar_toast']
+    common:    ['shield','speed_boost','triple_shot','frag_bomb','rapid_fire','heal','spread_shot','homing','missile_salvo','tractor_beam'],
+    rare:      ['laser','magnetic_field','clone','time_slow','piercing','overcharge','drone','snowball','orbit_garland'],
+    epic:      ['black_hole','emp','rain_of_fire','chain_lightning','vortex','midnight_fireworks'],
+    legendary: ['god_mode','nuke','time_warp','phoenix','storm','stellar_toast']
   };
   for (const [rarity, ids] of Object.entries(rarities)) {
     if (ids.includes(abilityId)) return rarity;
@@ -162,6 +162,33 @@ const ABILITIES = {
       Sounds.powerup();
     }
   },
+  missile_salvo: {
+    id: 'missile_salvo', name: 'Missile Salvo', rarity: 'common', icon: 'missile_salvo',
+    description: '6 missili a ricerca (+1 ogni 3 liv) partono dalle ali: 45 danni (+9/liv) ciascuno',
+    maxLevel: 10,
+    apply(gs, level) {
+      const p = gs.player;
+      const n = 6 + Math.floor(level / 3);
+      const dmg = abilityDmg(gs, 45 + level * 9);
+      for (let i = 0; i < n; i++) {
+        const side = i % 2 ? 1 : -1;
+        const spread = 1 + Math.floor(i / 2) * 0.6;
+        gs.bullets.push(new Bullet(p.x + side * 14, p.y + 6, side * 3.2 * spread, -2.5 - i * 0.35, dmg, 'player', { homing: true, style: 'missile' }));
+      }
+      gs.particles.emit(p.x, p.y + 10, 16, '#ff9a3a', { speed: 3, decay: 0.05 });
+      Sounds.abilityUse();
+    }
+  },
+  tractor_beam: {
+    id: 'tractor_beam', name: 'Tractor Beam', rarity: 'common', icon: 'tractor_beam',
+    description: 'Attira a sé nuclei P, medaglie e pezzi da tutto lo schermo per 7s (+0.5s/liv)',
+    maxLevel: 10,
+    apply(gs, level) {
+      gs.magnetTimer = Math.max(gs.magnetTimer || 0, (7 + level * 0.5) * 1000);
+      gs.particles.emit(gs.player.x, gs.player.y, 24, '#ff66aa', { speed: 4, decay: 0.04 });
+      Sounds.powerup();
+    }
+  },
 
   // ===== RARE =====
   laser: {
@@ -219,16 +246,6 @@ const ABILITIES = {
       Sounds.powerup();
     }
   },
-  ricochet: {
-    id: 'ricochet', name: 'Ricochet', rarity: 'rare', icon: 'ricochet',
-    description: 'I colpi rimbalzano sui bordi e fanno +20% danni per 7s (+0.6s/livello)',
-    maxLevel: 10,
-    apply(gs, level) {
-      gs.player.ricochet = true;
-      gs.player.ricochetTimer = (7 + level * 0.6) * 1000;
-      Sounds.powerup();
-    }
-  },
   overcharge: {
     id: 'overcharge', name: 'Overcharge', rarity: 'rare', icon: 'overcharge',
     description: 'Danni ×2 per 4s (+0.4s/livello)',
@@ -273,12 +290,15 @@ const ABILITIES = {
   },
   emp: {
     id: 'emp', name: 'EMP', rarity: 'epic', icon: 'emp',
-    description: 'Cancella i proiettili nemici e stordisce tutti per 2.5s (+0.25s/liv); il boss per metà tempo',
+    description: 'Onda d\'urto: 80 danni (+15/liv) a tutti i nemici, cancella i proiettili e li stordisce per 2.5s (+0.25s/liv); gli storditi subiscono +50% danni',
     maxLevel: 10,
     apply(gs, level) {
       const dur = (2.5 + level * 0.25) * 1000;
       gs.empActive = true;
       gs.empTimer = dur;
+      // Shockwave first, then the stun (stunned enemies take +50% from everything after)
+      const shock = abilityDmg(gs, 80 + level * 15);
+      for (const e of aliveEnemies(gs)) hurt(e, shock);
       for (const e of gs.enemies) e.stunned = true;
       if (gs.boss) { gs.boss.stunned = true; gs.bossStunTimer = dur / 2; }
       clearEnemyBullets(gs, 10);
@@ -298,11 +318,11 @@ const ABILITIES = {
   },
   chain_lightning: {
     id: 'chain_lightning', name: 'Chain Lightning', rarity: 'epic', icon: 'chain_lightning',
-    description: 'Fulmine che salta tra 6 nemici (+1 ogni 2 liv): 140 danni (+25/liv), istantaneo',
+    description: 'Fulmine che salta tra 8 nemici (+1 ogni 2 liv): 190 danni (+30/liv), istantaneo',
     maxLevel: 10,
     apply(gs, level) {
-      const damage = abilityDmg(gs, 140 + level * 25);
-      const jumps = 6 + Math.floor(level / 2);
+      const damage = abilityDmg(gs, 190 + level * 30);
+      const jumps = 8 + Math.floor(level / 2);
       const pool = aliveEnemies(gs);
       if (gs.boss) pool.push(gs.boss);
       const pts = [{ x: gs.player.x, y: gs.player.y - 20 }];
@@ -334,147 +354,10 @@ const ABILITIES = {
       p.vortexActive = true;
       p.vortexTimer = (6 + level * 0.5) * 1000;
       p.vortexAngle = 0;
-      p.vortexDamage = abilityDmg(gs, 2.4 + level * 0.4);
+      p.vortexDamage = abilityDmg(gs, 3.6 + level * 0.5);
       Sounds.abilityUse();
     }
   },
-  gravity_well: {
-    id: 'gravity_well', name: 'Gravity Well', rarity: 'epic', icon: 'gravity_well',
-    description: 'Per 5s (+0.5s/liv) assorbe i proiettili vicini; alla fine rilascia un\'onda d\'urto più forte per ogni colpo assorbito',
-    maxLevel: 10,
-    apply(gs, level) {
-      const p = gs.player;
-      p.gravityWell = true;
-      p.gravityWellTimer = (5 + level * 0.5) * 1000;
-      p.gravityCharge = 0;
-      p.gravityLevel = level;
-      Sounds.powerup();
-    }
-  },
-  turret: {
-    id: 'turret', name: 'Turret', rarity: 'epic', icon: 'turret',
-    description: 'Torretta che colpisce il nemico più vicino per 10s (+1s/liv), 16 danni (+3/liv)',
-    maxLevel: 10,
-    apply(gs, level) {
-      gs.turret = {
-        x: gs.player.x, y: Math.max(120, gs.player.y - 60),
-        timer: (10 + level) * 1000,
-        fireRate: 280,
-        lastShot: 0,
-        damage: abilityDmg(gs, 16 + level * 3),
-        angle: -Math.PI / 2
-      };
-      Sounds.powerup();
-    }
-  },
-  freeze: {
-    id: 'freeze', name: 'Freeze', rarity: 'epic', icon: 'freeze',
-    description: 'Congela tutti per 3s (+0.3s/liv): i nemici congelati subiscono +50% danni',
-    maxLevel: 10,
-    apply(gs, level) {
-      const dur = (3 + level * 0.3) * 1000;
-      gs.freezeActive = true;
-      gs.freezeTimer = dur;
-      for (const e of gs.enemies) e.frozen = true;
-      if (gs.boss) { gs.boss.frozen = true; gs.bossFreezeTimer = dur * 0.4; }
-      for (const b of gs.bullets) if (b.owner === 'enemy') { b.vx *= 0.3; b.vy *= 0.3; }
-      gs.particles.emit(240, 350, 50, '#88ccff', { speed: 7, decay: 0.012 });
-      Sounds.abilityUse();
-    }
-  },
-
-  // ===== JAPAN SEASON — Season 1 (pass-exclusive, archived) =====
-  bushido_blade: {
-    id: 'bushido_blade', name: 'Bushido Blade', rarity: 'rare', icon: 'bushido_blade',
-    season_exclusive: true, season_tag: '🌸 JAPAN SEASON',
-    description: 'Fendente di katana: 180 danni (+25/liv) a tutto ciò che è nella colonna della nave',
-    maxLevel: 10,
-    apply(gs, level) {
-      const damage = abilityDmg(gs, 180 + level * 25);
-      const slashX = gs.player.x;
-      const slashWidth = 44 + level * 4;
-      for (const e of gs.enemies) {
-        if (Math.abs(e.x - slashX) < slashWidth && e.y < gs.player.y) {
-          hurt(e, damage);
-          gs.particles.emit(e.x, e.y, 12, '#ff4400', { speed: 5 });
-        }
-      }
-      for (const b of gs.bullets) if (b.owner === 'enemy' && Math.abs(b.x - slashX) < slashWidth) b.dead = true;
-      if (gs.boss && Math.abs(gs.boss.x - slashX) < slashWidth + 30) {
-        hurt(gs.boss, damage);
-        gs.particles.emit(gs.boss.x, gs.boss.y, 20, '#ff4400', { speed: 6 });
-      }
-      if (!gs.slashes) gs.slashes = [];
-      gs.slashes.push({ x: slashX, w: slashWidth, life: 300, max: 300 });
-      Sounds.explosion(false);
-    }
-  },
-  sakura_storm: {
-    id: 'sakura_storm', name: 'Sakura Storm', rarity: 'epic', icon: 'sakura_storm',
-    season_exclusive: true, season_tag: '🌸 JAPAN SEASON',
-    description: 'Petali che cadono sui nemici per 4s (+0.4s/liv), 22 danni (+5/liv) ciascuno',
-    maxLevel: 10,
-    apply(gs, level) {
-      gs.sakuraStorm = {
-        timer: (4 + level * 0.4) * 1000,
-        interval: 150,
-        lastSpawn: 0,
-        damage: abilityDmg(gs, 22 + level * 5)
-      };
-      gs.particles.emit(gs.player.x, gs.player.y, 30, '#ff88cc', { speed: 5, decay: 0.015 });
-      Sounds.abilityUse();
-    }
-  },
-
-  // ===== ITALIA SEASON — Season 2 (pass-exclusive) =====
-  pesto_genovese: {
-    id: 'pesto_genovese', name: 'Pesto Genovese', rarity: 'rare', icon: 'pesto_genovese',
-    season_exclusive: true, season_tag: '🟩⬜🟥 ITALIA SEASON',
-    description: 'Splash di pesto: nemici impantanati al 40% (-2%/livello) per 5s (+0.4s/livello)',
-    maxLevel: 10,
-    apply(gs, level) {
-      const splats = [];
-      for (let i = 0; i < 9; i++) {
-        splats.push({
-          x: 30 + Math.random() * 420,
-          y: 60 + Math.random() * 520,
-          r: 22 + Math.random() * 30,
-          rot: Math.random() * Math.PI * 2
-        });
-      }
-      gs.pestoField = {
-        timer: (5 + level * 0.4) * 1000,
-        maxTimer: (5 + level * 0.4) * 1000,
-        slowMult: Math.max(0.2, 0.4 - level * 0.02),
-        splats
-      };
-      gs.particles.emit(gs.player.x, gs.player.y - 20, 30, '#4caf2f', { speed: 6, decay: 0.02 });
-      Sounds.abilityUse();
-    }
-  },
-  pizza_gigante: {
-    id: 'pizza_gigante', name: 'Pizza Gigante', rarity: 'epic', icon: 'pizza_gigante',
-    season_exclusive: true, season_tag: '🟩⬜🟥 ITALIA SEASON',
-    description: 'Lancia una pizza gigante: 300+40/livello danni e sbalza indietro i nemici',
-    maxLevel: 10,
-    apply(gs, level) {
-      gs.pizza = {
-        x: gs.player.x,
-        y: gs.player.y - 40,
-        vy: -3.2,
-        radius: 65 + level * 4,
-        damage: abilityDmg(gs, 300 + level * 40),
-        knockback: 5 + level * 0.5,
-        angle: 0,
-        hit: new Set(),
-        bossHit: false,
-        timer: 5000
-      };
-      gs.particles.emit(gs.player.x, gs.player.y - 30, 20, '#f0b429', { speed: 4, decay: 0.03 });
-      Sounds.abilityUse();
-    }
-  },
-
   // ===== WELCOME 2027 · Winter Season (pass / calendar exclusive) =====
   snowball: {
     id: 'snowball', name: 'Palla di Neve Cosmica', rarity: 'rare', icon: 'snowball',
@@ -620,18 +503,6 @@ const ABILITIES = {
       gs.player.phoenixHeal = 50 + level * 5;
       gs.particles.emit(gs.player.x, gs.player.y, 30, '#ff8800', { speed: 3, decay: 0.015 });
       Sounds.powerup();
-    }
-  },
-  singularity: {
-    id: 'singularity', name: 'Singularity', rarity: 'legendary', icon: 'singularity',
-    description: 'Singolarità che cresce e attira tutto per 4s, logorando chi è dentro; al boss il 25%',
-    maxLevel: 10,
-    apply(gs, level) {
-      gs.singularity = {
-        x: 240, y: 220, radius: 10, maxRadius: 110 + level * 8, growRate: 1.2,
-        damage: abilityDmg(gs, 5 + level), timer: 4000
-      };
-      Sounds.abilityUse();
     }
   },
   storm: {

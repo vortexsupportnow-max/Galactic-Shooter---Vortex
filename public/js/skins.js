@@ -93,45 +93,6 @@ const SKINS = {
     trail: { colors: ['#ffaa00', '#ffdd44', '#ffffff', '#ffcc88', '#ff8800'], count: 4, speed: 2.5, size: 5, decay: 0.018, spread: 10 }
   },
 
-  // ── Japan Season — Season 1 (pass-exclusive, archived) ──────────────────────
-  rising_sun: {
-    id: 'rising_sun', name: 'Rising Sun', rarity: 'epic',
-    color: '#ff4400', emoji: '🌅',
-    description: '+20% punti, +10% gemme',
-    season_exclusive: true, season_tag: '🌸 JAPAN SEASON',
-    boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.20, extra_lives: 0, starting_shield: false },
-    trail: { colors: ['#ff4400', '#ff0000', '#ffcc00', '#ffffff'], count: 3, speed: 2.0, size: 4, decay: 0.022, spread: 7 }
-  },
-  torii_gate: {
-    id: 'torii_gate', name: 'Torii Gate', rarity: 'legendary',
-    color: '#ff0033', emoji: '⛩️',
-    description: '+25% monete/gemme, scudo iniziale, +1 vita',
-    season_exclusive: true, season_tag: '🌸 JAPAN SEASON',
-    boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true },
-    trail: { colors: ['#ff0033', '#cc0000', '#ffffff', '#ffcccc', '#ff6688'], count: 4, speed: 2.2, size: 5, decay: 0.018, spread: 9 }
-  },
-
-  // ── Italia Season — Season 2 (pass-exclusive) ───────────────────────────────
-  tricolore: {
-    id: 'tricolore', name: 'Tricolore', rarity: 'epic',
-    // Emoji fallback for plain-text spots; the skin grid draws the CSS flag instead,
-    // because Windows renders the 🇮🇹 emoji as the letters "IT".
-    color: '#009246', emoji: '🟩⬜🟥',
-    description: '+20% punti, +10% gemme',
-    season_exclusive: true, season_tag: '🟩⬜🟥 ITALIA SEASON',
-    stripes: ['#009246', '#ffffff', '#ce2b37'],
-    boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.20, extra_lives: 0, starting_shield: false },
-    trail: { colors: ['#009246', '#ffffff', '#ce2b37'], count: 3, speed: 2.0, size: 4, decay: 0.022, spread: 7 }
-  },
-  colosseo: {
-    id: 'colosseo', name: 'Colosseo', rarity: 'legendary',
-    color: '#d4af37', emoji: '🏛️',
-    description: '+25% monete/gemme, scudo iniziale, +1 vita',
-    season_exclusive: true, season_tag: '🟩⬜🟥 ITALIA SEASON',
-    boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true },
-    trail: { colors: ['#d4af37', '#f5e6a8', '#b08d2f', '#e8d8a0', '#8a6d1f'], count: 4, speed: 2.2, size: 5, decay: 0.018, spread: 9 }
-  },
-
   // ── Streak Exclusive (day 30 reward — NOT obtainable from crates) ──────────
   streak_inferno: {
     id: 'streak_inferno', name: 'Streak Inferno', rarity: 'legendary',
@@ -292,10 +253,6 @@ const SKIN_VISUALS = {
   quantum_rift:      { hull: 'manta',       primary: '#22ffd0', secondary: '#0a4a8a', accent: '#d8fff8', cockpit: '#b8fff0', engine: '#00ffee', aura: 'orbit', auraColor: '#00ffcc', auraColor2: '#0088ff', orbitCount: 4 },
   galactic_overlord: { hull: 'crown',       primary: '#ffc23a', secondary: '#8a4a00', accent: '#ffffff', cockpit: '#fff0b8', engine: '#ffaa22', aura: 'orbit', auraColor: '#ffcc33', auraColor2: '#ffffff', orbitCount: 5 },
 
-  rising_sun:        { hull: 'interceptor', primary: '#ffffff', secondary: '#d8d8e0', accent: '#ff2a1a', cockpit: '#ffb0a8', engine: '#ff4422', aura: 'ring', auraColor: '#ff2200', auraColor2: '#ffcc00' },
-  torii_gate:        { hull: 'fortress',    primary: '#ff2a3a', secondary: '#5a0008', accent: '#ffffff', cockpit: '#ffd0d0', engine: '#ff6688', aura: 'sparkle', auraColor: '#ff88aa', auraColor2: '#ffffff' },
-  tricolore:         { hull: 'arrow',       primary: '#f4f4f4', secondary: '#9aa0a8', accent: '#ffffff', cockpit: '#d8ffe0', engine: '#ffffff', aura: 'ring', auraColor: '#009246', auraColor2: '#ce2b37', stripes: ['#009246', '#ffffff', '#ce2b37'] },
-  colosseo:          { hull: 'fortress',    primary: '#e8c860', secondary: '#7a5a1a', accent: '#fff6d8', cockpit: '#fff0c0', engine: '#ffd070', aura: 'orbit', auraColor: '#d4af37', auraColor2: '#f5e6a8', orbitCount: 4 },
 
   streak_inferno:    { hull: 'dragon',      primary: '#ff5a00', secondary: '#6a0a00', accent: '#ffff66', cockpit: '#ffe066', engine: '#ff8800', aura: 'flame', auraColor: '#ff3300', auraColor2: '#ffdd00' },
 

@@ -531,7 +531,6 @@ class GalacticGame {
       scoreBoostTimer: 0, magnetTimer: 0,
       floaters: new FloatingText(),
       lightnings: [],
-      slashes: [],
       boss: null,
       abilitySlots: abilitySlots.map(a => this._makeSlot(a)),
       unlockedAbilityIds: Object.keys(abilityLevels),
@@ -575,16 +574,10 @@ class GalacticGame {
       medalMissPenalty: 3, grazeMult: 1, coreChance: 0.10, waveShield: false,
       // ability effects
       timeSlow: false, timeSlowTimer: 0,
-      freezeActive: false, freezeTimer: 0, bossFreezeTimer: 0,
       empActive: false, empTimer: 0, bossStunTimer: 0,
       blackHole: null,
       rainOfFire: null,
       storm: null,
-      singularity: null,
-      turret: null,
-      sakuraStorm: null,
-      pestoField: null,
-      pizza: null,
       snowball: null, garland: null, fireworks: null, toast: null,
       abilitiesUsed: 0,
       waveAnnounce: 1800,
@@ -838,7 +831,6 @@ class GalacticGame {
     // Boss
     if (gs.boss) {
       if (gs.bossStunTimer > 0) { gs.bossStunTimer -= dt; if (gs.bossStunTimer <= 0) gs.boss.stunned = false; }
-      if (gs.bossFreezeTimer > 0) { gs.bossFreezeTimer -= dt; if (gs.bossFreezeTimer <= 0) gs.boss.frozen = false; }
       const firstNew = gs.bullets.length;
       gs.boss.update(dt, gs.bullets, gs.timeSlow, p, world);
       // Boss bullets fly faster on later waves: ×1.075 at wave 10, ×1.375 at 30, cap ×1.5
@@ -870,9 +862,7 @@ class GalacticGame {
       gs.explosions[i].update(dt);
       if (gs.explosions[i].dead) gs.explosions.splice(i, 1);
     }
-    for (const list of [gs.lightnings, gs.slashes]) {
-      for (let i = list.length - 1; i >= 0; i--) { list[i].life -= dt; if (list[i].life <= 0) list.splice(i, 1); }
-    }
+    for (let i = gs.lightnings.length - 1; i >= 0; i--) { gs.lightnings[i].life -= dt; if (gs.lightnings[i].life <= 0) gs.lightnings.splice(i, 1); }
 
     // Wave flow
     if (!gs.waveComplete && !gs.bossWave && !gs.halted && gs.enemies.length === 0 && gs.spawnQueue.length === 0 && !gs.boss) {
@@ -912,7 +902,6 @@ class GalacticGame {
     const p = gs.player;
 
     if (gs.timeSlow)    { gs.timeSlowTimer -= dt; if (gs.timeSlowTimer <= 0) gs.timeSlow = false; }
-    if (gs.freezeActive){ gs.freezeTimer -= dt; if (gs.freezeTimer <= 0) { gs.freezeActive = false; for (const e of gs.enemies) e.frozen = false; if (gs.boss) gs.boss.frozen = false; } }
     if (gs.empActive)   { gs.empTimer -= dt; if (gs.empTimer <= 0) { gs.empActive = false; for (const e of gs.enemies) e.stunned = false; if (gs.boss) gs.boss.stunned = false; } }
 
     if (gs.blackHole) {
@@ -966,61 +955,6 @@ class GalacticGame {
       if (st.timer <= 0) gs.storm = null;
     }
 
-    if (gs.sakuraStorm) {
-      const s = gs.sakuraStorm;
-      s.timer -= dt; s.lastSpawn += dt;
-      if (s.lastSpawn >= s.interval) {
-        s.lastSpawn = 0;
-        const x = 30 + Math.random() * 420;
-        gs.bullets.push(new Bullet(x, 0, (Math.random() - 0.5) * 1.5, 6, s.damage, 'player', { color: '#ff88cc', homing: true }));
-        gs.particles.emit(x, 0, 3, '#ff88cc', { speed: 3, decay: 0.025 });
-      }
-      if (s.timer <= 0) gs.sakuraStorm = null;
-    }
-
-    if (gs.pestoField) {
-      gs.pestoField.timer -= dt;
-      const mult = gs.pestoField.slowMult;
-      for (const e of gs.enemies) { e.slowMult = mult; e.slowTimer = 150; }
-      if (gs.boss) { gs.boss.slowMult = mult; gs.boss.slowTimer = 150; }
-      if (Math.random() < dt / 160) {
-        const sp = gs.pestoField.splats[Math.floor(Math.random() * gs.pestoField.splats.length)];
-        gs.particles.emit(sp.x, sp.y, 2, '#6dbb3c', { speed: 1, decay: 0.03, gravity: 0.04 });
-      }
-      if (gs.pestoField.timer <= 0) gs.pestoField = null;
-    }
-
-    if (gs.pizza) {
-      const pz = gs.pizza;
-      pz.timer -= dt;
-      pz.y += pz.vy * dtF;
-      pz.angle += 0.05 * dtF;
-      for (const e of gs.enemies) {
-        if (Math.hypot(e.x - pz.x, e.y - pz.y) < pz.radius + e.width / 2) {
-          if (!pz.hit.has(e)) {
-            pz.hit.add(e);
-            e.hit(pz.damage, 'ability');
-            gs.particles.emit(e.x, e.y, 10, '#f0b429', { speed: 4, decay: 0.03 });
-          }
-          e.knockVy = pz.knockback;
-          e.knockTimer = 400;
-        }
-      }
-      if (gs.boss && Math.hypot(gs.boss.x - pz.x, gs.boss.y - pz.y) < pz.radius + gs.boss.width / 2) {
-        if (!pz.bossHit) {
-          pz.bossHit = true;
-          hurt(gs.boss, pz.damage);
-          gs.particles.emit(gs.boss.x, gs.boss.y, 25, '#f0b429', { speed: 5, decay: 0.025 });
-          Sounds.explosion(false);
-        }
-        gs.boss.knockVy = pz.knockback * 0.6;
-        gs.boss.knockTimer = 400;
-      }
-      for (const b of gs.bullets) if (b.owner === 'enemy' && Math.hypot(b.x - pz.x, b.y - pz.y) < pz.radius) b.dead = true;
-      gs.particles.emit(pz.x + (Math.random() - 0.5) * pz.radius, pz.y + pz.radius * 0.5, 1, '#e8532a', { speed: 1, decay: 0.05 });
-      if (pz.timer <= 0 || pz.y < -pz.radius) gs.pizza = null;
-    }
-
     if (gs.snowball || gs.garland || gs.fireworks || gs.toast) this._updateWinterAbilities(dt, dtF);
 
     // Midnight on New Year's Eve while playing: banner and a few bursts
@@ -1035,34 +969,6 @@ class GalacticGame {
         }
         Sounds.levelup();
       } else if (d >= 600000) gs.newYearShown = true;
-    }
-
-    if (gs.singularity) {
-      const sg = gs.singularity;
-      sg.timer -= dt;
-      sg.radius = Math.min(sg.maxRadius, sg.radius + sg.growRate * dtF);
-      for (const e of gs.enemies) {
-        const dx = sg.x - e.x, dy = sg.y - e.y;
-        const d = Math.sqrt(dx * dx + dy * dy) || 1;
-        if (d < sg.radius) e.hit(sg.damage * dtF, 'ability');
-        const pull = d < sg.radius ? 0.6 : 1.8;
-        e.x += (dx / d) * pull * dtF; e.y += (dy / d) * pull * dtF;
-      }
-      if (gs.boss && Math.hypot(gs.boss.x - sg.x, gs.boss.y - sg.y) < sg.radius + 30) hurt(gs.boss, sg.damage * 0.25 * dtF);
-      for (const b of gs.bullets) if (b.owner === 'enemy' && Math.hypot(b.x - sg.x, b.y - sg.y) < sg.radius) b.dead = true;
-      if (sg.timer <= 0) gs.singularity = null;
-    }
-
-    if (gs.turret) {
-      const t = gs.turret;
-      t.timer -= dt; t.lastShot += dt;
-      const target = this._nearestTarget(t.x, t.y);
-      if (target) t.angle = Math.atan2(target.y - t.y, target.x - t.x);
-      if (t.lastShot >= t.fireRate && target) {
-        t.lastShot = 0;
-        gs.bullets.push(new Bullet(t.x, t.y, Math.cos(t.angle) * 9, Math.sin(t.angle) * 9, t.damage, 'player', { color: '#66ffaa' }));
-      }
-      if (t.timer <= 0) gs.turret = null;
     }
 
     // Laser: column above the ship
@@ -1123,32 +1029,6 @@ class GalacticGame {
           b.width = 4; b.height = 12;
           gs.particles.emit(b.x, b.y, 3, '#44ffff', { speed: 2, decay: 0.08 });
         }
-      }
-    }
-
-    // Gravity well: absorb nearby bullets, then release a shockwave
-    if (p.gravityWell) {
-      for (const b of gs.bullets) {
-        if (b.owner === 'enemy' && !b.dead && Math.hypot(b.x - p.x, b.y - p.y) < 110) {
-          b.dead = true;
-          p.gravityCharge++;
-          gs.particles.emit(b.x, b.y, 2, '#cc88ff', { speed: 1.5, decay: 0.08 });
-        }
-      }
-      p.gravityWellTimer -= dt;
-      if (p.gravityWellTimer <= 0) {
-        p.gravityWell = false;
-        const lvl = p.gravityLevel || 1;
-        const dmg = abilityDmg(gs, (60 + lvl * 6) * (1 + p.gravityCharge * 0.25));
-        const radius = 150 + Math.min(80, p.gravityCharge * 3);
-        for (const e of gs.enemies) if (Math.hypot(e.x - p.x, e.y - p.y) < radius) e.hit(dmg, 'ability');
-        if (gs.boss && Math.hypot(gs.boss.x - p.x, gs.boss.y - p.y) < radius + 30) hurt(gs.boss, dmg * 0.5);
-        gs.explosions.push(new Explosion(p.x, p.y, radius / 45, '#cc66ff'));
-        gs.particles.emit(p.x, p.y, 40, '#cc88ff', { speed: 7, decay: 0.025 });
-        if (p.gravityCharge > 0) gs.floaters.add(p.x, p.y - 40, `ONDA ×${p.gravityCharge}`, '#cc88ff', 7);
-        this._shake(5, 250);
-        Sounds.explosion(false);
-        p.gravityCharge = 0;
       }
     }
   }
@@ -1948,27 +1828,6 @@ class GalacticGame {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
-  _drawPestoField(ctx, field) {
-    const fade = Math.min(1, field.timer / 1000);
-    ctx.save();
-    for (const sp of field.splats) {
-      ctx.globalAlpha = 0.32 * fade;
-      ctx.fillStyle = '#3f8f26';
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-      ctx.fill();
-      for (let i = 0; i < 4; i++) {
-        const a = sp.rot + (i / 4) * Math.PI * 2;
-        ctx.globalAlpha = 0.22 * fade;
-        ctx.fillStyle = '#6dbb3c';
-        ctx.beginPath();
-        ctx.arc(sp.x + Math.cos(a) * sp.r * 0.8, sp.y + Math.sin(a) * sp.r * 0.7, sp.r * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
-
   // ── WELCOME 2027 abilities: snowball, garland, fireworks, toast ──
   _updateWinterAbilities(dt, dtF) {
     const gs = this.gs;
@@ -2148,30 +2007,6 @@ class GalacticGame {
     }
   }
 
-  _drawPizza(ctx, pz) {
-    ctx.save();
-    ctx.translate(pz.x, pz.y);
-    ctx.rotate(pz.angle);
-    ctx.fillStyle = '#c98b3a';
-    ctx.beginPath(); ctx.arc(0, 0, pz.radius, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f2c14e';
-    ctx.beginPath(); ctx.arc(0, 0, pz.radius * 0.82, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#e8532a';
-    ctx.globalAlpha = 0.35;
-    ctx.beginPath(); ctx.arc(0, 0, pz.radius * 0.82, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2;
-      const d = pz.radius * (i % 2 === 0 ? 0.5 : 0.28);
-      ctx.fillStyle = '#c0221c';
-      ctx.beginPath(); ctx.arc(Math.cos(a) * d, Math.sin(a) * d, pz.radius * 0.12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#3f8f26';
-      ctx.beginPath(); ctx.arc(Math.cos(a + 0.4) * pz.radius * 0.68, Math.sin(a + 0.4) * pz.radius * 0.68, pz.radius * 0.06, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-    FX.glow(ctx, pz.x, pz.y, pz.radius * 1.4, '#ffaa33', 0.35);
-  }
-
   _drawLightning(ctx, l) {
     const k = l.life / l.max;
     ctx.save();
@@ -2211,22 +2046,6 @@ class GalacticGame {
       shaking = true;
     }
 
-    if (gs.singularity) {
-      const sg = gs.singularity;
-      ctx.save();
-      const g = ctx.createRadialGradient(sg.x, sg.y, 0, sg.x, sg.y, sg.radius * 1.3);
-      g.addColorStop(0, 'rgba(0,0,0,1)');
-      g.addColorStop(0.55, 'rgba(10,0,20,0.95)');
-      g.addColorStop(0.75, 'rgba(120,40,200,0.5)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(sg.x, sg.y, sg.radius * 1.3, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(200,140,255,0.7)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(sg.x, sg.y, sg.radius * 0.75, now * 0.004, now * 0.004 + Math.PI * 1.5); ctx.stroke();
-      ctx.restore();
-    }
-
     if (gs.blackHole) {
       const bh = gs.blackHole;
       FX.glow(ctx, bh.x, bh.y, 90, '#8833ff', 0.6);
@@ -2242,45 +2061,17 @@ class GalacticGame {
       ctx.restore();
     }
 
-    if (gs.pestoField) this._drawPestoField(ctx, gs.pestoField);
-
     for (const pk of gs.pickups) pk.draw(ctx);
     for (const pu of gs.powerUps) pu.draw(ctx);
     for (const b of gs.boosters) b.draw(ctx);
     for (const e of gs.enemies) e.draw(ctx);
     if (gs.boss) gs.boss.draw(ctx);
-    if (gs.pizza) this._drawPizza(ctx, gs.pizza);
     if (gs.snowball || gs.garland || gs.fireworks) this._drawWinterAbilities(ctx, now);
-
-    if (gs.turret) {
-      const t = gs.turret;
-      FX.glow(ctx, t.x, t.y, 22, '#00ff88', 0.5);
-      ctx.save();
-      ctx.translate(t.x, t.y);
-      ctx.fillStyle = '#0a3a22';
-      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#66ffaa'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.rotate(t.angle);
-      ctx.fillStyle = '#c8ffe0';
-      ctx.fillRect(0, -2.5, 15, 5);
-      ctx.restore();
-    }
 
     // Player bullets under enemy bullets: what can hurt you must always read
     for (const b of gs.bullets) if (b.owner === 'player') b.draw(ctx);
     for (const ex of gs.explosions) ex.draw(ctx);
     gs.particles.draw(ctx);
-    for (const s of gs.slashes) {
-      const k = s.life / s.max;
-      FX.glow(ctx, s.x, 350, 40, '#ff5522', k * 0.4);
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = `rgba(255,120,60,${k * 0.5})`;
-      ctx.fillRect(s.x - s.w * k, 0, s.w * 2 * k, gs.player.y);
-      ctx.fillStyle = `rgba(255,255,255,${k})`;
-      ctx.fillRect(s.x - 1.5, 0, 3, gs.player.y);
-      ctx.restore();
-    }
     for (const l of gs.lightnings) this._drawLightning(ctx, l);
 
     if (!gs.gameOver) gs.player.draw(ctx);

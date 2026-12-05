@@ -29,11 +29,8 @@ class Bullet {
     if (typeof options === 'string') options = { color: options };
     this.piercing = options.piercing || false;
     this.homing = options.homing || false;
-    this.ricochet = options.ricochet || false;
     this.style = options.style || (owner === 'player' ? 'bolt' : 'orb');
     this.color = options.color || (owner === 'player' ? '#7ff3ff' : '#ff3355');
-    this.bounces = 0;
-    this.maxBounces = 3;
     this.width = owner === 'player' ? 4 : 6;
     this.height = owner === 'player' ? 12 : 6;
     this.radius = options.radius || (this.style === 'big' ? 6 : this.style === 'needle' ? 3 : 3.5);
@@ -74,13 +71,6 @@ class Bullet {
 
     this.x += this.vx * dtF;
     this.y += this.vy * dtF;
-
-    if (this.ricochet && this.bounces < this.maxBounces) {
-      if (this.x < 0 || this.x > 480) {
-        this.vx = -this.vx; this.bounces++;
-        this.x = Math.max(0, Math.min(480, this.x));
-      }
-    }
 
     if (this.x < -20 || this.x > 500 || this.y < -30 || this.y > 730) this.dead = true;
   }
@@ -308,11 +298,9 @@ class Player {
     this.magneticField = false; this.magneticFieldTimer = 0;
     this.cloneActive = false; this.cloneTimer = 0; this.cloneX = 0; this.cloneY = 0;
     this.piercing = false; this.piercingTimer = 0;
-    this.ricochet = false; this.ricochetTimer = 0;
     this.overcharge = false; this.overchargeTimer = 0; this.overchargeMultiplier = 2;
     this.droneActive = false; this.droneTimer = 0; this.droneAngle = 0; this.droneDamage = 15; this.droneLastShot = 0;
     this.vortexActive = false; this.vortexTimer = 0; this.vortexAngle = 0; this.vortexDamage = 20;
-    this.gravityWell = false; this.gravityWellTimer = 0; this.gravityCharge = 0;
     this.phoenixReady = false; this.phoenixHeal = 50;
     this.regenTimer = 0; this.regenRate = 0;
 
@@ -333,7 +321,7 @@ class Player {
     let dmg = 20 * (this.dmgScale || 1) * (this.perkDmg || 1);
     if (this.overcharge) dmg *= (this.overchargeMultiplier || 2);
     // shot modifiers used to add no damage at all and trailed every other pick
-    if (this.homingShot || this.ricochet) dmg *= 1.2;
+    if (this.homingShot) dmg *= 1.2;
     else if (this.piercing) dmg *= 1.15;
     return dmg;
   }
@@ -424,7 +412,6 @@ class Player {
     tick('magneticField', 'magneticFieldTimer');
     tick('cloneActive', 'cloneTimer');
     tick('piercing', 'piercingTimer');
-    tick('ricochet', 'ricochetTimer');
     tick('overcharge', 'overchargeTimer', () => { this.overchargeMultiplier = 2; });
     tick('droneActive', 'droneTimer');
     tick('vortexActive', 'vortexTimer');
@@ -458,7 +445,6 @@ class Player {
     const opts = {
       piercing: this.piercing || this.overdrive,
       homing: this.homingShot,
-      ricochet: this.ricochet,
       color: this.overdrive ? '#ffe14a' : this.bulletColor
     };
     const x = this.x, y = this.y - 20;
@@ -540,17 +526,6 @@ class Player {
       ctx.lineDashOffset = -now * 0.03;
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(this.x, this.y, 70, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-    }
-
-    if (this.gravityWell) {
-      const k = Math.min(1, this.gravityCharge / 30);
-      FX.glow(ctx, this.x, this.y, 70 + k * 20, '#aa44ff', 0.25 + k * 0.3);
-      ctx.save();
-      ctx.globalAlpha = 0.4;
-      ctx.strokeStyle = '#cc88ff';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(this.x, this.y, 90, now * 0.002, now * 0.002 + Math.PI * 1.4); ctx.stroke();
       ctx.restore();
     }
 
@@ -786,7 +761,7 @@ class Enemy {
   // Central damage entry point. Returns the damage actually applied to HP.
   // Shielders block bullets on their shield first; frozen enemies shatter for +50%.
   hit(amount, source = 'bullet') {
-    let dmg = amount * (this.frozen ? 1.5 : 1);
+    let dmg = amount * (this.frozen || this.stunned ? 1.5 : 1);
     if (this.type === 'shielder' && this.shieldHp > 0 && source === 'bullet') {
       const absorbed = Math.min(this.shieldHp, dmg);
       this.shieldHp -= absorbed;
@@ -1244,7 +1219,7 @@ class Boss {
     this.bulletCount = 0;
     this.enraged = false;
 
-    // Pesto slow field / pizza knockback (Italia Season abilities)
+    // Slows (snowball) and knockback hooks
     this.slowTimer = 0; this.slowMult = 1;
     this.knockTimer = 0; this.knockVy = 0;
   }
@@ -1413,7 +1388,7 @@ class CosmicBoss {
     this._time = 0;
 
     // Endless-mode compatibility. Boss Rush never touches these, but the wave
-    // loop slows (time slow, pesto), knocks back (pizza) and draws its own HUD.
+    // loop may slow or knock it back and draws its own HUD.
     this.slowTimer = 0; this.slowMult = 1;
     this.knockTimer = 0; this.knockVy = 0;
     this.fireRateScale = 1;

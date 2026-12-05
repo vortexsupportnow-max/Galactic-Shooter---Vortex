@@ -43,10 +43,10 @@ const CRATE_TYPES = {
 };
 
 const ABILITIES_BY_RARITY = {
-  common: ['shield', 'speed_boost', 'triple_shot', 'frag_bomb', 'rapid_fire', 'heal', 'spread_shot', 'homing'],
-  rare: ['laser', 'magnetic_field', 'clone', 'time_slow', 'piercing', 'ricochet', 'overcharge', 'drone'],
-  epic: ['black_hole', 'emp', 'rain_of_fire', 'chain_lightning', 'vortex', 'gravity_well', 'turret', 'freeze'],
-  legendary: ['god_mode', 'nuke', 'time_warp', 'phoenix', 'singularity', 'storm']
+  common: ['shield', 'speed_boost', 'triple_shot', 'frag_bomb', 'rapid_fire', 'heal', 'spread_shot', 'homing', 'missile_salvo', 'tractor_beam'],
+  rare: ['laser', 'magnetic_field', 'clone', 'time_slow', 'piercing', 'overcharge', 'drone'],
+  epic: ['black_hole', 'emp', 'rain_of_fire', 'chain_lightning', 'vortex'],
+  legendary: ['god_mode', 'nuke', 'time_warp', 'phoenix', 'storm']
 };
 
 const WHEEL_COOLDOWN_MS = 12 * 60 * 60 * 1000;
@@ -78,12 +78,6 @@ const SKINS = {
   celestial:         { id: 'celestial',          name: 'Celestial Dragon',  rarity: 'epic',      boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.20, extra_lives: 1, starting_shield: false } },
   quantum_rift:      { id: 'quantum_rift',       name: 'Quantum Rift',      rarity: 'epic',      boost: { coins_mult: 1.15, gems_mult: 1.15, score_mult: 1.00, extra_lives: 0, starting_shield: true  } },
   galactic_overlord: { id: 'galactic_overlord',  name: 'Galactic Overlord', rarity: 'legendary', boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.25, extra_lives: 2, starting_shield: false } },
-  // Japan Season (pass-exclusive — Season 1, archived)
-  rising_sun:        { id: 'rising_sun',         name: 'Rising Sun',        rarity: 'epic',      season_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.20, extra_lives: 0, starting_shield: false } },
-  torii_gate:        { id: 'torii_gate',         name: 'Torii Gate',        rarity: 'legendary', season_exclusive: true, boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true  } },
-  // Italia Season (pass-exclusive — Season 2)
-  tricolore:         { id: 'tricolore',          name: 'Tricolore',         rarity: 'epic',      season_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.20, extra_lives: 0, starting_shield: false } },
-  colosseo:          { id: 'colosseo',           name: 'Colosseo',          rarity: 'legendary', season_exclusive: true, boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true  } },
   // Streak-exclusive (day 30 reward — NOT obtainable from crates)
   streak_inferno:    { id: 'streak_inferno',     name: 'Streak Inferno',    rarity: 'legendary', streak_exclusive: true, boost: { coins_mult: 1.35, gems_mult: 1.35, score_mult: 1.30, extra_lives: 2, starting_shield: true  } },
   // Campaign auras (Lunar Mission rewards — NOT obtainable from crates)
@@ -101,7 +95,7 @@ const SKINS_BY_RARITY = {
   rare:      ['phantom', 'crimson_nova', 'nebula', 'thunder'],
   epic:      ['void_wraith', 'celestial', 'quantum_rift'],
   legendary: ['galactic_overlord']
-  // Note: season skins (rising_sun, torii_gate, tricolore, colosseo) are excluded — pass-exclusive only
+  // Note: season, streak and campaign auras are excluded — never from crates
 };
 
 const SKIN_CRATE_TYPES = {
@@ -117,16 +111,10 @@ const SKIN_CRATE_TYPES = {
 
 // ── Season-exclusive content (pass-only abilities/skins) ──────────────────────
 // These IDs exist in the game but are NOT in the regular ABILITIES_BY_RARITY crate pools.
-const SEASON_EXCLUSIVE_ABILITIES = ['bushido_blade', 'sakura_storm', 'pesto_genovese', 'pizza_gigante', ...Object.keys(S.SEASON_ABILITIES)];
-const SEASON_EXCLUSIVE_SKINS     = ['rising_sun', 'torii_gate', 'tricolore', 'colosseo', 'comet_sleigh', 'aurora_borealis', 'midnight', 'space_reindeer'];
+const SEASON_EXCLUSIVE_ABILITIES = Object.keys(S.SEASON_ABILITIES);
+const SEASON_EXCLUSIVE_SKINS     = Object.keys(S.SEASON_SKINS).filter(id => S.SEASON_SKINS[id].season_exclusive);
 const STREAK_EXCLUSIVE_SKINS     = ['streak_inferno', 'north_star'];
-const ABILITY_RARITY_OVERRIDES = {
-  bushido_blade: 'rare',
-  sakura_storm: 'epic',
-  pesto_genovese: 'rare',
-  pizza_gigante: 'epic',
-  ...S.SEASON_ABILITIES
-};
+const ABILITY_RARITY_OVERRIDES = { ...S.SEASON_ABILITIES };
 
 // Every ability a user can legitimately own — used to reject made-up ids.
 const KNOWN_ABILITY_IDS = new Set([
@@ -182,8 +170,8 @@ const CLAIM_MISSION_LOCKS = new Set();
 // ── Season Pass ───────────────────────────────────────────────────────────────
 
 // Season 3 — WELCOME 2027 · Winter Season. All of its data (dates, missions,
-// tiers, advent calendar, 14-day streak) lives in lib/season.js. Older seasons
-// (japan_s1, italy_s2) are archived: what players claimed stays owned.
+// tiers, advent calendar, 14-day streak) lives in lib/season.js. The older
+// seasons' rewards were removed with the 14 Dec 2026 relaunch reset.
 const SEASON_ID = S.SEASON.id;
 const SEASON_MISSIONS = S.MISSIONS;
 const PASS_TIERS = S.PASS_TIERS;

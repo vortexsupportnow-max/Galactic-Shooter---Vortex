@@ -441,8 +441,8 @@ describe('POST /api/game/upgrade-ability', () => {
     const supabase = { from: jest.fn(() => tables[fromIdx++] || tables[3]) };
     getDB.mockReturnValue(supabase);
 
-    // 'sakura_storm' is epic, currentLevel=2 → cost = (2+1) * 500 * 4 = 6000
-    const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: 'sakura_storm' });
+    // 'midnight_fireworks' is epic, currentLevel=2 → cost = (2+1) * 500 * 4 = 6000
+    const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: 'midnight_fireworks' });
     expect(res.body.success).toBe(true);
     expect(res.body.data.coinsSpent).toBe(6000);
   });
