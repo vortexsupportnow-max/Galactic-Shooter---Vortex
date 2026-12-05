@@ -314,6 +314,7 @@
               <li>8 livelli con obiettivi diversi: abbatti il boss, recupera i pezzi, resisti, fai strage</li>
               <li>Fino a 3 stelle per livello, premi alla prima vittoria e alle 3 stelle; nel finale un'aura esclusiva</li>
               <li>Sostituisce il Boss Rush: le sue 5 aure ora si ottengono con la campagna</li>
+              <li>Dal 28 dicembre il Capitolo 2 "MEZZANOTTE": il prototipo di Bullone, livelli a tempo, navi da scortare e l'Orologio di Mezzanotte</li>
             </ul>
           </div>
           <div class="patchnotes-section">
@@ -431,8 +432,13 @@
           <button class="cmp-tab" id="cmp-tab-btn-tasks" role="tab" data-tab="tasks">INCARICHI <span class="cmp-tab-dot hidden" id="cmp-tasks-dot">●</span></button>
         </div>
         <div class="cmp-pane" id="cmp-tab-levels">
-          <h3 class="cmp-chapter" id="campaign-chapter">CAPITOLO 1</h3>
+          <div class="cmp-ch-nav">
+            <button class="cmp-ch-arrow" id="cmp-ch-prev" aria-label="Capitolo precedente">◀</button>
+            <h3 class="cmp-chapter" id="campaign-chapter">CAPITOLO 1</h3>
+            <button class="cmp-ch-arrow" id="cmp-ch-next" aria-label="Capitolo successivo">▶</button>
+          </div>
           <p class="cmp-intro" id="campaign-intro"></p>
+          <div class="cmp-ch-note hidden" id="cmp-ch-note"></div>
           <div class="cmp-levels" id="campaign-levels"></div>
         </div>
         <div class="cmp-pane hidden" id="cmp-tab-tasks">
@@ -776,7 +782,7 @@
     <div id="campaign-chapter-done" class="overlay hidden">
       <div class="advent-panel cmp-panel" role="dialog" aria-labelledby="cmp-done-title">
         <h3 id="cmp-done-title">CAPITOLO COMPLETATO</h3>
-        <p class="advent-sub">Il Confine regge. Ma la Voce ha promesso di tornare a mezzanotte...<br>Il prossimo capitolo arriva il 28 dicembre.</p>
+        <p class="advent-sub" id="cmp-done-text"></p>
         <button class="btn btn-primary" id="campaign-chapter-done-close">OK</button>
       </div>
     </div>

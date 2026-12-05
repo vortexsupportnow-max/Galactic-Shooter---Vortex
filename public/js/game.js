@@ -2074,6 +2074,7 @@ class GalacticGame {
     gs.particles.draw(ctx);
     for (const l of gs.lightnings) this._drawLightning(ctx, l);
 
+    if (this._drawWorldExtras) this._drawWorldExtras(ctx, now);   // campaign: escorted ship
     if (!gs.gameOver) gs.player.draw(ctx);
     for (const b of gs.bullets) if (b.owner === 'enemy') b.draw(ctx);
     gs.floaters.draw(ctx);

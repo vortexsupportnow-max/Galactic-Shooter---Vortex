@@ -1797,6 +1797,7 @@ router.post('/campaign/complete', userLock('campaign-complete'), async (req, res
     const livesLost = toCount(body.livesLost, -1);
     const kills = toCount(body.kills, -1);
     const parts = toCount(body.parts, -1);
+    const escortHp = toCount(body.escortHp, 0);
     if (timeMs < 0 || livesLost < 0 || kills < 0 || parts < 0) return res.json({ success: false, error: 'Dati della missione non validi' });
     if (livesLost > 2) return res.json({ success: false, error: 'Missione non completata' });
     if (parts > CAMPAIGN_MAX_PARTS) return res.json({ success: false, error: 'Dati della missione non validi' });
@@ -1824,6 +1825,8 @@ router.post('/campaign/complete', userLock('campaign-complete'), async (req, res
     if (obj.type === 'kills' && kills < obj.count) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
     if (obj.type === 'parts' && parts < obj.count) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
     if (obj.type === 'survive' && timeMs < obj.ms - 1000) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
+    if (obj.type === 'race' && timeMs > obj.ms) return res.json({ success: false, error: 'Obiettivo non raggiunto: tempo scaduto' });
+    if (obj.type === 'escort' && (escortHp <= 0 || escortHp > obj.hp)) return res.json({ success: false, error: 'Obiettivo non raggiunto: scorta distrutta' });
 
     const got = C.computeStars(lv, { livesLost, timeMs });
     const before = stars[lv.id] || 0;

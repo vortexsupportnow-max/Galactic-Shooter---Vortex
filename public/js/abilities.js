@@ -437,7 +437,7 @@ const ABILITIES = {
   // ===== LEGENDARY =====
   god_mode: {
     id: 'god_mode', name: 'God Mode', rarity: 'legendary', icon: 'god_mode',
-    unlock: 'Campagna · Capitolo 2 (dal 28 dicembre)',
+    unlock: 'Campagna · finale del Capitolo 2',
     description: 'Invulnerabile e danni ×3 per 3s (+0.3s/livello)',
     maxLevel: 10,
     apply(gs, level) {
@@ -453,7 +453,7 @@ const ABILITIES = {
   },
   nuke: {
     id: 'nuke', name: 'Nuke', rarity: 'legendary', icon: 'nuke',
-    unlock: 'Campagna · Capitolo 2 (dal 28 dicembre)',
+    unlock: 'Campagna · Capitolo 2, missione 4',
     description: 'Cancella i proiettili e infligge 400 danni (+60/liv) a tutti i nemici; al boss il 6% (+0.5%/liv) degli HP',
     cooldown: 36000,
     maxLevel: 10,

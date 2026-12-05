@@ -2947,6 +2947,11 @@ body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none
 .cmp-kicker { font-size: 7px; letter-spacing: 0.2em; color: var(--arc-red); text-align: center; }
 .cmp-chapter { margin: 0; font-size: 12px; font-weight: 400; text-align: center; color: var(--arc-yellow); text-shadow: 2px 2px 0 #1a0638, 0 0 10px rgba(255, 210, 63, 0.35); }
 .cmp-intro { margin: 0 0 4px; font-size: 7px; line-height: 1.9; color: var(--arc-dim); text-align: center; }
+.cmp-ch-nav { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.cmp-ch-arrow { width: 28px; height: 28px; padding: 0; font: inherit; font-size: 9px; color: var(--arc-yellow); background: #0b0e2e; border: 2px solid #3a4278; box-shadow: 0 0 0 2px #000; cursor: pointer; }
+.cmp-ch-arrow:hover:not(:disabled) { color: var(--arc-cyan, #46f0ff); border-color: var(--arc-cyan, #46f0ff); }
+.cmp-ch-arrow:disabled { visibility: hidden; }
+.cmp-ch-note { margin: 2px 0 6px; font-size: 7px; color: var(--arc-red); text-align: center; letter-spacing: 1px; }
 .cmp-levels { display: flex; flex-direction: column; gap: 8px; position: relative; }
 .cmp-levels::before { content: ''; position: absolute; left: 22px; top: 10px; bottom: 10px; width: 2px; background: repeating-linear-gradient(to bottom, var(--arc-edge) 0 6px, transparent 6px 10px); }
 .cmp-node {
@@ -3009,7 +3014,8 @@ body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none
 .cmp-res-stars { font-size: 26px; letter-spacing: 6px; }
 .cmp-res-stars:empty { display: none; }
 .cmp-res-rows { align-self: stretch; display: flex; flex-direction: column; gap: 8px; font-size: 8px; }
-.cmp-res-rows > div:not(.cmp-res-rw):not(.cmp-error) { display: flex; justify-content: space-between; color: var(--arc-dim); }
+.cmp-res-rows > .cmp-res-reason { color: var(--arc-red); text-align: center; font-size: 7px; line-height: 1.8; }
+.cmp-res-rows > div:not(.cmp-res-rw):not(.cmp-error):not(.cmp-res-reason) { display: flex; justify-content: space-between; color: var(--arc-dim); }
 .cmp-res-rows > div > span:last-child { color: var(--arc-white); }
 .cmp-res-rw { padding: 8px; border: 2px dashed #3a4278; line-height: 2.1; text-align: center; color: var(--arc-yellow); }
 .cmp-tabs { display: flex; gap: 6px; }

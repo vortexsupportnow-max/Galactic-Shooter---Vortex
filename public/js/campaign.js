@@ -125,6 +125,19 @@ function drawPortrait(canvas, who, t = 0, talking = false) {
   }
 }
 
+// ── Chapter 2 ships ──────────────────────────────────────────────────────────
+// Bullone's prototype (levels with ship: 'mp01'): its own look, the weapon
+// starts at level 4. The escorted ships (objective escort) use the same hulls.
+const PROTOTYPE_VISUAL = { hull: 'interceptor', primary: '#f08a2a', secondary: '#3a2a1a', accent: '#ffd23f', cockpit: '#fff1a8', engine: '#ffd23f', aura: 'glow', auraColor: '#ffb020' };
+const PROTOTYPE_WEAPON = 4;
+const ESCORT_SHIPS = {
+  cargo: { hull: 'manta', primary: '#d8a848', secondary: '#5a3a14', accent: '#46f0ff', cockpit: '#46f0ff', engine: '#46f0ff', color: '#ffd23f' },
+  kira:  { hull: 'phantom', primary: '#4a2a6a', secondary: '#160a24', accent: '#ff6ad5', cockpit: '#ff6ad5', engine: '#ff6ad5', color: '#ff6ad5', damaged: true }
+};
+const ESCORT_Y = 500;          // flies just ahead of the player (who sits at ~574)
+const ESCORT_SCALE = 1.5;
+const ESCORT_RX = 30, ESCORT_RY = 20;
+
 // ── The level, played ────────────────────────────────────────────────────────
 class CampaignGame extends GalacticGame {
   startLevel(level, loadout) {
@@ -138,19 +151,117 @@ class CampaignGame extends GalacticGame {
   _initCampaign() {
     const gs = this.gs;
     const lv = this.level;
+    const obj = lv.objective;
     gs.campaign = {
       level: lv, step: -1, waveNo: 0, parts: 0, partsLost: 0,
-      startLives: gs.player.lives, done: false, victoryTimer: 0, timeMs: 0
+      startLives: gs.player.lives, done: false, failed: null, victoryTimer: 0, timeMs: 0, lastTick: -1
     };
     gs.bestScore = 0;
     gs.perks = {};
     this.background.setSector(lv.sector || 0, true);
     gs.sectorLabel = lv.title;
+    if (lv.ship === 'mp01') {
+      const p = gs.player;
+      p.visual = PROTOTYPE_VISUAL;
+      p.skinColor = null; p.skinStripes = null;
+      p.bulletColor = PROTOTYPE_VISUAL.engine;
+      p.weaponLevel = Math.max(p.weaponLevel, PROTOTYPE_WEAPON);
+      gs.floaters.add(240, 460, 'PROTOTIPO MP-01', '#ffd23f', 9, 2200);
+    }
+    if (obj.type === 'escort') {
+      const look = ESCORT_SHIPS[obj.ship] || ESCORT_SHIPS.cargo;
+      gs.campaign.escort = { x: 240, y: ESCORT_Y, hp: obj.hp, maxHp: obj.hp, t: 0, flash: 0, bumpT: 0, look, name: obj.name || 'SCORTA' };
+    }
   }
 
   _isLooping() {
     const t = this.level.objective.type;
     return t === 'kills' || t === 'parts' || t === 'survive';
+  }
+
+  // The escorted ship drifts across the lower half; enemy bullets and rams hurt it
+  _updateEscort(dt) {
+    const gs = this.gs;
+    const c = gs.campaign;
+    const es = c.escort;
+    if (!es || es.hp <= 0) return;
+    es.t += dt;
+    es.x = 240 + Math.sin(es.t * 0.00032) * 150;
+    es.y = ESCORT_Y + Math.sin(es.t * 0.0011) * 8;
+    es.flash = Math.max(0, es.flash - dt / 250);
+    es.bumpT = Math.max(0, es.bumpT - dt);
+    if (c.done) return;
+    const threat = gs.threatScale || 1;
+    let dmg = 0;
+    for (const b of gs.bullets) {
+      if (b.dead || b.owner !== 'enemy') continue;
+      const dx = (b.x - es.x) / (ESCORT_RX + b.radius), dy = (b.y - es.y) / (ESCORT_RY + b.radius);
+      if (dx * dx + dy * dy > 1) continue;
+      b.dead = true;
+      dmg += b.damage * threat;
+      gs.particles.emit(b.x, b.y, 4, es.look.color, { speed: 2.5, decay: 0.05 });
+    }
+    for (let i = gs.enemies.length - 1; i >= 0; i--) {
+      const e = gs.enemies[i];
+      if (e.hp <= 0 || e.type === 'mine') continue;
+      if (Math.abs(e.x - es.x) > ESCORT_RX + e.width / 2 || Math.abs(e.y - es.y) > ESCORT_RY + e.height / 2) continue;
+      if (e.type === 'kamikaze') {
+        dmg += e.damage * threat;
+        gs.explosions.push(new Explosion(e.x, e.y, 1.2, '#ff5522'));
+        gs.enemies.splice(i, 1);
+      } else if (es.bumpT <= 0) {
+        dmg += e.damage * threat * 0.5;
+        es.bumpT = 600;
+      }
+    }
+    if (es.look.damaged && Math.random() < dt / 120) gs.particles.emit(es.x + 14, es.y + 10, 1, '#777788', { speed: 0.8, decay: 0.02 });
+    if (dmg <= 0) return;
+    es.hp = Math.max(0, es.hp - dmg);
+    es.flash = 1;
+    if (es.hp <= 0) {
+      for (let k = 0; k < 4; k++) gs.explosions.push(new Explosion(es.x + (Math.random() - 0.5) * 50, es.y + (Math.random() - 0.5) * 30, 1.6, '#ff8a3a'));
+      gs.particles.emit(es.x, es.y, 60, es.look.color, { speed: 6, decay: 0.02 });
+      this._shake(10, 500);
+      Sounds.hit();
+      this._fail(`${es.name} DISTRUTTA`);
+    } else if (es.hp < es.maxHp * 0.3 && !es.warned) {
+      es.warned = true;
+      gs.floaters.add(es.x, es.y - 40, 'SCORTA IN PERICOLO!', '#ff6688', 8, 1400);
+    }
+  }
+
+  _drawWorldExtras(ctx, now) {
+    const c = this.gs.campaign;
+    const es = c && c.escort;
+    if (!es || es.hp <= 0) return;
+    ShipRenderer.draw(ctx, es.x, es.y, es.look, { time: now, scale: ESCORT_SCALE, noAura: true, thrust: 0.8, flash: es.flash });
+    const w = 64, x = es.x - w / 2, y = es.y + 36;
+    const k = es.hp / es.maxHp;
+    ctx.save();
+    ctx.fillStyle = 'rgba(3,4,16,0.8)';
+    ctx.fillRect(x - 2, y - 2, w + 4, 7);
+    ctx.fillStyle = k > 0.5 ? '#46f0ff' : k > 0.25 ? '#ffd23f' : '#ff4a4a';
+    ctx.fillRect(x, y, w * k, 3);
+    ctx.font = gameFont(5);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = es.look.color;
+    ctx.fillText(es.name, es.x, y + 13);
+    ctx.restore();
+  }
+
+  // A failed objective (escort lost, midnight reached): a short beat, then the result
+  _fail(reason) {
+    const gs = this.gs;
+    const c = gs.campaign;
+    if (c.done) return;
+    c.done = true;
+    c.failed = reason;
+    c.timeMs = gs.time;
+    c.victoryTimer = 2200;
+    gs.spawnQueue = [];
+    const p = gs.player;
+    p.invulnTimer = 4000;
+    Sounds.die();
   }
 
   // The base engine calls this once, from start()
@@ -205,6 +316,7 @@ class CampaignGame extends GalacticGame {
     const id = st.boss || 'classic';
     this.gs.lastBossId = id;
     if (/^mega\d$/.test(id) && typeof MEGA_BOSSES !== 'undefined') return new MEGA_BOSSES[+id.slice(4)](wave);
+    if (id === 'festive_clock' && typeof BossMidnightClock !== 'undefined') return new BossMidnightClock(wave);
     if (/^cosmic\d$/.test(id) && typeof createCosmicBoss === 'function') {
       const b = createCosmicBoss(+id.slice(6)); b.scaleForWave(wave); b.showHealthBar = false; return b;
     }
@@ -293,13 +405,23 @@ class CampaignGame extends GalacticGame {
     if (!gs || gs.gameOver || !gs.campaign) return;
     const c = gs.campaign;
     const obj = this.level.objective;
+    if (c.escort) this._updateEscort(dt);
     if (!c.done) {
       if (obj.type === 'kills' && gs.enemiesKilled >= obj.count) this._victory();
       else if (obj.type === 'survive' && gs.time >= obj.ms) this._victory();
-    } else {
+      else if (obj.type === 'race') {
+        const left = Math.ceil((obj.ms - gs.time) / 1000);
+        // the last ten seconds tick
+        if (left <= 10 && left > 0 && left !== c.lastTick) { c.lastTick = left; playTone(left <= 3 ? 1320 : 880, 'square', 0.05, 0.05); }
+        if (gs.time >= obj.ms) {
+          this._shake(8, 600);
+          this._fail('MEZZANOTTE: TEMPO SCADUTO');
+        }
+      }
+    } else if (!gs.gameOver) {
       c.victoryTimer -= dt;
       if (c.victoryTimer <= 0) {
-        gs.victory = true;
+        gs.victory = !c.failed;
         gs.gameOver = true;
         this._onGameOver();
       }
@@ -358,8 +480,18 @@ class CampaignGame extends GalacticGame {
     else if (obj.type === 'survive') {
       const left = Math.max(0, Math.ceil((obj.ms - gs.time) / 1000));
       text = `RESISTI ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    } else if (obj.type === 'boss') text = gs.boss ? 'ABBATTI IL BOSS' : 'RAGGIUNGI IL BOSS';
+    } else if (obj.type === 'race') {
+      const left = Math.max(0, Math.ceil((obj.ms - (c.done ? c.timeMs : gs.time)) / 1000));
+      text = `MEZZANOTTE TRA ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    } else if (obj.type === 'escort') text = `PROTEGGI ${c.escort ? c.escort.name : 'LA SCORTA'}`;
+    else if (obj.type === 'boss') text = gs.boss ? 'ABBATTI IL BOSS' : 'RAGGIUNGI IL BOSS';
     else text = 'SUPERA TUTTE LE FASI';
+    // the race clock turns red in the last 30 s and pulses in the last 10
+    let col = '#ffd23f';
+    if (obj.type === 'race' && !c.done) {
+      const left = (obj.ms - gs.time) / 1000;
+      if (left <= 30) col = left <= 10 && Math.floor(now / 250) % 2 ? '#ffffff' : '#ff4a4a';
+    }
     ctx.save();
     ctx.textAlign = 'center';
     ctx.font = gameFont(6);
@@ -367,21 +499,29 @@ class CampaignGame extends GalacticGame {
     const w = ctx.measureText(text).width + 22;
     ctx.fillStyle = 'rgba(3,4,16,0.75)';
     ctx.fillRect(240 - w / 2, y - 9, w, 13);
-    ctx.fillStyle = '#ffd23f';
+    ctx.fillStyle = col;
     ctx.fillText('◆ ' + text, 240, y);
     ctx.restore();
 
     if (c.done) {
-      const k = Math.min(1, (2800 - c.victoryTimer) / 300);
+      const total = c.failed ? 2200 : 2800;
+      const k = Math.min(1, (total - c.victoryTimer) / 300);
       ctx.save();
       ctx.globalAlpha = k;
       ctx.fillStyle = 'rgba(0,0,20,0.55)';
       ctx.fillRect(0, 280, 480, 110);
       ctx.textAlign = 'center';
-      this._glowText(ctx, 'MISSIONE COMPIUTA', 240, 330, 16, '#ffd23f', 24);
-      ctx.font = gameFont(7);
-      ctx.fillStyle = '#9af6ff';
-      ctx.fillText(this.level.title, 240, 360);
+      if (c.failed) {
+        this._glowText(ctx, 'MISSIONE FALLITA', 240, 330, 16, '#ff4a4a', 24);
+        ctx.font = gameFont(7);
+        ctx.fillStyle = '#ffb0b0';
+        ctx.fillText(c.failed, 240, 360);
+      } else {
+        this._glowText(ctx, 'MISSIONE COMPIUTA', 240, 330, 16, '#ffd23f', 24);
+        ctx.font = gameFont(7);
+        ctx.fillStyle = '#9af6ff';
+        ctx.fillText(this.level.title, 240, 360);
+      }
       ctx.restore();
     }
   }
@@ -399,12 +539,13 @@ class CampaignGame extends GalacticGame {
     if (this.surrenderBtn) { this.surrenderBtn.disabled = true; this.surrenderBtn.style.display = 'none'; }
     gs.player.overdrive = false;
     const c = gs.campaign;
-    const result = { level: this.level, victory: !!gs.victory, timeMs: c.timeMs || gs.time, livesLost: Math.max(0, c.startLives - gs.player.lives), parts: c.parts, kills: gs.enemiesKilled };
+    const escortHp = c.escort ? Math.ceil(c.escort.hp) : undefined;
+    const result = { level: this.level, victory: !!gs.victory, timeMs: c.timeMs || gs.time, livesLost: Math.max(0, c.startLives - gs.player.lives), parts: c.parts, kills: gs.enemiesKilled, reason: c.failed, escort: c.escort ? escortHp / c.escort.maxHp : null };
     if (gs.victory && getToken()) {
       const runId = await this._runIdPromise;
       const res = await apiFetch('/game/campaign/complete', {
         method: 'POST',
-        body: JSON.stringify({ levelId: this.level.id, runId, timeMs: Math.round(result.timeMs), livesLost: result.livesLost, kills: result.kills, parts: result.parts })
+        body: JSON.stringify({ levelId: this.level.id, runId, timeMs: Math.round(result.timeMs), livesLost: result.livesLost, kills: result.kills, parts: result.parts, escortHp })
       });
       if (res.success) result.server = res.data;
       else result.error = res.error || 'MISSIONE NON SALVATA';
@@ -419,17 +560,34 @@ let campaignInstance = null;
 const CampaignUI = (() => {
   let data = null;
   let current = null;       // level being briefed / played
+  let chIdx = null;         // chapter shown on the map
   let dialogTimer = null;
 
   const $ = id => document.getElementById(id);
   const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-  const objectiveText = obj => ({
-    clear: 'Supera tutte le fasi della missione.',
-    boss: 'Supera la scorta e abbatti il boss.',
-    kills: `Abbatti ${obj.count} nemici.`,
-    parts: `Recupera ${obj.count} pezzi di navicella dai nemici segnati in azzurro.`,
-    survive: `Resisti per ${fmtTime((obj.ms || 0) / 1000)}.`
-  }[obj.type] || '');
+  const objectiveText = lv => {
+    const obj = lv.objective;
+    const lastBoss = (lv.steps || []).length && lv.steps[lv.steps.length - 1].boss;
+    const text = {
+      clear: 'Supera tutte le fasi della missione.',
+      boss: 'Supera la scorta e abbatti il boss.',
+      kills: `Abbatti ${obj.count} nemici.`,
+      parts: `Recupera ${obj.count} pezzi di navicella dai nemici segnati in azzurro.`,
+      survive: `Resisti per ${fmtTime((obj.ms || 0) / 1000)}.`,
+      race: lastBoss ? `Raggiungi e abbatti il boss entro ${fmtTime((obj.ms || 0) / 1000)}. A mezzanotte la missione fallisce.`
+        : `Supera tutte le fasi entro ${fmtTime((obj.ms || 0) / 1000)}. A mezzanotte la missione fallisce.`,
+      escort: `Proteggi ${obj.name || 'la scorta'} fino alla fine: i proiettili nemici la colpiscono, fai da scudo. Se viene distrutta, la missione fallisce.`
+    }[obj.type] || '';
+    return lv.ship === 'mp01' ? `${text} Piloti il prototipo MP-01 di Bullone (arma potenziata).` : text;
+  };
+  const chapterOf = lv => data.chapters.findIndex(ch => ch.levels.some(l => l.id === lv.id));
+  const openDate = iso => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  // Text of the "chapter complete" window
+  const CHAPTER_DONE = {
+    1: ch2 => 'Il Confine regge. Ma la Voce ha promesso di tornare a mezzanotte...<br>' +
+      (ch2 && ch2.open ? 'Il Capitolo 2 · MEZZANOTTE ti aspetta.' : `Il prossimo capitolo arriva il ${ch2 ? openDate(ch2.opensAt) : '28 dicembre'}.`),
+    2: () => 'L\'Orologio si è fermato e il Vortice si richiude.<br>La Voce tace... per ora.'
+  };
   const starsHtml = n => [1, 2, 3].map(i => `<span class="cmp-star${i <= n ? ' is-on' : ''}">★</span>`).join('');
 
   async function load() {
@@ -446,6 +604,12 @@ const CampaignUI = (() => {
     try { await load(); } catch (e) {
       list.innerHTML = `<div class="cmp-error">${escapeHtml(e.message)}</div>`;
       return;
+    }
+    // Show the chapter of the level just played, else the one the story is at
+    if (current && chapterOf(current) >= 0) chIdx = chapterOf(current);
+    else if (chIdx == null) {
+      chIdx = 0;
+      data.chapters.forEach((ch, i) => { if (ch.levels.some(l => l.unlocked)) chIdx = i; });
     }
     renderMap();
     renderTasks();
@@ -520,10 +684,26 @@ const CampaignUI = (() => {
     renderTasks();
   }
 
+  function showChapter(i) {
+    chIdx = Math.max(0, Math.min(data.chapters.length - 1, i));
+    renderMap();
+  }
+
   function renderMap() {
-    const ch = data.chapters[0];
+    chIdx = Math.max(0, Math.min(data.chapters.length - 1, chIdx || 0));
+    const ch = data.chapters[chIdx];
     $('campaign-chapter').textContent = `CAPITOLO ${ch.id} · ${ch.title}`;
-    $('campaign-intro').textContent = ch.intro;
+    $('cmp-ch-prev').disabled = chIdx === 0;
+    $('cmp-ch-next').disabled = chIdx >= data.chapters.length - 1;
+    const prev = data.chapters[chIdx - 1];
+    let intro = ch.intro;
+    let note = '';
+    if (ch.open === false) note = `IN ARRIVO IL ${openDate(ch.opensAt).toUpperCase()}`;
+    else if (prev && !ch.levels[0].unlocked) note = `COMPLETA IL CAPITOLO ${prev.id} PER INIZIARE`;
+    $('campaign-intro').textContent = intro;
+    $('campaign-intro').classList.toggle('hidden', !intro);
+    $('cmp-ch-note').textContent = note;
+    $('cmp-ch-note').classList.toggle('hidden', !note);
     const totalStars = ch.levels.reduce((n, l) => n + l.stars, 0);
     $('campaign-stars').innerHTML = `★ ${totalStars}/${ch.levels.length * 3}`;
     const list = $('campaign-levels');
@@ -555,7 +735,7 @@ const CampaignUI = (() => {
     $('cmp-brief-giver').textContent = who.name;
     $('cmp-brief-giver').style.color = who.color;
     $('cmp-brief-title').textContent = lv.title;
-    $('cmp-brief-objective').textContent = objectiveText(lv.objective);
+    $('cmp-brief-objective').textContent = objectiveText(lv);
     $('cmp-brief-stars').innerHTML =
       `<div>${starsHtml(1)} Completa la missione</div>` +
       `<div>${starsHtml(2)} Senza perdere vite</div>` +
@@ -652,6 +832,8 @@ const CampaignUI = (() => {
       rows.push(`<div><span>ABBATTUTI</span><span>${r.kills}</span></div>`);
       if (lv.objective.type === 'parts') rows.push(`<div><span>PEZZI</span><span>${r.parts}/${lv.objective.count}</span></div>`);
     }
+    if (r.escort != null) rows.push(`<div><span>${escapeHtml(lv.objective.name || 'SCORTA')}</span><span>${Math.round(r.escort * 100)}%</span></div>`);
+    if (r.reason) rows.unshift(`<div class="cmp-res-reason">${escapeHtml(r.reason)}</div>`);
     if (won && r.server.rewards.length) rows.push('<div class="cmp-res-rw">' + r.server.rewards.map(x => `<div>${escapeHtml(x.description)}</div>`).join('') + '</div>');
     if (r.error) rows.push(`<div class="cmp-error">${escapeHtml(r.error)}</div>`);
     $('cmp-res-rows').innerHTML = rows.join('');
@@ -673,6 +855,10 @@ const CampaignUI = (() => {
     if (r && r.victory && r.server && r.server.firstClear) await dialog(current.after);
     await open();
     if (r && r.server && r.server.chapterComplete) {
+      const i = chapterOf(current);
+      const ch = data.chapters[i];
+      $('cmp-done-title').textContent = `CAPITOLO ${ch.id} COMPLETATO`;
+      $('cmp-done-text').innerHTML = (CHAPTER_DONE[ch.id] || (() => ''))(data.chapters[i + 1]);
       $('campaign-chapter-done').classList.remove('hidden');
     }
   }
@@ -687,6 +873,8 @@ const CampaignUI = (() => {
     $('campaign-chapter-done-close').addEventListener('click', () => $('campaign-chapter-done').classList.add('hidden'));
     $('cmp-reward-close').addEventListener('click', () => $('campaign-reward').classList.add('hidden'));
     for (const t of ['levels', 'tasks']) $(`cmp-tab-btn-${t}`).addEventListener('click', () => setTab(t));
+    $('cmp-ch-prev').addEventListener('click', () => showChapter(chIdx - 1));
+    $('cmp-ch-next').addEventListener('click', () => showChapter(chIdx + 1));
   }
 
   return { open, init, showResult, dialog, get data() { return data; } };

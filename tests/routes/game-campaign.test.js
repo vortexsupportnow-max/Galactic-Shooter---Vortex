@@ -20,9 +20,13 @@ const { getDB } = require('../../db/database');
 const { consumeRun } = require('../../lib/runSession');
 const { createLocalClient } = require('../../db/localDb');
 const C = require('../../lib/campaign');
+const S = require('../../lib/season');
 const gameRouter = require('../../routes/game');
 
 let db, userId, app;
+const realNow = S.clock.now;
+const at = iso => { S.clock.now = () => new Date(iso).getTime(); };
+afterAll(() => { S.clock.now = realNow; });
 
 async function user() {
   const { data } = await db.from('users').select('*').eq('id', userId).single();
@@ -43,6 +47,7 @@ beforeEach(async () => {
   userId = data.id;
   consumeRun.mockReset();
   consumeRun.mockResolvedValue({ ok: true, elapsed: 600000 });
+  at('2026-12-15T10:00:00Z');   // Chapter 1 only
 });
 
 const post = (path, body = {}) => request(app).post(`/api/game${path}`).send(body);
@@ -54,7 +59,8 @@ const win = (levelId, extra = {}) => {
   const timeMs = lv.objective.type === 'survive' ? lv.objective.ms : Math.max(C.levelMinMs(lv), 60000);
   const kills = lv.objective.type === 'kills' ? lv.objective.count : 40;
   const parts = lv.objective.type === 'parts' ? lv.objective.count : 0;
-  return post('/campaign/complete', { levelId, runId: RUN, timeMs, livesLost: 0, kills, parts, ...extra });
+  const escortHp = lv.objective.type === 'escort' ? Math.ceil(lv.objective.hp / 2) : undefined;
+  return post('/campaign/complete', { levelId, runId: RUN, timeMs, livesLost: 0, kills, parts, escortHp, ...extra });
 };
 
 describe('campaign data', () => {
@@ -63,7 +69,10 @@ describe('campaign data', () => {
     expect(all.length).toBeGreaterThanOrEqual(8);
     expect(new Set(all.map(l => l.id)).size).toBe(all.length);
     for (const lv of all) {
-      expect(['clear', 'boss', 'kills', 'parts', 'survive']).toContain(lv.objective.type);
+      expect(['clear', 'boss', 'kills', 'parts', 'survive', 'race', 'escort']).toContain(lv.objective.type);
+      if (lv.objective.type === 'race') expect(lv.objective.ms).toBeGreaterThan(lv.par * 1000);
+      if (lv.objective.type === 'escort') expect(lv.objective.hp).toBeGreaterThan(0);
+      if (lv.ship) expect(lv.ship).toBe('mp01');
       expect(C.CHARACTERS[lv.giver]).toBeDefined();
       for (const [who] of [...lv.before, ...lv.after]) expect(C.CHARACTERS[who]).toBeDefined();
       if (lv.objective.type === 'boss') expect(lv.steps[lv.steps.length - 1].boss).toBeTruthy();
@@ -176,17 +185,74 @@ describe('POST /campaign/complete', () => {
   });
 });
 
+describe('Chapter 2 (MEZZANOTTE)', () => {
+  const clearChapter1 = async () => {
+    for (const lv of C.CHAPTERS[0].levels) expect((await win(lv.id)).body.success).toBe(true);
+  };
+
+  it('is listed without its story and stays shut before 28 Dec, even with Chapter 1 done', async () => {
+    await clearChapter1();
+    const ch2 = (await get('/campaign')).body.data.chapters[1];
+    expect(ch2.open).toBe(false);
+    expect(ch2.opensAt).toBe('2026-12-27T23:00:00.000Z');
+    expect(ch2.intro).toBe('');
+    expect(ch2.levels[0].before).toBeUndefined();
+    expect(ch2.levels[0].unlocked).toBe(false);
+    expect((await win('c2_l1')).body.success).toBe(false);
+  });
+
+  it('opens on 28 Dec only after the Chapter 1 finale', async () => {
+    at('2026-12-28T09:00:00Z');
+    expect((await get('/campaign')).body.data.chapters[1].levels[0].unlocked).toBe(false);
+    expect((await win('c2_l1')).body.success).toBe(false);
+    await clearChapter1();
+    const ch2 = (await get('/campaign')).body.data.chapters[1];
+    expect(ch2.open).toBe(true);
+    expect(ch2.levels[0].before.length).toBeGreaterThan(0);
+    expect(ch2.levels[0].unlocked).toBe(true);
+    expect(ch2.levels.find(l => l.id === 'c2_l2').ship).toBe('mp01');
+  });
+
+  it('checks the clock of race levels and the escort of escort levels', async () => {
+    at('2026-12-28T09:00:00Z');
+    await clearChapter1();
+    for (const id of ['c2_l1', 'c2_l2']) expect((await win(id)).body.success).toBe(true);
+    // escort: the ship must still be flying
+    expect((await win('c2_l3', { escortHp: 0 })).body.success).toBe(false);
+    expect((await win('c2_l3', { escortHp: 99999 })).body.success).toBe(false);
+    expect((await win('c2_l3')).body.success).toBe(true);
+    // race: over the clock = failed
+    const race = C.LEVELS.get('c2_l4');
+    expect((await win('c2_l4', { timeMs: race.objective.ms + 1 })).body.success).toBe(false);
+    expect((await win('c2_l4', { timeMs: race.objective.ms - 1000 })).body.success).toBe(true);
+  });
+
+  it('pays Nuke mid-chapter and God Mode at the finale', async () => {
+    at('2026-12-28T09:00:00Z');
+    await clearChapter1();
+    let res;
+    for (const lv of C.CHAPTERS[1].levels) {
+      res = await win(lv.id);
+      expect(res.body.success).toBe(true);
+    }
+    expect(res.body.data.chapterComplete).toBe(true);
+    const { data: abilities } = await db.from('user_abilities').select('ability_id').eq('user_id', userId);
+    expect(abilities.map(a => a.ability_id).sort()).toEqual(['black_hole', 'god_mode', 'nuke', 'time_warp']);
+    const { data: skins } = await db.from('user_skins').select('skin_id').eq('user_id', userId);
+    for (const id of ['br_binary_star', 'br_eternal_nemesis', 'br_void_wraith', 'br_nova_crown', 'br_singularity']) {
+      expect(skins.map(s => s.skin_id)).toContain(id);
+    }
+  });
+});
+
 describe('locked abilities', () => {
-  const chapter2 = ['god_mode', 'nuke'];
   const rewardIds = list => (list || []).filter(r => r.type === 'ability').map(r => r.abilityId);
 
-  it('are each the reward of a campaign level or the last task of a chain (Chapter 2 ones aside)', () => {
+  it('are each the reward of a campaign level or the last task of a chain', () => {
     const given = new Set();
     for (const lv of C.LEVELS.values()) for (const id of [...rewardIds(lv.rewards.clear), ...rewardIds(lv.rewards.perfect)]) given.add(id);
     for (const t of Object.values(C.TASKS)) for (const step of t.chain) for (const id of rewardIds(step.rewards)) given.add(id);
-    for (const id of Object.keys(C.LOCKED_ABILITIES)) {
-      if (!chapter2.includes(id)) expect(given.has(id)).toBe(true);
-    }
+    for (const id of Object.keys(C.LOCKED_ABILITIES)) expect(given.has(id)).toBe(true);
     for (const id of given) expect(C.LOCKED_ABILITIES[id]).toBeDefined();
   });
 
