@@ -52,7 +52,7 @@ describe('login lockout', () => {
   test('locks the account after 10 wrong passwords, even for the right one', async () => {
     await register();
     for (let i = 0; i < 10; i++) {
-      expect((await login('Secure1', 'wrong-pass-' + i)).body.error).toBe('Invalid nickname or password');
+      expect((await login('Secure1', 'wrong-pass-' + i)).body.error).toBe('Nickname o password non validi');
     }
     const locked = await login('Secure1', PASSWORD);
     expect(locked.body.success).toBe(false);
@@ -64,7 +64,7 @@ describe('login lockout', () => {
     for (let i = 0; i < 9; i++) await login('Secure1', 'wrong-pass-' + i);
     expect((await login('Secure1', PASSWORD)).body.success).toBe(true);
     expect((await userRow('Secure1')).failed_logins).toBe(0);
-    expect((await login('Secure1', 'wrong-again')).body.error).toBe('Invalid nickname or password');
+    expect((await login('Secure1', 'wrong-again')).body.error).toBe('Nickname o password non validi');
   });
 
   test('the lock expires', async () => {

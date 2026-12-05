@@ -71,7 +71,7 @@ async function handleRecover() {
   const errEl = document.getElementById('recover-error');
 
   if (!nickname || !code || !password) { errEl.textContent = 'COMPILA TUTTI I CAMPI'; return; }
-  if (password.length < 8) { errEl.textContent = 'PASSWORD MIN 8 CHARS'; return; }
+  if (password.length < 8) { errEl.textContent = 'PASSWORD: MINIMO 8 CARATTERI'; return; }
 
   const btn = document.getElementById('recover-btn');
   btn.textContent = '...';
@@ -164,7 +164,7 @@ async function handleLogin() {
   const password = document.getElementById('login-password').value;
   const errEl = document.getElementById('login-error');
 
-  if (!nickname || !password) { errEl.textContent = 'FILL ALL FIELDS'; return; }
+  if (!nickname || !password) { errEl.textContent = 'COMPILA TUTTI I CAMPI'; return; }
 
   const btn = document.getElementById('login-btn');
   btn.textContent = '...';
@@ -175,7 +175,7 @@ async function handleLogin() {
     body: JSON.stringify({ nickname, password })
   });
 
-  btn.textContent = 'ENTER';
+  btn.textContent = 'ENTRA';
   btn.disabled = false;
 
   if (res.success) {
@@ -186,7 +186,7 @@ async function handleLogin() {
     showMainMenu();
     runWelcomeFlow();
   } else {
-    errEl.textContent = res.error || 'LOGIN FAILED';
+    errEl.textContent = res.error || 'Accesso non riuscito';
   }
 }
 
@@ -195,9 +195,9 @@ async function handleRegister() {
   const password = document.getElementById('reg-password').value;
   const errEl = document.getElementById('reg-error');
 
-  if (!nickname || !password) { errEl.textContent = 'FILL ALL FIELDS'; return; }
-  if (nickname.length < 3) { errEl.textContent = 'NICKNAME TOO SHORT'; return; }
-  if (password.length < 8) { errEl.textContent = 'PASSWORD MIN 8 CHARS'; return; }
+  if (!nickname || !password) { errEl.textContent = 'COMPILA TUTTI I CAMPI'; return; }
+  if (nickname.length < 3) { errEl.textContent = 'NICKNAME TROPPO CORTO'; return; }
+  if (password.length < 8) { errEl.textContent = 'PASSWORD: MINIMO 8 CARATTERI'; return; }
 
   const btn = document.getElementById('register-btn');
   btn.textContent = '...';
@@ -208,7 +208,7 @@ async function handleRegister() {
     body: JSON.stringify({ nickname, password })
   });
 
-  btn.textContent = 'CREATE';
+  btn.textContent = 'CREA';
   btn.disabled = false;
 
   if (res.success) {
@@ -218,7 +218,7 @@ async function handleRegister() {
     showMainMenu();
     runWelcomeFlow();
   } else {
-    errEl.textContent = res.error || 'REGISTER FAILED';
+    errEl.textContent = res.error || 'Registrazione non riuscita';
   }
 }
 
@@ -293,7 +293,7 @@ function openChangePassword() {
 }
 
 async function logoutEverywhere() {
-  if (!window.confirm('Vuoi uscire da tutti gli altri dispositivi? Qui resterai connesso.')) return;
+  if (!await arcadeConfirm('Vuoi uscire da tutti gli altri dispositivi? Qui resterai connesso.', 'ESCI OVUNQUE')) return;
   const res = await apiFetch('/auth/logout-all', { method: 'POST', body: '{}' });
   if (res.success) {
     setToken(res.data.token);

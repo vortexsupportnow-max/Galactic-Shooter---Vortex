@@ -8,7 +8,7 @@ const { tokenVersionMatches } = require('../lib/session');
 module.exports = async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
-    return res.status(401).json({ success: false, error: 'No token provided' });
+    return res.status(401).json({ success: false, error: 'Accesso richiesto' });
   }
 
   const token = authHeader.split(' ')[1];
@@ -16,10 +16,10 @@ module.exports = async function authMiddleware(req, res, next) {
   try {
     decoded = jwt.verify(token, JWT_SECRET);
     if (!decoded || !['string', 'number'].includes(typeof decoded.userId) || String(decoded.userId).length === 0) {
-      return res.status(401).json({ success: false, error: 'Invalid token' });
+      return res.status(401).json({ success: false, error: 'Sessione non valida' });
     }
   } catch (err) {
-    return res.status(401).json({ success: false, error: 'Invalid token' });
+    return res.status(401).json({ success: false, error: 'Sessione non valida' });
   }
 
   // Check the account on every protected request. This makes account deletion,
@@ -36,11 +36,11 @@ module.exports = async function authMiddleware(req, res, next) {
       console.error('[auth] account existence check failed:', error.message);
       return res.status(503).json({
         success: false,
-        error: 'Authentication temporarily unavailable'
+        error: 'Accesso temporaneamente non disponibile'
       });
     }
     if (!user || !tokenVersionMatches(decoded, user)) {
-      return res.status(401).json({ success: false, error: 'Invalid token' });
+      return res.status(401).json({ success: false, error: 'Sessione non valida' });
     }
 
     req.user = decoded;
@@ -49,7 +49,7 @@ module.exports = async function authMiddleware(req, res, next) {
     console.error('[auth] account existence check failed:', err && err.message);
     return res.status(503).json({
       success: false,
-      error: 'Authentication temporarily unavailable'
+      error: 'Accesso temporaneamente non disponibile'
     });
   }
 };

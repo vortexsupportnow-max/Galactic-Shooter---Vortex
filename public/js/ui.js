@@ -10,9 +10,7 @@ let _brAuraStatus = {};
 let _wheelCountdownTimer = null;
 let _wheelRotation = 0;
 let _wheelSpinning = false;
-let _brCountdownTimer = null;
 
-const BR_UNLOCK_DATE = new Date('2026-06-01T00:00:00Z');
 
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
@@ -20,14 +18,14 @@ const MINUTES_PER_HOUR = 60;
 const WHEEL_COOLDOWN_MS = 12 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
 const WHEEL_SEGMENTS = [
-  { id: 'coins', label: '🪙<br>COINS' },
-  { id: 'gems', label: 'GEMS' },
-  { id: 'ability_common', label: 'COMMON<br>ABILITY', cssClass: 'common' },
-  { id: 'ability_rare', label: 'RARE<br>ABILITY', cssClass: 'rare' },
-  { id: 'ability_epic', label: 'EPIC<br>ABILITY', cssClass: 'epic' },
-  { id: 'ability_legendary', label: 'LEGENDARY<br>ABILITY', cssClass: 'legendary' },
-  { id: 'crate_mystery', label: '10 GEM<br>CRATE' },
-  { id: 'crate_void', label: '150 GEM<br>CRATE' }
+  { id: 'coins', label: '🪙<br>MONETE' },
+  { id: 'gems', label: 'GEMME' },
+  { id: 'ability_common', label: 'ABILITÀ<br>COMUNE', cssClass: 'common' },
+  { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare' },
+  { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic' },
+  { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic' },
+  { id: 'crate_mystery', label: 'CASSA<br>MYSTERY' },
+  { id: 'crate_void', label: 'CASSA<br>VOID' }
 ];
 
 function showMainMenu() {
@@ -71,7 +69,7 @@ async function loadProfile() {
   content.innerHTML = '<div class="loading">CARICAMENTO…</div>';
 
   const res = await apiFetch('/game/profile');
-  if (!res.success) { content.innerHTML = `<div class="loading">ERROR: ${escapeHtml(res.error)}</div>`; return; }
+  if (!res.success) { content.innerHTML = `<div class="loading">ERRORE: ${escapeHtml(res.error)}</div>`; return; }
   const d = res.data;
   _profileData = d;
 
@@ -80,25 +78,25 @@ async function loadProfile() {
 
   const equippedSkin = d.equipped_skin || 'default';
   const skinObj = SKINS[equippedSkin];
-  const skinLabel = skinObj ? `${skinObj.emoji} ${skinObj.name}` : '🚀 DEFAULT';
+  const skinLabel = skinObj ? `${skinObj.emoji} ${skinObj.name}` : '🚀 NESSUNA';
   const skinsOwned = (d.skins || []).length;
   content.innerHTML = `
     <div class="profile-card">
-      <h3>PILOT INFO</h3>
+      <h3>PILOTA</h3>
       <div class="stat-row"><span>NICKNAME</span><span class="val">${escapeHtml(d.nickname)}${badgeHtml(d.badges)}</span></div>
-      <div class="stat-row"><span>JOINED</span><span class="val">${new Date(d.created_at).toLocaleDateString()}</span></div>
+      <div class="stat-row"><span>IN SERVIZIO DAL</span><span class="val">${new Date(d.created_at).toLocaleDateString('it-IT')}</span></div>
     </div>
     <div class="profile-card">
-      <h3>CURRENCY</h3>
-      <div class="stat-row"><span>🪙 COINS</span><span class="val">${formatNumber(d.coins)}</span></div>
-      <div class="stat-row"><span>💎 GEMS</span><span class="val">${formatNumber(d.gems)}</span></div>
-      <div class="stat-row"><span>🎡 WHEEL</span><span class="val">${getWheelStatusLabel(d.wheel_available)}</span></div>
+      <h3>VALUTE</h3>
+      <div class="stat-row"><span>🪙 MONETE</span><span class="val">${formatNumber(d.coins)}</span></div>
+      <div class="stat-row"><span>💎 GEMME</span><span class="val">${formatNumber(d.gems)}</span></div>
+      <div class="stat-row"><span>🎡 RUOTA</span><span class="val">${getWheelStatusLabel(d.wheel_available)}</span></div>
     </div>
     <div class="profile-card">
-      <h3>STATS</h3>
-      <div class="stat-row"><span>GAMES PLAYED</span><span class="val">${d.games_played}</span></div>
-      <div class="stat-row"><span>MAX SCORE</span><span class="val">${formatNumber(d.max_score)}</span></div>
-      <div class="stat-row"><span>MAX WAVE</span><span class="val">${d.max_wave}</span></div>
+      <h3>STATISTICHE</h3>
+      <div class="stat-row"><span>PARTITE</span><span class="val">${d.games_played}</span></div>
+      <div class="stat-row"><span>RECORD PUNTI</span><span class="val">${formatNumber(d.max_score)}</span></div>
+      <div class="stat-row"><span>RECORD WAVE</span><span class="val">${d.max_wave}</span></div>
       <div class="stat-row"><span>ABILITÀ</span><span class="val">${aCount}/${Object.values(ABILITIES).filter(a => !a.season_exclusive).length}</span></div>
       <div class="stat-row"><span>CASSE GRATIS</span><span class="val">${(d.free_mystery_crates || 0) + (d.free_void_crates || 0)}</span></div>
       ${d.upgrade_tokens ? `<div class="stat-row"><span>⬆️ GETTONI</span><span class="val">${d.upgrade_tokens}</span></div>` : ''}
@@ -109,8 +107,8 @@ async function loadProfile() {
       <h3>🌟 AURA EQUIPAGGIATA</h3>
       <div class="stat-row"><span>AURA</span><span class="val" style="color:#ff66cc">${skinLabel}</span></div>
       ${skinObj ? `<div class="stat-row"><span>BOOST</span><span class="val" style="font-size:0.38rem;color:var(--yellow)">${skinObj.description}</span></div>` : ''}
-      ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#ff4400">★ SEASON EXCLUSIVE</span><span class="val" style="color:#ff4400">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
-      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ff6600">🔥 STREAK EXCLUSIVE</span><span class="val" style="color:#ff6600">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
+      ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#ff4400">★ ESCLUSIVA STAGIONE</span><span class="val" style="color:#ff4400">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
+      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ff6600">🔥 ESCLUSIVA STREAK</span><span class="val" style="color:#ff6600">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
     </div>
     <div class="profile-card">
       <h3>🔑 CODICE DI RECUPERO</h3>
@@ -118,7 +116,7 @@ async function loadProfile() {
       <button class="btn btn-ghost btn-tiny" id="profile-new-recovery">GENERA NUOVO CODICE</button>
     </div>
     <div class="profile-card">
-      <h3>ACHIEVEMENTS</h3>
+      <h3>TRAGUARDI</h3>
       ${renderAchievements(d.achievements || [])}
     </div>
   `;
@@ -151,22 +149,22 @@ function regenerateRecoveryCode() {
 }
 
 const ACHIEVEMENT_DEFS = [
-  { id: 'score_1k',   name: 'First Blood',   desc: 'Score 1,000' },
-  { id: 'score_10k',  name: 'Gunslinger',     desc: 'Score 10,000' },
-  { id: 'score_100k', name: 'Space Legend',   desc: 'Score 100,000' },
-  { id: 'score_1m',   name: 'Milionario',     desc: 'Score 1,000,000' },
-  { id: 'wave_5',     name: 'Survivor',       desc: 'Reach Wave 5' },
-  { id: 'wave_10',    name: 'Veteran',        desc: 'Reach Wave 10' },
-  { id: 'wave_25',    name: 'Elite Pilot',    desc: 'Reach Wave 25' },
-  { id: 'wave_50',    name: 'Galactic Hero',  desc: 'Reach Wave 50' },
-  { id: 'kills_100',  name: 'Centurion',      desc: 'Kill 100 enemies' },
-  { id: 'kills_500',  name: 'Annihilator',    desc: 'Kill 500 enemies' },
-  { id: 'chain_50',   name: 'Concatenatore',  desc: 'Chain 50 in a run' },
-  { id: 'chain_150',  name: 'Reazione a Catena', desc: 'Chain 150 in a run' },
-  { id: 'perfect_5',  name: 'Intoccabile',    desc: '5 perfect waves in a run' },
-  { id: 'graze_100',  name: 'Pelo di Cometa', desc: '100 grazes in a run' },
-  { id: 'medals_50',  name: 'Collezionista',  desc: '50 medals in a run' },
-  { id: 'weapon_max', name: 'Arsenale Completo', desc: 'Max out your weapon' }
+  { id: 'score_1k',   name: 'Primo Sangue',   desc: '1.000 punti' },
+  { id: 'score_10k',  name: 'Pistolero',      desc: '10.000 punti' },
+  { id: 'score_100k', name: 'Leggenda Spaziale', desc: '100.000 punti' },
+  { id: 'score_1m',   name: 'Milionario',     desc: '1.000.000 punti' },
+  { id: 'wave_5',     name: 'Sopravvissuto',  desc: 'Raggiungi la wave 5' },
+  { id: 'wave_10',    name: 'Veterano',       desc: 'Raggiungi la wave 10' },
+  { id: 'wave_25',    name: "Pilota d'Élite", desc: 'Raggiungi la wave 25' },
+  { id: 'wave_50',    name: 'Eroe di Selene', desc: 'Raggiungi la wave 50' },
+  { id: 'kills_100',  name: 'Centurione',     desc: 'Abbatti 100 nemici' },
+  { id: 'kills_500',  name: 'Annientatore',   desc: 'Abbatti 500 nemici' },
+  { id: 'chain_50',   name: 'Concatenatore',  desc: 'Catena 50 in una partita' },
+  { id: 'chain_150',  name: 'Reazione a Catena', desc: 'Catena 150 in una partita' },
+  { id: 'perfect_5',  name: 'Intoccabile',    desc: '5 wave perfette in una partita' },
+  { id: 'graze_100',  name: 'Pelo di Cometa', desc: '100 graze in una partita' },
+  { id: 'medals_50',  name: 'Collezionista',  desc: '50 medaglie in una partita' },
+  { id: 'weapon_max', name: 'Arsenale Completo', desc: "Porta l'arma al massimo" }
 ];
 
 function renderAchievements(unlocked) {
@@ -193,7 +191,7 @@ async function loadCollection() {
   grid.innerHTML = '<div class="loading">CARICAMENTO…</div>';
 
   const res = await apiFetch('/game/profile');
-  if (!res.success) { grid.innerHTML = '<div class="loading">ERROR</div>'; return; }
+  if (!res.success) { grid.innerHTML = '<div class="loading">ERRORE</div>'; return; }
   _profileData = res.data;
 
   document.getElementById('coll-coins').textContent = formatNumber(res.data.coins || 0);
@@ -227,12 +225,12 @@ function renderAbilityGrid(profile) {
     // (innerHTML is built in one go: `+=` after appendChild would re-serialise
     // the card and wipe a canvas icon, which is why the icons used to be blank)
     card.innerHTML = `
-      <div class="ability-rarity-tag">${ability.rarity.toUpperCase()}</div>
+      <div class="ability-rarity-tag">${rarityLabel(ability.rarity)}</div>
       <img class="ability-icon-img" alt="" style="width:32px;height:32px" src="${GameAssets.abilityIconURL(ability.id, ability.rarity)}">
       ${slotIdx >= 0 ? `<div class="ability-slot-badge">${SLOT_KEYS[slotIdx]}</div>` : ''}
       <div class="ability-name">${ability.name}</div>
       ${ability.season_exclusive ? `<div class="ability-season-tag">${ability.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
+      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">🔒 ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
     `;
 
     if (owned) {
@@ -261,7 +259,7 @@ function renderAbilityGrid(profile) {
       } else {
         const maxEl = document.createElement('div');
         maxEl.style.cssText = 'font-size:0.35rem;color:#ffaa00;padding:0.2rem';
-        maxEl.textContent = 'MAX LEVEL';
+        maxEl.textContent = 'LIVELLO MAX';
         card.appendChild(maxEl);
       }
     }
@@ -279,7 +277,7 @@ async function upgradeAbility(abilityId, btn, profile) {
   const cost = getAbilityCost(abilityId, owned.level);
 
   if (profile.coins < cost) {
-    alert('NOT ENOUGH COINS!');
+    arcadeAlert('Monete insufficienti!');
     return;
   }
 
@@ -295,13 +293,13 @@ async function upgradeAbility(abilityId, btn, profile) {
     // Reload
     loadCollection();
   } else {
-    alert(res.error || 'UPGRADE FAILED');
+    arcadeAlert(res.error || 'Potenziamento non riuscito');
     btn.disabled = false;
   }
 }
 
 async function useUpgradeToken(ability, btn) {
-  if (!confirm(`Usare 1 gettone per portare ${ability.name} al livello successivo?`)) return;
+  if (!await arcadeConfirm(`Usare 1 gettone per portare ${ability.name} al livello successivo?`, 'USA GETTONE')) return;
   btn.disabled = true;
   const res = await apiFetch('/game/use-upgrade-token', {
     method: 'POST',
@@ -311,7 +309,7 @@ async function useUpgradeToken(ability, btn) {
     try { Sounds.levelup(); } catch (e) {}
     loadCollection();
   } else {
-    alert(res.error || 'Errore');
+    arcadeAlert(res.error || 'Errore');
     btn.disabled = false;
   }
 }
@@ -411,32 +409,29 @@ async function loadCrateShop() {
 
 const CRATE_DEFS = {
   mystery: {
-    icon: '📦', svg: 'crate-mystery', name: 'MYSTERY CRATE', cost: 10,
+    icon: '📦', svg: 'crate-mystery', name: 'CASSA MYSTERY', cost: 10,
     count: 1,
     odds: [
-      { cls: 'common',    label: '■ COMMON: 50%' },
-      { cls: 'rare',      label: '■ RARE: 30%' },
-      { cls: 'epic',      label: '■ EPIC: 15%' },
-      { cls: 'legendary', label: '■ LEGENDARY: 5%' }
+      { cls: 'common',    label: '■ COMUNE: 50%' },
+      { cls: 'rare',      label: '■ RARA: 30%' },
+      { cls: 'epic',      label: '■ EPICA: 20%' }
     ]
   },
   galactic: {
-    icon: '🌌', svg: 'crate-galactic', name: 'GALACTIC CRATE', cost: 50,
+    icon: '🌌', svg: 'crate-galactic', name: 'CASSA GALACTIC', cost: 50,
     count: 2,
     odds: [
-      { cls: 'common',    label: '■ COMMON: 20%' },
-      { cls: 'rare',      label: '■ RARE: 40%' },
-      { cls: 'epic',      label: '■ EPIC: 30%' },
-      { cls: 'legendary', label: '■ LEGENDARY: 10%' }
+      { cls: 'common',    label: '■ COMUNE: 20%' },
+      { cls: 'rare',      label: '■ RARA: 40%' },
+      { cls: 'epic',      label: '■ EPICA: 40%' }
     ]
   },
   void: {
-    icon: '🕳️', svg: 'crate-void', name: 'VOID CRATE', cost: 150,
+    icon: '🕳️', svg: 'crate-void', name: 'CASSA VOID', cost: 150,
     count: 3,
     odds: [
-      { cls: 'rare',      label: '■ RARE: 10%' },
-      { cls: 'epic',      label: '■ EPIC: 50%' },
-      { cls: 'legendary', label: '■ LEGENDARY: 40%' }
+      { cls: 'rare',      label: '■ RARA: 10%' },
+      { cls: 'epic',      label: '■ EPICA: 90%' }
     ]
   }
 };
@@ -502,12 +497,12 @@ function updateCrateDisplay(type) {
 
   document.getElementById('selected-crate-icon').innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${def.svg}"/></svg>`;
   document.getElementById('selected-crate-name').textContent = def.name;
-  document.getElementById('selected-crate-cost').textContent = freeCrates > 0 ? `FREE x${freeCrates} · ${def.cost} 💎` : `${def.cost} 💎`;
+  document.getElementById('selected-crate-cost').textContent = freeCrates > 0 ? `GRATIS ×${freeCrates} · ${def.cost} 💎` : `${def.cost} 💎`;
   document.getElementById('open-crate-btn').textContent = freeCrates > 0 ? 'APRI CASSA GRATIS' : 'APRI CASSA';
 
   const info = document.getElementById('crate-info');
   const freeLine = freeCrates > 0 ? `<div class="rarity-chance legendary">★ CASSE GRATIS: ${freeCrates}</div>` : '';
-  const countLine = def.count > 1 ? `<div class="rarity-chance epic">★ GIVES ${def.count} ABILITIES PER OPEN</div>` : '';
+  const countLine = def.count > 1 ? `<div class="rarity-chance epic">★ ${def.count} ABILITÀ PER APERTURA</div>` : '';
   info.innerHTML = freeLine + countLine + def.odds.map(o => `<div class="rarity-chance ${o.cls}">${o.label}</div>`).join('');
 
   document.getElementById('crate-result').classList.add('hidden');
@@ -546,7 +541,7 @@ async function animateCrateOpening(rarity) {
 
 async function openCrate() {
   const btn = document.getElementById('open-crate-btn');
-  btn.textContent = 'OPENING...';
+  btn.textContent = 'APERTURA…';
   btn.disabled = true;
 
   // Fire API immediately so result is ready; animation runs after response arrives
@@ -561,7 +556,7 @@ async function openCrate() {
   if (!res.success) {
     btn.textContent = 'APRI CASSA';
     btn.disabled = false;
-    alert(res.error || 'Failed to open crate');
+    arcadeAlert(res.error || 'Apertura della cassa non riuscita');
     return;
   }
 
@@ -578,12 +573,12 @@ async function openCrate() {
     const ability = ABILITIES[abilityId];
     const resultEl = document.getElementById('crate-result');
 
-    resultEl.innerHTML = `<div style="font-size:0.5rem;margin-bottom:0.5rem">${rarity.toUpperCase()}</div>
+    resultEl.innerHTML = `<div style="font-size:0.5rem;margin-bottom:0.5rem">${rarityLabel(rarity)}</div>
       <img class="ability-icon-img" alt="" style="width:40px;height:40px" src="${GameAssets.abilityIconURL(abilityId, rarity)}">
       <div style="font-size:0.6rem;margin-top:0.5rem">${ability ? ability.name : abilityId}</div>
       <div style="font-size:0.45rem;margin-top:0.3rem;color:#aaa">
         ${alreadyOwned ? `POTENZIATA A LV ${level}` : 'NUOVA ABILITÀ!'}
-        ${usedFreeCrate ? '<br>FREE CRATE USED' : ''}
+        ${usedFreeCrate ? '<br>CASSA GRATIS USATA' : ''}
         ${coinsCompensation ? `<br>RIMBORSO: ${formatNumber(coinsCompensation)} MONETE` : ''}
       </div>
       <div class="crate-continue-hint">[ PREMI UN TASTO O CLICCA PER CONTINUARE ]</div>
@@ -622,23 +617,10 @@ function showLeaderboard() {
   document.querySelectorAll('.lb-filter').forEach(f => f.classList.remove('active'));
   const firstFilter = document.querySelector('.lb-filter[data-filter="all"]');
   if (firstFilter) firstFilter.classList.add('active');
-  _syncLbTableVisibility();
   loadLeaderboard();
 }
 
-function _syncLbTableVisibility() {
-  const isBossRush = _lbType === 'boss_rush';
-  document.getElementById('lb-table-normal').classList.toggle('hidden', isBossRush);
-  document.getElementById('lb-table-boss-rush').classList.toggle('hidden', !isBossRush);
-  const filtersEl = document.getElementById('lb-filters-normal');
-  if (filtersEl) filtersEl.classList.toggle('hidden', isBossRush);
-}
-
 async function loadLeaderboard() {
-  if (_lbType === 'boss_rush') {
-    return loadBossRushLeaderboard();
-  }
-
   const tbody = document.getElementById('lb-tbody');
   tbody.innerHTML = '<tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>';
 
@@ -646,7 +628,7 @@ async function loadLeaderboard() {
   const res = await apiFetch(`${endpoint}?filter=${_lbFilter}`);
 
   if (!res.success) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">ERROR</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="loading">ERRORE</td></tr>';
     return;
   }
 
@@ -654,7 +636,7 @@ async function loadLeaderboard() {
   document.getElementById('lb-value-header').textContent = _lbType === 'scores' ? 'SCORE' : 'WAVE';
 
   if (res.data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">NO DATA</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="loading">NESSUN DATO</td></tr>';
     return;
   }
 
@@ -671,32 +653,6 @@ async function loadLeaderboard() {
   }).join('');
 }
 
-async function loadBossRushLeaderboard() {
-  const tbody = document.getElementById('lb-tbody-boss-rush');
-  tbody.innerHTML = '<tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>';
-  const res = await apiFetch('/leaderboard/boss-rush');
-  if (!res.success) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">ERROR</td></tr>';
-    return;
-  }
-  const currentNick = getNickname();
-  if (!res.data || res.data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">NO DATA</td></tr>';
-    return;
-  }
-  tbody.innerHTML = res.data.map((row, i) => {
-    const isCurrent = row.nickname === currentNick;
-    const totalSec = Math.floor((row.total_time_ms || 0) / 1000);
-    const mm = Math.floor(totalSec / 60).toString().padStart(2,'0');
-    const ss = (totalSec % 60).toString().padStart(2,'0');
-    return `<tr class="${isCurrent ? 'current-user' : ''}">
-      <td>${i+1}</td>
-      <td>${escapeHtml(row.nickname)}${badgeHtml(row.badges)}</td>
-      <td>${row.bosses_defeated} 💀</td>
-      <td>${mm}:${ss}</td>
-    </tr>`;
-  }).join('');
-}
 
 function initLeaderboardHandlers() {
   document.querySelectorAll('.lb-tab').forEach(tab => {
@@ -704,7 +660,6 @@ function initLeaderboardHandlers() {
       document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       _lbType = tab.dataset.type;
-      _syncLbTableVisibility();
       loadLeaderboard();
     });
   });
@@ -757,7 +712,7 @@ function initMenuHandlers() {
 
 // ===== PATCH NOTES =====
 // Bump this when the notes in index.html change: it re-arms the "unread" dot.
-const PATCH_NOTES_VERSION = 'v3_1';
+const PATCH_NOTES_VERSION = 'v4_0';
 
 function patchNotesSeenKey() {
   return `gs_patchnotes_seen_${PATCH_NOTES_VERSION}`;
@@ -785,61 +740,10 @@ function initPatchNotesHandlers() {
 
 function openModeSelect() {
   document.getElementById('mode-select-overlay').classList.remove('hidden');
-  _updateBossRushLock();
-  _startBRCountdown();
 }
 
 function closeModeSelect() {
   document.getElementById('mode-select-overlay').classList.add('hidden');
-  _stopBRCountdown();
-}
-
-function _isBossRushUnlocked() {
-  const dateUnlocked = Date.now() >= BR_UNLOCK_DATE.getTime();
-  const isDeveloper = _profileData && _profileData.role === 'developer';
-  return dateUnlocked || isDeveloper;
-}
-
-function _updateBossRushLock() {
-  const lockEl  = document.getElementById('boss-rush-lock');
-  const btnEl   = document.getElementById('mode-btn-boss-rush');
-  const cardEl  = document.getElementById('mode-card-boss-rush');
-  if (_isBossRushUnlocked()) {
-    if (lockEl) lockEl.classList.add('hidden');
-    if (btnEl)  btnEl.classList.remove('hidden');
-    if (cardEl) cardEl.classList.remove('mode-card--locked');
-  } else {
-    if (lockEl) lockEl.classList.remove('hidden');
-    if (btnEl)  btnEl.classList.add('hidden');
-    if (cardEl) cardEl.classList.add('mode-card--locked');
-  }
-}
-
-function _startBRCountdown() {
-  _stopBRCountdown();
-  function tick() {
-    const el = document.getElementById('br-countdown');
-    if (!el) return;
-    const diff = BR_UNLOCK_DATE.getTime() - Date.now();
-    if (diff <= 0) {
-      el.textContent = 'UNLOCKED!';
-      _updateBossRushLock();
-      return;
-    }
-    const d = Math.floor(diff / 86400000);
-    const h = Math.floor((diff % 86400000) / 3600000);
-    const m = Math.floor((diff % 3600000) / 60000);
-    const s = Math.floor((diff % 60000) / 1000);
-    el.textContent = d > 0
-      ? `${d}d ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`
-      : `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-  }
-  tick();
-  _brCountdownTimer = setInterval(tick, 1000);
-}
-
-function _stopBRCountdown() {
-  if (_brCountdownTimer) { clearInterval(_brCountdownTimer); _brCountdownTimer = null; }
 }
 
 function initModeSelectHandlers() {
@@ -856,21 +760,14 @@ function initModeSelectHandlers() {
     const skinStripes     = getEquippedSkinStripes(equippedSkin);
     const skinVisual      = getSkinVisual(equippedSkin);
     const bestScore       = res.success ? (res.data.max_score || 0) : 0;
+    const partsHunt       = res.success && res.data.parts_hunt === true;
     showScreen('game');
-    startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore });
+    startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore, partsHunt });
   });
 
-  document.getElementById('mode-btn-boss-rush').addEventListener('click', async () => {
-    if (!_isBossRushUnlocked()) return;
+  document.getElementById('mode-btn-campaign').addEventListener('click', () => {
     closeModeSelect();
-    const res = await apiFetch('/game/profile');
-    const equippedSkin = res.success ? (res.data.equipped_skin || 'default') : 'default';
-    const skinBoosts   = getEquippedSkinBoosts(equippedSkin);
-    const skinColor    = SKINS[equippedSkin]?.color || null;
-    const skinTrail    = getEquippedSkinTrail(equippedSkin);
-    const skinStripes  = getEquippedSkinStripes(equippedSkin);
-    showScreen('game');
-    startBossRush(skinBoosts, skinColor, skinTrail, skinStripes, getSkinVisual(equippedSkin));
+    window.openCampaign();
   });
 }
 
@@ -890,7 +787,7 @@ function openSettings() {
 
 function _updateMuteBtn() {
   const btn = document.getElementById('settings-mute-btn');
-  if (btn) btn.textContent = window.audioMuted ? '🔇 UNMUTE' : '🔊 MUTE';
+  if (btn) btn.textContent = window.audioMuted ? '🔇 AUDIO SPENTO' : '🔊 AUDIO ACCESO';
 }
 
 function initSettingsHandlers() {
@@ -947,7 +844,7 @@ async function exportMyData() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `galactic-shooter-dati-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `pixels-invaders-dati-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -985,7 +882,7 @@ const TUTORIAL_SLIDES = [
   {
     emoji: '🚀',
     title: 'BENVENUTO, PILOTA!',
-    body: "Sei l'ultimo difensore della galassia.\nSopravvivi a ondate infinite di nemici,\nabbatti i boss e scala la classifica!"
+    body: "La Base Lunare Selene ha bisogno di piloti.\nSopravvivi alle ondate, abbatti i boss,\nsegui la CAMPAGNA e scala la classifica!"
   },
   {
     emoji: '🕹️',
@@ -1058,7 +955,7 @@ function renderTutorialSlide() {
   // Update buttons
   document.getElementById('tutorial-prev').style.visibility = _tutorialSlide === 0 ? 'hidden' : '';
   const nextBtn = document.getElementById('tutorial-next');
-  nextBtn.textContent = isLast ? 'CLAIM REWARD ★' : 'NEXT ▶';
+  nextBtn.textContent = isLast ? 'RISCATTA ★' : 'AVANTI ▶';
   nextBtn.className = isLast ? 'btn btn-yellow tutorial-nav-btn' : 'btn btn-cyan tutorial-nav-btn';
 }
 
@@ -1077,7 +974,7 @@ async function completeTutorial() {
       }
     }
     updateCurrency();
-    alert('🎉 WELCOME GIFT RECEIVED!\n🪙 +1,000 COINS\n💎 +10 GEMS\n\nGood luck, pilot!');
+    await arcadeAlert('🎉 PACCHETTO INIZIALE RICEVUTO!\n🪙 +1.000 MONETE\n💎 +10 GEMME\n\nBuon volo, pilota!');
   }
 
   if (window.maybeShowSeasonIntro) await window.maybeShowSeasonIntro();
@@ -1117,7 +1014,7 @@ async function runWelcomeFlow() {
   const tutorialShown = await maybeShowTutorial();
   if (tutorialShown) return;
   const introShown = window.maybeShowSeasonIntro ? await window.maybeShowSeasonIntro() : false;
-  // The New Year gift waits for the next visit rather than stacking on the intro
+  // A waiting gift pops when the intro is closed (or right away without it)
   if (!introShown && window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
 }
 
@@ -1146,7 +1043,7 @@ function formatWheelCountdown(ms) {
 }
 
 function getWheelStatusLabel(availability) {
-  if (!availability || availability.canSpin) return 'READY';
+  if (!availability || availability.canSpin) return 'PRONTA';
   return formatWheelCountdown(availability.remainingMs || 0);
 }
 
@@ -1227,14 +1124,14 @@ function renderWheelRewardResult(reward) {
 
   if (reward.kind === 'ability') {
     meta = reward.maxedOut
-      ? `Converted to ${formatNumber(reward.coinsCompensation || 0)} coins`
+      ? `Convertita in ${formatNumber(reward.coinsCompensation || 0)} monete`
       : reward.alreadyOwned
-        ? `Ability upgraded to LV ${reward.level}`
-        : `Unlocked ${reward.abilityId?.replace(/_/g, ' ').toUpperCase()}!`;
+        ? `Abilità potenziata al LV ${reward.level}`
+        : 'Nuova abilità sbloccata!';
   } else if (reward.kind === 'crate') {
-    meta = `Free ${reward.crateType.toUpperCase()} crate added to your inventory`;
+    meta = `Cassa ${reward.crateType.toUpperCase()} gratis aggiunta all'inventario`;
   } else if (reward.amount) {
-    meta = `Added ${formatNumber(reward.amount)} to your account`;
+    meta = `+${formatNumber(reward.amount)} aggiunte al tuo account`;
   }
 
   resultEl.innerHTML = `
@@ -1255,13 +1152,13 @@ async function spinWheel() {
 
   _wheelSpinning = true;
   spinBtn.disabled = true;
-  spinBtn.textContent = 'SPINNING...';
+  spinBtn.textContent = 'GIRA…';
 
   const res = await apiFetch('/game/spin-wheel', { method: 'POST', body: '{}' });
   if (!res.success) {
     _wheelSpinning = false;
     await refreshWheelProfile();
-    alert(res.error || 'Wheel spin failed');
+    arcadeAlert(res.error || 'Giro della ruota non riuscito');
     return;
   }
 
@@ -1309,11 +1206,11 @@ function openAbilityInfo(ability, ownedLevel) {
     box.className = `ability-info-box ${ability.rarity}`;
   }
 
-  document.getElementById('ability-info-rarity').textContent = ability.rarity.toUpperCase();
+  document.getElementById('ability-info-rarity').textContent = rarityLabel(ability.rarity);
   document.getElementById('ability-info-rarity').className = `ability-info-rarity ${ability.rarity}`;
   document.getElementById('ability-info-name').textContent = ability.name;
   const cdLevel = Math.max(1, ownedLevel || 1);
-  const cdText = ability.boss_rush_only ? '' : ` · Ricarica ${(getAbilityCooldown(ability.id, cdLevel) / 1000).toFixed(1)}s`;
+  const cdText = ` · Ricarica ${(getAbilityCooldown(ability.id, cdLevel) / 1000).toFixed(1)}s`;
   document.getElementById('ability-info-desc').textContent = ability.description + cdText;
 
   const levelEl = document.getElementById('ability-info-level');
@@ -1321,7 +1218,7 @@ function openAbilityInfo(ability, ownedLevel) {
     levelEl.textContent = `${ability.season_tag || 'SEASON PASS'} — Esclusiva: ${ability.unlock_hint || 'riscatta dal PASS'}`;
     levelEl.style.color = '#ff4400';
   } else {
-    levelEl.textContent = ownedLevel ? `LEVEL ${ownedLevel} / 10` : '🔒 BLOCCATA — APRI CASSE PER SBLOCCARE';
+    levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : (ability.unlock ? `🔒 ${ability.unlock.toUpperCase()}` : '🔒 BLOCCATA — APRI CASSE PER SBLOCCARE');
     levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#555577';
   }
 
@@ -1413,9 +1310,9 @@ function renderSkinGrid() {
 
   let all = Object.values(SKINS);
 
-  // Apply Boss Rush filter
-  if (_skinFilter === 'boss_rush') {
-    all = all.filter(s => s.boss_rush_exclusive);
+  // Campaign filter
+  if (_skinFilter === 'campaign') {
+    all = all.filter(s => s.campaign_exclusive);
   }
 
   grid.innerHTML = '';
@@ -1425,13 +1322,13 @@ function renderSkinGrid() {
     const defCard = document.createElement('div');
     defCard.className = `skin-card common ${equipped === 'default' ? 'equipped' : ''}`;
     defCard.innerHTML = `
-      <div class="skin-rarity-tag">DEFAULT</div>
+      <div class="skin-rarity-tag">BASE</div>
       <div class="skin-emoji"><img class="skin-ship-preview" alt="" src="${_skinPreview('default')}"></div>
-      <div class="skin-name">DEFAULT</div>
-      <div class="skin-desc" style="color:#555">No boost</div>
+      <div class="skin-name">NESSUNA AURA</div>
+      <div class="skin-desc" style="color:#555">Nessun bonus</div>
       ${equipped === 'default'
         ? '<div class="skin-equipped-label">✓ EQUIPAGGIATA</div>'
-        : '<button class="skin-equip-btn" data-skin="default">EQUIP</button>'}
+        : '<button class="skin-equip-btn" data-skin="default">EQUIPAGGIA</button>'}
     `;
     if (equipped !== 'default') {
       defCard.querySelector('.skin-equip-btn').addEventListener('click', e => {
@@ -1455,8 +1352,8 @@ function renderSkinGrid() {
     if (skin.boost.starting_shield)     boostLines.push(`🛡️ Start shielded`);
 
     let lockLabel = '<div class="skin-locked-label">🔒 BLOCCATA</div>';
-    if (skin.boss_rush_exclusive) {
-      const obj = skin.unlock_objective || 'Obiettivo Boss Rush';
+    if (skin.campaign_exclusive) {
+      const obj = skin.unlock_objective || 'Campagna';
       lockLabel = `<div class="skin-locked-label br-lock-label-card" title="${obj}">🔒 <span class="br-lock-obj">${obj}</span></div>`;
     } else if (skin.unlock_label) {
       lockLabel = `<div class="skin-locked-label">${skin.unlock_label}</div>`;
@@ -1473,18 +1370,18 @@ function renderSkinGrid() {
       : (skin.stripes ? '<span class="it-flag"></span>' : skin.emoji);
 
     card.innerHTML = `
-      <div class="skin-rarity-tag">${skin.rarity.toUpperCase()}</div>
+      <div class="skin-rarity-tag">${rarityLabel(skin.rarity)}</div>
       <div class="skin-emoji">${skinIcon}</div>
       <div class="skin-name">${skin.name}</div>
       <div class="skin-desc">${skin.description}</div>
       <div class="skin-boosts">${boostLines.join(' · ')}</div>
       ${skin.season_exclusive ? `<div class="skin-season-tag">${skin.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">${skin.streak_tag ? '❄ STREAK INVERNALE' : '🔥 STREAK EXCLUSIVE'}</div>` : ''}
-      ${skin.boss_rush_exclusive ? '<div class="skin-season-tag skin-br-tag">⚡ BOSS RUSH</div>' : ''}
+      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">${skin.streak_tag ? '❄ STREAK INVERNALE' : '🔥 ESCLUSIVA STREAK'}</div>` : ''}
+      ${skin.campaign_exclusive ? '<div class="skin-season-tag skin-br-tag">◆ CAMPAGNA</div>' : ''}
       ${isOwned
         ? isEquipped
           ? '<div class="skin-equipped-label">✓ EQUIPAGGIATA</div>'
-          : `<button class="skin-equip-btn" data-skin="${skin.id}">EQUIP</button>`
+          : `<button class="skin-equip-btn" data-skin="${skin.id}">EQUIPAGGIA</button>`
         : lockLabel}
     `;
 
@@ -1518,7 +1415,7 @@ async function equipSkin(skinId) {
     renderSkinGrid();
     updateCurrency();
   } else {
-    alert(res.error || 'Failed to equip skin');
+    arcadeAlert(res.error || "Impossibile equipaggiare l'aura");
   }
 }
 
@@ -1539,7 +1436,7 @@ function updateSkinCrateDisplay(type) {
   const freeCrates = Number(_profileData?.free_skin_crates || 0);
   if (costEl) {
     costEl.textContent = freeCrates > 0
-      ? `FREE x${freeCrates} · ${def.costCoins}🪙 + ${def.costGems}💎`
+      ? `GRATIS ×${freeCrates} · ${def.costCoins}🪙 + ${def.costGems}💎`
       : `${def.costCoins}🪙 + ${def.costGems}💎`;
   }
 
@@ -1548,7 +1445,7 @@ function updateSkinCrateDisplay(type) {
 
   const info = document.getElementById('skin-crate-info');
   if (info) {
-    const freeLine = freeCrates > 0 ? `<div class="rarity-chance legendary">★ FREE SKIN CRATES: ${freeCrates}</div>` : '';
+    const freeLine = freeCrates > 0 ? `<div class="rarity-chance legendary">★ CASSE AURA GRATIS: ${freeCrates}</div>` : '';
     info.innerHTML = freeLine + def.odds.map(o => `<div class="rarity-chance ${o.cls}">${o.label}</div>`).join('');
   }
 
@@ -1558,7 +1455,7 @@ function updateSkinCrateDisplay(type) {
 
 async function openSkinCrate() {
   const btn = document.getElementById('open-skin-crate-btn');
-  btn.textContent = 'OPENING...';
+  btn.textContent = 'APERTURA…';
   btn.disabled = true;
 
   const res = await apiFetch('/game/open-skin-crate', {
@@ -1569,7 +1466,7 @@ async function openSkinCrate() {
   if (!res.success) {
     btn.textContent = 'APRI CASSA AURA';
     btn.disabled = false;
-    alert(res.error || 'Failed to open aura crate');
+    arcadeAlert(res.error || 'Apertura della cassa aura non riuscita');
     return;
   }
 
@@ -1587,15 +1484,15 @@ async function openSkinCrate() {
   const resultEl = document.getElementById('skin-crate-result');
 
   resultEl.innerHTML = `
-    <div class="skin-result-rarity ${rarity}">${rarity.toUpperCase()}</div>
+    <div class="skin-result-rarity ${rarity}">${rarityLabel(rarity)}</div>
     <div class="skin-result-emoji">${skin?.emoji || '🎨'}</div>
     <div class="skin-result-name">${skinName}</div>
     <div class="skin-result-desc">${skin?.description || ''}</div>
     <div style="font-size:0.4rem;margin-top:0.4rem;color:#aaa">
-      ${alreadyOwned ? `Already owned — +${formatNumber(coinsCompensation)} coins compensation` : '🎉 NUOVA AURA SBLOCCATA!'}
-      ${usedFreeCrate ? '<br>FREE CRATE USED' : ''}
+      ${alreadyOwned ? `Già posseduta: +${formatNumber(coinsCompensation)} monete` : '🎉 NUOVA AURA SBLOCCATA!'}
+      ${usedFreeCrate ? '<br>CASSA GRATIS USATA' : ''}
     </div>
-    <div class="crate-continue-hint">[ TAP TO CONTINUE ]</div>
+    <div class="crate-continue-hint">[ TOCCA PER CONTINUARE ]</div>
   `;
 
   resultEl.className = 'skin-crate-result hidden';
@@ -1730,7 +1627,7 @@ function refreshClassicStreakUI(streak) {
       let label = '';
       if (r.type === 'coins') label = `${r.amount}`;
       else if (r.type === 'gems') label = `${r.amount}`;
-      else if (r.type === 'ability') label = r.rarity.toUpperCase();
+      else if (r.type === 'ability') label = rarityLabel(r.rarity);
       else if (r.type === 'skin') label = 'AURA';
       return `<div class="streak-reward-cell ${claimed ? 'claimed' : ''} ${isNext ? 'next' : ''}">
         <div class="streak-reward-day">G${r.day}</div>
@@ -1745,7 +1642,7 @@ function refreshClassicStreakUI(streak) {
   let nrText = '';
   if (nr.type === 'coins') nrText = `Prossimo: 🪙 +${nr.amount} coins`;
   else if (nr.type === 'gems') nrText = `Prossimo: 💎 +${nr.amount} gems`;
-  else if (nr.type === 'ability') nrText = `Prossimo: ⚡ Abilità ${nr.rarity.toUpperCase()}`;
+  else if (nr.type === 'ability') nrText = `Prossimo: ⚡ Abilità ${rarityLabel(nr.rarity)}`;
   else if (nr.type === 'skin') nrText = `Prossimo: 🔥 AURA LEGGENDARIA ESCLUSIVA`;
   nextRewardEl.textContent = nrText;
 }

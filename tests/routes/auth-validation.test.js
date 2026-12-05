@@ -76,7 +76,7 @@ describe('POST /api/auth/register — input validation', () => {
       .post('/api/auth/register')
       .send({ nickname: { $ne: null }, password: ['x'] });
 
-    expect(res.body).toEqual({ success: false, error: 'Nickname and password required' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname e password richiesti' });
     expect(getDB().from).not.toHaveBeenCalled();
   });
 
@@ -95,7 +95,7 @@ describe('POST /api/auth/register — input validation', () => {
     });
 
     const res = await request(app).post('/api/auth/register').send({ nickname: 'AlIcE', password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname already taken' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname già in uso' });
   });
 });
 
@@ -115,7 +115,7 @@ describe('POST /api/auth/login — account enumeration', () => {
 
     const res = await request(app).post('/api/auth/login').send({ nickname: 'ghost', password: 'secret123' });
 
-    expect(res.body).toEqual({ success: false, error: 'Invalid nickname or password' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname o password non validi' });
     expect(compareSpy).toHaveBeenCalled(); // same work as a real account → no timing tell
     compareSpy.mockRestore();
   });

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Galactic Shooter</title>
+  <title>Pixels Invaders Shooter – Lunar Mission</title>
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
@@ -43,10 +43,10 @@
     <div id="screen-intro" class="screen active">
       <div class="intro-stars" id="introStars"></div>
       <div class="intro-content">
-        <div class="intro-title-large">GALACTIC</div>
-        <div class="intro-title-sub">SHOOTER</div>
-        <div class="intro-tagline">VORTEX EDITION</div>
-        <div class="intro-skip">TAP TO START</div>
+        <div class="intro-title-large">PIXELS</div>
+        <div class="intro-title-sub">INVADERS</div>
+        <div class="intro-tagline">SHOOTER · LUNAR MISSION</div>
+        <div class="intro-skip">TOCCA PER INIZIARE</div>
       </div>
     </div>
 
@@ -55,8 +55,9 @@
       <div class="stars-bg" id="loginStars"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">GALACTIC</div>
-          <div class="title-line2">SHOOTER</div>
+          <div class="title-line1">PIXELS</div>
+          <div class="title-line2">INVADERS</div>
+          <div class="title-line3">SHOOTER · LUNAR MISSION</div>
         </div>
         <div class="auth-form">
           <h2 class="form-title">ACCESSO</h2>
@@ -84,8 +85,9 @@
       <div class="stars-bg"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">GALACTIC</div>
-          <div class="title-line2">SHOOTER</div>
+          <div class="title-line1">PIXELS</div>
+          <div class="title-line2">INVADERS</div>
+          <div class="title-line3">SHOOTER · LUNAR MISSION</div>
         </div>
         <div class="auth-form">
           <h2 class="form-title">NUOVO PILOTA</h2>
@@ -98,7 +100,7 @@
           <div id="reg-error" class="error-msg"></div>
           <p class="legal-note">Creando un account accetti i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> e dichiari di aver letto l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a>. Età minima 14 anni, oppure con il permesso di un genitore.</p>
           <button class="btn btn-purple" id="register-btn">CREA</button>
-          <button class="btn btn-ghost" id="goto-login">BACK</button>
+          <button class="btn btn-ghost" id="goto-login">INDIETRO</button>
         </div>
       </div>
     </div>
@@ -108,8 +110,9 @@
       <div class="stars-bg"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">GALACTIC</div>
-          <div class="title-line2">SHOOTER</div>
+          <div class="title-line1">PIXELS</div>
+          <div class="title-line2">INVADERS</div>
+          <div class="title-line3">SHOOTER · LUNAR MISSION</div>
         </div>
         <div class="auth-form">
           <h2 class="form-title">RECUPERO ACCESSO</h2>
@@ -155,10 +158,11 @@
       </header>
 
       <div class="arc-main">
-        <h1 class="arc-title" aria-label="Galactic Shooter Vortex">
-          <span class="arc-t1" data-text="GALACTIC">GALACTIC</span>
-          <span class="arc-t2" data-text="SHOOTER">SHOOTER</span>
-          <span class="arc-t3">— VORTEX —</span>
+        <h1 class="arc-title" aria-label="Pixels Invaders Shooter – Lunar Mission">
+          <span class="arc-t1" data-text="PIXELS">PIXELS</span>
+          <span class="arc-t2" data-text="INVADERS">INVADERS</span>
+          <span class="arc-t3">SHOOTER</span>
+          <span class="arc-t4">— LUNAR MISSION —</span>
         </h1>
         <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
 
@@ -209,7 +213,7 @@
         <button class="arc-link" id="btn-logout">ESCI</button>
         <a class="arc-link" href="/privacy" target="_blank" rel="noopener">PRIVACY</a>
         <a class="arc-link" href="/termini" target="_blank" rel="noopener">TERMINI</a>
-        <span class="arc-copy">© 2026 VORTEX</span>
+        <span class="arc-copy">© 2026 MOONPIXELS</span>
       </footer>
     </div>
 
@@ -273,16 +277,11 @@
             <div class="mode-card-desc">Onde infinite di nemici.<br>Sopravvivi il più a lungo possibile.</div>
             <button class="btn btn-cyan btn-primary" id="mode-btn-normal"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>GIOCA</span></button>
           </div>
-          <div class="mode-card mode-card--boss-rush" id="mode-card-boss-rush">
-            <div class="mode-card-icon"><svg class="i" aria-hidden="true"><use href="#i-skull"/></svg></div>
-            <div class="mode-card-name">BOSS RUSH</div>
-            <div class="mode-card-desc">5 boss cosmici in sequenza.<br>Nessun respawn. Solo il migliore sopravvive.</div>
-            <div class="mode-card-locked" id="boss-rush-lock">
-              <div class="br-lock-icon"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></div>
-              <div class="br-lock-label">SI SBLOCCA IL 1 GIUGNO 2026</div>
-              <div class="br-countdown" id="br-countdown">--:--:--</div>
-            </div>
-            <button class="btn btn-red hidden" id="mode-btn-boss-rush"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>GIOCA BOSS RUSH</span></button>
+          <div class="mode-card mode-card--campaign" id="mode-card-campaign">
+            <div class="mode-card-icon"><svg class="i" aria-hidden="true"><use href="#i-modes"/></svg></div>
+            <div class="mode-card-name">CAMPAGNA</div>
+            <div class="mode-card-desc">Lunar Mission: difendi la Base Selene.<br>Missioni, personaggi e ricompense uniche.</div>
+            <button class="btn btn-cyan btn-primary" id="mode-btn-campaign"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>CAMPAGNA</span></button>
           </div>
         </div>
         <button class="btn btn-ghost" id="mode-select-close">ANNULLA</button>
@@ -296,34 +295,60 @@
           <span class="patchnotes-badge">NOVITÀ</span>
           <h3 class="patchnotes-title"><svg class="i" aria-hidden="true"><use href="#i-news"/></svg> NOVITÀ DELLA VERSIONE</h3>
         </div>
-        <div class="patchnotes-version">V3.1 · WELCOME 2027</div>
-        <div class="patchnotes-date">Dicembre 2026</div>
+        <div class="patchnotes-version">V4.0 · LUNAR MISSION</div>
+        <div class="patchnotes-date">14 dicembre 2026</div>
         <div class="patchnotes-list">
           <div class="patchnotes-section">
-            <div class="patchnotes-section-title">WINTER SEASON · DAL 14 DICEMBRE</div>
+            <div class="patchnotes-section-title">UN NUOVO INIZIO</div>
             <ul>
-              <li>Space Pass da 30 tier fino al 31 gennaio: la parte 2 si sblocca il 28 dicembre</li>
-              <li>Calendario dell'avvento: una casella al giorno dal 14 dicembre al 1° gennaio, recuperabile per 3 giorni</li>
-              <li>Streak invernale da 14 giorni con una vita di scorta: gettoni potenziamento, casse e l'aura Stella Polare con il badge OG 26</li>
-              <li>4 abilità esclusive: Palla di Neve Cosmica, Ghirlanda Orbitale, Fuochi di Mezzanotte, Brindisi Stellare</li>
-              <li>5 aure: Slitta Cometa, Aurora Boreale, Mezzanotte, Renna Spaziale (tutte le missioni) e Stella Polare</li>
-              <li>70 nuove missioni, anche per graze, onde senza danni e boss sconfitti in FURIA</li>
-              <li>Settore innevato, neve e nemici in festa; giri extra della ruota e casse gratis come premi</li>
+              <li>Il gioco cambia nome: Pixels Invaders Shooter – Lunar Mission</li>
+              <li>Si riparte da zero: monete, gemme, abilità, aure e classifiche sono state azzerate. Il tuo account resta</li>
+              <li>Chi giocava già riceve il badge PIONIERE e un pacchetto dedicato</li>
+              <li>Pacchetto di benvenuto per tutti i piloti fino al 31 gennaio</li>
             </ul>
           </div>
           <div class="patchnotes-section">
-            <div class="patchnotes-section-title">BOSS E DIFFICOLTÀ</div>
+            <div class="patchnotes-section-title">CAMPAGNA · CAPITOLO 1 "IL CONFINE"</div>
             <ul>
-              <li>Boss più resistenti e aggressivi con le onde; sotto il 30% di vita (o dopo 40 secondi) entrano in FURIA</li>
-              <li>Dalla wave 10 i boss arrivano con una scorta di nemici</li>
-              <li>Bilanciamento leggero delle abilità</li>
+              <li>Una storia nella Base Lunare Selene: la Comandante Irina Sol, il meccanico Bullone, la cacciatrice di taglie Kira Nyx e una misteriosa Voce</li>
+              <li>8 livelli con obiettivi diversi: abbatti il boss, recupera i pezzi, resisti, fai strage</li>
+              <li>Fino a 3 stelle per livello, premi alla prima vittoria e alle 3 stelle; nel finale un'aura esclusiva</li>
+              <li>Sostituisce il Boss Rush: le sue 5 aure ora si ottengono con la campagna</li>
             </ul>
           </div>
           <div class="patchnotes-section">
-            <div class="patchnotes-section-title">INTERFACCIA</div>
+            <div class="patchnotes-section-title">INCARICHI</div>
             <ul>
-              <li>Tutte le schermate in stile arcade, come il menu principale</li>
-              <li>Account più sicuro: cambio password, esci da tutti i dispositivi, codice di recupero</li>
+              <li>Bullone e Kira ti affidano catene di incarichi da giocare in modalità classica</li>
+              <li>Pezzi di nave da recuperare (li lasciano i boss e, a volte, i nemici élite), boss da abbattere, wave da raggiungere</li>
+              <li>L'ultimo incarico di ogni catena sblocca un'abilità leggendaria</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">WELCOME 2027 · FINO AL 31 GENNAIO</div>
+            <ul>
+              <li>Space Pass da 30 tier: la parte 2 si sblocca il 28 dicembre</li>
+              <li>Calendario dell'avvento fino al 1° gennaio, recuperabile per 3 giorni</li>
+              <li>Streak invernale da 14 giorni con una vita di scorta e il badge OG 26</li>
+              <li>70 missioni, abilità e aure invernali, regalo di Capodanno</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">ABILITÀ RIVISTE</div>
+            <ul>
+              <li>Le leggendarie e Black Hole non escono più da casse e ruota: si guadagnano con la campagna e gli incarichi</li>
+              <li>Nuove: Missile Salvo (6 missili a ricerca) e Tractor Beam (attira nuclei, medaglie e pezzi)</li>
+              <li>Tolte perché doppioni o poco utili: Ricochet, Turret, Gravity Well, Freeze e Singularity</li>
+              <li>EMP ora scatena un'onda d'urto; Chain Lightning e Vortex Blade più forti</li>
+              <li>Le abilità delle vecchie stagioni non ci sono più</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">GIOCO E INTERFACCIA</div>
+            <ul>
+              <li>Boss più duri con le wave, fase FURIA e scorte dalla wave 10</li>
+              <li>Fino a 60 fps e qualità che si adatta da sola: meno calore sui telefoni</li>
+              <li>Tutto in italiano e in stile arcade, anche i messaggi</li>
             </ul>
           </div>
         </div>
@@ -392,6 +417,31 @@
     </div>
 
     <!-- Profile Screen -->
+    <!-- Campaign Screen -->
+    <div id="screen-campaign" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="campaign-back">‹ INDIETRO</button>
+        <h2 class="screen-title">CAMPAGNA</h2>
+        <div class="header-currency" id="campaign-stars">★ 0</div>
+      </div>
+      <div class="cmp-wrap">
+        <div class="cmp-kicker">LUNAR MISSION</div>
+        <div class="cmp-tabs" role="tablist">
+          <button class="cmp-tab is-active" id="cmp-tab-btn-levels" role="tab" data-tab="levels">MISSIONI</button>
+          <button class="cmp-tab" id="cmp-tab-btn-tasks" role="tab" data-tab="tasks">INCARICHI <span class="cmp-tab-dot hidden" id="cmp-tasks-dot">●</span></button>
+        </div>
+        <div class="cmp-pane" id="cmp-tab-levels">
+          <h3 class="cmp-chapter" id="campaign-chapter">CAPITOLO 1</h3>
+          <p class="cmp-intro" id="campaign-intro"></p>
+          <div class="cmp-levels" id="campaign-levels"></div>
+        </div>
+        <div class="cmp-pane hidden" id="cmp-tab-tasks">
+          <p class="cmp-intro">Bullone e Kira ti affidano incarichi da completare nella modalità classica. Gli ultimi di ogni catena sbloccano abilità leggendarie.</p>
+          <div class="cmp-tasks" id="campaign-tasks"></div>
+        </div>
+      </div>
+    </div>
+
     <div id="screen-profile" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="profile-back">‹ INDIETRO</button>
@@ -413,11 +463,11 @@
         </div>
       </div>
       <div class="ability-filters">
-        <button class="filter-btn active" data-rarity="all">ALL</button>
-        <button class="filter-btn common" data-rarity="common">COMMON</button>
+        <button class="filter-btn active" data-rarity="all">TUTTE</button>
+        <button class="filter-btn common" data-rarity="common">COMUNI</button>
         <button class="filter-btn rare" data-rarity="rare">RARE</button>
-        <button class="filter-btn epic" data-rarity="epic">EPIC</button>
-        <button class="filter-btn legendary" data-rarity="legendary">LEGENDARY</button>
+        <button class="filter-btn epic" data-rarity="epic">EPICHE</button>
+        <button class="filter-btn legendary" data-rarity="legendary">LEGGENDARIE</button>
       </div>
       <div class="ability-grid" id="ability-grid">
         <div class="loading">CARICAMENTO…</div>
@@ -435,8 +485,8 @@
       </div>
 
       <div class="skin-filters" id="skin-filters">
-        <button class="skin-filter-btn active" data-filter="all">ALL</button>
-        <button class="skin-filter-btn boss-rush-filter-btn" data-filter="boss_rush">⚡ BOSS RUSH</button>
+        <button class="skin-filter-btn active" data-filter="all">TUTTE</button>
+        <button class="skin-filter-btn boss-rush-filter-btn" data-filter="campaign">◆ CAMPAGNA</button>
       </div>
 
       <div class="skin-grid" id="skin-grid">
@@ -482,20 +532,20 @@
           <!-- Animated crate display -->
           <div class="crate-box" id="crate-box">
             <div class="crate-icon" id="selected-crate-icon"><svg class="i" aria-hidden="true"><use href="#i-crate-mystery"/></svg></div>
-            <div class="crate-label" id="selected-crate-name">MYSTERY CRATE</div>
+            <div class="crate-label" id="selected-crate-name">CASSA MYSTERY</div>
             <div class="crate-cost" id="selected-crate-cost">10 💎</div>
           </div>
 
           <!-- Flash overlay for opening effect -->
           <div id="crate-flash-overlay" class="crate-flash-overlay hidden"></div>
 
-          <button class="btn btn-yellow btn-large" id="open-crate-btn">OPEN CRATE</button>
+          <button class="btn btn-yellow btn-large" id="open-crate-btn">APRI CASSA</button>
           <div id="crate-result" class="crate-result hidden"></div>
           <div class="crate-info" id="crate-info">
-            <div class="rarity-chance common">■ COMMON: 50%</div>
-            <div class="rarity-chance rare">■ RARE: 30%</div>
-            <div class="rarity-chance epic">■ EPIC: 15%</div>
-            <div class="rarity-chance legendary">■ LEGENDARY: 5%</div>
+            <div class="rarity-chance common">■ COMUNE: 50%</div>
+            <div class="rarity-chance rare">■ RARA: 30%</div>
+            <div class="rarity-chance epic">■ EPICA: 20%</div>
+            <div class="rarity-chance legendary">■ LEGGENDARIE: SOLO CAMPAGNA E INCARICHI</div>
           </div>
         </div>
 
@@ -516,7 +566,7 @@
 
             <div class="skin-crate-box" id="skin-crate-box">
               <div class="skin-crate-box-icon" id="skin-crate-box-icon"><svg class="i" aria-hidden="true"><use href="#i-crate-stellar"/></svg></div>
-              <div class="skin-crate-box-label" id="skin-crate-box-label">STELLAR CRATE</div>
+              <div class="skin-crate-box-label" id="skin-crate-box-label">CASSA STELLAR</div>
               <div class="skin-crate-box-cost" id="skin-crate-box-cost">200🪙 + 5💎</div>
             </div>
 
@@ -541,37 +591,23 @@
       <div class="lb-tabs">
         <button class="lb-tab active" data-type="scores">SCORE</button>
         <button class="lb-tab" data-type="waves">WAVE</button>
-        <button class="lb-tab lb-tab--boss-rush" data-type="boss_rush">⚡ BOSS RUSH</button>
       </div>
       <div class="lb-filters" id="lb-filters-normal">
-        <button class="lb-filter active" data-filter="all">ALL TIME</button>
-        <button class="lb-filter" data-filter="weekly">WEEKLY</button>
-        <button class="lb-filter" data-filter="daily">DAILY</button>
+        <button class="lb-filter active" data-filter="all">SEMPRE</button>
+        <button class="lb-filter" data-filter="weekly">SETTIMANA</button>
+        <button class="lb-filter" data-filter="daily">OGGI</button>
       </div>
       <div class="lb-table-wrapper">
         <table class="lb-table" id="lb-table-normal">
           <thead>
             <tr>
               <th>#</th>
-              <th>PILOT</th>
+              <th>PILOTA</th>
               <th id="lb-value-header">SCORE</th>
               <th>WAVE</th>
             </tr>
           </thead>
           <tbody id="lb-tbody">
-            <tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>
-          </tbody>
-        </table>
-        <table class="lb-table hidden" id="lb-table-boss-rush">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>PILOT</th>
-              <th>BOSS</th>
-              <th>TEMPO</th>
-            </tr>
-          </thead>
-          <tbody id="lb-tbody-boss-rush">
             <tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>
           </tbody>
         </table>
@@ -587,7 +623,7 @@
           <button class="btn btn-purple" data-slot="1">SLOT W</button>
           <button class="btn btn-yellow" data-slot="2">SLOT E</button>
         </div>
-        <button class="btn btn-ghost" id="slot-cancel">CANCEL</button>
+        <button class="btn btn-ghost" id="slot-cancel">ANNULLA</button>
       </div>
     </div>
 
@@ -603,7 +639,7 @@
             <span id="settings-volume-val" class="settings-vol-val">100%</span>
           </div>
         </div>
-        <button class="btn btn-red" id="settings-mute-btn">🔊 MUTE</button>
+        <button class="btn btn-red" id="settings-mute-btn">🔊 AUDIO ACCESO</button>
         <div class="settings-section-title">GIOCO</div>
         <label class="settings-check"><input type="checkbox" id="settings-shake"> Scossa dello schermo</label>
         <label class="settings-check"><input type="checkbox" id="settings-lowfx"> Effetti ridotti (dispositivi lenti)</label>
@@ -627,7 +663,7 @@
     <!-- Fortune Wheel Overlay -->
     <div id="wheel-overlay" class="overlay hidden">
       <div class="wheel-box">
-        <h3>&#127922; FORTUNE WHEEL</h3>
+        <h3>&#127922; RUOTA DELLA FORTUNA</h3>
         <div class="wheel-status" id="wheel-status">CARICAMENTO…</div>
         <div class="fortune-wheel-wrap">
           <div class="wheel-pointer"></div>
@@ -635,7 +671,7 @@
         </div>
         <button class="btn btn-yellow" id="wheel-spin-btn">GIRA ORA</button>
         <div class="wheel-result hidden" id="wheel-result"></div>
-        <button class="btn btn-ghost" id="wheel-close">CLOSE</button>
+        <button class="btn btn-ghost" id="wheel-close">CHIUDI</button>
       </div>
     </div>
 
@@ -647,10 +683,10 @@
         </div>
         <div class="tutorial-dots" id="tutorial-dots"></div>
         <div class="tutorial-nav">
-          <button class="btn btn-ghost tutorial-nav-btn" id="tutorial-prev">◀ PREV</button>
-          <button class="btn btn-cyan tutorial-nav-btn" id="tutorial-next">NEXT ▶</button>
+          <button class="btn btn-ghost tutorial-nav-btn" id="tutorial-prev">◀ INDIETRO</button>
+          <button class="btn btn-cyan tutorial-nav-btn" id="tutorial-next">AVANTI ▶</button>
         </div>
-        <button class="btn btn-ghost tutorial-skip" id="tutorial-skip">SKIP</button>
+        <button class="btn btn-ghost tutorial-skip" id="tutorial-skip">SALTA</button>
       </div>
     </div>
 
@@ -663,7 +699,7 @@
         <div id="ability-info-desc" class="ability-info-desc"></div>
         <div id="ability-info-level" class="ability-info-level"></div>
         <button class="btn btn-cyan hidden" id="ability-info-equip">EQUIPAGGIA</button>
-        <button class="btn btn-ghost" id="ability-info-close">CLOSE</button>
+        <button class="btn btn-ghost" id="ability-info-close">CHIUDI</button>
       </div>
     </div>
 
@@ -679,6 +715,72 @@
     </div>
 
     <!-- New Year gift (31 Dec – 1 Jan) -->
+    <!-- Campaign: briefing -->
+    <div id="campaign-brief" class="overlay hidden">
+      <div class="advent-panel cmp-panel" role="dialog" aria-labelledby="cmp-brief-title">
+        <div class="cmp-brief-head">
+          <canvas class="cmp-face cmp-face--big" id="cmp-brief-face" aria-hidden="true"></canvas>
+          <div>
+            <div class="cmp-brief-giver" id="cmp-brief-giver"></div>
+            <h3 id="cmp-brief-title"></h3>
+          </div>
+        </div>
+        <div class="cmp-label">OBIETTIVO</div>
+        <p class="cmp-brief-objective" id="cmp-brief-objective"></p>
+        <div class="cmp-label">STELLE</div>
+        <div class="cmp-brief-stars" id="cmp-brief-stars"></div>
+        <div class="cmp-label">RICOMPENSE</div>
+        <div class="cmp-brief-rewards" id="cmp-brief-rewards"></div>
+        <button class="btn btn-primary" id="cmp-brief-play">INIZIA MISSIONE</button>
+        <button class="btn btn-ghost" id="cmp-brief-close">CHIUDI</button>
+      </div>
+    </div>
+
+    <!-- Campaign: dialogue -->
+    <div id="campaign-dialog" class="cmp-dialog hidden" role="dialog" aria-live="polite">
+      <div class="cmp-dlg-box">
+        <canvas class="cmp-face cmp-face--big" id="cmp-dlg-face" aria-hidden="true"></canvas>
+        <div class="cmp-dlg-main">
+          <div class="cmp-dlg-name" id="cmp-dlg-name"></div>
+          <div class="cmp-dlg-role" id="cmp-dlg-role"></div>
+          <p class="cmp-dlg-text" id="cmp-dlg-text"></p>
+          <div class="cmp-dlg-hint">TOCCA PER CONTINUARE ▸</div>
+        </div>
+        <button class="btn btn-ghost cmp-dlg-skip" id="cmp-dlg-skip">SALTA</button>
+      </div>
+    </div>
+
+    <!-- Campaign: result -->
+    <div id="campaign-result" class="overlay hidden">
+      <div class="advent-panel cmp-panel cmp-result" role="dialog" aria-labelledby="cmp-res-title">
+        <h3 id="cmp-res-title">MISSIONE COMPIUTA</h3>
+        <div class="cmp-res-level" id="cmp-res-level"></div>
+        <div class="cmp-res-stars" id="cmp-res-stars"></div>
+        <div class="cmp-res-rows" id="cmp-res-rows"></div>
+        <button class="btn btn-primary" id="cmp-res-continue">CONTINUA</button>
+        <button class="btn btn-ghost" id="cmp-res-retry">RIPROVA</button>
+      </div>
+    </div>
+
+    <!-- Campaign: task reward -->
+    <div id="campaign-reward" class="overlay hidden">
+      <div class="advent-panel cmp-panel" role="dialog" aria-labelledby="cmp-reward-title">
+        <h3 id="cmp-reward-title">INCARICO COMPLETATO</h3>
+        <div class="cmp-res-level" id="cmp-reward-task"></div>
+        <div class="cmp-res-rw" id="cmp-reward-list"></div>
+        <button class="btn btn-primary" id="cmp-reward-close">OK</button>
+      </div>
+    </div>
+
+    <!-- Campaign: chapter complete -->
+    <div id="campaign-chapter-done" class="overlay hidden">
+      <div class="advent-panel cmp-panel" role="dialog" aria-labelledby="cmp-done-title">
+        <h3 id="cmp-done-title">CAPITOLO COMPLETATO</h3>
+        <p class="advent-sub">Il Confine regge. Ma la Voce ha promesso di tornare a mezzanotte...<br>Il prossimo capitolo arriva il 28 dicembre.</p>
+        <button class="btn btn-primary" id="campaign-chapter-done-close">OK</button>
+      </div>
+    </div>
+
     <div id="newyear-overlay" class="overlay hidden">
       <div class="advent-panel newyear-panel" role="dialog" aria-labelledby="newyear-title">
         <div class="newyear-year">2027</div>
@@ -752,7 +854,7 @@
   <script src="/js/boosters.js"></script>
   <script src="/js/hud.js"></script>
   <script src="/js/game.js"></script>
-  <script src="/js/boss_rush.js"></script>
+  <script src="/js/campaign.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/season_pass.js"></script>

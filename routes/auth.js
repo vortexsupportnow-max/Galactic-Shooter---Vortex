@@ -38,8 +38,8 @@ function isLocked(user, now = Date.now()) {
 
 function passwordProblem(password) {
   if (!isNonEmptyString(password)) return 'Password richiesta';
-  if (password.length < MIN_PASSWORD_LENGTH) return 'Password must be at least 8 characters';
-  if (password.length > MAX_PASSWORD_LENGTH) return `Password must be at most ${MAX_PASSWORD_LENGTH} characters`;
+  if (password.length < MIN_PASSWORD_LENGTH) return 'La password deve avere almeno 8 caratteri';
+  if (password.length > MAX_PASSWORD_LENGTH) return `La password può avere al massimo ${MAX_PASSWORD_LENGTH} caratteri`;
   return null;
 }
 
@@ -63,22 +63,22 @@ router.post('/register', async (req, res) => {
 
     // Type checks first: a non-string here would flow straight into a DB filter.
     if (!isNonEmptyString(nickname) || !isNonEmptyString(password)) {
-      return res.json({ success: false, error: 'Nickname and password required' });
+      return res.json({ success: false, error: 'Nickname e password richiesti' });
     }
     if (nickname.length < 3 || nickname.length > 20) {
-      return res.json({ success: false, error: 'Nickname must be 3-20 characters' });
+      return res.json({ success: false, error: 'Il nickname deve avere da 3 a 20 caratteri' });
     }
     if (!NICKNAME_PATTERN.test(nickname)) {
-      return res.json({ success: false, error: 'Nickname can only contain letters, numbers, spaces, . _ -' });
+      return res.json({ success: false, error: 'Il nickname può contenere solo lettere, numeri, spazi e . _ -' });
     }
     if (containsProfanity(nickname)) {
-      return res.json({ success: false, error: 'Nickname contains inappropriate language' });
+      return res.json({ success: false, error: 'Il nickname contiene parole non consentite' });
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      return res.json({ success: false, error: 'Password must be at least 8 characters' });
+      return res.json({ success: false, error: 'La password deve avere almeno 8 caratteri' });
     }
     if (password.length > MAX_PASSWORD_LENGTH) {
-      return res.json({ success: false, error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters` });
+      return res.json({ success: false, error: `La password può avere al massimo ${MAX_PASSWORD_LENGTH} caratteri` });
     }
 
     const supabase = getDB();
@@ -90,7 +90,7 @@ router.post('/register', async (req, res) => {
       .maybeSingle();
 
     if (existing) {
-      return res.json({ success: false, error: 'Nickname already taken' });
+      return res.json({ success: false, error: 'Nickname già in uso' });
     }
 
     const hash = await bcrypt.hash(password, 10);
@@ -113,7 +113,7 @@ router.post('/register', async (req, res) => {
       // Covers the case-insensitive unique index (see db/schema.sql) and the race
       // between the check above and this insert.
       if (isUniqueViolation(insertErr)) {
-        return res.json({ success: false, error: 'Nickname already taken' });
+        return res.json({ success: false, error: 'Nickname già in uso' });
       }
       throw new Error(insertErr.message);
     }
@@ -129,10 +129,10 @@ router.post('/login', async (req, res) => {
   try {
     const { nickname, password } = req.body || {};
     if (!isNonEmptyString(nickname) || !isNonEmptyString(password)) {
-      return res.json({ success: false, error: 'Nickname and password required' });
+      return res.json({ success: false, error: 'Nickname e password richiesti' });
     }
     if (nickname.length > 20 || password.length > MAX_PASSWORD_LENGTH) {
-      return res.json({ success: false, error: 'Invalid nickname or password' });
+      return res.json({ success: false, error: 'Nickname o password non validi' });
     }
 
     const supabase = getDB();
@@ -166,7 +166,7 @@ router.post('/login', async (req, res) => {
           console.warn('[auth/login] failed-login counter not saved:', e && e.message);
         }
       }
-      return res.json({ success: false, error: 'Invalid nickname or password' });
+      return res.json({ success: false, error: 'Nickname o password non validi' });
     }
 
     if (user.failed_logins || user.locked_until) {
@@ -209,10 +209,10 @@ router.post('/recover', async (req, res) => {
       return res.json({ success: false, error: 'Nickname, codice e nuova password sono richiesti' });
     }
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      return res.json({ success: false, error: 'Password must be at least 8 characters' });
+      return res.json({ success: false, error: 'La password deve avere almeno 8 caratteri' });
     }
     if (newPassword.length > MAX_PASSWORD_LENGTH) {
-      return res.json({ success: false, error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters` });
+      return res.json({ success: false, error: `La password può avere al massimo ${MAX_PASSWORD_LENGTH} caratteri` });
     }
 
     const supabase = getDB();
@@ -304,7 +304,7 @@ router.post('/account/delete-request', deletionLimiter, async (req, res) => {
 router.get('/me', async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
-    if (!authHeader) return res.json({ success: false, error: 'No token' });
+    if (!authHeader) return res.json({ success: false, error: 'Accesso richiesto' });
 
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, JWT_SECRET);
@@ -318,13 +318,13 @@ router.get('/me', async (req, res) => {
       .maybeSingle();
 
     if (error) throw new Error(error.message);
-    if (!user) return res.json({ success: false, error: 'User not found' });
-    if (!tokenVersionMatches(decoded, user)) return res.json({ success: false, error: 'Invalid token' });
+    if (!user) return res.json({ success: false, error: 'Utente non trovato' });
+    if (!tokenVersionMatches(decoded, user)) return res.json({ success: false, error: 'Sessione non valida' });
 
     const { token_version: _tv, terms_version: termsVersion, ...profile } = user;
     res.json({ success: true, data: { ...profile, termsOutdated: termsVersion !== TERMS_VERSION } });
   } catch (err) {
-    res.json({ success: false, error: 'Invalid token' });
+    res.json({ success: false, error: 'Sessione non valida' });
   }
 });
 
@@ -408,7 +408,7 @@ router.post('/accept-terms', authMiddleware, async (req, res) => {
 // would only help an attacker who got hold of the file.
 const EXPORT_TABLES = [
   'user_abilities', 'user_skins', 'achievements', 'scores', 'user_season_pass',
-  'user_mission_progress', 'boss_rush_scores', 'boss_rush_stats'
+  'user_mission_progress'
 ];
 const EXPORT_HIDDEN_USER_FIELDS = ['password_hash', 'recovery_hash', 'run_id'];
 const exportLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
@@ -429,7 +429,7 @@ router.get('/account/export', exportLimiter, authMiddleware, async (req, res) =>
       tables[table] = data || [];
     }
 
-    res.setHeader('Content-Disposition', 'attachment; filename="galactic-shooter-dati.json"');
+    res.setHeader('Content-Disposition', 'attachment; filename="pixels-invaders-dati.json"');
     return res.json({
       success: true,
       data: { exportedAt: new Date().toISOString(), account: user, ...tables }

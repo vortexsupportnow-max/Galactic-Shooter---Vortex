@@ -47,6 +47,62 @@ async function apiFetch(path, options = {}) {
 // Anything that originates from a user (nicknames, above all) must go through this
 // before being dropped into an innerHTML template, or a crafted nickname becomes
 // stored XSS for every player who opens the leaderboard.
+// Italian rarity names (abilities and auras are both feminine)
+const RARITY_LABELS = { common: 'COMUNE', rare: 'RARA', epic: 'EPICA', legendary: 'LEGGENDARIA' };
+function rarityLabel(r) { return RARITY_LABELS[r] || String(r || '').toUpperCase(); }
+
+// Arcade popups in place of the browser's alert()/confirm(): same message text
+// (\n = new line), queued if several arrive at once, never blocking.
+// arcadeAlert resolves when OK is pressed; arcadeConfirm resolves true/false.
+const _arcadeAlertQueue = [];
+function _queueArcadePopup(message, opts) {
+  return new Promise(resolve => {
+    _arcadeAlertQueue.push({ text: String(message == null ? '' : message), resolve, ...opts });
+    if (_arcadeAlertQueue.length === 1) _showArcadeAlert();
+  });
+}
+function arcadeAlert(message) { return _queueArcadePopup(message, { confirm: false }); }
+function arcadeConfirm(message, okLabel = 'CONFERMA', cancelLabel = 'ANNULLA') {
+  return _queueArcadePopup(message, { confirm: true, okLabel, cancelLabel });
+}
+function _showArcadeAlert() {
+  let el = document.getElementById('arcade-alert');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'arcade-alert';
+    el.className = 'overlay arcade-alert hidden';
+    el.innerHTML = '<div class="arcade-alert-box" role="alertdialog" aria-modal="true" aria-labelledby="arcade-alert-msg">' +
+      '<div class="arcade-alert-msg" id="arcade-alert-msg"></div>' +
+      '<button class="btn btn-primary" id="arcade-alert-ok">OK</button>' +
+      '<button class="btn btn-ghost hidden" id="arcade-alert-cancel">ANNULLA</button></div>';
+    document.body.appendChild(el);
+    const close = answer => {
+      el.classList.add('hidden');
+      const done = _arcadeAlertQueue.shift();
+      if (done) done.resolve(done.confirm ? answer : undefined);
+      if (_arcadeAlertQueue.length) _showArcadeAlert();
+    };
+    el.querySelector('#arcade-alert-ok').addEventListener('click', () => close(true));
+    el.querySelector('#arcade-alert-cancel').addEventListener('click', () => close(false));
+    el.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' && e.key !== 'Enter') return;
+      e.preventDefault(); e.stopPropagation();
+      close(e.key === 'Enter' && document.activeElement !== el.querySelector('#arcade-alert-cancel'));
+    });
+  }
+  const cur = _arcadeAlertQueue[0];
+  el.querySelector('#arcade-alert-msg').innerHTML = escapeHtml(cur.text).replace(/\n/g, '<br>');
+  const ok = el.querySelector('#arcade-alert-ok');
+  const cancel = el.querySelector('#arcade-alert-cancel');
+  ok.textContent = cur.confirm ? cur.okLabel : 'OK';
+  cancel.textContent = cur.cancelLabel || 'ANNULLA';
+  cancel.classList.toggle('hidden', !cur.confirm);
+  el.classList.remove('hidden');
+  (cur.confirm ? cancel : ok).focus();
+}
+window.arcadeAlert = arcadeAlert;
+window.arcadeConfirm = arcadeConfirm;
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -97,7 +153,8 @@ function isWinterPart2() {
 // Earned badges shown next to a nickname (leaderboards, menu, profile).
 // Only known ids are rendered, so nothing user-supplied reaches the markup.
 const PILOT_BADGES = {
-  og26: { label: 'OG 26', title: 'Streak invernale completata · WELCOME 2027' }
+  og26:    { label: 'OG 26',    title: 'Streak invernale completata · WELCOME 2027' },
+  pioneer: { label: 'PIONIERE', title: 'In volo prima del rilancio del 14 dicembre 2026' }
 };
 
 function badgeHtml(badges) {

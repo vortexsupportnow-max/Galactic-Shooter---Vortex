@@ -43,44 +43,44 @@ describe('POST /api/auth/register', () => {
 
   it('returns error when nickname is missing', async () => {
     const res = await request(app).post('/api/auth/register').send({ password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname and password required' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname e password richiesti' });
   });
 
   it('returns error when password is missing', async () => {
     const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname and password required' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname e password richiesti' });
   });
 
   it('returns error when nickname is too short (< 3 chars)', async () => {
     const res = await request(app).post('/api/auth/register').send({ nickname: 'AB', password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname must be 3-20 characters' });
+    expect(res.body).toEqual({ success: false, error: 'Il nickname deve avere da 3 a 20 caratteri' });
   });
 
   it('returns error when nickname is too long (> 20 chars)', async () => {
     const res = await request(app)
       .post('/api/auth/register')
       .send({ nickname: 'A'.repeat(21), password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname must be 3-20 characters' });
+    expect(res.body).toEqual({ success: false, error: 'Il nickname deve avere da 3 a 20 caratteri' });
   });
 
   it('returns error when password is too short (< 8 chars)', async () => {
     const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice', password: 'short' });
-    expect(res.body).toEqual({ success: false, error: 'Password must be at least 8 characters' });
+    expect(res.body).toEqual({ success: false, error: 'La password deve avere almeno 8 caratteri' });
   });
 
   it('returns error when nickname contains profanity', async () => {
     const res = await request(app).post('/api/auth/register').send({ nickname: 'CazzoXX', password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname contains inappropriate language' });
+    expect(res.body).toEqual({ success: false, error: 'Il nickname contiene parole non consentite' });
   });
 
   it('returns error when nickname contains English profanity', async () => {
     const res = await request(app).post('/api/auth/register').send({ nickname: 'FuckYou', password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname contains inappropriate language' });
+    expect(res.body).toEqual({ success: false, error: 'Il nickname contiene parole non consentite' });
   });
 
   it('returns error when nickname uses leet-speak to bypass filter', async () => {
     const res = await request(app).post('/api/auth/register').send({ nickname: 'c4zz0', password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname contains inappropriate language' });
+    expect(res.body).toEqual({ success: false, error: 'Il nickname contiene parole non consentite' });
   });
 
   it('returns error when nickname is already taken', async () => {
@@ -94,7 +94,7 @@ describe('POST /api/auth/register', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice', password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname already taken' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname già in uso' });
   });
 
   it('returns token and nickname on successful registration', async () => {
@@ -150,12 +150,12 @@ describe('POST /api/auth/login', () => {
 
   it('returns error when nickname is missing', async () => {
     const res = await request(app).post('/api/auth/login').send({ password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname and password required' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname e password richiesti' });
   });
 
   it('returns error when password is missing', async () => {
     const res = await request(app).post('/api/auth/login').send({ nickname: 'Alice' });
-    expect(res.body).toEqual({ success: false, error: 'Nickname and password required' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname e password richiesti' });
   });
 
   it('returns error when user is not found', async () => {
@@ -169,7 +169,7 @@ describe('POST /api/auth/login', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).post('/api/auth/login').send({ nickname: 'Ghost', password: 'secret123' });
-    expect(res.body).toEqual({ success: false, error: 'Invalid nickname or password' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname o password non validi' });
   });
 
   it('returns error when password is wrong', async () => {
@@ -184,7 +184,7 @@ describe('POST /api/auth/login', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).post('/api/auth/login').send({ nickname: 'Alice', password: 'wrong-password' });
-    expect(res.body).toEqual({ success: false, error: 'Invalid nickname or password' });
+    expect(res.body).toEqual({ success: false, error: 'Nickname o password non validi' });
   });
 
   it('returns token and nickname on successful login', async () => {
@@ -219,12 +219,12 @@ describe('GET /api/auth/me', () => {
 
   it('returns error when no Authorization header', async () => {
     const res = await request(app).get('/api/auth/me');
-    expect(res.body).toEqual({ success: false, error: 'No token' });
+    expect(res.body).toEqual({ success: false, error: 'Accesso richiesto' });
   });
 
   it('returns error when token is invalid', async () => {
     const res = await request(app).get('/api/auth/me').set('Authorization', 'Bearer invalid.token');
-    expect(res.body).toEqual({ success: false, error: 'Invalid token' });
+    expect(res.body).toEqual({ success: false, error: 'Sessione non valida' });
   });
 
   it('returns error when user is not found in DB', async () => {
@@ -238,7 +238,7 @@ describe('GET /api/auth/me', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
-    expect(res.body).toEqual({ success: false, error: 'User not found' });
+    expect(res.body).toEqual({ success: false, error: 'Utente non trovato' });
   });
 
   it('returns error when DB query errors', async () => {
@@ -252,7 +252,7 @@ describe('GET /api/auth/me', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
-    expect(res.body).toEqual({ success: false, error: 'Invalid token' });
+    expect(res.body).toEqual({ success: false, error: 'Sessione non valida' });
   });
 
   it('returns user data on success', async () => {

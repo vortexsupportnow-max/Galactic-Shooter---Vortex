@@ -83,55 +83,6 @@ describe('POST /api/game/save-score — run validation', () => {
   });
 });
 
-describe('POST /api/game/save-boss-rush-score — run validation', () => {
-  let app;
-  beforeAll(() => { app = buildApp(); });
-  beforeEach(() => { getDB.mockReturnValue(poisonedDB()); });
-
-  const rejected = [
-    ['more bosses than a run contains', { bossesDefeated: 500, score: 1000 }],
-    ['an implausible score',            { bossesDefeated: 5, score: 999999999 }],
-    ['a streak longer than the run',    { bossesDefeated: 1, fastBossStreak: 5 }],
-    ['forged kill counts',              { bossesDefeated: 1, bossKillCounts: { nebulox: 999 } }],
-    ['an absurd run time',              { bossesDefeated: 1, totalTimeMs: 999999999999 }]
-  ];
-
-  rejected.forEach(([desc, body]) => {
-    it(`rejects ${desc}`, async () => {
-      const res = await request(app).post('/api/game/save-boss-rush-score').send(body);
-      expect(res.body.success).toBe(false);
-      expect(getDB().from).not.toHaveBeenCalled();
-    });
-  });
-
-  it('drops unknown boss ids instead of writing them to the stats blob', async () => {
-    const captured = {};
-    // Chainable + awaitable stub: every builder method returns the same object,
-    // and `then` lets `await supabase.from(x).insert(y)` resolve.
-    const table = () => {
-      const t = {
-        select: jest.fn(() => t),
-        eq: jest.fn(() => t),
-        insert: jest.fn(() => t),
-        update: jest.fn(() => t),
-        upsert: jest.fn(stats => { captured.stats = stats; return t; }),
-        maybeSingle: jest.fn().mockResolvedValue({ data: null }),
-        single: jest.fn().mockResolvedValue({ data: { nickname: 'Tester', coins: 0, gems: 0 }, error: null }),
-        then: resolve => resolve({ data: null, error: null })
-      };
-      return t;
-    };
-    getDB.mockReturnValue({ from: jest.fn(table) });
-
-    const res = await request(app)
-      .post('/api/game/save-boss-rush-score')
-      .send({ bossesDefeated: 2, score: 5000, bossKillCounts: { nebulox: 1, __proto__evil: 50, made_up_boss: 99 } });
-
-    expect(res.body.success).toBe(true);
-    expect(captured.stats.boss_kill_counts).toEqual({ nebulox: 1 });
-  });
-});
-
 describe('POST /api/game/upgrade-ability — ability id validation', () => {
   let app;
   beforeAll(() => { app = buildApp(); });
@@ -139,12 +90,12 @@ describe('POST /api/game/upgrade-ability — ability id validation', () => {
   it('rejects an ability id that does not exist', async () => {
     getDB.mockReturnValue(poisonedDB());
     const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: 'not_a_real_ability' });
-    expect(res.body).toEqual({ success: false, error: 'Unknown ability' });
+    expect(res.body).toEqual({ success: false, error: 'Abilità sconosciuta' });
   });
 
   it('rejects a non-string ability id', async () => {
     getDB.mockReturnValue(poisonedDB());
     const res = await request(app).post('/api/game/upgrade-ability').send({ abilityId: { toString: 'shield' } });
-    expect(res.body).toEqual({ success: false, error: 'Unknown ability' });
+    expect(res.body).toEqual({ success: false, error: 'Abilità sconosciuta' });
   });
 });
