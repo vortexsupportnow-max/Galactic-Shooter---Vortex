@@ -306,6 +306,13 @@ class CampaignGame extends GalacticGame {
     }
   }
 
+  // Escorts: phantoms blink beside the player and fan shots straight through
+  // the escorted ship, which made those missions a coin toss (bot 10/12 → 5/12)
+  _rosterAllows(type) {
+    if (type === 'phantom' && this.level.objective.type === 'escort') return false;
+    return true;
+  }
+
   _waveSpecial(wave) {
     if (this._forcedSpecial) return this._forcedSpecial === 'none' ? null : this._forcedSpecial;
     return super._waveSpecial(wave);

@@ -1059,7 +1059,7 @@ class GalacticGame {
     const gs = this.gs;
     let best = null, bd = Infinity;
     for (const e of gs.enemies) {
-      if (e.y < 0 || e.y > 700) continue;
+      if (e.y < 0 || e.y > 700 || e.phased) continue;
       const d = (e.x - x) * (e.x - x) + (e.y - y) * (e.y - y);
       if (d < bd) { bd = d; best = e; }
     }
@@ -1078,7 +1078,13 @@ class GalacticGame {
 
       for (let ei = gs.enemies.length - 1; ei >= 0; ei--) {
         const e = gs.enemies[ei];
-        if (e.hp <= 0 || e.y < -e.height || e.y - e.height / 2 > 700) continue;
+        if (e.hp <= 0 || e.phased || e.y < -e.height || e.y - e.height / 2 > 700) continue;
+        if (e.orbs && e.orbBlock(b)) {
+          gs.particles.emit(b.x, b.y, 3, '#ffd27a', { speed: 2, decay: 0.08 });
+          Sounds.hit();
+          b.dead = true;
+          break;
+        }
         if (!this._rectOverlap(b, e)) continue;
         if (b.piercing) {
           if (!b.hitSet) b.hitSet = new Set();
@@ -1146,7 +1152,13 @@ class GalacticGame {
     const p = gs.player;
     for (let ei = gs.enemies.length - 1; ei >= 0; ei--) {
       const e = gs.enemies[ei];
-      if (e.hp <= 0) continue;
+      if (e.hp <= 0 || e.phased) continue;
+      if (e.type === 'pylon' && e.beamTouches(p.x, p.y, p.hitRadius)) {
+        if (p.takeDamage(e.damage * (gs.threatScale || 1))) {
+          this._onPlayerHit(p.x, p.y);
+          if (p.hp <= 0) { this._playerDeath(); return; }
+        }
+      }
       const r = e.width / 2 + 8;
       if (Math.abs(e.x - p.x) > r || Math.abs(e.y - p.y) > r) continue;
       if (e.type === 'mine') { e.detonate(gs.bullets); continue; }
@@ -1230,7 +1242,7 @@ class GalacticGame {
       gs.floaters.add(enemy.x, enemy.y, formatNumber(pts), enemy.elite ? '#ffcc33' : '#ffffff', enemy.elite ? 8 : 6);
     }
 
-    const big = enemy.type === 'heavy' || enemy.type === 'minelayer' || enemy.elite;
+    const big = enemy.type === 'heavy' || enemy.type === 'minelayer' || enemy.type === 'carrier' || enemy.elite;
     gs.explosions.push(new Explosion(enemy.x, enemy.y, big ? 1.4 : 0.9, enemy.elite ? '#ffcc33' : '#ff8a2a'));
     gs.particles.emit(enemy.x, enemy.y, big ? 22 : 12, '#ffb366', { speed: big ? 5 : 4, decay: 0.03 });
     Sounds.explosion(false);
@@ -1654,6 +1666,32 @@ class GalacticGame {
         q(special === 'ambush' ? 800 + i * 1400 : 7000 + i * 3000, 'flanker', 510, y + 40);
       }
     }
+    // Relaunch roster: phantoms blink, wardens hide behind orbs, pylon pairs
+    // sweep a pulsing laser gate down the screen, carriers launch drones
+    if (wave >= 9 && this._rosterAllows('phantom')) {
+      const n = Math.min(1 + Math.floor((wave - 9) / 6), 3);
+      for (let i = 0; i < n; i++) q(5000 + i * 3800, 'phantom', rx(), -40);
+    }
+    if (wave >= 10 && special !== 'swarm_rush' && this._rosterAllows('warden')) {
+      const n = Math.min(1 + Math.floor((wave - 10) / 8), 2);
+      for (let i = 0; i < n; i++) q(3500 + i * 5500, 'warden', rx(), -40);
+    }
+    if (wave >= 14 && wave % 2 === 0 && this._rosterAllows('pylon')) {
+      const pairs = wave >= 26 ? 2 : 1;
+      for (let i = 0; i < pairs; i++) {
+        const c = 150 + Math.random() * 180;
+        const half = 95 + Math.random() * 50;
+        const elite = isElite();
+        const a = new Enemy('pylon', Math.max(20, c - half), -30, wave, { elite });
+        const b = new Enemy('pylon', Math.min(460, c + half), -30 - Math.random() * 30, wave, { elite });
+        Enemy.linkPylons(a, b);
+        for (const e of [a, b]) gs.spawnQueue.push({ t: 4500 + i * 6000, make: () => e });
+      }
+    }
+    if (wave >= 16 && wave % 2 === 1 && this._rosterAllows('carrier')) {
+      const n = wave >= 30 ? 2 : 1;
+      for (let i = 0; i < n; i++) q(3000 + i * 7000, 'carrier', 120 + Math.random() * 240, -50);
+    }
     if (special === 'meteor_storm') {
       const n = 14 + Math.floor(wave / 2);
       for (let i = 0; i < n; i++) q(500 + i * 650, 'meteor', rx(), -40, { elite: false });
@@ -1662,6 +1700,9 @@ class GalacticGame {
     gs.waveTotal = gs.enemies.length + gs.spawnQueue.length;
     gs.bossWave = false;
   }
+
+  // Hook for modes that leave some reinforcement types out (campaign escorts)
+  _rosterAllows(type) { return true; }
 
   // Weighted pick of the main body of a wave. Flying formations only use the
   // types that know how to hold a slot.

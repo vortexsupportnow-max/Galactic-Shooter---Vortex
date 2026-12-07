@@ -664,11 +664,17 @@ const ENEMY_TYPES = {
   minelayer: { hp: 110, speed: 1.2,  spdW: 0.015, damage: 30, score: 450, coin: 9,  size: 32 },
   flanker:   { hp: 45,  speed: 2.2,  spdW: 0.03,  damage: 20, score: 300, coin: 5,  size: 24 },
   mine:      { hp: 12,  speed: 0.5,  spdW: 0,     damage: 20, score: 50,  coin: 0,  size: 14 },
-  meteor:    { hp: 60,  speed: 1.6,  spdW: 0.02,  damage: 30, score: 150, coin: 2,  size: 30 }
+  meteor:    { hp: 60,  speed: 1.6,  spdW: 0.02,  damage: 30, score: 150, coin: 2,  size: 30 },
+  // Relaunch roster (Dec 2026)
+  phantom:   { hp: 55,  speed: 1.2,  spdW: 0.02,  damage: 22, score: 380, coin: 7,  size: 26 },
+  warden:    { hp: 95,  speed: 0.8,  spdW: 0.015, damage: 26, score: 420, coin: 8,  size: 30 },
+  pylon:     { hp: 70,  speed: 0.42, spdW: 0.004, damage: 26, score: 300, coin: 5,  size: 24 },
+  carrier:   { hp: 260, speed: 0.7,  spdW: 0.01,  damage: 35, score: 650, coin: 12, size: 40 },
+  drone:     { hp: 14,  speed: 2.4,  spdW: 0.02,  damage: 16, score: 80,  coin: 1,  size: 16 }
 };
 
 // Types that leave the screen as part of their pattern — escaping is not a miss.
-const ENEMY_PASSING_TYPES = new Set(['kamikaze', 'minelayer', 'flanker', 'mine', 'meteor']);
+const ENEMY_PASSING_TYPES = new Set(['kamikaze', 'minelayer', 'flanker', 'mine', 'meteor', 'pylon', 'drone']);
 
 // Enemy HP grows 10% per wave; the player's damage and power cores keep up.
 function enemyWaveMult(wave) { return 1 + (wave - 1) * 0.10; }
@@ -799,12 +805,97 @@ class Enemy {
         this.mvx = (Math.random() - 0.5) * 2;
         this.spin = (Math.random() - 0.5) * 0.004;
         break;
+      case 'phantom':
+        // Blinks to a new spot near the player, then fires a short fan.
+        // While phased it is intangible: bullets pass through it.
+        this.targetY = 110 + Math.random() * 150;
+        this.pState = 'approach';
+        this.pTimer = 900 + Math.random() * 800;
+        this.phase = 1;          // 1 = solid, 0 = gone
+        this.phased = false;
+        break;
+      case 'warden':
+        // Three orbs circle it and soak up bullets until they break
+        this.targetY = 95 + Math.random() * 90;
+        this.orbR = 30;
+        this.orbSpin = Math.random() * Math.PI * 2;
+        this.orbs = [0, 1, 2].map(i => ({ off: (i / 3) * Math.PI * 2, hp: Math.floor(45 * waveMult), max: Math.floor(45 * waveMult), flash: 0 }));
+        this.fireRate = Math.max(1700, 2600 - wave * 20);
+        this.lastShot = Math.random() * this.fireRate;
+        break;
+      case 'pylon':
+        // Spawned in pairs (see linkPylons): the lead node owns a laser
+        // gate that sweeps down the screen, pulsing on and off.
+        this.partner = null;
+        this.lead = false;
+        this.beamCycle = 0;
+        this.sway0 = Math.random() * Math.PI * 2;
+        break;
+      case 'carrier':
+        this.targetY = 80 + Math.random() * 50;
+        this.dir = Math.random() < 0.5 ? -1 : 1;
+        this.launchTimer = 1400;
+        this.dronesLeft = wave >= 30 ? 6 : 4;
+        this.bayOpen = 0;
+        break;
+      case 'drone':
+        this.dvx = opts.dvx || 0;
+        this.dvy = 1.2;
+        this.homing = 900;
+        break;
     }
+  }
+
+  // Lead/follower pair of pylons sharing one laser gate
+  static linkPylons(a, b) {
+    a.partner = b; b.partner = a;
+    a.lead = true; b.lead = false;
+  }
+
+  beamActive() {
+    if (this.type !== 'pylon' || !this.lead || !this.partner) return false;
+    const p = this.partner;
+    if (p.dead || p.hp <= 0 || this.dead || this.hp <= 0) return false;
+    if (this.y < 20 || p.y < 20) return false;
+    return (this.beamCycle % 2600) < 1500;
+  }
+  // 0..1 warning glow in the last 500 ms before the beam switches on
+  beamWarn() {
+    if (this.type !== 'pylon' || !this.lead || !this.partner || this.partner.hp <= 0) return 0;
+    const t = this.beamCycle % 2600;
+    return t >= 2100 ? (t - 2100) / 500 : 0;
+  }
+  // Distance-to-segment test of the laser gate against the player
+  beamTouches(px, py, r) {
+    if (!this.beamActive()) return false;
+    const ax = this.x, ay = this.y, bx = this.partner.x, by = this.partner.y;
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+    const cx = ax + dx * t, cy = ay + dy * t;
+    return Math.hypot(px - cx, py - cy) < r + 4;
+  }
+
+  // Warden orbs: returns true if the bullet was stopped by an orb
+  orbBlock(b) {
+    if (this.type !== 'warden' || !this.orbs) return false;
+    for (const o of this.orbs) {
+      if (o.hp <= 0) continue;
+      const a = this.orbSpin + o.off;
+      const ox = this.x + Math.cos(a) * this.orbR, oy = this.y + Math.sin(a) * this.orbR;
+      if (Math.abs(b.x - ox) < 9 && Math.abs(b.y - oy) < 11) {
+        o.hp -= b.damage;
+        o.flash = 1;
+        return true;
+      }
+    }
+    return false;
   }
 
   // Central damage entry point. Returns the damage actually applied to HP.
   // Shielders block bullets on their shield first; frozen enemies shatter for +50%.
   hit(amount, source = 'bullet') {
+    if (this.phased) return 0;
     let dmg = amount * (this.frozen || this.stunned ? 1.5 : 1);
     if (this.type === 'shielder' && this.shieldHp > 0 && source === 'bullet') {
       const absorbed = Math.min(this.shieldHp, dmg);
@@ -1025,6 +1116,75 @@ class Enemy {
         if (this.x < -40 || this.x > 520) this.dead = true;
         if (this.y > 760) this.dead = true;
         return;
+      case 'phantom':
+        this._updatePhantom(dt, dtF, spd, speedMult, player, bullets);
+        break;
+      case 'warden':
+        if (this.y < this.targetY) this.y += spd * dtF;
+        else if (player) {
+          const dx = player.x - this.x;
+          this.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.55 * speedMult * dtF);
+        }
+        this.orbSpin += dt * 0.0024 * speedMult;
+        for (const o of this.orbs) if (o.flash > 0) o.flash = Math.max(0, o.flash - dt / 120);
+        if (player && this.y >= this.targetY) {
+          this.lastShot += dt * slow;
+          if (this.lastShot >= this.fireRate) {
+            this.lastShot = 0;
+            this._fireAimed(bullets, player, 3.2, this.damage);
+            if (this.wave >= 20 || this.elite) {
+              this._fireAimed(bullets, player, 3.2, this.damage, -0.3);
+              this._fireAimed(bullets, player, 3.2, this.damage, 0.3);
+            }
+          }
+        }
+        break;
+      case 'pylon':
+        this.beamCycle += dt * speedMult;
+        this.y += spd * dtF;
+        this.x += Math.sin(this.age * 0.0012 + this.sway0) * 0.35 * speedMult * dtF;
+        if (this.y > 760) this.dead = true;
+        break;
+      case 'carrier':
+        if (this.y < this.targetY) { this.y += spd * dtF; break; }
+        this.x += this.dir * spd * 0.6 * dtF;
+        if (this.x > 400) this.dir = -1; else if (this.x < 80) this.dir = 1;
+        if (this.dronesLeft > 0) {
+          this.launchTimer -= dt * speedMult;
+          this.bayOpen = Math.max(0, 1 - this.launchTimer / 500);
+          if (this.launchTimer <= 0 && world && world.spawn) {
+            const pair = this.dronesLeft >= 2 && this.wave >= 20 ? 2 : 1;
+            for (let k = 0; k < pair; k++) {
+              const side = (this.dronesLeft + k) % 2 ? -1 : 1;
+              world.spawn(new Enemy('drone', this.x + side * 14, this.y + 14, this.wave, { dvx: side * 2.2 }));
+              this.dronesLeft--;
+            }
+            this.launchTimer = Math.max(1500, 2400 - this.wave * 15);
+          }
+        } else {
+          // Hangar empty: it heads home through the bottom of the screen
+          this.bayOpen = 0;
+          this.y += spd * 0.8 * dtF;
+        }
+        break;
+      case 'drone': {
+        // Peels off the carrier, curves toward the player, then streaks past
+        this.homing -= dt;
+        if (player && this.homing > 0 && this.y < player.y - 60) {
+          const a = Math.atan2(player.y - this.y, player.x - this.x);
+          this.dvx += Math.cos(a) * 0.16 * speedMult * dtF;
+          this.dvy += Math.sin(a) * 0.16 * speedMult * dtF;
+        }
+        const sp = Math.hypot(this.dvx, this.dvy) || 1;
+        const max = spd * 1.6;
+        if (sp > max) { this.dvx = this.dvx / sp * max; this.dvy = this.dvy / sp * max; }
+        this.dvy = Math.max(this.dvy, 0.8);
+        this.x += this.dvx * speedMult * dtF;
+        this.y += this.dvy * speedMult * dtF;
+        this.rotation = Math.atan2(this.dvy, this.dvx) - Math.PI / 2;
+        if (this.y > 760 || this.x < -40 || this.x > 520) this.dead = true;
+        return;
+      }
     }
 
     this.x = Math.max(minX, Math.min(maxX, this.x));
@@ -1111,6 +1271,49 @@ class Enemy {
     }
   }
 
+  _updatePhantom(dt, dtF, spd, speedMult, player, bullets) {
+    if (this.pState === 'approach') {
+      this.y += spd * dtF;
+      if (this.y >= this.targetY) { this.pState = 'idle'; }
+      return;
+    }
+    this.pTimer -= dt * speedMult;
+    if (this.pState === 'idle') {
+      this.zigzagTimer += dt;
+      this.x += Math.sin(this.zigzagTimer * 0.0018) * 0.7 * dtF;
+      if (this.pTimer <= 0) { this.pState = 'out'; this.pTimer = 320; }
+    } else if (this.pState === 'out') {
+      this.phase = Math.max(0, this.pTimer / 320);
+      if (this.pTimer <= 0) {
+        this.phased = true;
+        this.pState = 'gone';
+        this.pTimer = 380;
+        // Reappear beside the player's column, never right on top of it
+        const px = player ? player.x : 240;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        let nx = px + side * (70 + Math.random() * 70);
+        if (nx < 40 || nx > 440) nx = px - side * (70 + Math.random() * 70);
+        this.x = Math.max(30, Math.min(450, nx));
+        this.y = Math.max(80, Math.min(300, this.targetY + (Math.random() - 0.5) * 80));
+      }
+    } else if (this.pState === 'gone') {
+      if (this.pTimer <= 0) { this.pState = 'in'; this.pTimer = 320; }
+    } else if (this.pState === 'in') {
+      this.phase = 1 - Math.max(0, this.pTimer / 320);
+      if (this.pTimer < 160) this.phased = false;
+      if (this.pTimer <= 0) { this.phase = 1; this.pState = 'fire'; this.pTimer = 380; }
+    } else if (this.pState === 'fire') {
+      if (this.pTimer <= 0) {
+        if (player) {
+          const offs = this.wave >= 18 || this.elite ? [-0.32, -0.16, 0, 0.16, 0.32] : [-0.2, 0, 0.2];
+          for (const off of offs) this._fireAimed(bullets, player, 3.5, this.damage, off);
+        }
+        this.pState = 'idle';
+        this.pTimer = Math.max(1700, 2900 - this.wave * 30);
+      }
+    }
+  }
+
   // Mines burst into a ring of bullets. Not a kill — no score.
   detonate(bullets) {
     const n = this.wave >= 20 ? 10 : 8;
@@ -1179,19 +1382,95 @@ class Enemy {
       }
     }
 
+    // Pylon laser gate (drawn by the lead node, under both sprites)
+    if (this.type === 'pylon' && this.lead && this.partner && this.partner.hp > 0) {
+      const bx = this.partner.x, by = this.partner.y;
+      if (this.beamActive()) {
+        const flick = 0.75 + Math.sin(now * 0.05) * 0.25;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = `rgba(255,40,80,${0.35 * flick})`; ctx.lineWidth = 12;
+        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,120,150,${0.8 * flick})`; ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const warn = this.beamWarn();
+        ctx.save();
+        ctx.globalAlpha = 0.18 + warn * 0.5 * (Math.sin(now * 0.04) > 0 ? 1 : 0.4);
+        ctx.strokeStyle = '#ff4466';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if (this.type === 'pylon') {
+      const lead = this.lead ? this : this.partner;
+      const on = lead && lead.beamActive && lead.beamActive();
+      FX.glow(ctx, this.x, this.y, on ? 16 : 9, '#ff3366', on ? 0.9 : 0.45);
+    }
+
+    // Phantom: fades out, leaves a shimmer where it will reappear
+    let alpha = 1;
+    if (this.type === 'phantom') {
+      alpha = 0.08 + this.phase * 0.92;
+      if (this.pState === 'gone' || this.pState === 'in') {
+        ctx.save();
+        ctx.globalAlpha = 0.5;
+        ctx.strokeStyle = '#c98bff';
+        ctx.lineWidth = 1.5;
+        const k = this.pState === 'gone' ? 1 - this.pTimer / 380 : 1;
+        ctx.beginPath(); ctx.arc(this.x, this.y, 26 - k * 12, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      if (this.pState === 'fire') FX.glow(ctx, this.x, this.y + 6, 12 + (1 - this.pTimer / 380) * 8, '#d070ff', 0.8);
+    }
+    if (this.type === 'carrier' && this.bayOpen > 0) {
+      FX.glow(ctx, this.x, this.y + 10, 10 + this.bayOpen * 10, '#7dffb0', 0.4 + this.bayOpen * 0.5);
+    }
+
     ctx.save();
     ctx.translate(this.x, this.y);
+    if (alpha < 1) ctx.globalAlpha = alpha;
     if (this.rotation) ctx.rotate(this.rotation);
     // Divers tilt toward where they are heading
     if (this.state === 'dive') ctx.rotate(Math.sin(this.diveT * 0.006) * 0.35 * this.diveDir);
     ctx.drawImage(this.sprite, -w / 2, -h / 2, w, h);
     if (this.flash > 0) {
-      ctx.globalAlpha = this.flash * 0.9;
+      ctx.globalAlpha = this.flash * 0.9 * alpha;
       ctx.drawImage(FX.whiteOf(this.sprite), -w / 2, -h / 2, w, h);
     }
     ctx.restore();
 
-    if (this.festive) {
+    // Warden orbs
+    if (this.type === 'warden') {
+      for (const o of this.orbs) {
+        if (o.hp <= 0) continue;
+        const a = this.orbSpin + o.off;
+        const ox = this.x + Math.cos(a) * this.orbR, oy = this.y + Math.sin(a) * this.orbR;
+        const k = o.hp / o.max;
+        FX.glow(ctx, ox, oy, 11 + o.flash * 6, '#ffc84a', 0.5 + o.flash * 0.4);
+        const orb = EnemySprites.wardenOrb;
+        ctx.drawImage(orb, ox - 8, oy - 8, 16, 16);
+        if (o.flash > 0) {
+          ctx.save(); ctx.globalAlpha = o.flash * 0.8;
+          ctx.drawImage(FX.whiteOf(orb), ox - 8, oy - 8, 16, 16);
+          ctx.restore();
+        }
+        if (k < 0.5) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(40,10,0,0.8)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(ox - 4, oy - 3); ctx.lineTo(ox, oy + 1); ctx.lineTo(ox + 3, oy - 1); ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    if (this.festive && alpha >= 0.6) {
       const hat = festiveHatSprite();
       const hw = Math.max(15, w * 0.62);
       ctx.save();
@@ -1228,7 +1507,7 @@ class Enemy {
     }
 
     // HP bar (only once damaged, never on tiny things)
-    if (this.hp < this.maxHp && this.maxHp > 20 && this.type !== 'fragment') {
+    if (this.hp < this.maxHp && this.maxHp > 20 && this.type !== 'fragment' && alpha >= 0.6) {
       const barW = this.width;
       const barX = this.x - barW / 2;
       const barY = this.y - this.height / 2 - 6;
