@@ -46,6 +46,7 @@ DELETE FROM achievements;
 DELETE FROM scores;
 DELETE FROM user_season_pass;
 DELETE FROM user_mission_progress;
+DELETE FROM daily_runs;
 
 -- ── Boss Rush is gone ───────────────────────────────────────────────────────
 DROP FUNCTION IF EXISTS get_boss_rush_leaderboard();

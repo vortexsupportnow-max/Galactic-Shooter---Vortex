@@ -18,6 +18,7 @@ const MenuBackdrop = (function () {
   function activeGame() {
     try {
       if (typeof campaignInstance !== 'undefined' && campaignInstance && campaignInstance.gs) return campaignInstance;
+      if (typeof dailyInstance !== 'undefined' && dailyInstance && dailyInstance.gs) return dailyInstance;
       if (typeof gameInstance !== 'undefined' && gameInstance && gameInstance.gs) return gameInstance;
     } catch (e) { /* not loaded */ }
     return null;

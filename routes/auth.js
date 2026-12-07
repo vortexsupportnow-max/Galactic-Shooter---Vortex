@@ -428,6 +428,11 @@ router.get('/account/export', exportLimiter, authMiddleware, async (req, res) =>
       if (tableError) throw new Error(tableError.message);
       tables[table] = data || [];
     }
+    // Sfida del giorno, without the internal run id
+    const { data: daily, error: dailyError } = await supabase.from('daily_runs')
+      .select('day, score, wave, kills, started_at, finished_at, reward_claimed').eq('user_id', userId);
+    if (dailyError) throw new Error(dailyError.message);
+    tables.daily_runs = daily || [];
 
     res.setHeader('Content-Disposition', 'attachment; filename="pixels-invaders-dati.json"');
     return res.json({

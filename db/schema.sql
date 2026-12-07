@@ -136,6 +136,23 @@ CREATE TABLE IF NOT EXISTS user_mission_progress (
   UNIQUE(user_id, mission_id)
 );
 
+-- Sfida del giorno (lib/daily.js): one row per player per Italian day.
+-- Created when the ranked attempt starts (score NULL), filled when it ends.
+CREATE TABLE IF NOT EXISTS daily_runs (
+  id             BIGSERIAL PRIMARY KEY,
+  user_id        BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day            TEXT NOT NULL,
+  nickname       TEXT NOT NULL,
+  run_id         TEXT,
+  started_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  score          INTEGER,
+  wave           INTEGER NOT NULL DEFAULT 0,
+  kills          INTEGER NOT NULL DEFAULT 0,
+  finished_at    TIMESTAMPTZ,
+  reward_claimed BOOLEAN NOT NULL DEFAULT false,
+  UNIQUE(user_id, day)
+);
+
 -- ── 2. Indexes ──────────────────────────────────────────────
 
 CREATE INDEX IF NOT EXISTS idx_users_nickname ON users(nickname);
@@ -153,6 +170,7 @@ CREATE INDEX IF NOT EXISTS idx_achievements_user_id           ON achievements(us
 CREATE INDEX IF NOT EXISTS idx_user_skins_user_id             ON user_skins(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_season_pass_user_id       ON user_season_pass(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_mission_progress_user_id  ON user_mission_progress(user_id);
+CREATE INDEX IF NOT EXISTS idx_daily_runs_day_score           ON daily_runs(day, score DESC);
 
 
 -- ── 3. Functions ────────────────────────────────────────────
@@ -249,6 +267,28 @@ $$;
 
 -- Role management, for the SQL Editor only (never reachable over the API, see
 -- section 4).  Usage: SELECT promote_to_developer('Nickname');
+-- Sfida del giorno: the day's finished runs, best first (earlier finish wins a tie)
+CREATE OR REPLACE FUNCTION daily_board(p_day TEXT)
+RETURNS TABLE(nickname TEXT, score INTEGER, wave INTEGER, user_id BIGINT)
+LANGUAGE sql STABLE AS $$
+  SELECT d.nickname, d.score, d.wave, d.user_id
+  FROM daily_runs d
+  WHERE d.day = p_day AND d.score IS NOT NULL AND d.finished_at IS NOT NULL
+  ORDER BY d.score DESC, d.finished_at ASC
+  LIMIT 50;
+$$;
+
+-- Position of a finished run in its day, and how many finished that day
+CREATE OR REPLACE FUNCTION daily_rank(p_day TEXT, p_score INTEGER, p_finished_at TIMESTAMPTZ)
+RETURNS TABLE(rank INTEGER, total INTEGER)
+LANGUAGE sql STABLE AS $$
+  SELECT
+    (COUNT(*) FILTER (WHERE d.score > p_score OR (d.score = p_score AND d.finished_at < p_finished_at)) + 1)::INTEGER,
+    COUNT(*)::INTEGER
+  FROM daily_runs d
+  WHERE d.day = p_day AND d.score IS NOT NULL AND d.finished_at IS NOT NULL;
+$$;
+
 CREATE OR REPLACE FUNCTION set_user_role(p_user_id BIGINT, p_role TEXT)
 RETURNS VOID LANGUAGE plpgsql AS $$
 BEGIN
@@ -305,6 +345,7 @@ ALTER TABLE achievements          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_skins            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_season_pass      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_mission_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE daily_runs            ENABLE ROW LEVEL SECURITY;
 
 -- Also for the table owner, so nothing slips through via ownership
 ALTER TABLE users                 FORCE ROW LEVEL SECURITY;
@@ -314,6 +355,7 @@ ALTER TABLE achievements          FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_skins            FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_season_pass      FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_mission_progress FORCE ROW LEVEL SECURITY;
+ALTER TABLE daily_runs            FORCE ROW LEVEL SECURITY;
 
 -- No direct table access for the public API roles (defence in depth)
 REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM anon, authenticated;
@@ -338,6 +380,8 @@ GRANT EXECUTE ON FUNCTION get_score_leaderboard(TIMESTAMPTZ) TO service_role;
 GRANT EXECUTE ON FUNCTION get_wave_leaderboard(TIMESTAMPTZ)  TO service_role;
 GRANT EXECUTE ON FUNCTION unlock_achievement(BIGINT, TEXT)   TO service_role;
 GRANT EXECUTE ON FUNCTION trim_user_scores(BIGINT, INTEGER)  TO service_role;
+GRANT EXECUTE ON FUNCTION daily_board(TEXT)                  TO service_role;
+GRANT EXECUTE ON FUNCTION daily_rank(TEXT, INTEGER, TIMESTAMPTZ) TO service_role;
 
 
 -- ── 5. Check (run separately after the script) ──────────────

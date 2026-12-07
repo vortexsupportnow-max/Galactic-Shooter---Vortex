@@ -95,7 +95,9 @@ app.get('/api/health', apiLimiter, async (req, res) => {
     if (!error) {
       status = 'ok';
       const { error: colErr } = await getDB().from('users').select(SCHEMA_PROBE_COLUMNS).limit(1);
-      schema = colErr ? 'outdated' : 'current';
+      // and the newest table (Sfida del giorno)
+      const { error: tblErr } = colErr ? { error: colErr } : await getDB().from('daily_runs').select('id').limit(1);
+      schema = colErr || tblErr ? 'outdated' : 'current';
     } else {
       console.error('[health] database check failed:', error.message);
       const denied = /permission denied|not authorized|unauthorized|JWT|row-level security|42501|401|403/i

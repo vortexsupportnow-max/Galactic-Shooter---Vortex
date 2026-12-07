@@ -39,7 +39,8 @@ const DEFAULTS = {
     season_id: 'winter_2027', pulsar: 0, claimed_tiers: [], advent_opened: [],
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()
   }),
-  user_mission_progress: () => ({ progress: 0, completed: false, reward_claimed: false, updated_at: new Date().toISOString() })
+  user_mission_progress: () => ({ progress: 0, completed: false, reward_claimed: false, updated_at: new Date().toISOString() }),
+  daily_runs: () => ({ run_id: null, score: null, wave: 0, kills: 0, finished_at: null, reward_claimed: false, started_at: new Date().toISOString() })
 };
 
 // Unique constraints (column lists). Nicknames are unique case-insensitively.
@@ -49,7 +50,8 @@ const UNIQUE = {
   achievements: [['user_id', 'achievement_id']],
   user_skins: [['user_id', 'skin_id']],
   user_season_pass: [['user_id', 'season_id']],
-  user_mission_progress: [['user_id', 'mission_id']]
+  user_mission_progress: [['user_id', 'mission_id']],
+  daily_runs: [['user_id', 'day']]
 };
 
 const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
@@ -273,6 +275,10 @@ function bestPerUser(rows, better) {
 function createLocalClient(file) {
   const store = new LocalStore(file);
 
+  const dailyFinished = day => store.table('daily_runs')
+    .filter(r => r.day === day && r.score != null && r.finished_at)
+    .sort((a, b) => b.score - a.score || (a.finished_at < b.finished_at ? -1 : 1));
+
   const rpcs = {
     get_score_leaderboard({ filter_date } = {}) {
       const since = filter_date ? Date.parse(filter_date) : null;
@@ -302,7 +308,17 @@ function createLocalClient(file) {
       }
       return null;
     },
-    cleanup_old_scores() { return 0; }
+    cleanup_old_scores() { return 0; },
+    // Sfida del giorno: finished runs of a day, best first (earlier finish wins a tie)
+    daily_board({ p_day } = {}) {
+      return dailyFinished(p_day).slice(0, 50)
+        .map(({ nickname, score, wave, user_id }) => ({ nickname, score, wave, user_id }));
+    },
+    daily_rank({ p_day, p_score, p_finished_at } = {}) {
+      const rows = dailyFinished(p_day);
+      const ahead = rows.filter(r => r.score > p_score || (r.score === p_score && r.finished_at < p_finished_at)).length;
+      return [{ rank: ahead + 1, total: rows.length }];
+    }
   };
 
   return {

@@ -769,6 +769,11 @@ function initModeSelectHandlers() {
     closeModeSelect();
     window.openCampaign();
   });
+
+  document.getElementById('mode-btn-daily').addEventListener('click', () => {
+    closeModeSelect();
+    window.openDaily();
+  });
 }
 
 // ===== SETTINGS =====

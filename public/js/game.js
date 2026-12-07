@@ -2175,7 +2175,7 @@ class GalacticGame {
     }
 
     if (!gs.gameOver) this.hud.draw(ctx, gs, this);
-    if (gs.campaign) this._renderObjective(ctx, gs, now);
+    if (gs.campaign || gs.daily) this._renderObjective(ctx, gs, now);
 
     if (gs.perkChoice && !gs.gameOver) this._renderPerkChoice(ctx, gs, now);
     else this._renderAnnouncements(ctx, gs, now);

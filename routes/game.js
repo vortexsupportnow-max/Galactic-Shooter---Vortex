@@ -7,6 +7,8 @@ const userLock = require('../middleware/userLock');
 const { startRun, consumeRun } = require('../lib/runSession');
 const S = require('../lib/season');
 const C = require('../lib/campaign');
+const D = require('../lib/daily');
+const RUN_SESSION = require('../lib/runSession');
 
 const router = express.Router();
 
@@ -1843,6 +1845,170 @@ router.post('/campaign/complete', userLock('campaign-complete'), async (req, res
     const chapter = C.CHAPTERS.find(ch => ch.id === lv.chapter);
     const chapterComplete = before === 0 && chapter.levels.every(l => (stars[l.id] || 0) > 0);
     res.json({ success: true, data: { stars: got, best: stars[lv.id], firstClear: before === 0, rewards: items, chapterComplete } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// ===== SFIDA DEL GIORNO =====
+// lib/daily.js holds the rules. One row per player per Italian day in
+// daily_runs: created by /start (the ranked attempt), filled by /finish.
+
+// Days within the claim window, as 'YYYY-MM-DD' strings, newest first
+function recentDays(todayKey, n) {
+  const out = [];
+  for (let i = 1; i <= n; i++) out.push(new Date(Date.parse(todayKey) - i * S.DAY_MS).toISOString().slice(0, 10));
+  return out;
+}
+
+async function dailyRank(supabase, row) {
+  const { data, error } = await supabase.rpc('daily_rank', { p_day: row.day, p_score: row.score, p_finished_at: row.finished_at });
+  if (error) throw new Error(error.message);
+  const r = Array.isArray(data) ? data[0] : data;
+  return { rank: Number(r && r.rank) || 1, total: Number(r && r.total) || 1 };
+}
+
+// Finished runs of the past week whose ranking prize was not claimed yet
+async function dailyPrizes(supabase, userId, todayKey) {
+  const days = recentDays(todayKey, D.CLAIM_DAYS);
+  const { data, error } = await supabase.from('daily_runs')
+    .select('id, day, score, finished_at, reward_claimed').eq('user_id', userId).in('day', days);
+  if (error) throw new Error(error.message);
+  const out = [];
+  for (const row of data || []) {
+    if (row.reward_claimed || row.score == null || !row.finished_at) continue;
+    const { rank, total } = await dailyRank(supabase, row);
+    out.push({ id: row.id, day: row.day, rank, total, rewards: D.rankRewards(rank) });
+  }
+  return out.sort((a, b) => (a.day < b.day ? 1 : -1));
+}
+
+router.get('/daily', async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const day = D.today();
+    const challenge = D.challengeFor(day);
+    const { data: board, error: boardErr } = await supabase.rpc('daily_board', { p_day: day });
+    if (boardErr) throw new Error(boardErr.message);
+    const { data: mine, error: mineErr } = await supabase.from('daily_runs')
+      .select('day, score, wave, kills, started_at, finished_at').eq('user_id', userId).eq('day', day).maybeSingle();
+    if (mineErr) throw new Error(mineErr.message);
+    let me = null;
+    if (mine) {
+      me = { started: true, finished: mine.score != null, score: mine.score, wave: mine.wave };
+      if (me.finished) Object.assign(me, await dailyRank(supabase, mine));
+    }
+    const prizes = (await dailyPrizes(supabase, userId, day))
+      .map(p => ({ day: p.day, rank: p.rank, total: p.total, rewards: p.rewards.map(r => ({ ...r, description: describeReward(r) })) }));
+    res.json({
+      success: true,
+      data: {
+        ...challenge,
+        // until the next Italian midnight; the client counts down from this
+        msLeft: Math.max(0, Date.parse(day) + S.DAY_MS - 60 * 60 * 1000 - S.clock.now()),
+        board: (board || []).slice(0, 10).map((r, i) => ({ rank: i + 1, nickname: r.nickname, score: r.score, wave: r.wave, me: r.user_id === userId })),
+        me,
+        prizes,
+        participation: D.PARTICIPATION.map(r => ({ ...r, description: describeReward(r) })),
+        rankPrizes: [1, 2, 4].map(rank => ({ rank, rewards: D.rankRewards(rank).map(describeReward) }))
+      }
+    });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// The first start of the day is the ranked attempt; later ones are practice
+router.post('/daily/start', userLock('daily-start'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const day = D.today();
+    const { data: existing, error: exErr } = await supabase.from('daily_runs')
+      .select('id').eq('user_id', userId).eq('day', day).maybeSingle();
+    if (exErr) throw new Error(exErr.message);
+    if (existing) return res.json({ success: true, data: { ranked: false, day } });
+    const { data: user, error: userErr } = await supabase.from('users').select('nickname').eq('id', userId).single();
+    if (userErr) throw new Error(userErr.message);
+    const runId = Array.from(require('crypto').randomBytes(16), b => b.toString(16).padStart(2, '0')).join('');
+    const { error: insErr } = await supabase.from('daily_runs').insert({
+      user_id: userId, day, nickname: user.nickname, run_id: runId, started_at: new Date(S.clock.now()).toISOString()
+    });
+    // A unique violation means a second tab got there first: practice
+    if (insErr) {
+      if (insErr.code === '23505') return res.json({ success: true, data: { ranked: false, day } });
+      throw new Error(insErr.message);
+    }
+    res.json({ success: true, data: { ranked: true, runId, day } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+router.post('/daily/finish', userLock('daily-finish'), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const runId = body.runId;
+    if (typeof runId !== 'string' || !/^[0-9a-f]{32}$/.test(runId)) {
+      return res.json({ success: false, error: 'Sfida non registrata dal server.' });
+    }
+    const score = Number(body.score), wave = Number(body.wave);
+    const kills = toCount(body.kills, -1);
+    if (!Number.isInteger(score) || !Number.isInteger(wave) || score < 0 || wave < 1 || wave > D.DAILY_WAVES || kills < 0) {
+      return res.json({ success: false, error: 'Dati della sfida non validi' });
+    }
+    if (score > wave * MAX_SCORE_PER_WAVE) return res.json({ success: false, error: 'Sfida rifiutata: punteggio non plausibile' });
+    if (kills > wave * MAX_ENEMIES_PER_WAVE) return res.json({ success: false, error: 'Sfida rifiutata: nemici abbattuti non plausibili' });
+
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: row, error: rowErr } = await supabase.from('daily_runs')
+      .select('id, day, run_id, started_at, score').eq('user_id', userId).eq('run_id', runId).maybeSingle();
+    if (rowErr) throw new Error(rowErr.message);
+    if (!row || row.score != null) return res.json({ success: false, error: 'Sfida già salvata o non valida.' });
+
+    const now = S.clock.now();
+    const elapsed = now - Date.parse(row.started_at);
+    if (elapsed > D.MAX_RUN_MS) return res.json({ success: false, error: 'Sfida scaduta: va conclusa entro un\'ora.' });
+    if (elapsed < (wave - 1) * (RUN_SESSION.MIN_MS_PER_WAVE || 2500)) {
+      return res.json({ success: false, error: 'Sfida rifiutata: troppo veloce per le ondate raggiunte' });
+    }
+
+    // Consume the run id first (conditional), so a double submit can't count twice
+    const finishedAt = new Date(now).toISOString();
+    const { data: done, error: upErr } = await supabase.from('daily_runs')
+      .update({ run_id: null, score, wave, kills, finished_at: finishedAt })
+      .eq('id', row.id).eq('run_id', runId).select('id');
+    if (upErr) throw new Error(upErr.message);
+    if (!done || done.length !== 1) return res.json({ success: false, error: 'Sfida già salvata o non valida.' });
+
+    const rewards = await grantRewards(supabase, userId, D.PARTICIPATION);
+    const { rank, total } = await dailyRank(supabase, { day: row.day, score, finished_at: finishedAt });
+    res.json({ success: true, data: { rank, total, rewards } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+router.post('/daily/claim', userLock('daily-claim'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const prizes = await dailyPrizes(supabase, userId, D.today());
+    const won = [];
+    const results = [];
+    for (const p of prizes) {
+      // conditional on still unclaimed: two claims at once pay once
+      const { data: marked, error } = await supabase.from('daily_runs')
+        .update({ reward_claimed: true }).eq('id', p.id).eq('reward_claimed', false).select('id');
+      if (error) throw new Error(error.message);
+      if (!marked || marked.length !== 1) continue;
+      won.push(...p.rewards);
+      results.push({ day: p.day, rank: p.rank, total: p.total });
+    }
+    const items = won.length ? await grantRewards(supabase, userId, won) : [];
+    res.json({ success: true, data: { results, rewards: items } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }

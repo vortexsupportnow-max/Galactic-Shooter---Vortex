@@ -3143,3 +3143,29 @@ body.hud-wide #touch-controls { display: none; }
 .fs-btn.is-on:hover { opacity: 1; }
 /* narrow windows: icon only, so it never covers the playfield text */
 body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
+
+/* ── Sfida del giorno ── */
+.mode-card--daily { border-color: var(--arc-yellow, #ffd23f); }
+#screen-daily { overflow-y: auto; }
+.dly-wrap { margin: 0 auto; }
+.dly-mods { display: flex; flex-direction: column; gap: 6px; }
+.dly-mod { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; background: #0b0e2e; border: 2px solid #3a4278; box-shadow: 0 0 0 2px #000; }
+.dly-mod-name { font-size: 9px; color: var(--arc-yellow); }
+.dly-mod-desc { font-size: 7px; line-height: 1.7; color: var(--arc-white); }
+.dly-kit { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.dly-kit-item { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 96px; font-size: 6px; line-height: 1.6; color: var(--arc-white); text-align: center; }
+.dly-status { padding: 8px; font-size: 7px; line-height: 2; text-align: center; color: var(--arc-dim); border: 2px dashed #3a4278; }
+.dly-status.is-ready { color: #4cffb0; }
+.dly-status.is-done { color: var(--arc-yellow); }
+.dly-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 8px; }
+.dly-board li { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: #0b0e2e; color: var(--arc-white); }
+.dly-board li:nth-child(1) { color: var(--arc-yellow); }
+.dly-board li.is-me { outline: 2px solid var(--arc-cyan); }
+.dly-rank { flex: 0 0 22px; color: var(--arc-red); }
+.dly-nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dly-score { flex: 0 0 auto; }
+.dly-empty { font-size: 7px; line-height: 1.8; color: var(--arc-dim); text-align: center; }
+.dly-prize { display: flex; flex-direction: column; gap: 8px; padding: 10px; font-size: 7px; line-height: 1.9; text-align: center; color: var(--arc-yellow); border: 2px solid var(--arc-yellow); }
+.dly-rules { display: flex; flex-direction: column; gap: 6px; font-size: 6px; line-height: 1.9; color: var(--arc-dim); text-align: center; }
+.dly-next { margin-top: 4px; font-size: 7px; color: var(--arc-cyan); }
+.dly-res-rank { justify-content: center !important; font-size: 10px; color: var(--arc-yellow) !important; }
