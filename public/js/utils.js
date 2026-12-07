@@ -11,7 +11,7 @@ function setNickname(n) { localStorage.setItem('gs_nickname', n); }
 window.audioVolume = parseFloat(localStorage.getItem('gs_audio_volume') || '1.0');
 
 // ── Game settings (per device) ──
-const DEFAULT_GAME_SETTINGS = { shake: true, lowfx: false, hitbox: false };
+const DEFAULT_GAME_SETTINGS = { shake: true, lowfx: false, hitbox: false, fullscreen: true };
 window.gameSettings = (() => {
   try { return { ...DEFAULT_GAME_SETTINGS, ...JSON.parse(localStorage.getItem('gs_settings') || '{}') }; }
   catch { return { ...DEFAULT_GAME_SETTINGS }; }

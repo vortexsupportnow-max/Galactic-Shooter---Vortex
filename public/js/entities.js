@@ -18,6 +18,36 @@ function boltSprite(color) {
   _boltCache.set(color, c);
   return c;
 }
+// Bullet colours are fixed by owner, whatever colour the shooter asked for,
+// so friend and foe never look alike: yours are green and long, enemy ones
+// red, round and ringed in black (the shape tells them apart for colour-blind
+// players too). Overdrive bolts stay green with a gold core.
+const PLAYER_SHOT = '#2bff5a';
+const PLAYER_SHOT_OD = '#b8ff3a';
+const ENEMY_SHOT = '#ff2440';
+const ENEMY_SHOT_DARK = '#2a0006';
+const _enemyOrbCache = new Map();
+// red orb: black ring, red body, white-hot centre; drawn once per radius
+function enemyOrbSprite(r) {
+  const key = Math.round(r * 2);
+  let c = _enemyOrbCache.get(key);
+  if (c) return c;
+  const R = r + 2.5, S = Math.ceil(R * 2 * 4);
+  c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d');
+  x.scale(4, 4);
+  x.translate(R, R);
+  x.fillStyle = ENEMY_SHOT_DARK;
+  x.beginPath(); x.arc(0, 0, r + 1.6, 0, Math.PI * 2); x.fill();
+  const g = x.createRadialGradient(-r * 0.25, -r * 0.25, 0, 0, 0, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#ffb0b8'); g.addColorStop(0.6, ENEMY_SHOT); g.addColorStop(1, '#c0001c');
+  x.fillStyle = g;
+  x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
+  c.logical = R * 2;
+  _enemyOrbCache.set(key, c);
+  return c;
+}
 // style: 'bolt' (player), 'missile' (player homing), 'orb' / 'needle' / 'big' (enemy)
 class Bullet {
   constructor(x, y, vx, vy, damage, owner, options = {}) {
@@ -79,13 +109,22 @@ class Bullet {
     const s = this.style;
     if (this.owner === 'player') {
       if (s === 'missile') {
-        FX.glow(ctx, this.x, this.y, 9, '#ff9a3a', 0.9);
-        ctx.fillStyle = '#fff2d0';
-        ctx.fillRect(this.x - 1.5, this.y - 3, 3, 6);
+        // a small green dart along its heading
+        const a = Math.atan2(this.vy, this.vx);
+        FX.glow(ctx, this.x, this.y, 8, PLAYER_SHOT, 0.7);
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(a);
+        ctx.fillStyle = PLAYER_SHOT;
+        ctx.fillRect(-4, -1.5, 8, 3);
+        ctx.fillStyle = '#eaffef';
+        ctx.fillRect(1, -1, 3, 2);
+        ctx.restore();
         return;
       }
-      FX.glow(ctx, this.x, this.y, 10, this.color, 0.75);
-      ctx.drawImage(boltSprite(this.color), this.x - 1.6, this.y - 8, 3.2, 16);
+      const col = this.color === '#ffe14a' ? PLAYER_SHOT_OD : PLAYER_SHOT;
+      FX.glow(ctx, this.x, this.y, 9, col, 0.55);
+      ctx.drawImage(boltSprite(col), this.x - 1.6, this.y - 8, 3.2, 16);
       return;
     }
     if (s === 'needle') {
@@ -93,16 +132,21 @@ class Bullet {
       ctx.save();
       ctx.translate(this.x, this.y);
       ctx.rotate(a);
-      FX.glow(ctx, 0, 0, 12, this.color, 0.9);
+      FX.glow(ctx, 0, 0, 12, ENEMY_SHOT, 0.8);
+      ctx.fillStyle = ENEMY_SHOT_DARK;
+      ctx.fillRect(-10.5, -2.6, 21, 5.2);
+      ctx.fillStyle = ENEMY_SHOT;
+      ctx.fillRect(-9, -1.6, 18, 3.2);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-9, -1.2, 18, 2.4);
+      ctx.fillRect(-6, -0.7, 12, 1.4);
       ctx.restore();
       return;
     }
-    const r = this.radius;
-    FX.glow(ctx, this.x, this.y, r * 3.4, this.color, 0.85);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(this.x, this.y, r * 0.55, 0, Math.PI * 2); ctx.fill();
+    const r = Math.max(3.5, this.radius);
+    FX.glow(ctx, this.x, this.y, r * 3.2, ENEMY_SHOT, 0.7);
+    const spr = enemyOrbSprite(r);
+    const d = spr.logical;
+    ctx.drawImage(spr, this.x - d / 2, this.y - d / 2, d, d);
   }
 }
 

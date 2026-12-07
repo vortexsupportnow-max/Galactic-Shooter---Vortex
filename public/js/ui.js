@@ -783,6 +783,8 @@ function openSettings() {
   document.getElementById('settings-shake').checked = gsSet.shake !== false;
   document.getElementById('settings-lowfx').checked = !!gsSet.lowfx;
   document.getElementById('settings-hitbox').checked = !!gsSet.hitbox;
+  document.getElementById('settings-fullscreen').checked = gsSet.fullscreen !== false;
+  document.getElementById('settings-fullscreen-row').classList.toggle('hidden', !Fullscreen.supported());
 }
 
 function _updateMuteBtn() {
@@ -797,7 +799,7 @@ function initSettingsHandlers() {
     document.getElementById('settings-overlay').classList.add('hidden');
   });
 
-  for (const key of ['shake', 'lowfx', 'hitbox']) {
+  for (const key of ['shake', 'lowfx', 'hitbox', 'fullscreen']) {
     document.getElementById(`settings-${key}`).addEventListener('change', e => {
       window.gameSettings[key] = e.target.checked;
       saveGameSettings();
