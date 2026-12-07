@@ -57,6 +57,7 @@ async function main() {
   html = html.replace(anchor, anchor +
     '\n  <script src="/sandbox/server.js"></script>\n  <script src="/sandbox/client.js"></script>');
   html = html.replace(/<title>([^<]*)<\/title>/, '<title>$1 · Sandbox</title>');
+  html = html.replace(/\s*<link rel="(manifest|icon|apple-touch-icon)"[^>]*>/g, '');
   html = html.replace('</body>', '  <div class="sandbox-badge" title="Tutto sbloccato · dati salvati solo in questo browser · aggiungi ?reset all\'indirizzo per ricominciare">SANDBOX</div>\n</body>');
   html = html.replace('</head>', '  <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>\n</head>');
   fs.writeFileSync(path.join(PUB, 'sandbox.html'), html);

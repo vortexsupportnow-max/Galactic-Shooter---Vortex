@@ -96,6 +96,55 @@ const Fullscreen = (() => {
 })();
 window.Fullscreen = Fullscreen;
 
+// ===== INSTALLABLE APP (PWA) =====
+// public/manifest.webmanifest + public/sw.js. Android/desktop Chrome offer an
+// install prompt we keep for the INSTALLA L'APP button (Settings); iPhone has
+// no prompt, so the button explains Share → Add to Home Screen.
+const AppInstall = (() => {
+  let deferred = null;
+  const standalone = () => window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const available = () => !standalone() && (!!deferred || isIOS());
+
+  function sync() {
+    const show = available();
+    const btn = document.getElementById('btn-install-app');
+    if (btn) btn.classList.toggle('hidden', !show);
+    const t = document.getElementById('settings-app-title');
+    if (t) t.classList.toggle('hidden', !show);
+  }
+
+  async function install() {
+    if (deferred) {
+      deferred.prompt();
+      const { outcome } = await deferred.userChoice.catch(() => ({ outcome: 'dismissed' }));
+      if (outcome === 'accepted') deferred = null;
+      sync();
+      return;
+    }
+    if (isIOS()) {
+      arcadeAlert('Per installare il gioco su iPhone/iPad:\n1. Apri questa pagina con Safari\n2. Tocca il pulsante Condividi (il quadrato con la freccia)\n3. Scegli "Aggiungi alla schermata Home"');
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; sync(); });
+  window.addEventListener('appinstalled', () => { deferred = null; sync(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btn-install-app');
+    if (btn) btn.addEventListener('click', install);
+    sync();
+  });
+
+  // The sandbox is a single offline file: no service worker there
+  if ('serviceWorker' in navigator && !window.SandboxServer && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
+  return { available, install, standalone };
+})();
+window.AppInstall = AppInstall;
+
 // ===== INTRO ANIMATION =====
 function showIntro() {
   return new Promise(resolve => {

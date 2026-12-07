@@ -60,6 +60,12 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
+// The service worker must always be re-checked, or a stale one could pin an
+// old version of the game on players' phones.
+app.get('/sw.js', staticLimiter, (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('application/javascript').sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
 app.use(staticLimiter, express.static(path.join(__dirname, 'public')));
 
 // Public auth routes (stricter authLimiter applied within the router)

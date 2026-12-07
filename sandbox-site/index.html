@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Pixels Invaders Shooter – Lunar Mission · Sandbox</title>
+  <meta name="description" content="Sparatutto spaziale arcade: campagna, stagioni, boss e classifiche.">
+  <meta name="theme-color" content="#03040f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lunar Mission">
   <style>
 /* Self-hosted game fonts (SIL Open Font License 1.1, see /fonts/OFL-*.txt).
    Served from our own origin so players' IPs are not sent to a font CDN. */
@@ -3552,6 +3558,7 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
               <li>Tutto in italiano e in stile arcade, anche i messaggi</li>
               <li>Audio nuovo: effetti più ricchi e musica per menu, partita e boss (si spegne in Impostazioni → MUSICA)</li>
               <li>Su PC il gioco va a schermo intero e usa tutto il monitor: punteggio, abilità e comandi nei pannelli ai lati (si disattiva in Impostazioni; tieni premuto ESC per uscire)</li>
+              <li>Installa il gioco sul telefono come un'app: icona sulla schermata Home e gioco a tutto schermo (Impostazioni → INSTALLA L'APP)</li>
               <li>Proiettili più leggibili: i tuoi sono verdi e allungati, quelli nemici rossi e tondi con il bordo scuro</li>
               <li>I 5 boss cosmici ridisegnati con luci e metallo come gli altri</li>
             </ul>
@@ -3905,6 +3912,8 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
         <label class="settings-check"><input type="checkbox" id="settings-hitbox"> Mostra sempre il punto d'impatto</label>
         <label class="settings-check" id="settings-fullscreen-row"><input type="checkbox" id="settings-fullscreen"> Schermo intero quando inizi una partita (PC)</label>
         <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
+        <div class="settings-section-title hidden" id="settings-app-title">APP</div>
+        <button class="btn btn-cyan btn-small hidden" id="btn-install-app">📲 INSTALLA L'APP</button>
         <div class="settings-section-title">ACCOUNT</div>
         <button class="btn btn-ghost btn-small" id="btn-change-password">CAMBIA PASSWORD</button>
         <button class="btn btn-ghost btn-small" id="btn-logout-all">ESCI DA TUTTI I DISPOSITIVI</button>
@@ -18195,6 +18204,55 @@ const Fullscreen = (() => {
   return { supported, active, enter, exit, toggle, onGameStart };
 })();
 window.Fullscreen = Fullscreen;
+
+// ===== INSTALLABLE APP (PWA) =====
+// public/manifest.webmanifest + public/sw.js. Android/desktop Chrome offer an
+// install prompt we keep for the INSTALLA L'APP button (Settings); iPhone has
+// no prompt, so the button explains Share → Add to Home Screen.
+const AppInstall = (() => {
+  let deferred = null;
+  const standalone = () => window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const available = () => !standalone() && (!!deferred || isIOS());
+
+  function sync() {
+    const show = available();
+    const btn = document.getElementById('btn-install-app');
+    if (btn) btn.classList.toggle('hidden', !show);
+    const t = document.getElementById('settings-app-title');
+    if (t) t.classList.toggle('hidden', !show);
+  }
+
+  async function install() {
+    if (deferred) {
+      deferred.prompt();
+      const { outcome } = await deferred.userChoice.catch(() => ({ outcome: 'dismissed' }));
+      if (outcome === 'accepted') deferred = null;
+      sync();
+      return;
+    }
+    if (isIOS()) {
+      arcadeAlert('Per installare il gioco su iPhone/iPad:\n1. Apri questa pagina con Safari\n2. Tocca il pulsante Condividi (il quadrato con la freccia)\n3. Scegli "Aggiungi alla schermata Home"');
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; sync(); });
+  window.addEventListener('appinstalled', () => { deferred = null; sync(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btn-install-app');
+    if (btn) btn.addEventListener('click', install);
+    sync();
+  });
+
+  // The sandbox is a single offline file: no service worker there
+  if ('serviceWorker' in navigator && !window.SandboxServer && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
+  return { available, install, standalone };
+})();
+window.AppInstall = AppInstall;
 
 // ===== INTRO ANIMATION =====
 function showIntro() {

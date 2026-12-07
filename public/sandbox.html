@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Pixels Invaders Shooter – Lunar Mission · Sandbox</title>
+  <meta name="description" content="Sparatutto spaziale arcade: campagna, stagioni, boss e classifiche.">
+  <meta name="theme-color" content="#03040f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lunar Mission">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
@@ -353,6 +359,7 @@
               <li>Tutto in italiano e in stile arcade, anche i messaggi</li>
               <li>Audio nuovo: effetti più ricchi e musica per menu, partita e boss (si spegne in Impostazioni → MUSICA)</li>
               <li>Su PC il gioco va a schermo intero e usa tutto il monitor: punteggio, abilità e comandi nei pannelli ai lati (si disattiva in Impostazioni; tieni premuto ESC per uscire)</li>
+              <li>Installa il gioco sul telefono come un'app: icona sulla schermata Home e gioco a tutto schermo (Impostazioni → INSTALLA L'APP)</li>
               <li>Proiettili più leggibili: i tuoi sono verdi e allungati, quelli nemici rossi e tondi con il bordo scuro</li>
               <li>I 5 boss cosmici ridisegnati con luci e metallo come gli altri</li>
             </ul>
@@ -706,6 +713,8 @@
         <label class="settings-check"><input type="checkbox" id="settings-hitbox"> Mostra sempre il punto d'impatto</label>
         <label class="settings-check" id="settings-fullscreen-row"><input type="checkbox" id="settings-fullscreen"> Schermo intero quando inizi una partita (PC)</label>
         <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
+        <div class="settings-section-title hidden" id="settings-app-title">APP</div>
+        <button class="btn btn-cyan btn-small hidden" id="btn-install-app">📲 INSTALLA L'APP</button>
         <div class="settings-section-title">ACCOUNT</div>
         <button class="btn btn-ghost btn-small" id="btn-change-password">CAMBIA PASSWORD</button>
         <button class="btn btn-ghost btn-small" id="btn-logout-all">ESCI DA TUTTI I DISPOSITIVI</button>
