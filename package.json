@@ -27,8 +27,8 @@
     "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
-    "esbuild": "^0.24.2",
-    "jest": "^30.4.2",
-    "supertest": "^7.2.2"
+    "esbuild": "^0.28.2",
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2"
   }
 }
