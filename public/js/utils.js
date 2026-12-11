@@ -114,10 +114,10 @@ function escapeHtml(value) {
 
 // ===== WINTER SEASON DRESSING =====
 // Snow, the snowy sector and festive enemies are on while WELCOME 2027 runs
-// (14 Dec 2026 – 31 Jan 2027, Italian time). season_pass.js corrects the client
+// (11 Dec 2026 – 31 Jan 2027, Italian time). season_pass.js corrects the client
 // clock with the server's; ?winter=1 / ?winter=0 forces it for testing.
 const WINTER_SEASON_RANGE = {
-  start: Date.parse('2026-12-13T23:00:00Z'),   // 14 Dec, 00:00 Rome
+  start: Date.parse('2026-12-10T23:00:00Z'),   // 11 Dec, 00:00 Rome
   part2: Date.parse('2026-12-27T23:00:00Z'),   // 28 Dec: festive boss, New Year event
   newYear: Date.parse('2026-12-31T23:00:00Z'), // 1 Jan 2027, 00:00 Rome
   end: Date.parse('2027-01-31T23:00:00Z')
@@ -154,7 +154,7 @@ function isWinterPart2() {
 // Only known ids are rendered, so nothing user-supplied reaches the markup.
 const PILOT_BADGES = {
   og26:    { label: 'OG 26',    title: 'Streak invernale completata · WELCOME 2027' },
-  pioneer: { label: 'PIONIERE', title: 'In volo prima del rilancio del 14 dicembre 2026' }
+  pioneer: { label: 'PIONIERE', title: 'In volo prima del rilancio di dicembre 2026' }
 };
 
 function badgeHtml(badges) {

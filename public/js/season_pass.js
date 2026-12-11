@@ -42,10 +42,10 @@ function shortItalianDate(iso) {
 
 let _passData = null;
 let _seasonPauseTimer = null;
-// The relaunch on 14 Dec 2026 wipes all progress; warn from 10 Dec
+// The relaunch (11 Dec 2026) wipes all progress; warn a few days before
 const RESET_NOTICE_MS = 4 * 24 * 60 * 60 * 1000;
 
-// Menu ticker: "coming on 14 Dec" before the season, "season over" after it.
+// Menu ticker: "coming on <date>" before the season, "season over" after it.
 // Re-checks itself at the next deadline even if the menu stays open.
 function updateSeasonPauseNotice(data) {
   clearTimeout(_seasonPauseTimer);
@@ -66,7 +66,7 @@ function updateSeasonPauseNotice(data) {
     notice.classList.toggle('is-alert', reset);
     if (title) title.textContent = reset ? `RESET ${shortItalianDate(data.season_start).toUpperCase()}` : `DAL ${shortItalianDate(data.season_start).toUpperCase()}`;
     if (text) text.textContent = reset
-      ? `Il 14 dicembre il gioco riparte da zero con un nuovo nome: monete, gemme, abilità, aure e classifiche vengono azzerate. Il tuo account resta, e chi gioca già riceve il badge PIONIERE con un pacchetto di benvenuto. Arrivano la campagna e ${data.season_name || 'la nuova stagione'}!`
+      ? `Il ${shortItalianDate(data.season_start)} il gioco riparte da zero con un nuovo nome: monete, gemme, abilità, aure e classifiche vengono azzerate. Il tuo account resta, e chi gioca già riceve il badge PIONIERE con un pacchetto di benvenuto. Arrivano la campagna e ${data.season_name || 'la nuova stagione'}!`
       : `${data.season_name || 'La nuova stagione'} sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!`;
     if (label) label.textContent = `Dal ${shortItalianDate(data.season_start)}`;
     const wait = (reset ? start : resetFrom) - now;
@@ -483,7 +483,7 @@ async function claimAllMissionRewards() {
 }
 
 // ── Advent calendar ──────────────────────────────────────────────────────────
-// 19 boxes, 14 Dec → 1 Jan. The server decides what can be opened; a box stays
+// One box a day, 11 Dec → 1 Jan. The server decides what can be opened; a box stays
 // openable for a few days after its own (data.advent.grace_days).
 
 const ADVENT_LABELS = { opened: 'APERTA', open: 'APRI', missed: 'SCADUTA', locked: '' };
@@ -521,7 +521,7 @@ function renderAdvent(advent) {
   const grid = document.getElementById('advent-grid');
   const sub = document.getElementById('advent-sub');
   if (!advent) {
-    grid.innerHTML = '<div class="loading">Il calendario apre il 14 dicembre</div>';
+    grid.innerHTML = '<div class="loading">Il calendario apre con la stagione</div>';
     return;
   }
   const opened = advent.boxes.filter(b => b.state === 'opened').length;
@@ -540,7 +540,7 @@ function renderAdvent(advent) {
       <span class="advent-state">${b.today && b.state === 'open' ? 'OGGI' : ADVENT_LABELS[b.state]}</span>
     </button>`;
   }).join('') + `<div class="advent-bonus ${advent.allOpened ? 'done' : ''}">
-      ⭐ TUTTE E 19: ${advent.bonus.map(rewardText).join(' + ')}
+      ⭐ TUTTE E ${advent.boxes.length}: ${advent.bonus.map(rewardText).join(' + ')}
     </div>`;
 
   grid.querySelectorAll('.advent-cell.is-open').forEach(btn => {

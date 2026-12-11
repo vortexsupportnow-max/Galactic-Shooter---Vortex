@@ -179,7 +179,7 @@ const CLAIM_MISSION_LOCKS = new Set();
 
 // Season 3 — WELCOME 2027 · Winter Season. All of its data (dates, missions,
 // tiers, advent calendar, 14-day streak) lives in lib/season.js. The older
-// seasons' rewards were removed with the 14 Dec 2026 relaunch reset.
+// seasons' rewards were removed with the Dec 2026 relaunch reset.
 const SEASON_ID = S.SEASON.id;
 const SEASON_MISSIONS = S.MISSIONS;
 const PASS_TIERS = S.PASS_TIERS;

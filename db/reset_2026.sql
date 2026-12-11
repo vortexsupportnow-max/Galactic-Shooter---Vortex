@@ -1,5 +1,5 @@
 -- =============================================================================
--- RELAUNCH RESET · 14 December 2026 ("Pixels Invaders Shooter – Lunar Mission")
+-- RELAUNCH RESET · 11 December 2026 (brought forward from 14 Dec) ("Pixels Invaders Shooter – Lunar Mission")
 -- =============================================================================
 -- ONE-SHOT, DESTRUCTIVE. NOT part of schema.sql and never run automatically.
 --
@@ -11,7 +11,7 @@
 --   * drops the leftover Boss Rush tables and function;
 --   * gives every existing account the PIONIERE badge. The PIONIERE pack
 --     itself (and the welcome pack for everyone) is claimed in game from
---     14 Dec, see EVENT_GIFTS in lib/season.js.
+--     11 Dec, see EVENT_GIFTS in lib/season.js.
 --
 -- How to run (owner):
 --   1. Supabase → Database → Backups: make sure a fresh backup exists
