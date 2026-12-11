@@ -22,7 +22,7 @@ test('a started run can be saved once, after enough time', async () => {
   const t0 = await startedAt();
 
   const first = await consumeRun(db, userId, runId, 10, t0 + 10 * MIN_MS_PER_WAVE);
-  expect(first).toEqual({ ok: true });
+  expect(first).toEqual({ ok: true, elapsed: expect.any(Number) });
 
   const replay = await consumeRun(db, userId, runId, 10, t0 + 10 * MIN_MS_PER_WAVE);
   expect(replay.ok).toBe(false);
@@ -33,14 +33,14 @@ test('rejects a run that claims more waves than the elapsed time allows', async 
   const t0 = await startedAt();
   // wave 40 needs at least 39 × 2.5 s ≈ 97 s
   const res = await consumeRun(db, userId, runId, 40, t0 + 20 * 1000);
-  expect(res).toEqual({ ok: false, error: expect.stringMatching(/too fast/) });
+  expect(res).toEqual({ ok: false, error: expect.stringMatching(/troppo veloce/) });
   // and the run is spent: no retry with a later timestamp
   expect((await consumeRun(db, userId, runId, 40, t0 + 3600e3)).ok).toBe(false);
 });
 
 test('wave 1 can be saved right away (early game over)', async () => {
   const runId = await startRun(db, userId);
-  expect(await consumeRun(db, userId, runId, 1, await startedAt())).toEqual({ ok: true });
+  expect(await consumeRun(db, userId, runId, 1, await startedAt())).toEqual({ ok: true, elapsed: 0 });
 });
 
 test('missing, malformed or superseded run ids are rejected', async () => {

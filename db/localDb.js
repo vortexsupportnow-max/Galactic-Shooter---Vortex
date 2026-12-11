@@ -28,6 +28,7 @@ const DEFAULTS = {
     terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
     bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
     season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
+    campaign: {},
     created_at: new Date().toISOString()
   }),
   user_abilities: () => ({ level: 1 }),
@@ -39,11 +40,7 @@ const DEFAULTS = {
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()
   }),
   user_mission_progress: () => ({ progress: 0, completed: false, reward_claimed: false, updated_at: new Date().toISOString() }),
-  boss_rush_scores: () => ({ bosses_defeated: 0, total_time_ms: 0, score: 0, created_at: new Date().toISOString() }),
-  boss_rush_stats: () => ({
-    total_bosses_killed: 0, total_runs: 0, no_ability_runs: 0, no_hit_phase2_count: 0,
-    fastest_boss_streak: 0, boss_kill_counts: {}, updated_at: new Date().toISOString()
-  })
+  daily_runs: () => ({ run_id: null, score: null, wave: 0, kills: 0, finished_at: null, reward_claimed: false, started_at: new Date().toISOString() })
 };
 
 // Unique constraints (column lists). Nicknames are unique case-insensitively.
@@ -54,7 +51,7 @@ const UNIQUE = {
   user_skins: [['user_id', 'skin_id']],
   user_season_pass: [['user_id', 'season_id']],
   user_mission_progress: [['user_id', 'mission_id']],
-  boss_rush_stats: [['user_id']]
+  daily_runs: [['user_id', 'day']]
 };
 
 const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
@@ -278,6 +275,10 @@ function bestPerUser(rows, better) {
 function createLocalClient(file) {
   const store = new LocalStore(file);
 
+  const dailyFinished = day => store.table('daily_runs')
+    .filter(r => r.day === day && r.score != null && r.finished_at)
+    .sort((a, b) => b.score - a.score || (a.finished_at < b.finished_at ? -1 : 1));
+
   const rpcs = {
     get_score_leaderboard({ filter_date } = {}) {
       const since = filter_date ? Date.parse(filter_date) : null;
@@ -293,13 +294,6 @@ function createLocalClient(file) {
         .sort((a, b) => b.wave - a.wave).slice(0, 100)
         .map(({ nickname, wave, score, enemies_killed, created_at, user_id }) => ({ nickname, wave, score, enemies_killed, created_at, user_id }));
     },
-    get_boss_rush_leaderboard() {
-      const better = (a, b) => a.bosses_defeated > b.bosses_defeated ||
-        (a.bosses_defeated === b.bosses_defeated && a.total_time_ms < b.total_time_ms);
-      return bestPerUser(store.table('boss_rush_scores'), better)
-        .sort((a, b) => (better(a, b) ? -1 : better(b, a) ? 1 : 0)).slice(0, 100)
-        .map(({ nickname, bosses_defeated, total_time_ms, score, created_at, user_id }) => ({ nickname, bosses_defeated, total_time_ms, score, created_at, user_id }));
-    },
     trim_user_scores({ p_user_id, p_keep = 10 } = {}) {
       const mine = store.table('scores').filter(s => s.user_id === p_user_id).sort((a, b) => b.score - a.score);
       const drop = new Set(mine.slice(p_keep));
@@ -314,7 +308,17 @@ function createLocalClient(file) {
       }
       return null;
     },
-    cleanup_old_scores() { return 0; }
+    cleanup_old_scores() { return 0; },
+    // Sfida del giorno: finished runs of a day, best first (earlier finish wins a tie)
+    daily_board({ p_day } = {}) {
+      return dailyFinished(p_day).slice(0, 50)
+        .map(({ nickname, score, wave, user_id }) => ({ nickname, score, wave, user_id }));
+    },
+    daily_rank({ p_day, p_score, p_finished_at } = {}) {
+      const rows = dailyFinished(p_day);
+      const ahead = rows.filter(r => r.score > p_score || (r.score === p_score && r.finished_at < p_finished_at)).length;
+      return [{ rank: ahead + 1, total: rows.length }];
+    }
   };
 
   return {

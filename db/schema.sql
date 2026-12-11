@@ -69,6 +69,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak            INTEGER NOT 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_last       DATE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_life_used  BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_cycles     INTEGER NOT NULL DEFAULT 0;
+-- Campaign progress (lib/campaign.js): { "stars": { "<levelId>": 1..3 } }
+ALTER TABLE users ADD COLUMN IF NOT EXISTS campaign                 JSONB   NOT NULL DEFAULT '{}';
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.
@@ -134,28 +136,22 @@ CREATE TABLE IF NOT EXISTS user_mission_progress (
   UNIQUE(user_id, mission_id)
 );
 
-CREATE TABLE IF NOT EXISTS boss_rush_scores (
-  id              BIGSERIAL PRIMARY KEY,
-  user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  nickname        TEXT NOT NULL,
-  bosses_defeated INTEGER NOT NULL DEFAULT 0,
-  total_time_ms   BIGINT NOT NULL DEFAULT 0,
-  score           INTEGER NOT NULL DEFAULT 0,
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- Sfida del giorno (lib/daily.js): one row per player per Italian day.
+-- Created when the ranked attempt starts (score NULL), filled when it ends.
+CREATE TABLE IF NOT EXISTS daily_runs (
+  id             BIGSERIAL PRIMARY KEY,
+  user_id        BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day            TEXT NOT NULL,
+  nickname       TEXT NOT NULL,
+  run_id         TEXT,
+  started_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  score          INTEGER,
+  wave           INTEGER NOT NULL DEFAULT 0,
+  kills          INTEGER NOT NULL DEFAULT 0,
+  finished_at    TIMESTAMPTZ,
+  reward_claimed BOOLEAN NOT NULL DEFAULT false,
+  UNIQUE(user_id, day)
 );
-
-CREATE TABLE IF NOT EXISTS boss_rush_stats (
-  id                  BIGSERIAL PRIMARY KEY,
-  user_id             BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE UNIQUE,
-  total_bosses_killed INTEGER NOT NULL DEFAULT 0,
-  total_runs          INTEGER NOT NULL DEFAULT 0,
-  no_ability_runs     INTEGER NOT NULL DEFAULT 0,
-  no_hit_phase2_count INTEGER NOT NULL DEFAULT 0,
-  fastest_boss_streak INTEGER NOT NULL DEFAULT 0,
-  boss_kill_counts    JSONB NOT NULL DEFAULT '{}',
-  updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 
 -- ── 2. Indexes ──────────────────────────────────────────────
 
@@ -174,9 +170,7 @@ CREATE INDEX IF NOT EXISTS idx_achievements_user_id           ON achievements(us
 CREATE INDEX IF NOT EXISTS idx_user_skins_user_id             ON user_skins(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_season_pass_user_id       ON user_season_pass(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_mission_progress_user_id  ON user_mission_progress(user_id);
-CREATE INDEX IF NOT EXISTS idx_boss_rush_scores_user_id       ON boss_rush_scores(user_id);
-CREATE INDEX IF NOT EXISTS idx_boss_rush_scores_bosses_desc   ON boss_rush_scores(bosses_defeated DESC);
-CREATE INDEX IF NOT EXISTS idx_boss_rush_stats_user_id        ON boss_rush_stats(user_id);
+CREATE INDEX IF NOT EXISTS idx_daily_runs_day_score           ON daily_runs(day, score DESC);
 
 
 -- ── 3. Functions ────────────────────────────────────────────
@@ -222,27 +216,6 @@ RETURNS TABLE(
     ORDER BY s.user_id, s.wave DESC
   ) best
   ORDER BY wave DESC
-  LIMIT 100;
-$$;
-
--- Leaderboard: best boss rush run per user (most bosses, then fastest time)
-CREATE OR REPLACE FUNCTION get_boss_rush_leaderboard()
-RETURNS TABLE(
-  nickname        TEXT,
-  bosses_defeated INTEGER,
-  total_time_ms   BIGINT,
-  score           INTEGER,
-  created_at      TIMESTAMPTZ,
-  user_id         BIGINT
-) LANGUAGE sql STABLE AS $$
-  SELECT nickname, bosses_defeated, total_time_ms, score, created_at, user_id
-  FROM (
-    SELECT DISTINCT ON (s.user_id)
-      s.nickname, s.bosses_defeated, s.total_time_ms, s.score, s.created_at, s.user_id
-    FROM boss_rush_scores s
-    ORDER BY s.user_id, s.bosses_defeated DESC, s.total_time_ms ASC
-  ) best
-  ORDER BY bosses_defeated DESC, total_time_ms ASC
   LIMIT 100;
 $$;
 
@@ -294,6 +267,28 @@ $$;
 
 -- Role management, for the SQL Editor only (never reachable over the API, see
 -- section 4).  Usage: SELECT promote_to_developer('Nickname');
+-- Sfida del giorno: the day's finished runs, best first (earlier finish wins a tie)
+CREATE OR REPLACE FUNCTION daily_board(p_day TEXT)
+RETURNS TABLE(nickname TEXT, score INTEGER, wave INTEGER, user_id BIGINT)
+LANGUAGE sql STABLE AS $$
+  SELECT d.nickname, d.score, d.wave, d.user_id
+  FROM daily_runs d
+  WHERE d.day = p_day AND d.score IS NOT NULL AND d.finished_at IS NOT NULL
+  ORDER BY d.score DESC, d.finished_at ASC
+  LIMIT 50;
+$$;
+
+-- Position of a finished run in its day, and how many finished that day
+CREATE OR REPLACE FUNCTION daily_rank(p_day TEXT, p_score INTEGER, p_finished_at TIMESTAMPTZ)
+RETURNS TABLE(rank INTEGER, total INTEGER)
+LANGUAGE sql STABLE AS $$
+  SELECT
+    (COUNT(*) FILTER (WHERE d.score > p_score OR (d.score = p_score AND d.finished_at < p_finished_at)) + 1)::INTEGER,
+    COUNT(*)::INTEGER
+  FROM daily_runs d
+  WHERE d.day = p_day AND d.score IS NOT NULL AND d.finished_at IS NOT NULL;
+$$;
+
 CREATE OR REPLACE FUNCTION set_user_role(p_user_id BIGINT, p_role TEXT)
 RETURNS VOID LANGUAGE plpgsql AS $$
 BEGIN
@@ -342,8 +337,6 @@ DROP POLICY IF EXISTS "backend_all" ON achievements;
 DROP POLICY IF EXISTS "backend_all" ON user_skins;
 DROP POLICY IF EXISTS "backend_all" ON user_season_pass;
 DROP POLICY IF EXISTS "backend_all" ON user_mission_progress;
-DROP POLICY IF EXISTS "backend_all" ON boss_rush_scores;
-DROP POLICY IF EXISTS "backend_all" ON boss_rush_stats;
 
 ALTER TABLE users                 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_abilities        ENABLE ROW LEVEL SECURITY;
@@ -352,8 +345,7 @@ ALTER TABLE achievements          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_skins            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_season_pass      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_mission_progress ENABLE ROW LEVEL SECURITY;
-ALTER TABLE boss_rush_scores      ENABLE ROW LEVEL SECURITY;
-ALTER TABLE boss_rush_stats       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE daily_runs            ENABLE ROW LEVEL SECURITY;
 
 -- Also for the table owner, so nothing slips through via ownership
 ALTER TABLE users                 FORCE ROW LEVEL SECURITY;
@@ -363,8 +355,7 @@ ALTER TABLE achievements          FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_skins            FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_season_pass      FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_mission_progress FORCE ROW LEVEL SECURITY;
-ALTER TABLE boss_rush_scores      FORCE ROW LEVEL SECURITY;
-ALTER TABLE boss_rush_stats       FORCE ROW LEVEL SECURITY;
+ALTER TABLE daily_runs            FORCE ROW LEVEL SECURITY;
 
 -- No direct table access for the public API roles (defence in depth)
 REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM anon, authenticated;
@@ -387,9 +378,10 @@ REVOKE ALL ON FUNCTION demote_to_player(TEXT)       FROM PUBLIC, anon, authentic
 -- The five RPCs the backend calls
 GRANT EXECUTE ON FUNCTION get_score_leaderboard(TIMESTAMPTZ) TO service_role;
 GRANT EXECUTE ON FUNCTION get_wave_leaderboard(TIMESTAMPTZ)  TO service_role;
-GRANT EXECUTE ON FUNCTION get_boss_rush_leaderboard()        TO service_role;
 GRANT EXECUTE ON FUNCTION unlock_achievement(BIGINT, TEXT)   TO service_role;
 GRANT EXECUTE ON FUNCTION trim_user_scores(BIGINT, INTEGER)  TO service_role;
+GRANT EXECUTE ON FUNCTION daily_board(TEXT)                  TO service_role;
+GRANT EXECUTE ON FUNCTION daily_rank(TEXT, INTEGER, TIMESTAMPTZ) TO service_role;
 
 
 -- ── 5. Check (run separately after the script) ──────────────

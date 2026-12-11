@@ -1082,8 +1082,54 @@ const EnemySprites = (function () {
     }
   });
 
+  // Phantom: violet manta with swept fins (fades in/out live)
+  S.phantom = mk(30, (ctx) => {
+    body(ctx, [[0, 12], [4, 5], [13, 8], [10, -2], [5, -10], [0, -6], [-5, -10], [-10, -2], [-13, 8], [-4, 5]], '#e2b8ff', '#5a1a9a', '#1e0036');
+    ctx.fillStyle = 'rgba(30,0,60,0.55)';
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(0, -3); ctx.lineTo(8, 0); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
+    eye(ctx, -4, 0, 2.6, '#ff66ff'); eye(ctx, 4, 0, 2.6, '#ff66ff');
+  });
+
+  // Warden: bronze octagon core (its orbs are a separate sprite)
+  S.warden = mk(32, (ctx) => {
+    body(ctx, [[0, 13], [9, 9], [13, 0], [9, -9], [0, -13], [-9, -9], [-13, 0], [-9, 9]], '#ffe0a0', '#8a5410', '#2e1800');
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+    eye(ctx, 0, 0, 5, '#ffcc22');
+  });
+  S.wardenOrb = mk(16, (ctx) => {
+    ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+    const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, 7);
+    g.addColorStop(0, '#fff6c8'); g.addColorStop(0.5, '#ffb830'); g.addColorStop(1, '#7a4200');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#3a1e00'; ctx.lineWidth = 0.9; ctx.stroke();
+  });
+
+  // Pylon: dark red emitter node of a laser gate
+  S.pylon = mk(26, (ctx) => {
+    body(ctx, [[0, 11], [6, 6], [10, -2], [6, -10], [-6, -10], [-10, -2], [-6, 6]], '#c8ccd8', '#3a4050', '#10121a');
+    ctx.fillStyle = '#20232e'; ctx.fillRect(-8, -3, 16, 4);
+    eye(ctx, 0, 2, 4.2, '#ff3366');
+  });
+
+  // Carrier: wide green-grey hauler with a hangar bay
+  S.carrier = mk(48, (ctx) => {
+    body(ctx, [[0, 16], [10, 13], [22, 14], [21, 2], [14, -8], [8, -18], [-8, -18], [-14, -8], [-21, 2], [-22, 14], [-10, 13]],
+      '#b6d8c4', '#3a6a52', '#0e2219');
+    ctx.fillStyle = '#0a1a12'; ctx.fillRect(-7, 6, 14, 8);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(-18, 0, 8, 3); ctx.fillRect(10, 0, 8, 3);
+    eye(ctx, 0, -8, 4.5, '#7dffb0');
+  });
+
+  // Drone: tiny green dart launched by carriers
+  S.drone = mk(18, (ctx) => {
+    body(ctx, [[0, 7], [6, -2], [3, -6], [0, -4], [-3, -6], [-6, -2]], '#cfffe0', '#2a8a5a', '#082a18');
+    eye(ctx, 0, 0, 2, '#ffffff');
+  });
+
   // Meteor variants
-  S.meteor = [0, 1, 2].map(seed => mk(40, (ctx) => {
+  S.meteor =[0, 1, 2].map(seed => mk(40, (ctx) => {
     const n = 11;
     ctx.beginPath();
     for (let i = 0; i < n; i++) {

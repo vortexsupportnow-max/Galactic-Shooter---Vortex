@@ -56,10 +56,10 @@ const get = path => request(app).get(`/api/game${path}`);
 
 describe('season clock', () => {
   it('uses Italian days', () => {
-    expect(S.romeDay(Date.parse('2026-12-13T22:59:59Z'))).toBe('2026-12-13');
-    expect(S.romeDay(Date.parse('2026-12-13T23:00:00Z'))).toBe('2026-12-14');
-    expect(S.isSeasonStarted(Date.parse('2026-12-13T22:59:59Z'))).toBe(false);
-    expect(S.isSeasonActive(Date.parse('2026-12-13T23:00:00Z'))).toBe(true);
+    expect(S.romeDay(Date.parse('2026-12-10T22:59:59Z'))).toBe('2026-12-10');
+    expect(S.romeDay(Date.parse('2026-12-10T23:00:00Z'))).toBe('2026-12-11');
+    expect(S.isSeasonStarted(Date.parse('2026-12-10T22:59:59Z'))).toBe(false);
+    expect(S.isSeasonActive(Date.parse('2026-12-10T23:00:00Z'))).toBe(true);
     expect(S.isSeasonActive(Date.parse('2027-01-31T23:00:00Z'))).toBe(false);
     expect(S.getSeasonWeek(at('2026-12-28'))).toBe(3);
     expect(S.getSeasonWeek(at('2027-01-31'))).toBe(7);
@@ -72,7 +72,8 @@ describe('season clock', () => {
     for (let i = 1; i < 30; i++) expect(S.PASS_TIERS[i].pulsar).toBeGreaterThan(S.PASS_TIERS[i - 1].pulsar);
     const total = S.MISSIONS.reduce((n, m) => n + m.pulsar, 0);
     expect(S.PASS_MAX_PULSAR).toBeLessThan(total);
-    expect(S.ADVENT).toHaveLength(19);
+    expect(S.ADVENT).toHaveLength(22);
+    expect(S.ADVENT[0].date).toBe('2026-12-11');
   });
 });
 
@@ -96,33 +97,33 @@ describe('before the season starts', () => {
 
 describe('advent calendar', () => {
   it('opens today and up to 3 days back, never the future or older boxes', async () => {
-    setDay('2026-12-20'); // box 7
-    const today = await post('/open-advent', { box: 7 });
+    setDay('2026-12-20'); // box 10
+    const today = await post('/open-advent', { box: 10 });
     expect(today.body.success).toBe(true);
     expect((await user()).free_mystery_crates).toBe(2);
 
-    expect((await post('/open-advent', { box: 4 })).body.success).toBe(true);   // 3 days back
-    expect((await post('/open-advent', { box: 3 })).body.error).toBe('Casella scaduta');
-    expect((await post('/open-advent', { box: 8 })).body.error).toBe('Non ancora disponibile');
-    expect((await post('/open-advent', { box: 7 })).body.error).toBe('Casella già aperta');
+    expect((await post('/open-advent', { box: 7 })).body.success).toBe(true);   // 3 days back
+    expect((await post('/open-advent', { box: 6 })).body.error).toBe('Casella scaduta');
+    expect((await post('/open-advent', { box: 11 })).body.error).toBe('Non ancora disponibile');
+    expect((await post('/open-advent', { box: 10 })).body.error).toBe('Casella già aperta');
     expect((await post('/open-advent', { box: 99 })).body.success).toBe(false);
 
     const view = (await get('/season-pass')).body.data.advent;
-    expect(view.boxes.find(b => b.box === 8).rewards).toBeNull(); // future stays a surprise
-    expect(view.boxes.find(b => b.box === 3).state).toBe('missed');
+    expect(view.boxes.find(b => b.box === 11).rewards).toBeNull(); // future stays a surprise
+    expect(view.boxes.find(b => b.box === 6).state).toBe('missed');
   });
 
-  it('gives the Christmas ability, Mezzanotte on 1 Jan and the bonus for all 19', async () => {
+  it('gives the Christmas ability, Mezzanotte on 1 Jan and the bonus for all 22', async () => {
     setDay('2026-12-25');
-    await post('/open-advent', { box: 12 });
+    await post('/open-advent', { box: 15 });
     const { data: ab } = await db.from('user_abilities').select('level').eq('user_id', userId).eq('ability_id', 'orbit_garland').maybeSingle();
     expect(ab.level).toBe(1);
 
-    await db.from('user_season_pass').update({ advent_opened: Array.from({ length: 18 }, (_, i) => i + 1) })
+    await db.from('user_season_pass').update({ advent_opened: Array.from({ length: 21 }, (_, i) => i + 1) })
       .eq('user_id', userId).eq('season_id', 'winter_2027');
     setDay('2027-01-01');
     const gemsBefore = (await user()).gems;
-    const res = await post('/open-advent', { box: 19 });
+    const res = await post('/open-advent', { box: 22 });
     expect(res.body.success).toBe(true);
     expect(res.body.data.bonus).toHaveLength(2);
     const { data: skin } = await db.from('user_skins').select('skin_id').eq('user_id', userId).eq('skin_id', 'midnight').maybeSingle();
@@ -176,7 +177,7 @@ describe('14-day season streak', () => {
   });
 
   it('the classic streak resumes after the season as if paused', async () => {
-    await db.from('users').update({ streak_current: 12, streak_last_claim: '2026-12-13' }).eq('id', userId);
+    await db.from('users').update({ streak_current: 12, streak_last_claim: '2026-12-10' }).eq('id', userId);
     setDay('2027-02-01');
     const res = await post('/claim-streak');
     expect(res.body.success).toBe(true);
@@ -207,12 +208,12 @@ describe('upgrade tokens', () => {
     setDay('2026-12-20');
     expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.success).toBe(false); // no tokens
     await db.from('users').update({ upgrade_tokens: 2 }).eq('id', userId);
-    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Ability not unlocked');
+    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Abilità non sbloccata');
     await db.from('user_abilities').insert({ user_id: userId, ability_id: 'laser', level: 9 });
     const res = await post('/use-upgrade-token', { abilityId: 'laser' });
     expect(res.body.data).toEqual({ abilityId: 'laser', newLevel: 10, tokensLeft: 1 });
-    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Already max level');
-    expect((await post('/use-upgrade-token', { abilityId: 'not_real' })).body.error).toBe('Unknown ability');
+    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Livello massimo già raggiunto');
+    expect((await post('/use-upgrade-token', { abilityId: 'not_real' })).body.error).toBe('Abilità sconosciuta');
   });
 });
 
@@ -268,15 +269,65 @@ describe('missions', () => {
   });
 });
 
-describe('New Year gift', () => {
-  it('is claimable once on 31 Dec or 1 Jan', async () => {
+describe('event gifts', () => {
+  it('has nothing to give before the relaunch', async () => {
+    setDay('2026-12-10');
+    const g = (await get('/event-gift')).body.data;
+    expect(g).toMatchObject({ gifts: [], current: null, open: false });
+    expect((await post('/claim-event-gift')).body.success).toBe(false);
+  });
+
+  it('gives every pilot the welcome pack once from 11 Dec (launch day)', async () => {
+    setDay('2026-12-11');
+    const g = (await get('/event-gift')).body.data;
+    expect(g.gifts.map(x => x.id)).toEqual(['launch_2026']);
+    expect(g.current).toMatchObject({ id: 'launch_2026', kind: 'welcome', claimed: false });
+    const before = await user();
+    const res = await post('/claim-event-gift');
+    expect(res.body.success).toBe(true);
+    expect(res.body.data).toMatchObject({ id: 'launch_2026', next: null });
+    const after = await user();
+    expect(after.coins - before.coins).toBe(2000);
+    expect(after.free_mystery_crates - before.free_mystery_crates).toBe(1);
+    expect((await post('/claim-event-gift')).body.success).toBe(false);
+    expect((await get('/event-gift')).body.data).toMatchObject({ current: null, open: false, claimed: true });
+  });
+
+  it('offers the PIONIERE pack only to pilots with the badge, before the welcome pack', async () => {
+    await freshUser({ badges: ['pioneer'] });
+    setDay('2026-12-20');
+    const g = (await get('/event-gift')).body.data;
+    expect(g.gifts.map(x => x.id)).toEqual(['pioneer_2026', 'launch_2026']);
+    const first = await post('/claim-event-gift');
+    expect(first.body.data).toMatchObject({ id: 'pioneer_2026', next: 'launch_2026' });
+    const u = await user();
+    expect(u.coins).toBe(5000);
+    expect(u.gems).toBe(50);
+    expect((await post('/claim-event-gift')).body.data.id).toBe('launch_2026');
+    expect((await post('/claim-event-gift')).body.success).toBe(false);
+  });
+
+  it('refuses a badge-gated gift by id without the badge, and unknown ids', async () => {
+    setDay('2026-12-20');
+    expect((await post('/claim-event-gift', { giftId: 'pioneer_2026' })).body.success).toBe(false);
+    expect((await post('/claim-event-gift', { giftId: 'nope' })).body.success).toBe(false);
+  });
+
+  it('closes the welcome pack after the season', async () => {
+    setDay('2027-02-01');
+    expect((await get('/event-gift')).body.data.gifts).toEqual([]);
+  });
+
+  it('gives the New Year gift once on 31 Dec or 1 Jan', async () => {
     setDay('2026-12-30');
-    expect((await post('/claim-event-gift')).body.success).toBe(false);
+    expect((await post('/claim-event-gift', { giftId: 'newyear_2027' })).body.success).toBe(false);
     setDay('2026-12-31');
-    expect((await get('/event-gift')).body.data).toMatchObject({ open: true, claimed: false });
-    expect((await post('/claim-event-gift')).body.success).toBe(true);
-    expect((await post('/claim-event-gift')).body.success).toBe(false);
+    const g = (await get('/event-gift')).body.data;
+    expect(g.gifts.map(x => x.id)).toEqual(['launch_2026', 'newyear_2027']);
+    expect((await post('/claim-event-gift', { giftId: 'newyear_2027' })).body.success).toBe(true);
+    expect((await post('/claim-event-gift', { giftId: 'newyear_2027' })).body.success).toBe(false);
     expect((await user()).upgrade_tokens).toBe(1);
+    expect((await get('/event-gift')).body.data.current.id).toBe('launch_2026');
   });
 });
 

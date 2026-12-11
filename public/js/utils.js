@@ -11,7 +11,7 @@ function setNickname(n) { localStorage.setItem('gs_nickname', n); }
 window.audioVolume = parseFloat(localStorage.getItem('gs_audio_volume') || '1.0');
 
 // ── Game settings (per device) ──
-const DEFAULT_GAME_SETTINGS = { shake: true, lowfx: false, hitbox: false };
+const DEFAULT_GAME_SETTINGS = { shake: true, lowfx: false, hitbox: false, fullscreen: true };
 window.gameSettings = (() => {
   try { return { ...DEFAULT_GAME_SETTINGS, ...JSON.parse(localStorage.getItem('gs_settings') || '{}') }; }
   catch { return { ...DEFAULT_GAME_SETTINGS }; }
@@ -47,6 +47,62 @@ async function apiFetch(path, options = {}) {
 // Anything that originates from a user (nicknames, above all) must go through this
 // before being dropped into an innerHTML template, or a crafted nickname becomes
 // stored XSS for every player who opens the leaderboard.
+// Italian rarity names (abilities and auras are both feminine)
+const RARITY_LABELS = { common: 'COMUNE', rare: 'RARA', epic: 'EPICA', legendary: 'LEGGENDARIA' };
+function rarityLabel(r) { return RARITY_LABELS[r] || String(r || '').toUpperCase(); }
+
+// Arcade popups in place of the browser's alert()/confirm(): same message text
+// (\n = new line), queued if several arrive at once, never blocking.
+// arcadeAlert resolves when OK is pressed; arcadeConfirm resolves true/false.
+const _arcadeAlertQueue = [];
+function _queueArcadePopup(message, opts) {
+  return new Promise(resolve => {
+    _arcadeAlertQueue.push({ text: String(message == null ? '' : message), resolve, ...opts });
+    if (_arcadeAlertQueue.length === 1) _showArcadeAlert();
+  });
+}
+function arcadeAlert(message) { return _queueArcadePopup(message, { confirm: false }); }
+function arcadeConfirm(message, okLabel = 'CONFERMA', cancelLabel = 'ANNULLA') {
+  return _queueArcadePopup(message, { confirm: true, okLabel, cancelLabel });
+}
+function _showArcadeAlert() {
+  let el = document.getElementById('arcade-alert');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'arcade-alert';
+    el.className = 'overlay arcade-alert hidden';
+    el.innerHTML = '<div class="arcade-alert-box" role="alertdialog" aria-modal="true" aria-labelledby="arcade-alert-msg">' +
+      '<div class="arcade-alert-msg" id="arcade-alert-msg"></div>' +
+      '<button class="btn btn-primary" id="arcade-alert-ok">OK</button>' +
+      '<button class="btn btn-ghost hidden" id="arcade-alert-cancel">ANNULLA</button></div>';
+    document.body.appendChild(el);
+    const close = answer => {
+      el.classList.add('hidden');
+      const done = _arcadeAlertQueue.shift();
+      if (done) done.resolve(done.confirm ? answer : undefined);
+      if (_arcadeAlertQueue.length) _showArcadeAlert();
+    };
+    el.querySelector('#arcade-alert-ok').addEventListener('click', () => close(true));
+    el.querySelector('#arcade-alert-cancel').addEventListener('click', () => close(false));
+    el.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' && e.key !== 'Enter') return;
+      e.preventDefault(); e.stopPropagation();
+      close(e.key === 'Enter' && document.activeElement !== el.querySelector('#arcade-alert-cancel'));
+    });
+  }
+  const cur = _arcadeAlertQueue[0];
+  el.querySelector('#arcade-alert-msg').innerHTML = escapeHtml(cur.text).replace(/\n/g, '<br>');
+  const ok = el.querySelector('#arcade-alert-ok');
+  const cancel = el.querySelector('#arcade-alert-cancel');
+  ok.textContent = cur.confirm ? cur.okLabel : 'OK';
+  cancel.textContent = cur.cancelLabel || 'ANNULLA';
+  cancel.classList.toggle('hidden', !cur.confirm);
+  el.classList.remove('hidden');
+  (cur.confirm ? cancel : ok).focus();
+}
+window.arcadeAlert = arcadeAlert;
+window.arcadeConfirm = arcadeConfirm;
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -58,10 +114,10 @@ function escapeHtml(value) {
 
 // ===== WINTER SEASON DRESSING =====
 // Snow, the snowy sector and festive enemies are on while WELCOME 2027 runs
-// (14 Dec 2026 – 31 Jan 2027, Italian time). season_pass.js corrects the client
+// (11 Dec 2026 – 31 Jan 2027, Italian time). season_pass.js corrects the client
 // clock with the server's; ?winter=1 / ?winter=0 forces it for testing.
 const WINTER_SEASON_RANGE = {
-  start: Date.parse('2026-12-13T23:00:00Z'),   // 14 Dec, 00:00 Rome
+  start: Date.parse('2026-12-10T23:00:00Z'),   // 11 Dec, 00:00 Rome
   part2: Date.parse('2026-12-27T23:00:00Z'),   // 28 Dec: festive boss, New Year event
   newYear: Date.parse('2026-12-31T23:00:00Z'), // 1 Jan 2027, 00:00 Rome
   end: Date.parse('2027-01-31T23:00:00Z')
@@ -97,7 +153,8 @@ function isWinterPart2() {
 // Earned badges shown next to a nickname (leaderboards, menu, profile).
 // Only known ids are rendered, so nothing user-supplied reaches the markup.
 const PILOT_BADGES = {
-  og26: { label: 'OG 26', title: 'Streak invernale completata · WELCOME 2027' }
+  og26:    { label: 'OG 26',    title: 'Streak invernale completata · WELCOME 2027' },
+  pioneer: { label: 'PIONIERE', title: 'In volo prima del rilancio di dicembre 2026' }
 };
 
 function badgeHtml(badges) {
@@ -187,187 +244,7 @@ class ParticleSystem {
   }
 }
 
-// ===== SOUND SYSTEM =====
-let audioCtx = null;
-let soundtrackGain = null;
-let soundtrackTimer = null;
-let soundtrackStarted = false;
-let soundtrackStep = 0;
-
-const MIN_AUDIO_GAIN = 0.0001;
-const SOUNDTRACK_VOLUME_MULTIPLIER = 0.16;
-
-const SOUNDTRACK_PATTERN = [
-  { lead: [659.25, 783.99, 880, 783.99], bass: [220, 220] },
-  { lead: [698.46, 880, 987.77, 880], bass: [233.08, 233.08] },
-  { lead: [783.99, 987.77, 1174.66, 987.77], bass: [261.63, 261.63] },
-  { lead: [698.46, 880, 783.99, 659.25], bass: [196, 220] }
-];
-
-function getAudioCtx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  return audioCtx;
-}
-
-function playTone(freq, type, duration, volume = 0.3, detune = 0) {
-  if (window.audioMuted) return;
-  const effectiveVolume = volume * (window.audioVolume ?? 1);
-  if (effectiveVolume <= 0) return;
-  try {
-    const ctx = getAudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    osc.detune.setValueAtTime(detune, ctx.currentTime);
-    gain.gain.setValueAtTime(effectiveVolume, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + duration);
-  } catch (e) {}
-}
-
-function getSoundtrackGain() {
-  const ctx = getAudioCtx();
-  if (!soundtrackGain) {
-    soundtrackGain = ctx.createGain();
-    soundtrackGain.gain.setValueAtTime(0, ctx.currentTime);
-    soundtrackGain.connect(ctx.destination);
-  }
-  syncBackgroundMusic();
-  return soundtrackGain;
-}
-
-function scheduleMusicVoice(freq, startAt, duration, volume, type, detune = 0) {
-  const ctx = getAudioCtx();
-  const bus = getSoundtrackGain();
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, startAt);
-  osc.detune.setValueAtTime(detune, startAt);
-
-  gain.gain.setValueAtTime(MIN_AUDIO_GAIN, startAt);
-  gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.04);
-  gain.gain.exponentialRampToValueAtTime(MIN_AUDIO_GAIN, startAt + duration);
-
-  osc.connect(gain);
-  gain.connect(bus);
-  osc.start(startAt);
-  osc.stop(startAt + duration + 0.05);
-}
-
-function scheduleNextSoundtrackBar() {
-  if (!soundtrackStarted) return;
-
-  const ctx = getAudioCtx();
-  const bar = SOUNDTRACK_PATTERN[soundtrackStep % SOUNDTRACK_PATTERN.length];
-  const startAt = ctx.currentTime + 0.08;
-
-  bar.lead.forEach((freq, index) => {
-    const noteAt = startAt + index * 0.42;
-    scheduleMusicVoice(freq, noteAt, 0.34, 0.08, 'triangle');
-    scheduleMusicVoice(freq / 2, noteAt, 0.26, 0.025, 'sine', -3);
-  });
-
-  bar.bass.forEach((freq, index) => {
-    const noteAt = startAt + index * 0.84;
-    scheduleMusicVoice(freq, noteAt, 0.68, 0.09, 'sawtooth');
-    scheduleMusicVoice(freq * 1.5, noteAt, 0.32, 0.03, 'triangle');
-  });
-
-  soundtrackStep++;
-  soundtrackTimer = setTimeout(scheduleNextSoundtrackBar, 1680);
-}
-
-function syncBackgroundMusic() {
-  if (!soundtrackGain || !audioCtx) return;
-  const ctx = getAudioCtx();
-  const targetGain = window.audioMuted ? MIN_AUDIO_GAIN : Math.max(MIN_AUDIO_GAIN, (window.audioVolume ?? 1) * SOUNDTRACK_VOLUME_MULTIPLIER);
-  soundtrackGain.gain.cancelScheduledValues(ctx.currentTime);
-  soundtrackGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.12);
-}
-
-function startBackgroundMusic() {
-  try {
-    getAudioCtx();
-    getSoundtrackGain();
-    syncBackgroundMusic();
-    if (soundtrackStarted) return;
-    soundtrackStarted = true;
-    scheduleNextSoundtrackBar();
-  } catch (e) {}
-}
-
-function tryUnlockBackgroundMusic() {
-  if (soundtrackStarted) return;
-  startBackgroundMusic();
-  if (soundtrackStarted) {
-    document.removeEventListener('pointerdown', tryUnlockBackgroundMusic);
-    document.removeEventListener('keydown', tryUnlockBackgroundMusic);
-  }
-}
-
-window.startBackgroundMusic = startBackgroundMusic;
-window.syncBackgroundMusic = syncBackgroundMusic;
-document.addEventListener('pointerdown', tryUnlockBackgroundMusic, { passive: true });
-document.addEventListener('keydown', tryUnlockBackgroundMusic);
-
-const Sounds = {
-  shoot() { playTone(880, 'square', 0.07, 0.15); },
-  explosion(big = false) {
-    if (window.audioMuted) return;
-    const vol = window.audioVolume ?? 1;
-    const ctx = getAudioCtx();
-    try {
-      const noise = ctx.createOscillator();
-      const gain = ctx.createGain();
-      noise.type = 'sawtooth';
-      noise.frequency.setValueAtTime(big ? 80 : 200, ctx.currentTime);
-      noise.frequency.exponentialRampToValueAtTime(20, ctx.currentTime + (big ? 0.6 : 0.25));
-      gain.gain.setValueAtTime(big ? 0.5 * vol : 0.3 * vol, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (big ? 0.6 : 0.25));
-      noise.connect(gain);
-      gain.connect(ctx.destination);
-      noise.start();
-      noise.stop(ctx.currentTime + (big ? 0.6 : 0.25));
-    } catch (e) {}
-  },
-  hit() { playTone(440, 'square', 0.08, 0.2); },
-  powerup() {
-    playTone(440, 'sine', 0.1, 0.25);
-    setTimeout(() => playTone(550, 'sine', 0.1, 0.25), 80);
-    setTimeout(() => playTone(660, 'sine', 0.15, 0.25), 160);
-  },
-  levelup() {
-    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 'square', 0.15, 0.3), i * 100));
-  },
-  abilityUse() { playTone(330, 'sawtooth', 0.12, 0.3); },
-  die() { playTone(100, 'sawtooth', 0.6, 0.4); }
-};
-
-// Each sound plays at most once per window: with 5 gun streams and dozens of
-// hits per second, unthrottled oscillators pile up and stutter the frame rate
-// on phones, and the extra copies are inaudible anyway.
-(function throttleSounds() {
-  const gap = { shoot: 70, hit: 45, explosion: 40, coin: 30, powerup: 80 };
-  const last = {};
-  for (const name of Object.keys(Sounds)) {
-    const fn = Sounds[name];
-    const min = gap[name] || 0;
-    if (!min) continue;
-    Sounds[name] = function (...args) {
-      const now = performance.now();
-      if (now - (last[name] || 0) < min) return;
-      last[name] = now;
-      return fn.apply(this, args);
-    };
-  }
-})();
+// Sound and music: audio.js
 
 // Frame limiter for every animation loop. 90/120/144 Hz screens would
 // otherwise draw up to twice as often as a 60 Hz one, and phones heat up and

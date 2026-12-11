@@ -55,11 +55,17 @@ app.use(express.json({ limit: '16kb' }));
 // Malformed JSON / oversized bodies should answer in the API's own shape.
 app.use((err, req, res, next) => {
   if (err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large' || err instanceof SyntaxError)) {
-    return res.status(400).json({ success: false, error: 'Invalid request body' });
+    return res.status(400).json({ success: false, error: 'Richiesta non valida' });
   }
   return next(err);
 });
 
+// The service worker must always be re-checked, or a stale one could pin an
+// old version of the game on players' phones.
+app.get('/sw.js', staticLimiter, (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('application/javascript').sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
 app.use(staticLimiter, express.static(path.join(__dirname, 'public')));
 
 // Public auth routes (stricter authLimiter applied within the router)
@@ -73,7 +79,7 @@ app.use('/api/leaderboard', apiLimiter, leaderboardRoutes);
 
 // The newest columns in db/schema.sql: if selecting them fails, the SQL script
 // has not been re-run on this database yet.
-const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles';
+const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign';
 
 // Deployment diagnostics. Deliberately says whether things work, never why in
 // detail and never a secret — the reasons go to the server logs.
@@ -89,7 +95,9 @@ app.get('/api/health', apiLimiter, async (req, res) => {
     if (!error) {
       status = 'ok';
       const { error: colErr } = await getDB().from('users').select(SCHEMA_PROBE_COLUMNS).limit(1);
-      schema = colErr ? 'outdated' : 'current';
+      // and the newest table (Sfida del giorno)
+      const { error: tblErr } = colErr ? { error: colErr } : await getDB().from('daily_runs').select('id').limit(1);
+      schema = colErr || tblErr ? 'outdated' : 'current';
     } else {
       console.error('[health] database check failed:', error.message);
       const denied = /permission denied|not authorized|unauthorized|JWT|row-level security|42501|401|403/i
@@ -124,7 +132,7 @@ app.get('/api/health', apiLimiter, async (req, res) => {
 
 // Unknown API paths must not fall through to the SPA shell
 app.use('/api', (req, res) => {
-  res.status(404).json({ success: false, error: 'Not found' });
+  res.status(404).json({ success: false, error: 'Non trovato' });
 });
 
 // Public pages with clean URLs: account deletion for players who cannot sign in,
@@ -154,7 +162,7 @@ app.get('*', staticLimiter, (req, res) => {
 app.use((err, req, res, next) => {
   console.error('[unhandled]', err && (err.stack || err.message || err));
   if (res.headersSent) return;
-  res.status(500).json({ success: false, error: 'Something went wrong. Please try again.' });
+  res.status(500).json({ success: false, error: 'Qualcosa è andato storto. Riprova.' });
 });
 
 // Tests import the routers directly; don't bind a port under Jest.
@@ -163,7 +171,7 @@ if (!isTest) {
     .then(() => {
       if (IS_SERVERLESS) return; // nothing to listen on
       app.listen(PORT, () => {
-        console.log(`Galactic Shooter server running on port ${PORT} (${isProduction ? 'production' : 'development'})`);
+        console.log(`Pixels Invaders Shooter server running on port ${PORT} (${isProduction ? 'production' : 'development'})`);
       });
     })
     .catch(err => {

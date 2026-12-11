@@ -16,7 +16,7 @@ function userLock(name) {
 
     const key = `${name}:${userId}`;
     if (ACTIVE.has(key)) {
-      return res.json({ success: false, error: 'Request already in progress' });
+      return res.json({ success: false, error: 'Richiesta già in corso' });
     }
 
     ACTIVE.add(key);

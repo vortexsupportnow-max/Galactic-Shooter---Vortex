@@ -26,7 +26,14 @@ class HUD {
     ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   }
 
-  draw(ctx, gs) {
+  draw(ctx, gs, game) {
+    // Wide screens (PC): the HUD lives in the side panels, the canvas keeps
+    // only the boss bar so the playfield stays clear
+    if (document.body.classList.contains('hud-wide')) {
+      SideHud.update(gs, game);
+      if (gs.boss) { ctx.save(); this._bossBar(ctx, gs, 480, 14); ctx.restore(); }
+      return;
+    }
     const W = 480;
     const now = performance.now();
     const p = gs.player;
@@ -96,7 +103,7 @@ class HUD {
     ctx.textAlign = 'center';
     ctx.font = gameFont(6);
     ctx.fillStyle = '#00e5ff';
-    ctx.fillText(`WAVE ${gs.wave}`, W / 2, 13);
+    ctx.fillText(gs.waveName || `WAVE ${gs.wave}`, W / 2, 13);
     ctx.font = gameFont(11);
     ctx.fillStyle = '#ffffff';
     ctx.shadowColor = gs.odTimer > 0 ? '#ffcc33' : '#00ffff';
@@ -105,28 +112,7 @@ class HUD {
     ctx.shadowBlur = 0;
 
     if (gs.boss) {
-      const bossBarW = 260, bossBarH = 9;
-      const bx = (W - bossBarW) / 2, by = 38;
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(bx - 2, by - 2, bossBarW + 4, bossBarH + 4);
-      ctx.strokeStyle = 'rgba(255,0,136,0.6)';
-      ctx.strokeRect(bx - 2.5, by - 2.5, bossBarW + 5, bossBarH + 5);
-      ctx.fillStyle = '#2a0011';
-      ctx.fillRect(bx, by, bossBarW, bossBarH);
-      const bossRatio = Math.max(0, gs.boss.hp / gs.boss.maxHp);
-      const bossGrad = ctx.createLinearGradient(bx, 0, bx + bossBarW, 0);
-      bossGrad.addColorStop(0, '#ff0088');
-      bossGrad.addColorStop(1, '#ff44ff');
-      ctx.fillStyle = bossGrad;
-      ctx.fillRect(bx, by, bossBarW * bossRatio, bossBarH);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      for (let t = 0.25; t < 1; t += 0.25) ctx.fillRect(bx + bossBarW * t, by, 1, bossBarH);
-      ctx.font = gameFont(5);
-      ctx.fillStyle = '#ffffff';
-      ctx.textBaseline = 'middle';
-      const bossName = typeof gs.boss._bossName === 'function' ? gs.boss._bossName() : 'MOTHERSHIP';
-      ctx.fillText(bossName, W / 2, by + bossBarH / 2 + 1);
-      ctx.textBaseline = 'alphabetic';
+      this._bossBar(ctx, gs, W, 38);
     } else {
       const total = gs.waveTotal || 1;
       const remaining = gs.enemies.length + (gs.spawnQueue ? gs.spawnQueue.length : 0);
@@ -333,9 +319,8 @@ class HUD {
     if (gs.scoreBoostTimer > 0) effects.push({ name: 'PUNTI ×2', color: '#ffdd33', t: gs.scoreBoostTimer });
     if (gs.magnetTimer > 0)     effects.push({ name: 'CALAMITA', color: '#ff66aa', t: gs.magnetTimer });
     if (p.magneticField)  effects.push({ name: 'REFLECT',   color: '#44ffff', t: p.magneticFieldTimer });
-    if (p.gravityWell)    effects.push({ name: `GRAVITY ${p.gravityCharge}`, color: '#cc88ff', t: p.gravityWellTimer });
     if (gs.timeSlow)      effects.push({ name: 'SLOW',      color: '#aa44ff', t: gs.timeSlowTimer });
-    if (gs.freezeActive)  effects.push({ name: 'FREEZE',    color: '#44aaff', t: gs.freezeTimer });
+    if (gs.empActive)     effects.push({ name: 'EMP',       color: '#88ffff', t: gs.empTimer });
 
     for (const eff of effects.slice(0, 5)) {
       const label = `${eff.name} ${(Math.max(0, eff.t) / 1000).toFixed(1)}s`;
@@ -375,5 +360,163 @@ class HUD {
     ctx.restore();
   }
 
+  _bossBar(ctx, gs, W, by) {
+      const bossBarW = 260, bossBarH = 9;
+      const bx = (W - bossBarW) / 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(bx - 2, by - 2, bossBarW + 4, bossBarH + 4);
+      ctx.strokeStyle = 'rgba(255,0,136,0.6)';
+      ctx.strokeRect(bx - 2.5, by - 2.5, bossBarW + 5, bossBarH + 5);
+      ctx.fillStyle = '#2a0011';
+      ctx.fillRect(bx, by, bossBarW, bossBarH);
+      const bossRatio = Math.max(0, gs.boss.hp / gs.boss.maxHp);
+      const bossGrad = ctx.createLinearGradient(bx, 0, bx + bossBarW, 0);
+      bossGrad.addColorStop(0, '#ff0088');
+      bossGrad.addColorStop(1, '#ff44ff');
+      ctx.fillStyle = bossGrad;
+      ctx.fillRect(bx, by, bossBarW * bossRatio, bossBarH);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      for (let t = 0.25; t < 1; t += 0.25) ctx.fillRect(bx + bossBarW * t, by, 1, bossBarH);
+      ctx.font = gameFont(5);
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'middle';
+      const bossName = typeof gs.boss._bossName === 'function' ? gs.boss._bossName() : 'MOTHERSHIP';
+      ctx.fillText(bossName, W / 2, by + bossBarH / 2 + 1);
+      ctx.textBaseline = 'alphabetic';
+  }
+
   triggerComboFlash() { this.comboFlash = 300; }
 }
+
+// ── Side panels (PC) ─────────────────────────────────────────────────────────
+// On wide screens without touch the HUD moves out of the playfield into two
+// arcade panels beside it (#hud-side-left / #hud-side-right in index.html).
+// update() runs every frame but touches the DOM only when a value changes.
+const SideHud = (() => {
+  let els = null, game = null;
+  const last = {};
+  const $ = id => document.getElementById(id);
+  const set = (key, el, prop, val) => {
+    if (last[key] === val) return;
+    last[key] = val;
+    if (prop === 'text') el.textContent = val;
+    else if (prop === 'html') el.innerHTML = val;
+    else if (prop === 'width') el.style.width = val;
+    else if (prop === 'class') el.className = val;
+    else if (prop === 'color') el.style.color = val;
+    else if (prop === 'style') el.setAttribute('style', val);
+  };
+  const fmt = n => Math.round(n).toLocaleString('it-IT');
+  const time = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+  function init() {
+    els = {
+      score: $('hs-score'), best: $('hs-best'), bestRow: $('hs-best-row'),
+      wave: $('hs-wave'), waveBar: $('hs-wave-bar'), mult: $('hs-mult'), chain: $('hs-chain'), chainBar: $('hs-chain-bar'),
+      medal: $('hs-medal'), time: $('hs-time'), kills: $('hs-kills'),
+      hp: $('hs-hp'), hpBar: $('hs-hp-bar'), lives: $('hs-lives'), weapon: $('hs-weapon'), cores: $('hs-cores'),
+      od: $('hs-od'), odBar: $('hs-od-bar'), slots: $('hs-slots'), effects: $('hs-effects'), perks: $('hs-perks')
+    };
+    // abilities are clickable too
+    els.slots.addEventListener('click', e => {
+      const b = e.target.closest('[data-slot]');
+      if (b && game && game.gs && !game.gs.gameOver) game._useAbility(+b.dataset.slot);
+    });
+    $('hs-od-box').addEventListener('click', () => { if (game && game.gs) game._activateOverdrive(); });
+  }
+
+  function slotHtml(a, i, key) {
+    if (!a) return `<div class="hs-slot is-empty" data-slot="${i}"><span class="hs-key">${key}</span><span class="hs-slot-name">${i === 3 ? 'BONUS' : 'VUOTO'}</span></div>`;
+    const col = RARITY_COLORS[a.rarity] || '#aaa';
+    return `<div class="hs-slot" data-slot="${i}" style="--c:${col}"><span class="hs-key">${key}</span>` +
+      `<img src="${GameAssets.abilityIconURL(a.id, a.rarity)}" alt="">` +
+      `<span class="hs-slot-name">${escapeHtml(a.name.toUpperCase())}</span><span class="hs-slot-lv">${i === 3 ? '×1' : 'LV' + (a.level || 1)}</span>` +
+      `<i class="hs-cd"></i><b class="hs-cd-s"></b></div>`;
+  }
+
+  function update(gs, g) {
+    if (!els) init();
+    game = g;
+    const p = gs.player;
+    const now = performance.now();
+    // left: run
+    set('score', els.score, 'text', fmt(g && g.hud ? g.hud.shownScore : gs.score));
+    set('best', els.best, 'text', gs.bestScore > 0 ? fmt(Math.max(gs.bestScore, gs.score)) : '-');
+    set('wave', els.wave, 'text', gs.waveName || `WAVE ${gs.wave}`);
+    const total = gs.waveTotal || 1;
+    const remaining = gs.enemies.length + (gs.spawnQueue ? gs.spawnQueue.length : 0);
+    const prog = gs.boss ? Math.max(0, gs.boss.hp / gs.boss.maxHp) : Math.max(0, total - remaining) / total;
+    set('waveBar', els.waveBar, 'style', `width:${(prog * 100).toFixed(1)}%;background:${gs.boss ? '#ff2a8a' : 'var(--arc-cyan)'}`);
+    let mColor = '#8fa0c8';
+    if (gs.mult >= 7) mColor = '#ff3355'; else if (gs.mult >= 4) mColor = '#ff8800'; else if (gs.mult >= 2) mColor = '#ffdd00'; else if (gs.mult > 1) mColor = '#ccff66';
+    set('mult', els.mult, 'text', `×${gs.mult.toFixed(2)}`);
+    set('multC', els.mult, 'color', mColor);
+    set('chain', els.chain, 'text', String(gs.chain));
+    const left = gs.chain > 0 ? Math.max(0, 1 - (gs.chainTimer || 0) / (gs.chainWindow || CHAIN_WINDOW)) : 0;
+    set('chainBar', els.chainBar, 'style', `width:${(left * 100).toFixed(0)}%;background:${left < 0.3 && Math.sin(now * 0.03) > 0 ? '#fff' : mColor}`);
+    set('medal', els.medal, 'text', formatNumber(MEDAL_VALUES[Math.min(gs.medalLevel, MEDAL_VALUES.length - 1)]));
+    set('time', els.time, 'text', time(gs.time || 0));
+    set('kills', els.kills, 'text', fmt(gs.enemiesKilled || 0));
+
+    // right: ship
+    const hpR = Math.max(0, p.hp / p.maxHp);
+    set('hp', els.hp, 'text', `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`);
+    set('hpBar', els.hpBar, 'style', `width:${(hpR * 100).toFixed(1)}%;background:${hpR <= 0.3 ? '#ff2244' : hpR <= 0.6 ? '#ff9a3a' : '#2bff88'}`);
+    set('lives', els.lives, 'text', '▲'.repeat(Math.max(0, p.lives)) + (p.phoenixReady ? ' ✹' : ''));
+    const lvl = p.effectiveWeaponLevel;
+    let pips = '';
+    for (let i = 0; i < WEAPON_MAX_LEVEL; i++) pips += `<i class="${i < lvl ? (i >= p.weaponLevel ? 'is-boost' : 'is-on') : ''}"></i>`;
+    set('weapon', els.weapon, 'html', pips);
+    set('cores', els.cores, 'style', `width:${p.weaponLevel >= WEAPON_MAX_LEVEL ? 100 : (100 * p.cores / p.coresForNext).toFixed(0)}%`);
+    const odRatio = gs.odTimer > 0 ? gs.odTimer / OVERDRIVE_DURATION : gs.od / 100;
+    const odFull = gs.od >= 100 && gs.odTimer <= 0;
+    set('odBar', els.odBar, 'style', `width:${(odRatio * 100).toFixed(1)}%`);
+    set('od', els.od, 'text', gs.odTimer > 0 ? 'OVERDRIVE ×2' : odFull ? 'PRONTO · SPAZIO' : `${Math.floor(gs.od)}%`);
+    set('odC', els.od, 'class', odFull ? 'hs-val is-blink' : 'hs-val');
+
+    // abilities: rebuild when the loadout changes, then only the cooldowns
+    const slots = [0, 1, 2].map(i => gs.abilitySlots[i]).concat([gs.bonusSlot]);
+    const sig = slots.map(a => a ? a.id + (a.level || 1) : '-').join('|');
+    if (last.slotsSig !== sig) {
+      last.slotsSig = sig;
+      els.slots.innerHTML = slots.map((a, i) => slotHtml(a, i, i < 3 ? HUD_SLOT_KEYS[i] : 'F')).join('');
+      els.slotEls = [...els.slots.children];
+    }
+    slots.forEach((a, i) => {
+      if (!a || i === 3) return;
+      const el = els.slotEls[i];
+      const k = a.cooldown > 0 ? a.cooldown / (a.cooldownMax || 1) : 0;
+      const v = k > 0 ? `${(k * 360).toFixed(0)}|${Math.ceil(a.cooldown / 1000)}` : 'ready';
+      if (last['cd' + i] === v) return;
+      last['cd' + i] = v;
+      el.classList.toggle('is-ready', !k);
+      el.querySelector('.hs-cd').style.setProperty('--k', `${(k * 360).toFixed(0)}deg`);
+      el.querySelector('.hs-cd-s').textContent = k ? Math.ceil(a.cooldown / 1000) : '';
+    });
+
+    // active effects and upgrades
+    const fx = [];
+    if (p.shielded) fx.push(['SCUDO', '#00ffff', p.shieldTimer]);
+    if (p.overcharge) fx.push(['OVERCHARGE', '#ffff00', p.overchargeTimer]);
+    if (p.tripleShot) fx.push(['ARMA+', '#ffee66', p.tripleShotTimer]);
+    if (p.spreadShot) fx.push(['SPREAD', '#88ffff', p.spreadShotTimer]);
+    if (p.rapidFire) fx.push(['RAPID', '#ff8800', p.rapidFireTimer]);
+    if (p.laserActive) fx.push(['LASER', '#ff3366', p.laserTimer]);
+    if (p.homingShot) fx.push(['RICERCA', '#66ffcc', p.homingShotTimer]);
+    if (p.piercing && !p.overdrive) fx.push(['PERFORANTI', '#aaccff', p.piercingTimer]);
+    if (gs.scoreBoostTimer > 0) fx.push(['PUNTI ×2', '#ffdd33', gs.scoreBoostTimer]);
+    if (gs.magnetTimer > 0) fx.push(['CALAMITA', '#ff66aa', gs.magnetTimer]);
+    if (p.magneticField) fx.push(['REFLECT', '#44ffff', p.magneticFieldTimer]);
+    if (gs.timeSlow) fx.push(['SLOW', '#aa44ff', gs.timeSlowTimer]);
+    if (gs.empActive) fx.push(['EMP', '#88ffff', gs.empTimer]);
+    set('fx', els.effects, 'html', fx.length
+      ? fx.map(([n, c, t]) => `<div class="hs-fx${t < 1000 ? ' is-ending' : ''}"><i style="background:${c}"></i>${n}<span>${(Math.max(0, t) / 1000).toFixed(1)}s</span></div>`).join('')
+      : '<div class="hs-none">NESSUNO</div>');
+    const perks = Object.keys(gs.perks || {}).filter(id => PERKS[id]);
+    set('perks', els.perks, 'html', perks.length
+      ? perks.map(id => `<span class="hs-perk" title="${escapeHtml(PERKS[id].name)}">${PERKS[id].icon}${gs.perks[id] > 1 ? `<b>${gs.perks[id]}</b>` : ''}</span>`).join('')
+      : '<div class="hs-none">DOPO OGNI BOSS</div>');
+  }
+
+  return { update };
+})();

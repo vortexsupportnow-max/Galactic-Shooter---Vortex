@@ -6,6 +6,9 @@ const { generateRecoveryCode, hashRecoveryCode } = require('../lib/recoveryCode'
 const userLock = require('../middleware/userLock');
 const { startRun, consumeRun } = require('../lib/runSession');
 const S = require('../lib/season');
+const C = require('../lib/campaign');
+const D = require('../lib/daily');
+const RUN_SESSION = require('../lib/runSession');
 
 const router = express.Router();
 
@@ -16,8 +19,7 @@ const CRATE_TYPES = {
     pool: [
       ...Array(50).fill('common'),
       ...Array(30).fill('rare'),
-      ...Array(15).fill('epic'),
-      ...Array(5).fill('legendary')
+      ...Array(20).fill('epic')
     ]
   },
   galactic: {
@@ -26,8 +28,7 @@ const CRATE_TYPES = {
     pool: [
       ...Array(20).fill('common'),
       ...Array(40).fill('rare'),
-      ...Array(30).fill('epic'),
-      ...Array(10).fill('legendary')
+      ...Array(40).fill('epic')
     ]
   },
   void: {
@@ -35,30 +36,39 @@ const CRATE_TYPES = {
     abilitiesCount: 3,
     pool: [
       ...Array(10).fill('rare'),
-      ...Array(50).fill('epic'),
-      ...Array(40).fill('legendary')
+      ...Array(90).fill('epic')
     ]
   }
 };
 
 const ABILITIES_BY_RARITY = {
-  common: ['shield', 'speed_boost', 'triple_shot', 'frag_bomb', 'rapid_fire', 'heal', 'spread_shot', 'homing'],
-  rare: ['laser', 'magnetic_field', 'clone', 'time_slow', 'piercing', 'ricochet', 'overcharge', 'drone'],
-  epic: ['black_hole', 'emp', 'rain_of_fire', 'chain_lightning', 'vortex', 'gravity_well', 'turret', 'freeze'],
-  legendary: ['god_mode', 'nuke', 'time_warp', 'phoenix', 'singularity', 'storm']
+  common: ['shield', 'speed_boost', 'triple_shot', 'frag_bomb', 'rapid_fire', 'heal', 'spread_shot', 'homing', 'missile_salvo', 'tractor_beam'],
+  rare: ['laser', 'magnetic_field', 'clone', 'time_slow', 'piercing', 'overcharge', 'drone'],
+  epic: ['black_hole', 'emp', 'rain_of_fire', 'chain_lightning', 'vortex'],
+  legendary: ['god_mode', 'nuke', 'time_warp', 'phoenix', 'storm']
 };
+
+// What crates, the wheel and the 30-day streak can give: every ability except
+// the ones earned in the campaign and the character tasks (lib/campaign.js).
+// Legendaries are all locked, so a 'legendary' roll falls back to epic.
+const DROP_POOL = Object.fromEntries(Object.entries(ABILITIES_BY_RARITY)
+  .map(([rarity, ids]) => [rarity, ids.filter(id => !C.LOCKED_ABILITIES[id])]));
+function dropPool(rarity) {
+  return DROP_POOL[rarity] && DROP_POOL[rarity].length ? DROP_POOL[rarity] : DROP_POOL.epic;
+}
 
 const WHEEL_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 const WHEEL_REWARDS = [
-  { id: 'coins', kind: 'coins', amount: 750, weight: 28, title: 'COINS', description: '🪙 +750 COINS' },
-  { id: 'gems', kind: 'gems', amount: 25, weight: 22, title: 'GEMS', description: '💎 +25 GEMS' },
-  { id: 'ability_common', kind: 'ability', rarity: 'common', weight: 16, title: 'COMMON ABILITY', description: 'Unlock or upgrade a COMMON ability' },
-  { id: 'ability_rare', kind: 'ability', rarity: 'rare', weight: 12, title: 'RARE ABILITY', description: 'Unlock or upgrade a RARE ability' },
-  { id: 'ability_epic', kind: 'ability', rarity: 'epic', weight: 8, title: 'EPIC ABILITY', description: 'Unlock or upgrade an EPIC ability' },
-  { id: 'ability_legendary', kind: 'ability', rarity: 'legendary', weight: 4, title: 'LEGENDARY ABILITY', description: 'Unlock or upgrade a LEGENDARY ability' },
-  { id: 'crate_mystery', kind: 'crate', crateType: 'mystery', weight: 7, title: 'MYSTERY CRATE', description: '📦 Free 10-gem crate' },
-  { id: 'crate_void', kind: 'crate', crateType: 'void', weight: 3, title: 'VOID CRATE', description: '🕳️ Free 150-gem crate' }
+  { id: 'coins', kind: 'coins', amount: 750, weight: 28, title: 'MONETE', description: '🪙 +750 MONETE' },
+  { id: 'gems', kind: 'gems', amount: 25, weight: 22, title: 'GEMME', description: '💎 +25 GEMME' },
+  { id: 'ability_common', kind: 'ability', rarity: 'common', weight: 16, title: 'ABILITÀ COMUNE', description: 'Sblocca o potenzia un’abilità COMUNE' },
+  { id: 'ability_rare', kind: 'ability', rarity: 'rare', weight: 12, title: 'ABILITÀ RARA', description: 'Sblocca o potenzia un’abilità RARA' },
+  { id: 'ability_epic', kind: 'ability', rarity: 'epic', weight: 8, title: 'ABILITÀ EPICA', description: 'Sblocca o potenzia un’abilità EPICA' },
+  { id: 'ability_epic_2', kind: 'ability', rarity: 'epic', weight: 4, title: 'ABILITÀ EPICA', description: 'Sblocca o potenzia un’abilità EPICA' },
+  { id: 'crate_mystery', kind: 'crate', crateType: 'mystery', weight: 7, title: 'CASSA MYSTERY', description: '📦 Cassa Mystery gratis' },
+  { id: 'crate_void', kind: 'crate', crateType: 'void', weight: 3, title: 'CASSA VOID', description: '🕳️ Cassa Void gratis' }
 ];
+const RARITY_IT = { common: 'COMUNE', rare: 'RARA', epic: 'EPICA', legendary: 'LEGGENDARIA' };
 const MAXED_ABILITY_COMPENSATION = { common: 1000, rare: 2500, epic: 6000, legendary: 15000 };
 
 // ── Skin system ───────────────────────────────────────────────────────────────
@@ -76,20 +86,14 @@ const SKINS = {
   celestial:         { id: 'celestial',          name: 'Celestial Dragon',  rarity: 'epic',      boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.20, extra_lives: 1, starting_shield: false } },
   quantum_rift:      { id: 'quantum_rift',       name: 'Quantum Rift',      rarity: 'epic',      boost: { coins_mult: 1.15, gems_mult: 1.15, score_mult: 1.00, extra_lives: 0, starting_shield: true  } },
   galactic_overlord: { id: 'galactic_overlord',  name: 'Galactic Overlord', rarity: 'legendary', boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.25, extra_lives: 2, starting_shield: false } },
-  // Japan Season (pass-exclusive — Season 1, archived)
-  rising_sun:        { id: 'rising_sun',         name: 'Rising Sun',        rarity: 'epic',      season_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.20, extra_lives: 0, starting_shield: false } },
-  torii_gate:        { id: 'torii_gate',         name: 'Torii Gate',        rarity: 'legendary', season_exclusive: true, boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true  } },
-  // Italia Season (pass-exclusive — Season 2)
-  tricolore:         { id: 'tricolore',          name: 'Tricolore',         rarity: 'epic',      season_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.10, score_mult: 1.20, extra_lives: 0, starting_shield: false } },
-  colosseo:          { id: 'colosseo',           name: 'Colosseo',          rarity: 'legendary', season_exclusive: true, boost: { coins_mult: 1.25, gems_mult: 1.25, score_mult: 1.00, extra_lives: 1, starting_shield: true  } },
   // Streak-exclusive (day 30 reward — NOT obtainable from crates)
   streak_inferno:    { id: 'streak_inferno',     name: 'Streak Inferno',    rarity: 'legendary', streak_exclusive: true, boost: { coins_mult: 1.35, gems_mult: 1.35, score_mult: 1.30, extra_lives: 2, starting_shield: true  } },
-  // Boss Rush Exclusive auras
-  br_singularity:    { id: 'br_singularity',     name: 'SINGULARITY',       rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.40, extra_lives: 0, starting_shield: false } },
-  br_nova_crown:     { id: 'br_nova_crown',      name: 'NOVA CROWN',        rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.40, gems_mult: 1.40, score_mult: 1.00, extra_lives: 0, starting_shield: false } },
-  br_void_wraith:    { id: 'br_void_wraith',     name: 'VOID WRAITH',       rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.35, extra_lives: 1, starting_shield: false } },
-  br_binary_star:    { id: 'br_binary_star',     name: 'BINARY STAR',       rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.20, gems_mult: 1.20, score_mult: 1.20, extra_lives: 0, starting_shield: true  } },
-  br_eternal_nemesis:{ id: 'br_eternal_nemesis', name: 'ETERNAL NEMESIS',   rarity: 'legendary', boss_rush_exclusive: true, boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.50, extra_lives: 2, starting_shield: true  } },
+  // Campaign auras (Lunar Mission rewards — NOT obtainable from crates)
+  br_singularity:    { id: 'br_singularity',     name: 'SINGULARITY',       rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.40, extra_lives: 0, starting_shield: false } },
+  br_nova_crown:     { id: 'br_nova_crown',      name: 'NOVA CROWN',        rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.40, gems_mult: 1.40, score_mult: 1.00, extra_lives: 0, starting_shield: false } },
+  br_void_wraith:    { id: 'br_void_wraith',     name: 'VOID WRAITH',       rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.00, gems_mult: 1.00, score_mult: 1.35, extra_lives: 1, starting_shield: false } },
+  br_binary_star:    { id: 'br_binary_star',     name: 'BINARY STAR',       rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.20, gems_mult: 1.20, score_mult: 1.20, extra_lives: 0, starting_shield: true  } },
+  br_eternal_nemesis:{ id: 'br_eternal_nemesis', name: 'ETERNAL NEMESIS',   rarity: 'legendary', campaign_exclusive: true, boost: { coins_mult: 1.30, gems_mult: 1.30, score_mult: 1.50, extra_lives: 2, starting_shield: true  } },
   // WELCOME 2027 · Winter Season (pass, calendar, missions and streak — see lib/season.js)
   ...S.SEASON_SKINS
 };
@@ -99,7 +103,7 @@ const SKINS_BY_RARITY = {
   rare:      ['phantom', 'crimson_nova', 'nebula', 'thunder'],
   epic:      ['void_wraith', 'celestial', 'quantum_rift'],
   legendary: ['galactic_overlord']
-  // Note: season skins (rising_sun, torii_gate, tricolore, colosseo) are excluded — pass-exclusive only
+  // Note: season, streak and campaign auras are excluded — never from crates
 };
 
 const SKIN_CRATE_TYPES = {
@@ -115,16 +119,10 @@ const SKIN_CRATE_TYPES = {
 
 // ── Season-exclusive content (pass-only abilities/skins) ──────────────────────
 // These IDs exist in the game but are NOT in the regular ABILITIES_BY_RARITY crate pools.
-const SEASON_EXCLUSIVE_ABILITIES = ['bushido_blade', 'sakura_storm', 'pesto_genovese', 'pizza_gigante', ...Object.keys(S.SEASON_ABILITIES)];
-const SEASON_EXCLUSIVE_SKINS     = ['rising_sun', 'torii_gate', 'tricolore', 'colosseo', 'comet_sleigh', 'aurora_borealis', 'midnight', 'space_reindeer'];
+const SEASON_EXCLUSIVE_ABILITIES = Object.keys(S.SEASON_ABILITIES);
+const SEASON_EXCLUSIVE_SKINS     = Object.keys(S.SEASON_SKINS).filter(id => S.SEASON_SKINS[id].season_exclusive);
 const STREAK_EXCLUSIVE_SKINS     = ['streak_inferno', 'north_star'];
-const ABILITY_RARITY_OVERRIDES = {
-  bushido_blade: 'rare',
-  sakura_storm: 'epic',
-  pesto_genovese: 'rare',
-  pizza_gigante: 'epic',
-  ...S.SEASON_ABILITIES
-};
+const ABILITY_RARITY_OVERRIDES = { ...S.SEASON_ABILITIES };
 
 // Every ability a user can legitimately own — used to reject made-up ids.
 const KNOWN_ABILITY_IDS = new Set([
@@ -169,7 +167,7 @@ const STREAK_REWARDS = [
   { day: 24, type: 'ability', rarity: 'epic' },
   { day: 25, type: 'gems',    amount: 20 },
   { day: 26, type: 'coins',   amount: 2000 },
-  { day: 27, type: 'ability', rarity: 'legendary' },
+  { day: 27, type: 'ability', rarity: 'epic' },
   { day: 28, type: 'gems',    amount: 25 },
   { day: 29, type: 'coins',   amount: 3000 },
   { day: 30, type: 'skin',    skinId: 'streak_inferno' }
@@ -180,8 +178,8 @@ const CLAIM_MISSION_LOCKS = new Set();
 // ── Season Pass ───────────────────────────────────────────────────────────────
 
 // Season 3 — WELCOME 2027 · Winter Season. All of its data (dates, missions,
-// tiers, advent calendar, 14-day streak) lives in lib/season.js. Older seasons
-// (japan_s1, italy_s2) are archived: what players claimed stays owned.
+// tiers, advent calendar, 14-day streak) lives in lib/season.js. The older
+// seasons' rewards were removed with the Dec 2026 relaunch reset.
 const SEASON_ID = S.SEASON.id;
 const SEASON_MISSIONS = S.MISSIONS;
 const PASS_TIERS = S.PASS_TIERS;
@@ -213,10 +211,10 @@ function validateRunStats(body) {
   const score = Number(raw.score);
   const wave = Number(raw.wave);
   if (!Number.isFinite(score) || !Number.isFinite(wave)) {
-    return { ok: false, error: 'Invalid run data' };
+    return { ok: false, error: 'Dati della partita non validi' };
   }
   if (score < 0 || wave < 1 || wave > MAX_WAVE) {
-    return { ok: false, error: 'Invalid run data' };
+    return { ok: false, error: 'Dati della partita non validi' };
   }
 
   const stats = {
@@ -228,14 +226,14 @@ function validateRunStats(body) {
   };
 
   if (stats.score > stats.wave * MAX_SCORE_PER_WAVE) {
-    return { ok: false, error: 'Run rejected: implausible score' };
+    return { ok: false, error: 'Partita rifiutata: punteggio non plausibile' };
   }
   if (stats.enemiesKilled > stats.wave * MAX_ENEMIES_PER_WAVE + 100) {
-    return { ok: false, error: 'Run rejected: implausible kill count' };
+    return { ok: false, error: 'Partita rifiutata: nemici abbattuti non plausibili' };
   }
   // Gems drop from kills (plus a few from bosses/milestones), never out of nowhere.
   if (stats.gemsCollected > stats.enemiesKilled + 50) {
-    return { ok: false, error: 'Run rejected: implausible gem count' };
+    return { ok: false, error: 'Partita rifiutata: gemme non plausibili' };
   }
   if (stats.abilitiesUsed > MAX_ABILITIES_USED) {
     stats.abilitiesUsed = MAX_ABILITIES_USED;
@@ -252,6 +250,11 @@ function validateRunStats(body) {
   stats.weaponMax = raw.weaponMax === true && stats.enemiesKilled >= 30;
   // A boss every 5 waves; at most one per boss wave reached can die in FURIA.
   stats.furyKills = within(toCount(raw.furyKills), bosses);
+  // Campaign tasks: ship parts drop from bosses (one each) and rarely from
+  // elites; boss kills must be known boss ids, at most one per boss wave.
+  stats.parts = within(toCount(raw.parts), bosses + Math.ceil(stats.wave / 2));
+  const bossKills = Array.isArray(raw.bossKills) ? raw.bossKills.filter(id => typeof id === 'string' && C.BOSS_IDS.includes(id)) : [];
+  stats.bossKills = bossKills.length <= bosses ? bossKills : [];
 
   return { ok: true, stats };
 }
@@ -344,7 +347,7 @@ function pickWheelReward() {
 }
 
 async function grantAbilityReward(supabase, userId, rarity) {
-  const abilityId = pickRandom(ABILITIES_BY_RARITY[rarity] || ABILITIES_BY_RARITY.common);
+  const abilityId = pickRandom(dropPool(rarity));
   const { data: existing, error: existingErr } = await supabase
     .from('user_abilities')
     .select('level')
@@ -363,8 +366,8 @@ async function grantAbilityReward(supabase, userId, rarity) {
       level: 1,
       alreadyOwned: false,
       maxedOut: false,
-      title: `${rarity.toUpperCase()} ABILITY`,
-      description: `Unlocked ${abilityId.replace(/_/g, ' ').toUpperCase()} (LV 1)`
+      title: `ABILITÀ ${RARITY_IT[rarity] || rarity.toUpperCase()}`,
+      description: `Sbloccata: ${abilityLabel(abilityId)} (LV 1)`
     };
   }
 
@@ -382,8 +385,8 @@ async function grantAbilityReward(supabase, userId, rarity) {
       level: existing.level + 1,
       alreadyOwned: true,
       maxedOut: false,
-      title: `${rarity.toUpperCase()} ABILITY`,
-      description: `${abilityId.replace(/_/g, ' ').toUpperCase()} upgraded to LV ${existing.level + 1}`
+      title: `ABILITÀ ${RARITY_IT[rarity] || rarity.toUpperCase()}`,
+      description: `${abilityLabel(abilityId)} sale al LV ${existing.level + 1}`
     };
   }
 
@@ -395,8 +398,8 @@ async function grantAbilityReward(supabase, userId, rarity) {
     alreadyOwned: true,
     maxedOut: true,
     coinsCompensation: compensation,
-    title: `${rarity.toUpperCase()} ABILITY`,
-    description: `${abilityId.replace(/_/g, ' ').toUpperCase()} is MAX — converted into 🪙 ${compensation}`
+    title: `ABILITÀ ${RARITY_IT[rarity] || rarity.toUpperCase()}`,
+    description: `${abilityLabel(abilityId)} è già al MAX: convertita in 🪙 ${compensation}`
   };
 }
 
@@ -523,7 +526,7 @@ async function fetchUserProfileData(supabase, userId) {
   const [userResult, abilitiesResult, achievementsResult, skinsResult, passResult, missionsResult] = await Promise.all([
     supabase
       .from('users')
-      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, ${STREAK_USER_COLUMNS}`)
+      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, campaign, ${STREAK_USER_COLUMNS}`)
       .eq('id', userId)
       .maybeSingle(),
     supabase
@@ -563,6 +566,9 @@ async function fetchUserProfileData(supabase, userId) {
     bonus_wheel_spins: userResult.data.bonus_wheel_spins || 0,
     upgrade_tokens: userResult.data.upgrade_tokens || 0,
     badges: userResult.data.badges || [],
+    // Classic runs drop ship parts once Bullone's tasks are open and unfinished
+    parts_hunt: C.taskUnlocked('bullone', (userResult.data.campaign || {}).stars || {})
+      && C.taskOf(userResult.data.campaign, 'bullone').i < C.TASKS.bullone.chain.length,
     wheel_available: getWheelAvailability(userResult.data.last_wheel_spin_at),
     streak: getStreakStatus(userResult.data),
     abilities: abilitiesResult.data || [],
@@ -602,7 +608,7 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
 
     const { data: user, error: userErr } = await supabase
       .from('users')
-      .select('nickname, max_score, max_wave, games_played, coins, gems, equipped_skin')
+      .select('nickname, max_score, max_wave, games_played, coins, gems, equipped_skin, campaign')
       .eq('id', userId)
       .single();
     if (userErr) throw new Error(userErr.message);
@@ -649,6 +655,19 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
 
     const newAchievements = await checkAchievements(supabase, userId, runStats);
 
+    // Campaign tasks (Bullone, Kira) advance with classic runs (non-fatal)
+    let tasksChanged = false;
+    try {
+      const camp = C.applyRunToTasks(user.campaign, runStats);
+      if (camp) {
+        const { error: campErr } = await supabase.from('users').update({ campaign: camp }).eq('id', userId);
+        if (campErr) throw new Error(campErr.message);
+        tasksChanged = true;
+      }
+    } catch (e) {
+      console.warn('campaign task update failed (non-fatal):', e.message);
+    }
+
     const { error: trimErr } = await supabase.rpc('trim_user_scores', { p_user_id: userId, p_keep: 10 });
     if (trimErr) console.warn('trim_user_scores failed (non-fatal):', trimErr.message);
 
@@ -672,7 +691,7 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
       }
     }
 
-    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements } });
+    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
@@ -690,7 +709,7 @@ router.post('/claim-tutorial-reward', userLock('claim-tutorial-reward'), async (
       .eq('achievement_id', 'tutorial_done')
       .maybeSingle();
 
-    if (existing) return res.json({ success: false, error: 'Tutorial reward already claimed' });
+    if (existing) return res.json({ success: false, error: 'Premio del tutorial già riscattato' });
 
     const { data: user } = await supabase
       .from('users')
@@ -727,7 +746,7 @@ router.post('/claim-streak', userLock('claim-streak'), async (req, res) => {
 
     if (isSeasonActive()) {
       const next = S.nextStreak(seasonStreakOf(user));
-      if (!next.canClaim) return res.json({ success: false, error: 'Already claimed today' });
+      if (!next.canClaim) return res.json({ success: false, error: 'Già riscattato oggi' });
       const { error: streakErr } = await supabase.from('users').update({
         season_streak: next.day,
         season_streak_last: next.today,
@@ -752,7 +771,7 @@ router.post('/claim-streak', userLock('claim-streak'), async (req, res) => {
 
     const today = new Date(S.clock.now()).toISOString().slice(0, 10);
     if (user.streak_last_claim === today) {
-      return res.json({ success: false, error: 'Already claimed today' });
+      return res.json({ success: false, error: 'Già riscattato oggi' });
     }
 
     // Check if streak continues or resets (the season's days don't count)
@@ -837,7 +856,7 @@ router.post('/regenerate-recovery-code', userLock('recovery-code'), async (req, 
       .select('password_hash')
       .eq('id', userId)
       .maybeSingle();
-    if (!user) return res.json({ success: false, error: 'User not found' });
+    if (!user) return res.json({ success: false, error: 'Utente non trovato' });
 
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) return res.json({ success: false, error: 'Password non corretta' });
@@ -861,7 +880,7 @@ router.get('/profile', async (req, res) => {
     const userId = req.user.userId;
     const profile = await fetchUserProfileData(supabase, userId);
 
-    if (!profile) return res.json({ success: false, error: 'User not found' });
+    if (!profile) return res.json({ success: false, error: 'Utente non trovato' });
 
     res.json({ success: true, data: profile });
   } catch (err) {
@@ -873,7 +892,7 @@ router.post('/upgrade-ability', userLock('upgrade-ability'), async (req, res) =>
   try {
     const { abilityId } = req.body || {};
     if (typeof abilityId !== 'string' || !KNOWN_ABILITY_IDS.has(abilityId)) {
-      return res.json({ success: false, error: 'Unknown ability' });
+      return res.json({ success: false, error: 'Abilità sconosciuta' });
     }
 
     const supabase = getDB();
@@ -886,11 +905,11 @@ router.post('/upgrade-ability', userLock('upgrade-ability'), async (req, res) =>
       .eq('ability_id', abilityId)
       .maybeSingle();
 
-    if (!existing) return res.json({ success: false, error: 'Ability not unlocked' });
+    if (!existing) return res.json({ success: false, error: 'Abilità non sbloccata' });
 
     const currentLevel = existing.level;
     const maxLevel = 10;
-    if (currentLevel >= maxLevel) return res.json({ success: false, error: 'Already max level' });
+    if (currentLevel >= maxLevel) return res.json({ success: false, error: 'Livello massimo già raggiunto' });
 
     const rarityMultipliers = { common: 1, rare: 2, epic: 4, legendary: 8 };
     const rarity = getAbilityRarity(abilityId);
@@ -902,7 +921,7 @@ router.post('/upgrade-ability', userLock('upgrade-ability'), async (req, res) =>
       .eq('id', userId)
       .single();
 
-    if (user.coins < cost) return res.json({ success: false, error: 'Not enough coins' });
+    if (user.coins < cost) return res.json({ success: false, error: 'Monete insufficienti' });
 
     const { error: deductResult } = await supabase
       .from('users')
@@ -930,7 +949,7 @@ router.post('/open-crate', userLock('open-crate'), async (req, res) => {
 
     const crateType = req.body.crateType || 'mystery';
     const crate = CRATE_TYPES[crateType];
-    if (!crate) return res.json({ success: false, error: 'Invalid crate type' });
+    if (!crate) return res.json({ success: false, error: 'Tipo di cassa non valido' });
 
     const { data: user } = await supabase
       .from('users')
@@ -943,7 +962,7 @@ router.post('/open-crate', userLock('open-crate'), async (req, res) => {
     const usingFreeCrate = freeCratesAvailable > 0;
 
     if (!usingFreeCrate && user.gems < crate.cost) {
-      return res.json({ success: false, error: `Not enough gems (need ${crate.cost})` });
+      return res.json({ success: false, error: `Gemme insufficienti (servono ${crate.cost})` });
     }
 
     if (usingFreeCrate) {
@@ -965,7 +984,7 @@ router.post('/open-crate', userLock('open-crate'), async (req, res) => {
 
     for (let i = 0; i < abilitiesCount; i++) {
       const rarity = crate.pool[Math.floor(Math.random() * crate.pool.length)];
-      const pool = ABILITIES_BY_RARITY[rarity];
+      const pool = dropPool(rarity);
       const abilityId = pool[Math.floor(Math.random() * pool.length)];
 
       const { data: existing } = await supabase
@@ -1035,7 +1054,7 @@ router.post('/spin-wheel', userLock('spin-wheel'), async (req, res) => {
     if (!availability.canSpin && !usingBonusSpin) {
       return res.json({
         success: false,
-        error: 'Wheel not ready yet',
+        error: 'La ruota non è ancora pronta',
         data: availability
       });
     }
@@ -1113,7 +1132,7 @@ router.post('/open-skin-crate', userLock('open-skin-crate'), async (req, res) =>
 
     const crateType = req.body.crateType || 'stellar';
     const crate = SKIN_CRATE_TYPES[crateType];
-    if (!crate) return res.json({ success: false, error: 'Invalid skin crate type' });
+    if (!crate) return res.json({ success: false, error: 'Tipo di cassa aura non valido' });
 
     const { data: user } = await supabase
       .from('users')
@@ -1127,10 +1146,10 @@ router.post('/open-skin-crate', userLock('open-skin-crate'), async (req, res) =>
 
     if (!usingFreeCrate) {
       if (user.coins < crate.costCoins) {
-        return res.json({ success: false, error: `Not enough coins (need ${crate.costCoins})` });
+        return res.json({ success: false, error: `Monete insufficienti (servono ${crate.costCoins})` });
       }
       if (user.gems < crate.costGems) {
-        return res.json({ success: false, error: `Not enough gems (need ${crate.costGems})` });
+        return res.json({ success: false, error: `Gemme insufficienti (servono ${crate.costGems})` });
       }
     }
 
@@ -1197,7 +1216,7 @@ router.post('/equip-skin', async (req, res) => {
       return res.json({ success: true, data: { equipped_skin: 'default' } });
     }
 
-    if (!SKINS[skinId]) return res.json({ success: false, error: 'Unknown skin' });
+    if (!SKINS[skinId]) return res.json({ success: false, error: 'Aura sconosciuta' });
 
     const { data: owned } = await supabase
       .from('user_skins')
@@ -1206,7 +1225,7 @@ router.post('/equip-skin', async (req, res) => {
       .eq('skin_id', skinId)
       .maybeSingle();
 
-    if (!owned) return res.json({ success: false, error: 'Skin not owned' });
+    if (!owned) return res.json({ success: false, error: 'Aura non posseduta' });
 
     const { error } = await supabase.from('users').update({ equipped_skin: skinId }).eq('id', userId);
     if (error) throw new Error(error.message);
@@ -1376,17 +1395,17 @@ router.post('/claim-mission-reward', async (req, res) => {
   const { missionId } = req.body;
   const lockKey = `${userId}:${missionId}`;
   if (CLAIM_MISSION_LOCKS.has(lockKey)) {
-    return res.json({ success: false, error: 'Claim already in progress' });
+    return res.json({ success: false, error: 'Riscatto già in corso' });
   }
   CLAIM_MISSION_LOCKS.add(lockKey);
   try {
     const supabase = getDB();
 
     const mission = SEASON_MISSIONS.find(m => m.id === missionId);
-    if (!mission) return res.json({ success: false, error: 'Unknown mission' });
+    if (!mission) return res.json({ success: false, error: 'Missione sconosciuta' });
 
     if (mission.week > getCurrentSeasonWeek()) {
-      return res.json({ success: false, error: 'Mission not yet unlocked' });
+      return res.json({ success: false, error: 'Missione non ancora sbloccata' });
     }
 
     const { data: prog } = await supabase.from('user_mission_progress')
@@ -1395,8 +1414,8 @@ router.post('/claim-mission-reward', async (req, res) => {
       .eq('mission_id', missionId)
       .maybeSingle();
 
-    if (!prog?.completed) return res.json({ success: false, error: 'Mission not completed' });
-    if (prog.reward_claimed) return res.json({ success: false, error: 'Reward already claimed' });
+    if (!prog?.completed) return res.json({ success: false, error: 'Missione non completata' });
+    if (prog.reward_claimed) return res.json({ success: false, error: 'Premio già riscattato' });
 
     // Grant Pulsar + coins + gems based on difficulty
     const { data: passRow } = await supabase.from('user_season_pass')
@@ -1450,7 +1469,7 @@ router.post('/claim-mission-reward', async (req, res) => {
 router.post('/claim-all-mission-rewards', async (req, res) => {
   const userId = req.user.userId;
   if (CLAIM_ALL_MISSIONS_LOCKS.has(userId)) {
-    return res.json({ success: false, error: 'Claim already in progress' });
+    return res.json({ success: false, error: 'Riscatto già in corso' });
   }
   CLAIM_ALL_MISSIONS_LOCKS.add(userId);
   try {
@@ -1470,7 +1489,7 @@ router.post('/claim-all-mission-rewards', async (req, res) => {
     );
 
     if (!claimableMissions.length) {
-      return res.json({ success: false, error: 'No mission rewards to claim' });
+      return res.json({ success: false, error: 'Nessun premio missione da riscattare' });
     }
 
     const missionIds = claimableMissions.map(m => m.id);
@@ -1535,7 +1554,7 @@ router.post('/claim-pass-tier', userLock('claim-pass-tier'), async (req, res) =>
     const supabase = getDB();
     const userId = req.user.userId;
     const tierDef = PASS_TIERS.find(t => t.tier === tier);
-    if (!tierDef) return res.json({ success: false, error: 'Invalid tier' });
+    if (!tierDef) return res.json({ success: false, error: 'Livello del pass non valido' });
     if (tierDef.part === 2 && !S.isPart2()) {
       return res.json({ success: false, error: 'Disponibile dal 28 dicembre' });
     }
@@ -1546,13 +1565,13 @@ router.post('/claim-pass-tier', userLock('claim-pass-tier'), async (req, res) =>
       .eq('season_id', SEASON_ID)
       .maybeSingle();
 
-    if (!passRow) return res.json({ success: false, error: 'No pass data found' });
+    if (!passRow) return res.json({ success: false, error: 'Nessun dato del pass' });
 
     const claimedTiers = passRow.claimed_tiers || [];
     const tierKey = `tier_${tier}`;
 
-    if (claimedTiers.includes(tierKey)) return res.json({ success: false, error: 'Tier already claimed' });
-    if (passRow.pulsar < tierDef.pulsar) return res.json({ success: false, error: 'Not enough Pulsar' });
+    if (claimedTiers.includes(tierKey)) return res.json({ success: false, error: 'Livello del pass già riscattato' });
+    if (passRow.pulsar < tierDef.pulsar) return res.json({ success: false, error: 'Pulsar insufficienti' });
 
     const { error: claimErr } = await supabase.from('user_season_pass')
       .update({ claimed_tiers: [...claimedTiers, tierKey] })
@@ -1613,7 +1632,7 @@ router.post('/use-upgrade-token', userLock('use-upgrade-token'), async (req, res
   try {
     const { abilityId } = req.body || {};
     if (typeof abilityId !== 'string' || !KNOWN_ABILITY_IDS.has(abilityId)) {
-      return res.json({ success: false, error: 'Unknown ability' });
+      return res.json({ success: false, error: 'Abilità sconosciuta' });
     }
     const supabase = getDB();
     const userId = req.user.userId;
@@ -1627,8 +1646,8 @@ router.post('/use-upgrade-token', userLock('use-upgrade-token'), async (req, res
     const { data: ability, error: abErr } = await supabase.from('user_abilities')
       .select('level').eq('user_id', userId).eq('ability_id', abilityId).maybeSingle();
     if (abErr) throw new Error(abErr.message);
-    if (!ability) return res.json({ success: false, error: 'Ability not unlocked' });
-    if (ability.level >= 10) return res.json({ success: false, error: 'Already max level' });
+    if (!ability) return res.json({ success: false, error: 'Abilità non sbloccata' });
+    if (ability.level >= 10) return res.json({ success: false, error: 'Livello massimo già raggiunto' });
 
     const { error: tokErr } = await supabase.from('users').update({ upgrade_tokens: tokens - 1 }).eq('id', userId);
     if (tokErr) throw new Error(tokErr.message);
@@ -1642,24 +1661,26 @@ router.post('/use-upgrade-token', userLock('use-upgrade-token'), async (req, res
   }
 });
 
-// ── New Year gift (31 Dec – 1 Jan) ────────────────────────────────────────────
+// ── Event gifts (welcome pack, PIONIERE pack, New Year) ───────────────────────
+// GET lists every gift open to this pilot; `current` is the first unclaimed
+// one (what the menu pops). POST claims `giftId`, or the current one if omitted.
+function giftView(g, claims) {
+  return {
+    id: g.id, kind: g.kind, title: g.title, sub: g.sub, from: g.from, to: g.to,
+    claimed: claims.includes(g.id),
+    rewards: g.rewards.map(r => ({ ...r, description: describeReward(r) }))
+  };
+}
+
 router.get('/event-gift', async (req, res) => {
   try {
     const { data: user, error } = await getDB().from('users')
-      .select('event_claims').eq('id', req.user.userId).single();
+      .select('event_claims, badges').eq('id', req.user.userId).single();
     if (error) throw new Error(error.message);
-    const g = S.NEW_YEAR_GIFT;
-    res.json({
-      success: true,
-      data: {
-        id: g.id,
-        open: S.newYearGiftOpen(),
-        claimed: (user.event_claims || []).includes(g.id),
-        from: g.from,
-        to: g.to,
-        rewards: g.rewards.map(r => ({ ...r, description: describeReward(r) }))
-      }
-    });
+    const claims = user.event_claims || [];
+    const gifts = S.giftsFor(user).map(g => giftView(g, claims));
+    const current = gifts.find(g => !g.claimed) || null;
+    res.json({ success: true, data: { gifts, current, open: !!current, claimed: !current && gifts.length > 0 } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
@@ -1669,182 +1690,325 @@ router.post('/claim-event-gift', userLock('claim-event-gift'), async (req, res) 
   try {
     const supabase = getDB();
     const userId = req.user.userId;
-    const g = S.NEW_YEAR_GIFT;
-    if (!S.newYearGiftOpen()) return res.json({ success: false, error: 'Regalo non disponibile' });
-
-    const { data: user, error } = await supabase.from('users').select('event_claims').eq('id', userId).single();
+    const { data: user, error } = await supabase.from('users').select('event_claims, badges').eq('id', userId).single();
     if (error) throw new Error(error.message);
     const claims = user.event_claims || [];
+    const open = S.giftsFor(user);
+    const giftId = typeof req.body?.giftId === 'string' ? req.body.giftId : null;
+    const g = giftId ? open.find(x => x.id === giftId) : open.find(x => !claims.includes(x.id));
+    if (!g) return res.json({ success: false, error: 'Regalo non disponibile' });
     if (claims.includes(g.id)) return res.json({ success: false, error: 'Regalo già riscattato' });
 
     const { error: upErr } = await supabase.from('users').update({ event_claims: [...claims, g.id] }).eq('id', userId);
     if (upErr) throw new Error(upErr.message);
     const rewards = await grantRewards(supabase, userId, g.rewards);
-    res.json({ success: true, data: { id: g.id, rewards } });
+    const next = open.find(x => x.id !== g.id && !claims.includes(x.id));
+    res.json({ success: true, data: { id: g.id, title: g.title, rewards, next: next ? next.id : null } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
 });
 
-// ── Boss Rush Mode ────────────────────────────────────────────────────────────
+// ===== CAMPAIGN (lib/campaign.js) =====
+// Levels run on the normal engine in the browser. Like save-score, the server
+// cannot replay a level, but it checks what it can: the level must be unlocked,
+// the run id must be fresh and enough real time must have passed, and the
+// reported numbers must fit the objective. Rewards are paid once per level
+// (first completion) and once more for the first 3-star result.
+const CAMPAIGN_MAX_KILLS_PER_SEC = 4;
+const CAMPAIGN_MAX_PARTS = 30;
 
-// A Boss Rush run is exactly 5 bosses; everything else is derived from that.
-const BR_BOSS_IDS = ['nebulox', 'void_tyrant', 'star_crusher', 'chronos_rex', 'astral_sentinel'];
-const BR_MAX_BOSSES_PER_RUN = 5;
-const BR_MAX_RUN_MS = 2 * 60 * 60 * 1000; // 2h is already absurd for a 5-boss run
-const BR_MAX_SCORE_PER_BOSS = 400000;
-
-// Returns { ok: true, stats } or { ok: false, error }.
-// Aura unlocks are permanent, so a forged payload here is worth more than coins:
-// without these checks a single crafted request unlocks every legendary aura.
-function validateBossRushRun(body) {
-  const raw = body || {};
-
-  const bossesDefeated = toCount(raw.bossesDefeated);
-  const totalTimeMs = toCount(raw.totalTimeMs);
-  const score = toCount(raw.score);
-  const fastBossStreak = toCount(raw.fastBossStreak);
-
-  if (bossesDefeated > BR_MAX_BOSSES_PER_RUN) {
-    return { ok: false, error: 'Run rejected: invalid boss count' };
-  }
-  if (totalTimeMs > BR_MAX_RUN_MS) {
-    return { ok: false, error: 'Run rejected: invalid run time' };
-  }
-  if (score > BR_MAX_BOSSES_PER_RUN * BR_MAX_SCORE_PER_BOSS) {
-    return { ok: false, error: 'Run rejected: implausible score' };
-  }
-  if (fastBossStreak > bossesDefeated) {
-    return { ok: false, error: 'Run rejected: invalid boss streak' };
-  }
-
-  // Only known boss ids, and no more kills than the run actually contained.
-  const bossKillCounts = {};
-  let totalKills = 0;
-  const rawCounts = raw.bossKillCounts;
-  if (rawCounts && typeof rawCounts === 'object' && !Array.isArray(rawCounts)) {
-    for (const bossId of BR_BOSS_IDS) {
-      const kills = toCount(rawCounts[bossId]);
-      if (kills > 0) {
-        bossKillCounts[bossId] = kills;
-        totalKills += kills;
-      }
-    }
-  }
-  if (totalKills > bossesDefeated) {
-    return { ok: false, error: 'Run rejected: invalid boss kill counts' };
-  }
-
-  return {
-    ok: true,
-    stats: {
-      bossesDefeated,
-      totalTimeMs,
-      score,
-      fastBossStreak,
-      bossKillCounts,
-      // These flags gate aura unlocks — they only mean anything if a boss died.
-      noAbilitiesUsed: raw.noAbilitiesUsed === true && bossesDefeated > 0,
-      noHitPhase2: raw.noHitPhase2 === true && bossesDefeated > 0
-    }
-  };
+function campaignStars(u) {
+  const c = u && u.campaign && typeof u.campaign === 'object' ? u.campaign : {};
+  return c.stars && typeof c.stars === 'object' ? c.stars : {};
 }
 
-// Aura unlock objective IDs and their condition checks
-const BR_AURA_CONDITIONS = {
-  br_singularity:    stats => stats.fastest_boss_streak >= 5,
-  br_nova_crown:     stats => stats.no_ability_runs >= 1,
-  br_void_wraith:    stats => stats.no_hit_phase2_count >= 1,
-  br_binary_star:    stats => Object.values(stats.boss_kill_counts || {}).some(v => v >= 50),
-  br_eternal_nemesis: stats => stats.total_bosses_killed >= 100
-};
+function describeRewards(list) {
+  return (list || []).map(r => ({ ...r, description: describeReward(r) }));
+}
 
-router.post('/save-boss-rush-score', userLock('save-boss-rush-score'), async (req, res) => {
+router.get('/campaign', async (req, res) => {
   try {
-    const validation = validateBossRushRun(req.body);
-    if (!validation.ok) return res.json({ success: false, error: validation.error });
-    const {
-      bossesDefeated, totalTimeMs, score, bossKillCounts,
-      noAbilitiesUsed, noHitPhase2, fastBossStreak
-    } = validation.stats;
-
-    const supabase = getDB();
-    const userId = req.user.userId;
-
-    const { data: user, error: userErr } = await supabase
-      .from('users')
-      .select('nickname, coins, gems')
-      .eq('id', userId)
-      .single();
-    if (userErr) throw new Error(userErr.message);
-
-    // Save run score
-    await supabase
-      .from('boss_rush_scores')
-      .insert({ user_id: userId, nickname: user.nickname, bosses_defeated: bossesDefeated || 0, total_time_ms: totalTimeMs || 0, score: score || 0 });
-
-    // Upsert boss rush stats
-    const { data: existing } = await supabase
-      .from('boss_rush_stats')
-      .select('*')
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    const prevCounts = existing?.boss_kill_counts || {};
-    const newCounts = { ...prevCounts };
-    for (const [bossId, kills] of Object.entries(bossKillCounts || {})) {
-      newCounts[bossId] = (newCounts[bossId] || 0) + kills;
-    }
-
-    const newStats = {
-      user_id:              userId,
-      total_bosses_killed:  (existing?.total_bosses_killed || 0) + (bossesDefeated || 0),
-      total_runs:           (existing?.total_runs || 0) + 1,
-      no_ability_runs:      (existing?.no_ability_runs || 0) + (noAbilitiesUsed ? 1 : 0),
-      no_hit_phase2_count:  (existing?.no_hit_phase2_count || 0) + (noHitPhase2 ? 1 : 0),
-      fastest_boss_streak:  Math.max(existing?.fastest_boss_streak || 0, fastBossStreak || 0),
-      boss_kill_counts:     newCounts,
-      updated_at:           new Date().toISOString()
-    };
-
-    await supabase.from('boss_rush_stats').upsert(newStats, { onConflict: 'user_id' });
-
-    // Check aura unlocks
-    const auraUnlocked = [];
-    for (const [auraId, checkFn] of Object.entries(BR_AURA_CONDITIONS)) {
-      if (checkFn(newStats)) {
-        const { data: alreadyUnlocked } = await supabase
-          .from('user_skins').select('skin_id').eq('user_id', userId).eq('skin_id', auraId).maybeSingle();
-        if (!alreadyUnlocked) {
-          await supabase.from('user_skins').insert({ user_id: userId, skin_id: auraId });
-          auraUnlocked.push(auraId);
-        }
+    const { data: user, error } = await getDB().from('users')
+      .select('campaign').eq('id', req.user.userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    const stars = campaignStars(user);
+    const data = C.publicCampaign();
+    for (const ch of data.chapters) {
+      for (const lv of ch.levels) {
+        lv.stars = stars[lv.id] || 0;
+        lv.unlocked = C.isUnlocked(lv.id, stars);
+        lv.rewards = { clear: describeRewards(lv.rewards.clear), perfect: describeRewards(lv.rewards.perfect) };
       }
     }
-
-    // Small coins/gems reward for boss rush
-    const coinsEarned = Math.floor((score || 0) / 100);
-    const gemsEarned  = bossesDefeated || 0;
-    await supabase.from('users').update({ coins: user.coins + coinsEarned, gems: user.gems + gemsEarned }).eq('id', userId);
-
-    res.json({ success: true, data: { coinsEarned, gemsEarned, auraUnlocked } });
+    data.tasks = {};
+    for (const [giver, chain] of Object.entries(C.TASKS)) {
+      const st = C.taskOf(user && user.campaign, giver);
+      const task = chain.chain[st.i];
+      const unlockLevel = C.LEVELS.get(chain.unlockAfter);
+      data.tasks[giver] = {
+        unlocked: C.taskUnlocked(giver, stars),
+        unlockAfter: { id: unlockLevel.id, title: unlockLevel.title, n: unlockLevel.index + 1 },
+        index: st.i, total: chain.chain.length,
+        current: task ? {
+          id: task.id, title: task.title, text: task.text, type: task.type, target: task.target,
+          bossName: task.boss ? C.BOSS_NAMES[task.boss] : null,
+          progress: Math.min(st.p, task.target), rewards: describeRewards(task.rewards)
+        } : null
+      };
+    }
+    res.json({ success: true, data });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
 });
 
-router.get('/boss-rush-stats', async (req, res) => {
+router.post('/campaign/claim-task', userLock('campaign-claim-task'), async (req, res) => {
+  try {
+    const giver = String((req.body || {}).giver || '');
+    const chain = C.TASKS[giver];
+    if (!chain) return res.json({ success: false, error: 'Incarico sconosciuto' });
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: user, error } = await supabase.from('users').select('campaign').eq('id', userId).single();
+    if (error) throw new Error(error.message);
+    const camp = user.campaign && typeof user.campaign === 'object' ? user.campaign : {};
+    if (!C.taskUnlocked(giver, camp.stars || {})) return res.json({ success: false, error: 'Incarichi ancora bloccati' });
+    const st = C.taskOf(camp, giver);
+    const task = chain.chain[st.i];
+    if (!task) return res.json({ success: false, error: 'Hai già completato tutti gli incarichi' });
+    if (st.p < task.target) return res.json({ success: false, error: 'Incarico non ancora completato' });
+
+    // Advance first: a second claim can't pay the same task twice
+    const next = { ...camp, tasks: { ...(camp.tasks || {}), [giver]: { i: st.i + 1, p: 0 } } };
+    const { error: upErr } = await supabase.from('users').update({ campaign: next }).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+    const items = await grantRewards(supabase, userId, task.rewards);
+    res.json({ success: true, data: { taskId: task.id, done: task.done, rewards: items, chainComplete: st.i + 1 >= chain.chain.length } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+router.post('/campaign/complete', userLock('campaign-complete'), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const lv = C.LEVELS.get(String(body.levelId || ''));
+    if (!lv) return res.json({ success: false, error: 'Livello sconosciuto' });
+    const timeMs = toCount(body.timeMs, -1);
+    const livesLost = toCount(body.livesLost, -1);
+    const kills = toCount(body.kills, -1);
+    const parts = toCount(body.parts, -1);
+    const escortHp = toCount(body.escortHp, 0);
+    if (timeMs < 0 || livesLost < 0 || kills < 0 || parts < 0) return res.json({ success: false, error: 'Dati della missione non validi' });
+    if (livesLost > 2) return res.json({ success: false, error: 'Missione non completata' });
+    if (parts > CAMPAIGN_MAX_PARTS) return res.json({ success: false, error: 'Dati della missione non validi' });
+
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: user, error: userErr } = await supabase.from('users')
+      .select('campaign').eq('id', userId).single();
+    if (userErr) throw new Error(userErr.message);
+    const stars = { ...campaignStars(user) };
+    if (!C.isUnlocked(lv.id, stars)) return res.json({ success: false, error: 'Livello ancora bloccato' });
+
+    const run = await consumeRun(supabase, userId, body.runId, 1);
+    if (!run.ok) return res.json({ success: false, error: run.error });
+    // Game time can't exceed real time (a little slack for clocks), and a
+    // level can't be finished faster than its waves arrive.
+    const minMs = C.levelMinMs(lv);
+    if (run.elapsed + 3000 < timeMs || run.elapsed < minMs || timeMs < minMs - 3000) {
+      return res.json({ success: false, error: 'Missione rifiutata: tempi non validi' });
+    }
+    if (kills > Math.ceil(run.elapsed / 1000) * CAMPAIGN_MAX_KILLS_PER_SEC) {
+      return res.json({ success: false, error: 'Missione rifiutata: dati non validi' });
+    }
+    const obj = lv.objective;
+    if (obj.type === 'kills' && kills < obj.count) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
+    if (obj.type === 'parts' && parts < obj.count) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
+    if (obj.type === 'survive' && timeMs < obj.ms - 1000) return res.json({ success: false, error: 'Obiettivo non raggiunto' });
+    if (obj.type === 'race' && timeMs > obj.ms) return res.json({ success: false, error: 'Obiettivo non raggiunto: tempo scaduto' });
+    if (obj.type === 'escort' && (escortHp <= 0 || escortHp > obj.hp)) return res.json({ success: false, error: 'Obiettivo non raggiunto: scorta distrutta' });
+
+    const got = C.computeStars(lv, { livesLost, timeMs });
+    const before = stars[lv.id] || 0;
+    const rewards = [];
+    if (before === 0) rewards.push(...lv.rewards.clear);
+    if (got === 3 && before < 3) rewards.push(...lv.rewards.perfect);
+    stars[lv.id] = Math.max(before, got);
+
+    const { error: upErr } = await supabase.from('users')
+      .update({ campaign: { ...(user.campaign || {}), stars } }).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+    const items = rewards.length ? await grantRewards(supabase, userId, rewards) : [];
+
+    const chapter = C.CHAPTERS.find(ch => ch.id === lv.chapter);
+    const chapterComplete = before === 0 && chapter.levels.every(l => (stars[l.id] || 0) > 0);
+    res.json({ success: true, data: { stars: got, best: stars[lv.id], firstClear: before === 0, rewards: items, chapterComplete } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// ===== SFIDA DEL GIORNO =====
+// lib/daily.js holds the rules. One row per player per Italian day in
+// daily_runs: created by /start (the ranked attempt), filled by /finish.
+
+// Days within the claim window, as 'YYYY-MM-DD' strings, newest first
+function recentDays(todayKey, n) {
+  const out = [];
+  for (let i = 1; i <= n; i++) out.push(new Date(Date.parse(todayKey) - i * S.DAY_MS).toISOString().slice(0, 10));
+  return out;
+}
+
+async function dailyRank(supabase, row) {
+  const { data, error } = await supabase.rpc('daily_rank', { p_day: row.day, p_score: row.score, p_finished_at: row.finished_at });
+  if (error) throw new Error(error.message);
+  const r = Array.isArray(data) ? data[0] : data;
+  return { rank: Number(r && r.rank) || 1, total: Number(r && r.total) || 1 };
+}
+
+// Finished runs of the past week whose ranking prize was not claimed yet
+async function dailyPrizes(supabase, userId, todayKey) {
+  const days = recentDays(todayKey, D.CLAIM_DAYS);
+  const { data, error } = await supabase.from('daily_runs')
+    .select('id, day, score, finished_at, reward_claimed').eq('user_id', userId).in('day', days);
+  if (error) throw new Error(error.message);
+  const out = [];
+  for (const row of data || []) {
+    if (row.reward_claimed || row.score == null || !row.finished_at) continue;
+    const { rank, total } = await dailyRank(supabase, row);
+    out.push({ id: row.id, day: row.day, rank, total, rewards: D.rankRewards(rank) });
+  }
+  return out.sort((a, b) => (a.day < b.day ? 1 : -1));
+}
+
+router.get('/daily', async (req, res) => {
   try {
     const supabase = getDB();
     const userId = req.user.userId;
-    const { data: stats } = await supabase.from('boss_rush_stats').select('*').eq('user_id', userId).maybeSingle();
-    const { data: skins  } = await supabase.from('user_skins').select('skin_id').eq('user_id', userId);
-    const ownedSkins = (skins || []).map(s => s.skin_id);
-    const auraStatus = {};
-    for (const auraId of Object.keys(BR_AURA_CONDITIONS)) {
-      auraStatus[auraId] = ownedSkins.includes(auraId);
+    const day = D.today();
+    const challenge = D.challengeFor(day);
+    const { data: board, error: boardErr } = await supabase.rpc('daily_board', { p_day: day });
+    if (boardErr) throw new Error(boardErr.message);
+    const { data: mine, error: mineErr } = await supabase.from('daily_runs')
+      .select('day, score, wave, kills, started_at, finished_at').eq('user_id', userId).eq('day', day).maybeSingle();
+    if (mineErr) throw new Error(mineErr.message);
+    let me = null;
+    if (mine) {
+      me = { started: true, finished: mine.score != null, score: mine.score, wave: mine.wave };
+      if (me.finished) Object.assign(me, await dailyRank(supabase, mine));
     }
-    res.json({ success: true, data: { stats: stats || {}, auraStatus } });
+    const prizes = (await dailyPrizes(supabase, userId, day))
+      .map(p => ({ day: p.day, rank: p.rank, total: p.total, rewards: p.rewards.map(r => ({ ...r, description: describeReward(r) })) }));
+    res.json({
+      success: true,
+      data: {
+        ...challenge,
+        // until the next Italian midnight; the client counts down from this
+        msLeft: Math.max(0, Date.parse(day) + S.DAY_MS - 60 * 60 * 1000 - S.clock.now()),
+        board: (board || []).slice(0, 10).map((r, i) => ({ rank: i + 1, nickname: r.nickname, score: r.score, wave: r.wave, me: r.user_id === userId })),
+        me,
+        prizes,
+        participation: D.PARTICIPATION.map(r => ({ ...r, description: describeReward(r) })),
+        rankPrizes: [1, 2, 4].map(rank => ({ rank, rewards: D.rankRewards(rank).map(describeReward) }))
+      }
+    });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// The first start of the day is the ranked attempt; later ones are practice
+router.post('/daily/start', userLock('daily-start'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const day = D.today();
+    const { data: existing, error: exErr } = await supabase.from('daily_runs')
+      .select('id').eq('user_id', userId).eq('day', day).maybeSingle();
+    if (exErr) throw new Error(exErr.message);
+    if (existing) return res.json({ success: true, data: { ranked: false, day } });
+    const { data: user, error: userErr } = await supabase.from('users').select('nickname').eq('id', userId).single();
+    if (userErr) throw new Error(userErr.message);
+    const runId = Array.from(require('crypto').randomBytes(16), b => b.toString(16).padStart(2, '0')).join('');
+    const { error: insErr } = await supabase.from('daily_runs').insert({
+      user_id: userId, day, nickname: user.nickname, run_id: runId, started_at: new Date(S.clock.now()).toISOString()
+    });
+    // A unique violation means a second tab got there first: practice
+    if (insErr) {
+      if (insErr.code === '23505') return res.json({ success: true, data: { ranked: false, day } });
+      throw new Error(insErr.message);
+    }
+    res.json({ success: true, data: { ranked: true, runId, day } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+router.post('/daily/finish', userLock('daily-finish'), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const runId = body.runId;
+    if (typeof runId !== 'string' || !/^[0-9a-f]{32}$/.test(runId)) {
+      return res.json({ success: false, error: 'Sfida non registrata dal server.' });
+    }
+    const score = Number(body.score), wave = Number(body.wave);
+    const kills = toCount(body.kills, -1);
+    if (!Number.isInteger(score) || !Number.isInteger(wave) || score < 0 || wave < 1 || wave > D.DAILY_WAVES || kills < 0) {
+      return res.json({ success: false, error: 'Dati della sfida non validi' });
+    }
+    if (score > wave * MAX_SCORE_PER_WAVE) return res.json({ success: false, error: 'Sfida rifiutata: punteggio non plausibile' });
+    if (kills > wave * MAX_ENEMIES_PER_WAVE) return res.json({ success: false, error: 'Sfida rifiutata: nemici abbattuti non plausibili' });
+
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: row, error: rowErr } = await supabase.from('daily_runs')
+      .select('id, day, run_id, started_at, score').eq('user_id', userId).eq('run_id', runId).maybeSingle();
+    if (rowErr) throw new Error(rowErr.message);
+    if (!row || row.score != null) return res.json({ success: false, error: 'Sfida già salvata o non valida.' });
+
+    const now = S.clock.now();
+    const elapsed = now - Date.parse(row.started_at);
+    if (elapsed > D.MAX_RUN_MS) return res.json({ success: false, error: 'Sfida scaduta: va conclusa entro un\'ora.' });
+    if (elapsed < (wave - 1) * (RUN_SESSION.MIN_MS_PER_WAVE || 2500)) {
+      return res.json({ success: false, error: 'Sfida rifiutata: troppo veloce per le ondate raggiunte' });
+    }
+
+    // Consume the run id first (conditional), so a double submit can't count twice
+    const finishedAt = new Date(now).toISOString();
+    const { data: done, error: upErr } = await supabase.from('daily_runs')
+      .update({ run_id: null, score, wave, kills, finished_at: finishedAt })
+      .eq('id', row.id).eq('run_id', runId).select('id');
+    if (upErr) throw new Error(upErr.message);
+    if (!done || done.length !== 1) return res.json({ success: false, error: 'Sfida già salvata o non valida.' });
+
+    const rewards = await grantRewards(supabase, userId, D.PARTICIPATION);
+    const { rank, total } = await dailyRank(supabase, { day: row.day, score, finished_at: finishedAt });
+    res.json({ success: true, data: { rank, total, rewards } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+router.post('/daily/claim', userLock('daily-claim'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const prizes = await dailyPrizes(supabase, userId, D.today());
+    const won = [];
+    const results = [];
+    for (const p of prizes) {
+      // conditional on still unclaimed: two claims at once pay once
+      const { data: marked, error } = await supabase.from('daily_runs')
+        .update({ reward_claimed: true }).eq('id', p.id).eq('reward_claimed', false).select('id');
+      if (error) throw new Error(error.message);
+      if (!marked || marked.length !== 1) continue;
+      won.push(...p.rewards);
+      results.push({ day: p.day, rank: p.rank, total: p.total });
+    }
+    const items = won.length ? await grantRewards(supabase, userId, won) : [];
+    res.json({ success: true, data: { results, rewards: items } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
