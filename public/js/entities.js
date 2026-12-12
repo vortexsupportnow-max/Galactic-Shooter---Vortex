@@ -1439,10 +1439,12 @@ class Enemy {
     if (this.rotation) ctx.rotate(this.rotation);
     // Divers tilt toward where they are heading
     if (this.state === 'dive') ctx.rotate(Math.sin(this.diveT * 0.006) * 0.35 * this.diveDir);
-    ctx.drawImage(this.sprite, -w / 2, -h / 2, w, h);
+    if (this._fo == null) this._fo = Math.random() * 520;
+    const spr = PixelArt.frameOf(this.sprite, now, this._fo);
+    ctx.drawImage(spr, -w / 2, -h / 2, w, h);
     if (this.flash > 0) {
       ctx.globalAlpha = this.flash * 0.9 * alpha;
-      ctx.drawImage(FX.whiteOf(this.sprite), -w / 2, -h / 2, w, h);
+      ctx.drawImage(FX.whiteOf(spr), -w / 2, -h / 2, w, h);
     }
     ctx.restore();
 
@@ -1661,13 +1663,13 @@ class Boss {
     // Engines
     for (const ex of [-22, 22]) FX.glow(ctx, this.x + ex, this.y - 30, 12 + Math.random() * 3, '#ff66dd', 0.7);
 
-    const sp = EnemySprites.boss;
-    const d = sp.logicalW;
-    ctx.drawImage(sp, this.x - d / 2, this.y - d / 2, d, d);
+    const sp = PixelArt.frameOf(EnemySprites.boss, performance.now());
+    const d = sp.logicalW, dh = sp.logicalH || d;
+    ctx.drawImage(sp, this.x - d / 2, this.y - dh / 2, d, dh);
     if (this._flash > 0) {
       ctx.save();
       ctx.globalAlpha = this._flash * 0.8;
-      ctx.drawImage(FX.whiteOf(sp), this.x - d / 2, this.y - d / 2, d, d);
+      ctx.drawImage(FX.whiteOf(sp), this.x - d / 2, this.y - dh / 2, d, dh);
       ctx.restore();
     }
   }
