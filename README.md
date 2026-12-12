@@ -1,4 +1,4 @@
-# 8-Bit Barrage – Lunar Mission
+# LUNABIT – Lunar Mission
 
 A browser-based space shooter built with HTML5 Canvas + a Node.js/Express backend that stores scores, abilities and achievements in **Supabase (PostgreSQL)**.
 

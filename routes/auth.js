@@ -447,7 +447,7 @@ router.get('/account/export', exportLimiter, authMiddleware, async (req, res) =>
     if (dailyError) throw new Error(dailyError.message);
     tables.daily_runs = daily || [];
 
-    res.setHeader('Content-Disposition', 'attachment; filename="8bit-barrage-dati.json"');
+    res.setHeader('Content-Disposition', 'attachment; filename="lunabit-dati.json"');
     return res.json({
       success: true,
       data: { exportedAt: new Date().toISOString(), account: user, ...tables }

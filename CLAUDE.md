@@ -1,6 +1,6 @@
-# 8-Bit Barrage – Lunar Mission
+# LUNABIT – Lunar Mission
 
-(formerly "Galactic Shooter – Vortex", then "Pixels Invaders Shooter"; renamed 8-Bit Barrage on 2026-12-12 to stay clear of the SPACE INVADERS trademark — never reintroduce "Invaders"; renamed for the Dec 2026 relaunch, brought forward from 14 to 11 Dec, studio MoonPixels; the repo, package name and some code identifiers keep the old name)
+(formerly "Galactic Shooter – Vortex", then "Pixels Invaders Shooter"; renamed LUNABIT on 2026-12-12 after an EUIPO check ("Invaders" clashes with SPACE INVADERS, "Barrage" is a registered class-9 mark) — never reintroduce either word; renamed for the Dec 2026 relaunch, brought forward from 14 to 11 Dec, studio MoonPixels; the repo, package name and some code identifiers keep the old name)
 
 Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler for the client) with a Node/Express API on Vercel and Supabase (Postgres). UI text is Italian; code and comments are English.
 
