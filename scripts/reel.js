@@ -77,7 +77,7 @@ async function recordGameplay(browser, rawPath) {
       Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.now() + shift])); } static now() { return RealDate.now() + shift; } };
     }, target);
   }
-  await page.goto(`file://${sandbox}?nogl`);
+  await page.goto(`file://${sandbox}${flag('gl') ? '' : '?nogl'}`);
   await page.waitForFunction(() => typeof DailyGame === 'function' && typeof apiFetch === 'function', null, { timeout: 30000 });
   await page.waitForTimeout(1500);
 
@@ -280,6 +280,7 @@ const modName = m => (LANG === 'en' ? MOD_EN[m.id] || m.name : m.name);
 //   --voice-files a.mp3,b.mp3,c.mp3,d.mp3   ready-made lines (e.g. a pro voice)
 //   --piper-model voice.onnx                free offline TTS (Piper); also PIPER_MODEL
 //   --no-voice                              silent
+//   --gl                                    record with the WebGL nebula/bloom (much slower, ~10x)
 async function narration(dir) {
   if (flag('no-voice')) return null;
   const files = opt('voice-files', null);
