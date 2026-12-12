@@ -66,7 +66,22 @@ app.get('/sw.js', staticLimiter, (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   res.type('application/javascript').sendFile(path.join(__dirname, 'public', 'sw.js'));
 });
-app.use(staticLimiter, express.static(path.join(__dirname, 'public')));
+// Vercel runs this whole app as one function, so every page, script and font
+// would be a billable invocation (Hobby: 1M/month — one viral reel away from a
+// paused site). s-maxage lets Vercel's CDN answer repeat requests itself; a new
+// deployment purges that cache, and browsers still revalidate (max-age=0).
+const CDN_CACHE_PAGES = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
+const CDN_CACHE_ASSETS = 'public, max-age=0, s-maxage=86400, stale-while-revalidate=3600';
+function cdnCache(res, filePath) {
+  res.setHeader('Cache-Control', /\.html?$/i.test(filePath) ? CDN_CACHE_PAGES : CDN_CACHE_ASSETS);
+}
+function sendPublic(res, file) {
+  const filePath = path.join(__dirname, 'public', file);
+  cdnCache(res, filePath);
+  res.sendFile(filePath);
+}
+
+app.use(staticLimiter, express.static(path.join(__dirname, 'public'), { setHeaders: cdnCache }));
 
 // Public auth routes (stricter authLimiter applied within the router)
 app.use('/api/auth', apiLimiter, authRoutes);
@@ -144,17 +159,18 @@ const PUBLIC_PAGES = {
 };
 // RFC 9116 vulnerability-disclosure contact (express.static skips dot-folders).
 app.get('/.well-known/security.txt', staticLimiter, (req, res) => {
-  res.type('text/plain').sendFile(path.join(__dirname, 'public', 'security.txt'));
+  res.type('text/plain');
+  sendPublic(res, 'security.txt');
 });
 for (const [route, file] of Object.entries(PUBLIC_PAGES)) {
   app.get(route, staticLimiter, (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', file));
+    sendPublic(res, file);
   });
 }
 
 // SPA fallback
 app.get('*', staticLimiter, (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  sendPublic(res, 'index.html');
 });
 
 // Last-resort handler: log the real error, return a generic one.
