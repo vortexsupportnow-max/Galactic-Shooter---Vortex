@@ -3,7 +3,7 @@
 # endpoint (which runs a real database query) every two days.
 #
 # Setup: Settings → Secrets and variables → Actions → Variables → add
-#   SITE_URL = https://your-site.vercel.app   (no trailing slash)
+#   SITE_URL = https://playlunabit.com   (no trailing slash)
 # Without it the job just reports that it is not configured.
 name: Keep database awake
 
