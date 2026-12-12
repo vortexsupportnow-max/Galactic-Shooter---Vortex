@@ -1899,6 +1899,11 @@ router.get('/daily', async (req, res) => {
       me = { started: true, finished: mine.score != null, score: mine.score, wave: mine.wave };
       if (me.finished) Object.assign(me, await dailyRank(supabase, mine));
     }
+    // Played-days streak and personal record, for the screen and the share card
+    const { data: history, error: histErr } = await supabase.from('daily_runs')
+      .select('day, score, finished_at').eq('user_id', userId);
+    if (histErr) throw new Error(histErr.message);
+    const stats = D.streakStats((history || []).filter(r => r.score != null && r.finished_at).map(r => r.day), day);
     const prizes = (await dailyPrizes(supabase, userId, day))
       .map(p => ({ day: p.day, rank: p.rank, total: p.total, rewards: p.rewards.map(r => ({ ...r, description: describeReward(r) })) }));
     res.json({
@@ -1909,11 +1914,33 @@ router.get('/daily', async (req, res) => {
         msLeft: Math.max(0, Date.parse(day) + S.DAY_MS - 60 * 60 * 1000 - S.clock.now()),
         board: (board || []).slice(0, 10).map((r, i) => ({ rank: i + 1, nickname: r.nickname, score: r.score, wave: r.wave, me: r.user_id === userId })),
         me,
+        stats,
         prizes,
         participation: D.PARTICIPATION.map(r => ({ ...r, description: describeReward(r) })),
         rankPrizes: [1, 2, 4].map(rank => ({ rank, rewards: D.rankRewards(rank).map(describeReward) }))
       }
     });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// Classifica generale: league points over the week or since the first daily
+router.get('/daily/league', async (req, res) => {
+  try {
+    const range = req.query.range === 'all' ? 'all' : 'week';
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data, error } = await supabase.rpc('daily_league', { p_from: D.leagueFrom(range, D.today()), p_user: userId });
+    if (error) throw new Error(error.message);
+    const rows = (data || []).map(r => ({
+      rank: Number(r.pos), nickname: r.nickname, points: Number(r.points), days: Number(r.days), wins: Number(r.wins),
+      me: String(r.user_id) === String(userId)
+    }));
+    const board = rows.filter(r => r.rank <= 50);
+    const me = rows.find(r => r.me) || null;
+    const players = data && data.length ? Number(data[0].players) : 0;
+    res.json({ success: true, data: { range, from: D.leagueFrom(range, D.today()), board, me, players } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }

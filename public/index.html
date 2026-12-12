@@ -857,8 +857,25 @@
         <h3 id="dly-res-title">SFIDA COMPLETATA</h3>
         <div class="cmp-res-level">SFIDA DEL GIORNO</div>
         <div class="cmp-res-rows" id="dly-res-rows"></div>
-        <button class="btn btn-primary" id="dly-res-continue">CONTINUA</button>
+        <button class="btn btn-primary" id="dly-res-share">CONDIVIDI</button>
+        <button class="btn btn-ghost" id="dly-res-continue">CONTINUA</button>
         <button class="btn btn-ghost" id="dly-res-retry">ALLENATI ANCORA</button>
+      </div>
+    </div>
+
+    <!-- Sfida del giorno: share the result (public/js/share.js) -->
+    <div id="daily-share" class="overlay hidden">
+      <div class="advent-panel cmp-panel dly-share" role="dialog" aria-labelledby="dly-share-title">
+        <h3 id="dly-share-title">CONDIVIDI</h3>
+        <img id="dly-share-img" class="dly-share-img is-loading" alt="Il tuo risultato della sfida">
+        <pre id="dly-share-text" class="dly-share-text"></pre>
+        <div class="dly-share-note" id="dly-share-note" aria-live="polite"></div>
+        <button class="btn btn-primary" id="dly-share-native">CONDIVIDI…</button>
+        <div class="dly-share-row">
+          <button class="btn btn-ghost" id="dly-share-copy">COPIA TESTO</button>
+          <button class="btn btn-ghost" id="dly-share-save">SALVA IMMAGINE</button>
+        </div>
+        <button class="btn btn-ghost" id="dly-share-close">CHIUDI</button>
       </div>
     </div>
 
@@ -957,6 +974,7 @@
   <script src="/js/game.js"></script>
   <script src="/js/campaign.js"></script>
   <script src="/js/daily.js"></script>
+  <script src="/js/share.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/season_pass.js"></script>

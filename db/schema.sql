@@ -289,6 +289,36 @@ LANGUAGE sql STABLE AS $$
   WHERE d.day = p_day AND d.score IS NOT NULL AND d.finished_at IS NOT NULL;
 $$;
 
+-- Sfida del giorno, classifica generale: league points summed over the days
+-- from p_from ('YYYY-MM-DD', NULL = always). Each finished run is worth
+-- CEIL(100 * (players - rank + 1) / players), at least 1 (lib/daily.js
+-- leaguePoints). Returns the top 50 and, if outside it, p_user's row.
+CREATE OR REPLACE FUNCTION daily_league(p_from TEXT DEFAULT NULL, p_user BIGINT DEFAULT NULL)
+RETURNS TABLE(pos INTEGER, user_id BIGINT, nickname TEXT, points INTEGER, days INTEGER, wins INTEGER, players INTEGER)
+LANGUAGE sql STABLE AS $$
+  WITH runs AS (
+    SELECT d.user_id, d.nickname, d.day, d.finished_at,
+      RANK() OVER (PARTITION BY d.day ORDER BY d.score DESC, d.finished_at ASC) AS rk,
+      COUNT(*) OVER (PARTITION BY d.day) AS tot
+    FROM daily_runs d
+    WHERE d.score IS NOT NULL AND d.finished_at IS NOT NULL AND (p_from IS NULL OR d.day >= p_from)
+  ), per_user AS (
+    SELECT r.user_id,
+      (ARRAY_AGG(r.nickname ORDER BY r.day DESC))[1] AS nickname,
+      SUM(GREATEST(1, CEIL(100.0 * (r.tot - r.rk + 1) / r.tot)))::INTEGER AS points,
+      COUNT(*)::INTEGER AS days,
+      (COUNT(*) FILTER (WHERE r.rk = 1))::INTEGER AS wins,
+      MIN(r.finished_at) AS first_at
+    FROM runs r GROUP BY r.user_id
+  ), ranked AS (
+    SELECT (ROW_NUMBER() OVER (ORDER BY p.points DESC, p.wins DESC, p.days ASC, p.first_at ASC))::INTEGER AS pos,
+      p.user_id, p.nickname, p.points, p.days, p.wins, (COUNT(*) OVER ())::INTEGER AS players
+    FROM per_user p
+  )
+  SELECT k.pos, k.user_id, k.nickname, k.points, k.days, k.wins, k.players
+  FROM ranked k WHERE k.pos <= 50 OR k.user_id = p_user ORDER BY k.pos;
+$$;
+
 CREATE OR REPLACE FUNCTION set_user_role(p_user_id BIGINT, p_role TEXT)
 RETURNS VOID LANGUAGE plpgsql AS $$
 BEGIN
@@ -382,6 +412,7 @@ GRANT EXECUTE ON FUNCTION unlock_achievement(BIGINT, TEXT)   TO service_role;
 GRANT EXECUTE ON FUNCTION trim_user_scores(BIGINT, INTEGER)  TO service_role;
 GRANT EXECUTE ON FUNCTION daily_board(TEXT)                  TO service_role;
 GRANT EXECUTE ON FUNCTION daily_rank(TEXT, INTEGER, TIMESTAMPTZ) TO service_role;
+GRANT EXECUTE ON FUNCTION daily_league(TEXT, BIGINT)         TO service_role;
 
 
 -- ── 5. Check (run separately after the script) ──────────────

@@ -314,6 +314,28 @@ function createLocalClient(file) {
       return dailyFinished(p_day).slice(0, 50)
         .map(({ nickname, score, wave, user_id }) => ({ nickname, score, wave, user_id }));
     },
+    // Classifica generale della sfida (same rules as daily_league in schema.sql)
+    daily_league({ p_from = null, p_user = null } = {}) {
+      const days = [...new Set(store.table('daily_runs').map(r => r.day))].filter(d => !p_from || d >= p_from);
+      const per = new Map();
+      for (const day of days) {
+        const rows = dailyFinished(day);
+        rows.forEach((r, i) => {
+          const ahead = rows.filter(o => o.score > r.score || (o.score === r.score && o.finished_at < r.finished_at)).length;
+          const rk = ahead + 1;
+          const u = per.get(r.user_id) || { user_id: r.user_id, nickname: r.nickname, lastDay: '', points: 0, days: 0, wins: 0, first_at: r.finished_at };
+          u.points += Math.max(1, Math.ceil(100 * (rows.length - rk + 1) / rows.length));
+          u.days++;
+          if (rk === 1) u.wins++;
+          if (day > u.lastDay) { u.lastDay = day; u.nickname = r.nickname; }
+          if (r.finished_at < u.first_at) u.first_at = r.finished_at;
+          per.set(r.user_id, u);
+        });
+      }
+      const list = [...per.values()].sort((a, b) => b.points - a.points || b.wins - a.wins || a.days - b.days || (a.first_at < b.first_at ? -1 : 1));
+      return list.map((u, i) => ({ pos: i + 1, user_id: u.user_id, nickname: u.nickname, points: u.points, days: u.days, wins: u.wins, players: list.length }))
+        .filter(u => u.pos <= 50 || (p_user != null && String(u.user_id) === String(p_user)));
+    },
     daily_rank({ p_day, p_score, p_finished_at } = {}) {
       const rows = dailyFinished(p_day);
       const ahead = rows.filter(r => r.score > p_score || (r.score === p_score && r.finished_at < p_finished_at)).length;

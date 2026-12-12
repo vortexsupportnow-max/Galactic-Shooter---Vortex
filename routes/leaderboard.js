@@ -1,6 +1,7 @@
 const express = require('express');
 const { getDB } = require('../db/database');
 const { fail } = require('../lib/respond');
+const D = require('../lib/daily');
 
 const router = express.Router();
 
@@ -49,6 +50,38 @@ router.get('/waves', async (req, res) => {
     res.json({ success: true, data: await withBadges(supabase, data) });
   } catch (err) {
     return fail(res, err, 'leaderboard/waves');
+  }
+});
+
+// Sfida del giorno, public: the top 10 of a day (today or a past day) with
+// the challenge it was. Feeds the leaderboard reels (scripts/reel.js) and
+// anyone who wants to show the board outside the game.
+router.get('/daily', async (req, res) => {
+  try {
+    const today = D.today();
+    const q = String(req.query.day || '');
+    const day = q === 'yesterday'
+      ? new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10)
+      : /^\d{4}-\d{2}-\d{2}$/.test(q) && !Number.isNaN(Date.parse(q)) ? q : today;
+    if (day > today || day < D.FIRST_DAY) return res.json({ success: false, error: 'Giorno non valido' });
+    const supabase = getDB();
+    const { data: board, error } = await supabase.rpc('daily_board', { p_day: day });
+    if (error) throw new Error(error.message);
+    let total = (board || []).length;
+    if (total) {
+      const { data: rk, error: rkErr } = await supabase.rpc('daily_rank', { p_day: day, p_score: -1, p_finished_at: new Date().toISOString() });
+      if (!rkErr) total = Number((Array.isArray(rk) ? rk[0] : rk).total) || total;
+    }
+    const ch = D.challengeFor(day);
+    res.json({
+      success: true,
+      data: {
+        day, number: ch.number, waves: ch.waves, modifiers: ch.modifiers, total,
+        board: (board || []).slice(0, 10).map((r, i) => ({ rank: i + 1, nickname: r.nickname, score: r.score, wave: r.wave }))
+      }
+    });
+  } catch (err) {
+    return fail(res, err, 'leaderboard/daily');
   }
 });
 

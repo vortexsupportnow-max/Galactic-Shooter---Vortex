@@ -1,0 +1,54 @@
+# REEL DELLA SFIDA: every morning a bot plays the challenge of the day and
+# scripts/reel.js turns the run into a vertical 1080×1920 video for Instagram
+# Reels / TikTok. Download it from the run page (Actions → Reel della sfida →
+# the latest run → Artifacts), add a trending sound in the app and post.
+# Run it by hand (Run workflow) for another bot take or the evening board.
+# The end card shows the day's top 5 from SITE_URL (same variable as
+# keep-db-awake.yml); without it the card says "1° posto libero".
+name: Reel della sfida
+
+on:
+  schedule:
+    - cron: '30 6 * * *'   # 07:30 in Italy (winter time)
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Take (1, 2, 3…): another number = different footage'
+        default: '1'
+      day:
+        description: 'Day YYYY-MM-DD (empty = today)'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright + ffmpeg
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: npm run build:sandbox
+      - name: Make the reel
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          ARGS="--seed ${{ inputs.seed || '1' }}"
+          [ -n "${{ inputs.day }}" ] && ARGS="$ARGS --day ${{ inputs.day }}"
+          [ -n "$SITE_URL" ] && ARGS="$ARGS --board $SITE_URL"
+          npm run reel -- $ARGS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reel-sfida
+          path: reels/*.mp4
+          retention-days: 14

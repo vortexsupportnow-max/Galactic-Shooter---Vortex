@@ -3169,3 +3169,20 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
 .dly-rules { display: flex; flex-direction: column; gap: 6px; font-size: 6px; line-height: 1.9; color: var(--arc-dim); text-align: center; }
 .dly-next { margin-top: 4px; font-size: 7px; color: var(--arc-cyan); }
 .dly-res-rank { justify-content: center !important; font-size: 10px; color: var(--arc-yellow) !important; }
+
+/* ── Sfida del giorno: stats, league tabs, share ─────────────────────────── */
+.dly-stats { display: flex; gap: 6px; }
+.dly-stats > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; background: #0b0e2e; border: 2px solid #3a4278; box-shadow: 0 0 0 2px #000; }
+.dly-stats b { font-size: 14px; color: var(--arc-yellow); font-weight: normal; }
+.dly-stats span { font-size: 6px; color: var(--arc-dim); }
+.dly-tabs { margin: 0; }
+.dly-days { flex: 0 0 auto; font-size: 6px; color: var(--arc-dim); }
+.dly-board-me { margin-top: 6px; }
+.dly-share-btn { width: 100%; }
+.dly-share { max-width: 380px; width: calc(100% - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; gap: 10px; }
+.dly-share-img { display: block; width: 100%; max-width: 260px; aspect-ratio: 1080 / 1350; margin: 0 auto; background: #03041a; border: 2px solid #3a4278; box-shadow: 0 0 0 2px #000; object-fit: contain; }
+.dly-share-img.is-loading { opacity: .4; }
+.dly-share-text { margin: 0; padding: 8px; white-space: pre-wrap; word-break: break-word; font: 11px/1.6 system-ui, sans-serif; color: var(--arc-white); background: #0b0e2e; border: 2px dashed #3a4278; user-select: text; -webkit-user-select: text; }
+.dly-share-note { min-height: 10px; font-size: 6px; line-height: 1.8; text-align: center; color: #4cffb0; }
+.dly-share-row { display: flex; gap: 8px; }
+.dly-share-row .btn { flex: 1; }
