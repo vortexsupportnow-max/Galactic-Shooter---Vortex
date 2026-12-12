@@ -44,5 +44,6 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 - Commit messages: imperative subject + short body. Work on branch `claude/galactic-shooter-resume-1kyy0t` (PR #29, the big overhaul, is merged into main).
 
 ## Status / next ideas
+- Production: https://playlunabit.com (custom domain bought 2026-12-12, registrar/DNS Cloudflare with the proxy off, served by Vercel; the old `galactic-shooter-vortex.vercel.app` should redirect there). Canonical/Open Graph tags in `index.html` and `Canonical:` in `security.txt` point to it.
 - Supabase free tier: kept awake by Vercel cron `/api/health` (vercel.json) + GitHub Action (needs repo variable `SITE_URL`).
 - Open: real-phone playtest feedback (performance, drag sensitivity `1.2` in `_setupDrag`), Firebase migration was postponed (staying on Supabase). Done 2026-12-05: audio engine + music, PC side panels, cosmic bosses forged (`BossArt` sprites in bosses.js, drawn via `CosmicBoss._art`).
