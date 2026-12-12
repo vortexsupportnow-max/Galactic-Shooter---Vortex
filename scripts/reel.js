@@ -16,8 +16,9 @@
 //   npm run reel -- --seed 7           another bot run (different footage)
 // Needs: `npm run build:sandbox` done, Playwright's Chromium, ffmpeg on PATH.
 //   npm run reel -- --lang it          Italian text and narration (default English)
-//   npm run reel -- --piper-model en_US-ryan-high.onnx
-//                                      narrator voice with Piper (free, offline TTS)
+//   npm run reel -- --piper-model en_US-ljspeech-high.onnx
+//                                      narrator voice with Piper (free, offline TTS); use a
+//                                      voice licensed for commercial use (not ryan: CC BY-NC)
 //   npm run reel -- --voice-files 1.mp3,2.mp3,3.mp3,4.mp3
 //                                      narrator lines recorded elsewhere (TEXT.lines)
 // Without a voice the video is silent. Either way, add a trending sound in

@@ -41,11 +41,12 @@ jobs:
           npm i --no-save playwright
           npx playwright install --with-deps chromium
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      # Only voices licensed for commercial use: ljspeech (public domain), paola (CC0)
       - name: Narrator voice (Piper, free offline TTS)
         run: |
           python3 -m pip install --quiet piper-tts
           mkdir -p voices
-          if [ "${{ inputs.lang || 'en' }}" = "it" ]; then V=it/it_IT/paola/medium/it_IT-paola-medium; else V=en/en_US/ryan/high/en_US-ryan-high; fi
+          if [ "${{ inputs.lang || 'en' }}" = "it" ]; then V=it/it_IT/paola/medium/it_IT-paola-medium; else V=en/en_US/ljspeech/high/en_US-ljspeech-high; fi
           curl -fsSL -o voices/voice.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/main/$V.onnx"
           curl -fsSL -o voices/voice.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/main/$V.onnx.json"
       - run: npm run build:sandbox
