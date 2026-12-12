@@ -10,7 +10,7 @@ const DailyShare = (() => {
   let current = null;   // { text, blob, url }
 
   // The sandbox and local runs share the real site
-  const PROD = 'https://galactic-shooter-vortex.vercel.app';
+  const PROD = 'https://playlunabit.com';
   const origin = () => (/^https?:$/.test(location.protocol) && !window.SandboxServer && !/^(localhost|127\.)/.test(location.hostname) ? location.origin : PROD);
   const link = () => `${origin()}/?sfida`;
   const full = n => Number(n || 0).toLocaleString('it-IT');

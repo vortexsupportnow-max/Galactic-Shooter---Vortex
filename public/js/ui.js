@@ -860,7 +860,7 @@ async function exportMyData() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `pixels-invaders-dati-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `lunabit-dati-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

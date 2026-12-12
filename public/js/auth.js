@@ -198,6 +198,8 @@ async function handleRegister() {
   if (!nickname || !password) { errEl.textContent = 'COMPILA TUTTI I CAMPI'; return; }
   if (nickname.length < 3) { errEl.textContent = 'NICKNAME TROPPO CORTO'; return; }
   if (password.length < 8) { errEl.textContent = 'PASSWORD: MINIMO 8 CARATTERI'; return; }
+  const accept = document.getElementById('reg-accept');
+  if (accept && !accept.checked) { errEl.textContent = 'SPUNTA LA CASELLA SU ETÀ E TERMINI'; accept.focus(); return; }
 
   const btn = document.getElementById('register-btn');
   btn.textContent = '...';
@@ -205,7 +207,7 @@ async function handleRegister() {
 
   const res = await apiFetch('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ nickname, password })
+    body: JSON.stringify({ nickname, password, acceptTerms: Boolean(accept && accept.checked) })
   });
 
   btn.textContent = 'CREA';
@@ -304,7 +306,7 @@ async function logoutEverywhere() {
 }
 
 // Asks returning players once to accept an updated privacy notice / terms.
-const TERMS_VERSION = '2026-12-03'; // keep in sync with lib/session.js
+const TERMS_VERSION = '2026-12-12'; // keep in sync with lib/session.js
 async function maybeShowTermsNotice() {
   if (IS_SANDBOX || !getToken()) return;
   const me = await apiFetch('/auth/me');

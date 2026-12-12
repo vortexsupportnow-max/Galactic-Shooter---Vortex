@@ -3186,3 +3186,11 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
 .dly-share-note { min-height: 10px; font-size: 6px; line-height: 1.8; text-align: center; color: #4cffb0; }
 .dly-share-row { display: flex; gap: 8px; }
 .dly-share-row .btn { flex: 1; }
+
+/* Registration: age + terms checkbox (required by the server) */
+.legal-check { display:flex; gap:10px; align-items:flex-start; margin:.4rem 0 .2rem; text-align:left; cursor:pointer;
+  font-family: var(--arc-font); font-size: 8px; line-height: 1.9; letter-spacing: 0.02em; color: var(--arc-dim); }
+.legal-check input { flex:0 0 auto; width:18px; height:18px; margin:0; accent-color: var(--arc-yellow, #ffd400); cursor:pointer; }
+.legal-check a { color: var(--arc-dim); text-decoration: underline; text-underline-offset: 2px; }
+.legal-check a:hover { color: var(--arc-white); }
+.legal-check input:focus-visible { outline: 2px solid var(--arc-cyan); outline-offset: 2px; }

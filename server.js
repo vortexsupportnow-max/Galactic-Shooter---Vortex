@@ -14,6 +14,7 @@ const gameRoutes = require('./routes/game');
 const leaderboardRoutes = require('./routes/leaderboard');
 const authMiddleware = require('./middleware/auth');
 const securityHeaders = require('./middleware/securityHeaders');
+const { purgeInactiveUsers } = require('./lib/inactivity');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -66,7 +67,22 @@ app.get('/sw.js', staticLimiter, (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   res.type('application/javascript').sendFile(path.join(__dirname, 'public', 'sw.js'));
 });
-app.use(staticLimiter, express.static(path.join(__dirname, 'public')));
+// Vercel runs this whole app as one function, so every page, script and font
+// would be a billable invocation (Hobby: 1M/month — one viral reel away from a
+// paused site). s-maxage lets Vercel's CDN answer repeat requests itself; a new
+// deployment purges that cache, and browsers still revalidate (max-age=0).
+const CDN_CACHE_PAGES = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60';
+const CDN_CACHE_ASSETS = 'public, max-age=0, s-maxage=86400, stale-while-revalidate=3600';
+function cdnCache(res, filePath) {
+  res.setHeader('Cache-Control', /\.html?$/i.test(filePath) ? CDN_CACHE_PAGES : CDN_CACHE_ASSETS);
+}
+function sendPublic(res, file) {
+  const filePath = path.join(__dirname, 'public', file);
+  cdnCache(res, filePath);
+  res.sendFile(filePath);
+}
+
+app.use(staticLimiter, express.static(path.join(__dirname, 'public'), { setHeaders: cdnCache }));
 
 // Public auth routes (stricter authLimiter applied within the router)
 app.use('/api/auth', apiLimiter, authRoutes);
@@ -79,7 +95,7 @@ app.use('/api/leaderboard', apiLimiter, leaderboardRoutes);
 
 // The newest columns in db/schema.sql: if selecting them fails, the SQL script
 // has not been re-run on this database yet.
-const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign';
+const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign, last_seen_at';
 
 // Deployment diagnostics. Deliberately says whether things work, never why in
 // detail and never a secret — the reasons go to the server logs.
@@ -98,6 +114,9 @@ app.get('/api/health', apiLimiter, async (req, res) => {
       // and the newest table (Sfida del giorno)
       const { error: tblErr } = colErr ? { error: colErr } : await getDB().from('daily_runs').select('id').limit(1);
       schema = colErr || tblErr ? 'outdated' : 'current';
+      // Daily cron hits this route: delete accounts unused for 24 months
+      // (privacy notice §6). Throttled inside, and a no-op if the schema is old.
+      if (schema === 'current') await purgeInactiveUsers(getDB());
     } else {
       console.error('[health] database check failed:', error.message);
       const denied = /permission denied|not authorized|unauthorized|JWT|row-level security|42501|401|403/i
@@ -144,17 +163,18 @@ const PUBLIC_PAGES = {
 };
 // RFC 9116 vulnerability-disclosure contact (express.static skips dot-folders).
 app.get('/.well-known/security.txt', staticLimiter, (req, res) => {
-  res.type('text/plain').sendFile(path.join(__dirname, 'public', 'security.txt'));
+  res.type('text/plain');
+  sendPublic(res, 'security.txt');
 });
 for (const [route, file] of Object.entries(PUBLIC_PAGES)) {
   app.get(route, staticLimiter, (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', file));
+    sendPublic(res, file);
   });
 }
 
 // SPA fallback
 app.get('*', staticLimiter, (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  sendPublic(res, 'index.html');
 });
 
 // Last-resort handler: log the real error, return a generic one.
@@ -171,7 +191,7 @@ if (!isTest) {
     .then(() => {
       if (IS_SERVERLESS) return; // nothing to listen on
       app.listen(PORT, () => {
-        console.log(`Pixels Invaders Shooter server running on port ${PORT} (${isProduction ? 'production' : 'development'})`);
+        console.log(`LUNABIT server running on port ${PORT} (${isProduction ? 'production' : 'development'})`);
       });
     })
     .catch(err => {

@@ -11,7 +11,7 @@
 //
 //   npm run reel                       today's challenge → reels/sfida-<n>.mp4
 //   npm run reel -- --day 2026-12-13   another day (tomorrow's, to post at midnight)
-//   npm run reel -- --board https://galactic-shooter-vortex.vercel.app
+//   npm run reel -- --board https://playlunabit.com
 //                                      put that site's top 5 of the day on the end card
 //   npm run reel -- --seed 7           another bot run (different footage)
 // Needs: `npm run build:sandbox` done, Playwright's Chromium, ffmpeg on PATH.
@@ -37,7 +37,7 @@ const DAY = opt('day', null);                 // 'YYYY-MM-DD' (Italian day)
 const BOARD = opt('board', null);             // site to read the public board from
 const BOT_SEED = Number(opt('seed', 1)) || 1;
 const OUT_DIR = path.resolve(opt('out', path.join(ROOT, 'reels')));
-const SITE = opt('site', 'galactic-shooter-vortex.vercel.app');
+const SITE = opt('site', 'playlunabit.com');
 const MAX_GAME_S = Number(opt('max', 260));   // stop the bot run after this
 const FPS = 30;
 const KEEP = flag('keep');                    // keep the raw footage + cards

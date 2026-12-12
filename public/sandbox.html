@@ -3,13 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Pixels Invaders Shooter – Lunar Mission · Sandbox</title>
-  <meta name="description" content="Sparatutto spaziale arcade: campagna, stagioni, boss e classifiche.">
+  <title>LUNABIT – Lunar Mission · Sandbox</title>
+  <meta name="description" content="LUNABIT – Lunar Mission: sparatutto spaziale arcade 8-bit gratuito nel browser. Campagna, sfida del giorno, boss e classifiche.">
   <meta name="theme-color" content="#03040f">
+  <link rel="canonical" href="https://playlunabit.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LUNABIT">
+  <meta property="og:title" content="LUNABIT – Lunar Mission">
+  <meta property="og:description" content="Sparatutto spaziale arcade 8-bit gratuito nel browser. Campagna, sfida del giorno, boss e classifiche.">
+  <meta property="og:url" content="https://playlunabit.com/">
+  <meta property="og:image" content="https://playlunabit.com/icons/icon-512.png">
+  <meta name="twitter:card" content="summary">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Lunar Mission">
+  <meta name="apple-mobile-web-app-title" content="LUNABIT">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
@@ -50,9 +58,9 @@
     <div id="screen-intro" class="screen active">
       <div class="intro-stars" id="introStars"></div>
       <div class="intro-content">
-        <div class="intro-title-large">PIXELS</div>
-        <div class="intro-title-sub">INVADERS</div>
-        <div class="intro-tagline">SHOOTER · LUNAR MISSION</div>
+        <div class="intro-title-large">LUNA</div>
+        <div class="intro-title-sub">BIT</div>
+        <div class="intro-tagline">LUNAR MISSION</div>
         <div class="intro-skip">TOCCA PER INIZIARE</div>
       </div>
     </div>
@@ -62,9 +70,9 @@
       <div class="stars-bg" id="loginStars"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">PIXELS</div>
-          <div class="title-line2">INVADERS</div>
-          <div class="title-line3">SHOOTER · LUNAR MISSION</div>
+          <div class="title-line1">LUNA</div>
+          <div class="title-line2">BIT</div>
+          <div class="title-line3">LUNAR MISSION</div>
         </div>
         <div class="auth-form">
           <h2 class="form-title">ACCESSO</h2>
@@ -92,9 +100,9 @@
       <div class="stars-bg"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">PIXELS</div>
-          <div class="title-line2">INVADERS</div>
-          <div class="title-line3">SHOOTER · LUNAR MISSION</div>
+          <div class="title-line1">LUNA</div>
+          <div class="title-line2">BIT</div>
+          <div class="title-line3">LUNAR MISSION</div>
         </div>
         <div class="auth-form">
           <h2 class="form-title">NUOVO PILOTA</h2>
@@ -105,7 +113,10 @@
             <input type="password" id="reg-password" placeholder="PASSWORD (8+)" maxlength="50">
           </div>
           <div id="reg-error" class="error-msg"></div>
-          <p class="legal-note">Creando un account accetti i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> e dichiari di aver letto l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a>. Età minima 14 anni, oppure con il permesso di un genitore.</p>
+          <label class="legal-check" for="reg-accept">
+            <input type="checkbox" id="reg-accept">
+            <span>Ho almeno 14 anni (o il permesso di un genitore) e accetto i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a>. Ho letto l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a>.</span>
+          </label>
           <button class="btn btn-purple" id="register-btn">CREA</button>
           <button class="btn btn-ghost" id="goto-login">INDIETRO</button>
         </div>
@@ -117,9 +128,9 @@
       <div class="stars-bg"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">PIXELS</div>
-          <div class="title-line2">INVADERS</div>
-          <div class="title-line3">SHOOTER · LUNAR MISSION</div>
+          <div class="title-line1">LUNA</div>
+          <div class="title-line2">BIT</div>
+          <div class="title-line3">LUNAR MISSION</div>
         </div>
         <div class="auth-form">
           <h2 class="form-title">RECUPERO ACCESSO</h2>
@@ -165,10 +176,9 @@
       </header>
 
       <div class="arc-main">
-        <h1 class="arc-title" aria-label="Pixels Invaders Shooter – Lunar Mission">
-          <span class="arc-t1" data-text="PIXELS">PIXELS</span>
-          <span class="arc-t2" data-text="INVADERS">INVADERS</span>
-          <span class="arc-t3">SHOOTER</span>
+        <h1 class="arc-title" aria-label="LUNABIT – Lunar Mission">
+          <span class="arc-t1" data-text="LUNA">LUNA</span>
+          <span class="arc-t2" data-text="BIT">BIT</span>
           <span class="arc-t4">— LUNAR MISSION —</span>
         </h1>
         <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
@@ -264,7 +274,7 @@
     <dialog id="terms-dialog" class="account-delete-dialog account-dialog" aria-labelledby="terms-dialog-title">
       <form id="terms-dialog-form" method="dialog">
         <h2 id="terms-dialog-title">PRIVACY E TERMINI AGGIORNATI</h2>
-        <p>Abbiamo pubblicato l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a> e i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> del gioco. Spiegano quali dati salviamo (solo nickname, password cifrata e progressi), le regole di gioco corretto e come scaricare o eliminare i tuoi dati.</p>
+        <p>Abbiamo aggiornato l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a> e i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a>. Ora spiegano anche la Sfida del giorno, la campagna e i video promozionali in cui possono comparire i nickname delle classifiche (puoi chiedere di non comparire). Salviamo sempre solo nickname, password cifrata e progressi.</p>
         <p>Continuando a giocare li accetti.</p>
         <p id="terms-dialog-error" class="account-dialog-error" role="alert"></p>
         <div class="delete-account-actions">
@@ -314,7 +324,7 @@
           <div class="patchnotes-section">
             <div class="patchnotes-section-title">UN NUOVO INIZIO</div>
             <ul>
-              <li>Il gioco cambia nome: Pixels Invaders Shooter – Lunar Mission</li>
+              <li>Il gioco cambia nome: LUNABIT – Lunar Mission</li>
               <li>Si riparte da zero: monete, gemme, abilità, aure e classifiche sono state azzerate. Il tuo account resta</li>
               <li>Chi giocava già riceve il badge PIONIERE e un pacchetto dedicato</li>
               <li>Pacchetto di benvenuto per tutti i piloti fino al 31 gennaio</li>
