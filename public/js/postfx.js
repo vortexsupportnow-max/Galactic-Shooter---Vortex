@@ -74,15 +74,20 @@ vec3 nebula(vec2 q, vec3 base, vec3 c0, vec3 c1, vec3 c2, float seed){
   col += mix(c0, vec3(1.0), 0.6) * pow(smoothstep(0.62, 0.95, n * 1.05), 3.0) * 0.7;
   col *= 1.0 - smoothstep(0.48, 0.78, dust) * 0.75;
   float band = exp(-pow(q.x * 0.55 + q.y * 0.32 - 0.15 * sin(q.y * 0.7), 2.0) * 3.0);
-  col += mix(c0, vec3(1.0, 0.95, 0.9), 0.7) * band * pow(fbm(q * 7.0 + 20.0), 2.0) * 0.4;
+  col += mix(c0, vec3(1.0, 0.95, 0.9), 0.4) * band * pow(fbm(q * 7.0 + 20.0), 2.0) * 0.18;
   return col;
 }
 void main(){
-  vec2 uv = gl_FragCoord.xy / uRes;
+  // Fauna Selenita: chunky cells and a few flat colour bands (pixel art sky)
+  vec2 cell = floor(gl_FragCoord.xy / 3.0) * 3.0 + 1.5;
+  vec2 uv = cell / uRes;
   vec2 q = (uv - 0.5) * vec2(uAsp, 1.0) * 2.6;
   q.y += uScroll;
   vec3 a = nebula(q, uBase, uC0, uC1, uC2, uSeed);
   if (uMix < 0.999) a = mix(nebula(q, uPBase, uP0, uP1, uP2, uPSeed), a, uMix);
+  float l = max(a.r, max(a.g, a.b)) + 1e-4;
+  float lq = floor(l * 9.0 + 0.5) / 9.0;
+  a = a / l * max(lq, 0.0) * 0.82;
   gl_FragColor = vec4(a, 1.0);
 }
 `;

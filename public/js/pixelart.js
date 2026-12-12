@@ -640,7 +640,52 @@ oAaaaaAAoo......oAaao.os
     return f[Math.floor((now + (offset || 0)) / 260) % f.length];
   }
 
-  return { install, installBosses, pixelize, bossSprite, frameOf, creature, rows, shade, bake, palette, mix, HALF };
+
+  // ── Backdrop: pixel moons and floating crystal shards (SpaceBackground) ──
+  // Baked with a palette pushed toward the night so they stay behind the
+  // creatures. Built once, on first use.
+  let BACK = null;
+  function dimSprite(w, h, gw, gh, accent, dim, draw) {
+    const grid = shade(pixelize(gw, gh, draw));
+    const pal = palette(accent), out = {};
+    for (const k in pal) out[k] = k === 'o' ? pal[k] : mix(pal[k], '#0c0a1f', dim);
+    const c = bake(grid, out);
+    c.logicalW = w; c.logicalH = h;
+    return c;
+  }
+  function backdrop() {
+    if (BACK) return BACK;
+    const crater = (p, list) => list.forEach(([x, y, r]) => { p.ell(x, y, r, r, 'D'); });
+    BACK = {
+      moons: [
+        // big crescent: a full disc with a cut-out bite
+        dimSprite(170, 170, 34, 34, '#7ef0ff', 0.35, (p) => {
+          p.ell(17, 17, 16, 16, 'S');
+          crater(p, [[9, 12, 2.2], [13, 24, 3], [6, 20, 1.4], [11, 6, 1.6]]);
+          p.ell(25, 14, 15, 16.5, 'K');
+          p.poly([[4, 16], [2, 13], [5, 14]], 'A');
+        }),
+        dimSprite(80, 80, 20, 20, '#ff3fa4', 0.4, (p) => {
+          p.ell(10, 10, 9.4, 9.4, 'S');
+          crater(p, [[6, 7, 2], [13, 12, 2.6], [8, 14, 1.3]]);
+          p.line(4, 12, 9, 10, 0.7, 'M');
+        }),
+        dimSprite(56, 56, 14, 14, '#f2c14e', 0.45, (p) => {
+          p.ell(7, 7, 6.4, 6.4, 'S');
+          crater(p, [[5, 5, 1.5], [9, 9, 1.8]]);
+        })
+      ],
+      shards: ['#7ef0ff', '#c77dff', '#ff3fa4'].map((acc, i) =>
+        dimSprite(34 + i * 6, 40 + i * 6, 11, 13, acc, 0.35, (p) => {
+          p.poly([[5.5, 0], [9, 5], [7.5, 12.5], [3.5, 12.5], [2, 5]], 'A');
+          p.poly([[2, 7], [0, 4], [1, 10]], 'A');
+          p.line(5.5, 2, 5.5, 11, 0.8, 'M');
+        }))
+    };
+    return BACK;
+  }
+
+  return { backdrop, install, installBosses, pixelize, bossSprite, frameOf, creature, rows, shade, bake, palette, mix, HALF };
 })();
 
 if (typeof EnemySprites !== 'undefined') PixelArt.install(EnemySprites);
