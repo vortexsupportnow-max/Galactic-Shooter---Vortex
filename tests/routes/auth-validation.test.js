@@ -34,7 +34,7 @@ describe('POST /api/auth/register — input validation', () => {
   it('rejects a nickname carrying markup (stored XSS vector)', async () => {
     const res = await request(app)
       .post('/api/auth/register')
-      .send({ nickname: '<img src=x onerror=alert(1)>', password: 'secret123' });
+      .send({ nickname: '<img src=x onerror=alert(1)>', password: 'secret123', acceptTerms: true });
 
     expect(res.body.success).toBe(false);
     expect(getDB().from).not.toHaveBeenCalled();
@@ -42,7 +42,7 @@ describe('POST /api/auth/register — input validation', () => {
 
   it('rejects a nickname with quotes or angle brackets', async () => {
     for (const nickname of ['ab"cd', "ab'cd", 'a<b>c', 'a&b']) {
-      const res = await request(app).post('/api/auth/register').send({ nickname, password: 'secret123' });
+      const res = await request(app).post('/api/auth/register').send({ nickname, password: 'secret123', acceptTerms: true });
       expect(res.body.success).toBe(false);
     }
   });
@@ -58,7 +58,7 @@ describe('POST /api/auth/register — input validation', () => {
       })
     });
 
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'Sam_99 .x-y', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'Sam_99 .x-y', password: 'secret123', acceptTerms: true });
     expect(res.body.success).toBe(true);
   });
 
@@ -94,7 +94,7 @@ describe('POST /api/auth/register — input validation', () => {
       })
     });
 
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'AlIcE', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'AlIcE', password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Nickname già in uso' });
   });
 });
@@ -113,7 +113,7 @@ describe('POST /api/auth/login — account enumeration', () => {
       })
     });
 
-    const res = await request(app).post('/api/auth/login').send({ nickname: 'ghost', password: 'secret123' });
+    const res = await request(app).post('/api/auth/login').send({ nickname: 'ghost', password: 'secret123', acceptTerms: true });
 
     expect(res.body).toEqual({ success: false, error: 'Nickname o password non validi' });
     expect(compareSpy).toHaveBeenCalled(); // same work as a real account → no timing tell

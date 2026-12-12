@@ -59,7 +59,7 @@ function isUniqueViolation(err) {
 
 router.post('/register', async (req, res) => {
   try {
-    const { nickname, password } = req.body || {};
+    const { nickname, password, acceptTerms } = req.body || {};
 
     // Type checks first: a non-string here would flow straight into a DB filter.
     if (!isNonEmptyString(nickname) || !isNonEmptyString(password)) {
@@ -79,6 +79,15 @@ router.post('/register', async (req, res) => {
     }
     if (password.length > MAX_PASSWORD_LENGTH) {
       return res.json({ success: false, error: `La password può avere al massimo ${MAX_PASSWORD_LENGTH} caratteri` });
+    }
+    // The registration checkbox: age (14+, or a parent's permission — Italian
+    // age of digital consent, art. 2-quinquies D.Lgs. 196/2003) and the terms.
+    // Recorded with terms_version/terms_accepted_at below.
+    if (acceptTerms !== true) {
+      return res.json({
+        success: false,
+        error: 'Conferma di avere almeno 14 anni (o il permesso di un genitore) e di accettare i Termini'
+      });
     }
 
     const supabase = getDB();
@@ -103,7 +112,7 @@ router.post('/register', async (req, res) => {
       .from('users')
       .insert({
         nickname, password_hash: hash, recovery_hash: recoveryHash,
-        // The registration form states that creating an account accepts these
+        // Ticked on the registration form (acceptTerms above)
         terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString()
       })
       .select('id')

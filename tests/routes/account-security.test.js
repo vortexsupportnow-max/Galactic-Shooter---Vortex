@@ -33,7 +33,7 @@ const PASSWORD = 'Original-pass1';
 let app;
 
 async function register(nickname = 'Secure1') {
-  const res = await request(app).post('/api/auth/register').send({ nickname, password: PASSWORD });
+  const res = await request(app).post('/api/auth/register').send({ nickname, password: PASSWORD, acceptTerms: true });
   expect(res.body.success).toBe(true);
   return res.body.data;
 }

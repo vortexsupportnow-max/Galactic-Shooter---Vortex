@@ -42,7 +42,7 @@ describe('POST /api/auth/register', () => {
   beforeAll(() => { app = buildApp(); });
 
   it('returns error when nickname is missing', async () => {
-    const res = await request(app).post('/api/auth/register').send({ password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Nickname e password richiesti' });
   });
 
@@ -52,14 +52,14 @@ describe('POST /api/auth/register', () => {
   });
 
   it('returns error when nickname is too short (< 3 chars)', async () => {
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'AB', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'AB', password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Il nickname deve avere da 3 a 20 caratteri' });
   });
 
   it('returns error when nickname is too long (> 20 chars)', async () => {
     const res = await request(app)
       .post('/api/auth/register')
-      .send({ nickname: 'A'.repeat(21), password: 'secret123' });
+      .send({ nickname: 'A'.repeat(21), password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Il nickname deve avere da 3 a 20 caratteri' });
   });
 
@@ -69,18 +69,30 @@ describe('POST /api/auth/register', () => {
   });
 
   it('returns error when nickname contains profanity', async () => {
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'CazzoXX', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'CazzoXX', password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Il nickname contiene parole non consentite' });
   });
 
   it('returns error when nickname contains English profanity', async () => {
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'FuckYou', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'FuckYou', password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Il nickname contiene parole non consentite' });
   });
 
   it('returns error when nickname uses leet-speak to bypass filter', async () => {
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'c4zz0', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'c4zz0', password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Il nickname contiene parole non consentite' });
+  });
+
+  it('requires the age/terms checkbox before touching the database', async () => {
+    const supabase = { from: jest.fn() };
+    getDB.mockReturnValue(supabase);
+    for (const acceptTerms of [undefined, false, 'true', 1]) {
+      const res = await request(app).post('/api/auth/register')
+        .send({ nickname: 'Alice', password: 'secret123', acceptTerms });
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toMatch(/14 anni/);
+    }
+    expect(supabase.from).not.toHaveBeenCalled();
   });
 
   it('returns error when nickname is already taken', async () => {
@@ -93,7 +105,7 @@ describe('POST /api/auth/register', () => {
     };
     getDB.mockReturnValue(supabase);
 
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice', password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Nickname già in uso' });
   });
 
@@ -115,7 +127,7 @@ describe('POST /api/auth/register', () => {
     };
     getDB.mockReturnValue(supabase);
 
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice', password: 'secret123', acceptTerms: true });
     expect(res.body.success).toBe(true);
     expect(res.body.data).toHaveProperty('token');
     expect(res.body.data.nickname).toBe('Alice');
@@ -138,7 +150,7 @@ describe('POST /api/auth/register', () => {
     };
     getDB.mockReturnValue(supabase);
 
-    const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ nickname: 'Alice', password: 'secret123', acceptTerms: true });
     // DB messages are logged server-side, never returned to the client
     expect(res.body).toEqual({ success: false, error: GENERIC_ERROR });
   });
@@ -149,7 +161,7 @@ describe('POST /api/auth/login', () => {
   beforeAll(() => { app = buildApp(); });
 
   it('returns error when nickname is missing', async () => {
-    const res = await request(app).post('/api/auth/login').send({ password: 'secret123' });
+    const res = await request(app).post('/api/auth/login').send({ password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Nickname e password richiesti' });
   });
 
@@ -168,7 +180,7 @@ describe('POST /api/auth/login', () => {
     };
     getDB.mockReturnValue(supabase);
 
-    const res = await request(app).post('/api/auth/login').send({ nickname: 'Ghost', password: 'secret123' });
+    const res = await request(app).post('/api/auth/login').send({ nickname: 'Ghost', password: 'secret123', acceptTerms: true });
     expect(res.body).toEqual({ success: false, error: 'Nickname o password non validi' });
   });
 
@@ -198,7 +210,7 @@ describe('POST /api/auth/login', () => {
     };
     getDB.mockReturnValue(supabase);
 
-    const res = await request(app).post('/api/auth/login').send({ nickname: 'Alice', password: 'secret123' });
+    const res = await request(app).post('/api/auth/login').send({ nickname: 'Alice', password: 'secret123', acceptTerms: true });
     expect(res.body.success).toBe(true);
     expect(res.body.data).toHaveProperty('token');
     expect(res.body.data.nickname).toBe('Alice');

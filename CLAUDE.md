@@ -39,6 +39,7 @@ Browser space shooter (HTML5 Canvas + WebGL, vanilla JS, no framework/bundler fo
 - Keep it dependency-free on the client; no new CDN scripts (server CSP is `script-src 'self'`).
 - All player-facing text is Italian (server errors too); arcade terms stay English (WAVE, SCORE, GAME OVER, HI-SCORE, CHAIN, GRAZE, OVERDRIVE). Never use `alert()`/`confirm()`: use `arcadeAlert(msg)` / `await arcadeConfirm(msg, okLabel)` from `utils.js`; rarity names via `rarityLabel()`.
 - Server changes: add/adjust Jest tests; never loosen anti-cheat without reason.
+- Legal: `/privacy`, `/termini`, `/delete-account` (public/*.html). Registration requires the age/terms checkbox (`acceptTerms: true`, 14+ or a parent's permission). When privacy/terms change materially, bump `TERMS_VERSION` in `lib/session.js` and `public/js/auth.js` (existing players get the accept dialog). Reels showing leaderboard nicknames are covered by privacy §3 (opt-out by email).
 - Test gameplay changes in the sandbox or `local:rich`; Playwright is handy for screenshots/simulations.
 - Commit messages: imperative subject + short body. Work on branch `claude/galactic-shooter-resume-1kyy0t` (PR #29, the big overhaul, is merged into main).
 

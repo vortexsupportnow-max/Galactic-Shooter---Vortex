@@ -3236,6 +3236,14 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
 .dly-next { margin-top: 4px; font-size: 7px; color: var(--arc-cyan); }
 .dly-res-rank { justify-content: center !important; font-size: 10px; color: var(--arc-yellow) !important; }
 
+/* Registration: age + terms checkbox (required by the server) */
+.legal-check { display:flex; gap:10px; align-items:flex-start; margin:.4rem 0 .2rem; text-align:left; cursor:pointer;
+  font-family: var(--arc-font); font-size: 8px; line-height: 1.9; letter-spacing: 0.02em; color: var(--arc-dim); }
+.legal-check input { flex:0 0 auto; width:18px; height:18px; margin:0; accent-color: var(--arc-yellow, #ffd400); cursor:pointer; }
+.legal-check a { color: var(--arc-dim); text-decoration: underline; text-underline-offset: 2px; }
+.legal-check a:hover { color: var(--arc-white); }
+.legal-check input:focus-visible { outline: 2px solid var(--arc-cyan); outline-offset: 2px; }
+
 </style>
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
@@ -3330,7 +3338,10 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
             <input type="password" id="reg-password" placeholder="PASSWORD (8+)" maxlength="50">
           </div>
           <div id="reg-error" class="error-msg"></div>
-          <p class="legal-note">Creando un account accetti i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> e dichiari di aver letto l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a>. Età minima 14 anni, oppure con il permesso di un genitore.</p>
+          <label class="legal-check" for="reg-accept">
+            <input type="checkbox" id="reg-accept">
+            <span>Ho almeno 14 anni (o il permesso di un genitore) e accetto i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a>. Ho letto l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a>.</span>
+          </label>
           <button class="btn btn-purple" id="register-btn">CREA</button>
           <button class="btn btn-ghost" id="goto-login">INDIETRO</button>
         </div>
@@ -3489,7 +3500,7 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
     <dialog id="terms-dialog" class="account-delete-dialog account-dialog" aria-labelledby="terms-dialog-title">
       <form id="terms-dialog-form" method="dialog">
         <h2 id="terms-dialog-title">PRIVACY E TERMINI AGGIORNATI</h2>
-        <p>Abbiamo pubblicato l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a> e i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> del gioco. Spiegano quali dati salviamo (solo nickname, password cifrata e progressi), le regole di gioco corretto e come scaricare o eliminare i tuoi dati.</p>
+        <p>Abbiamo aggiornato l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a> e i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a>. Ora spiegano anche la Sfida del giorno, la campagna e i video promozionali in cui possono comparire i nickname delle classifiche (puoi chiedere di non comparire). Salviamo sempre solo nickname, password cifrata e progressi.</p>
         <p>Continuando a giocare li accetti.</p>
         <p id="terms-dialog-error" class="account-dialog-error" role="alert"></p>
         <div class="delete-account-actions">
@@ -15949,6 +15960,8 @@ async function handleRegister() {
   if (!nickname || !password) { errEl.textContent = 'COMPILA TUTTI I CAMPI'; return; }
   if (nickname.length < 3) { errEl.textContent = 'NICKNAME TROPPO CORTO'; return; }
   if (password.length < 8) { errEl.textContent = 'PASSWORD: MINIMO 8 CARATTERI'; return; }
+  const accept = document.getElementById('reg-accept');
+  if (accept && !accept.checked) { errEl.textContent = 'SPUNTA LA CASELLA SU ETÀ E TERMINI'; accept.focus(); return; }
 
   const btn = document.getElementById('register-btn');
   btn.textContent = '...';
@@ -15956,7 +15969,7 @@ async function handleRegister() {
 
   const res = await apiFetch('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ nickname, password })
+    body: JSON.stringify({ nickname, password, acceptTerms: Boolean(accept && accept.checked) })
   });
 
   btn.textContent = 'CREA';
@@ -16055,7 +16068,7 @@ async function logoutEverywhere() {
 }
 
 // Asks returning players once to accept an updated privacy notice / terms.
-const TERMS_VERSION = '2026-12-03'; // keep in sync with lib/session.js
+const TERMS_VERSION = '2026-12-12'; // keep in sync with lib/session.js
 async function maybeShowTermsNotice() {
   if (IS_SANDBOX || !getToken()) return;
   const me = await apiFetch('/auth/me');

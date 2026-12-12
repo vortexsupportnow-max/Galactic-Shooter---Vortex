@@ -107,7 +107,10 @@
             <input type="password" id="reg-password" placeholder="PASSWORD (8+)" maxlength="50">
           </div>
           <div id="reg-error" class="error-msg"></div>
-          <p class="legal-note">Creando un account accetti i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> e dichiari di aver letto l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a>. Età minima 14 anni, oppure con il permesso di un genitore.</p>
+          <label class="legal-check" for="reg-accept">
+            <input type="checkbox" id="reg-accept">
+            <span>Ho almeno 14 anni (o il permesso di un genitore) e accetto i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a>. Ho letto l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a>.</span>
+          </label>
           <button class="btn btn-purple" id="register-btn">CREA</button>
           <button class="btn btn-ghost" id="goto-login">INDIETRO</button>
         </div>
@@ -266,7 +269,7 @@
     <dialog id="terms-dialog" class="account-delete-dialog account-dialog" aria-labelledby="terms-dialog-title">
       <form id="terms-dialog-form" method="dialog">
         <h2 id="terms-dialog-title">PRIVACY E TERMINI AGGIORNATI</h2>
-        <p>Abbiamo pubblicato l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a> e i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a> del gioco. Spiegano quali dati salviamo (solo nickname, password cifrata e progressi), le regole di gioco corretto e come scaricare o eliminare i tuoi dati.</p>
+        <p>Abbiamo aggiornato l'<a href="/privacy" target="_blank" rel="noopener">Informativa privacy</a> e i <a href="/termini" target="_blank" rel="noopener">Termini di servizio</a>. Ora spiegano anche la Sfida del giorno, la campagna e i video promozionali in cui possono comparire i nickname delle classifiche (puoi chiedere di non comparire). Salviamo sempre solo nickname, password cifrata e progressi.</p>
         <p>Continuando a giocare li accetti.</p>
         <p id="terms-dialog-error" class="account-dialog-error" role="alert"></p>
         <div class="delete-account-actions">
