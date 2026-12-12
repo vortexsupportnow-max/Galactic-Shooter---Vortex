@@ -7,7 +7,7 @@
 // database. Data lives in memory and is saved to a JSON file after each write.
 //
 // It implements only the slice of the supabase-js query builder this app uses:
-//   from(t).select(cols).eq(c, v).in(c, list).limit(n)
+//   from(t).select(cols).eq(c, v).in(c, list).lt(c, v).limit(n)
 //          .single() / .maybeSingle()
 //          .insert(row|rows) / .update(patch) / .delete() / .upsert(row, {onConflict})
 //   rpc(name, args) for the SQL functions defined in db/schema.sql
@@ -29,6 +29,7 @@ const DEFAULTS = {
     bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
     season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
     campaign: {},
+    last_seen_at: new Date().toISOString(),
     created_at: new Date().toISOString()
   }),
   user_abilities: () => ({ level: 1 }),
@@ -149,6 +150,12 @@ class Query {
     return this;
   }
   in(col, list) { const s = new Set(list); this.filters.push(r => s.has(r[col])); return this; }
+  // Timestamps compare as dates, everything else as plain values
+  lt(col, val) {
+    const num = v => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : v);
+    this.filters.push(r => r[col] != null && num(r[col]) < num(val));
+    return this;
+  }
   limit(n) { this.max = n; return this; }
   order() { return this; }
   single() { this.mode = 'single'; return this; }

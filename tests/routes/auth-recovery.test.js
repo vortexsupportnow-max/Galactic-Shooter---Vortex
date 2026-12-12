@@ -137,7 +137,7 @@ describe('recovery codes', () => {
         { id: 7, nickname: 'Legacy', password_hash: passwordHash, recovery_hash: null }, captured));
 
       const res = await request(app).post('/api/auth/login')
-        .send({ nickname: 'Legacy', password: 'secret123' });
+        .send({ nickname: 'Legacy', password: 'secret123', acceptTerms: true });
 
       expect(res.body.success).toBe(true);
       expect(res.body.data.recoveryCode).toMatch(/^VRTX(-[0-9A-Z]{4}){3}$/);
@@ -151,7 +151,7 @@ describe('recovery codes', () => {
         { id: 7, nickname: 'Legacy', password_hash: passwordHash, recovery_hash: existing }));
 
       const res = await request(app).post('/api/auth/login')
-        .send({ nickname: 'Legacy', password: 'secret123' });
+        .send({ nickname: 'Legacy', password: 'secret123', acceptTerms: true });
 
       expect(res.body.success).toBe(true);
       expect(res.body.data.recoveryCode).toBeNull();
@@ -174,7 +174,7 @@ describe('recovery codes', () => {
       });
 
       const res = await request(app).post('/api/auth/login')
-        .send({ nickname: 'Legacy', password: 'secret123' });
+        .send({ nickname: 'Legacy', password: 'secret123', acceptTerms: true });
 
       expect(res.body.success).toBe(true);           // the login is what matters
       expect(res.body.data.recoveryCode).toBeNull(); // just no code this time
@@ -194,7 +194,7 @@ describe('recovery codes', () => {
     });
 
     const res = await request(app).post('/api/auth/register')
-      .send({ nickname: 'Newbie', password: 'secret123' });
+      .send({ nickname: 'Newbie', password: 'secret123', acceptTerms: true });
 
     expect(res.body.success).toBe(true);
     expect(res.body.data.recoveryCode).toMatch(/^VRTX(-[0-9A-Z]{4}){3}$/);

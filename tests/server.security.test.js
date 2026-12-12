@@ -77,6 +77,17 @@ describe('security headers', () => {
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 
+  it('lets the CDN cache static files and pages, but never the service worker', async () => {
+    const font = await request(app).get('/fonts/press-start-2p-latin.woff2');
+    expect(font.headers['cache-control']).toMatch(/s-maxage=86400/);
+    for (const page of ['/', '/privacy', '/termini', '/some/spa/route']) {
+      const res = await request(app).get(page);
+      expect(res.headers['cache-control']).toMatch(/max-age=0, s-maxage=300/);
+    }
+    const sw = await request(app).get('/sw.js');
+    expect(sw.headers['cache-control']).toBe('no-cache');
+  });
+
   it('keeps API responses out of shared caches', async () => {
     const res = await request(app).get('/api/leaderboard/nope');
     expect(res.headers['cache-control']).toBe('no-store');

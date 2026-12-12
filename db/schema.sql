@@ -71,6 +71,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_life_used  BOOLEAN NOT 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS season_streak_cycles     INTEGER NOT NULL DEFAULT 0;
 -- Campaign progress (lib/campaign.js): { "stars": { "<levelId>": 1..3 } }
 ALTER TABLE users ADD COLUMN IF NOT EXISTS campaign                 JSONB   NOT NULL DEFAULT '{}';
+-- Last login / app start. Existing rows get NOW() when the column is added, so
+-- the 24-month inactivity purge (lib/inactivity.js) starts counting from then.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at             TIMESTAMPTZ NOT NULL DEFAULT NOW();
+CREATE INDEX IF NOT EXISTS idx_users_last_seen_at ON users(last_seen_at);
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.
