@@ -191,7 +191,7 @@ if (!isTest) {
     .then(() => {
       if (IS_SERVERLESS) return; // nothing to listen on
       app.listen(PORT, () => {
-        console.log(`Pixels Invaders Shooter server running on port ${PORT} (${isProduction ? 'production' : 'development'})`);
+        console.log(`8-Bit Barrage server running on port ${PORT} (${isProduction ? 'production' : 'development'})`);
       });
     })
     .catch(err => {
