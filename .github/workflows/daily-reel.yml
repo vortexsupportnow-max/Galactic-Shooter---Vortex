@@ -1,6 +1,6 @@
 # REEL DELLA SFIDA: every morning a bot plays the challenge of the day and
 # scripts/reel.js turns the run into a vertical 1080×1920 video for Instagram
-# Reels / TikTok. Download it from the run page (Actions → Reel della sfida →
+# Reels / TikTok, with English text and a narrator voice (Piper). Download it from the run page (Actions → Reel della sfida →
 # the latest run → Artifacts), add a trending sound in the app and post.
 # Run it by hand (Run workflow) for another bot take or the evening board.
 # The end card shows the day's top 5 from SITE_URL (same variable as
@@ -18,6 +18,9 @@ on:
       day:
         description: 'Day YYYY-MM-DD (empty = today)'
         default: ''
+      lang:
+        description: 'Language of text and voice: en or it'
+        default: 'en'
 
 permissions:
   contents: read
@@ -38,12 +41,19 @@ jobs:
           npm i --no-save playwright
           npx playwright install --with-deps chromium
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Narrator voice (Piper, free offline TTS)
+        run: |
+          python3 -m pip install --quiet piper-tts
+          mkdir -p voices
+          if [ "${{ inputs.lang || 'en' }}" = "it" ]; then V=it/it_IT/paola/medium/it_IT-paola-medium; else V=en/en_US/ryan/high/en_US-ryan-high; fi
+          curl -fsSL -o voices/voice.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/main/$V.onnx"
+          curl -fsSL -o voices/voice.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/main/$V.onnx.json"
       - run: npm run build:sandbox
       - name: Make the reel
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
-          ARGS="--seed ${{ inputs.seed || '1' }}"
+          ARGS="--seed ${{ inputs.seed || '1' }} --lang ${{ inputs.lang || 'en' }} --piper-model voices/voice.onnx"
           [ -n "${{ inputs.day }}" ] && ARGS="$ARGS --day ${{ inputs.day }}"
           [ -n "$SITE_URL" ] && ARGS="$ARGS --board $SITE_URL"
           npm run reel -- $ARGS

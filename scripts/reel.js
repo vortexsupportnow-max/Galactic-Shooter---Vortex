@@ -5,7 +5,7 @@
 // made from the real game. A bot plays the challenge of the day in the
 // sandbox build (frame by frame, so the footage is smooth whatever the
 // machine), then ffmpeg cuts the best bits and adds the cards:
-//   0–3 s   hook (challenge number, today's modifiers, "riesci a finirla?")
+//   0–4 s   hook ("one new challenge every day, same for everyone")
 //   …       gameplay: the opening wave, then the last boss the bot beat
 //   last 6 s end card: the day's top 5 (if a board URL answers) + call to action
 //
@@ -15,8 +15,13 @@
 //                                      put that site's top 5 of the day on the end card
 //   npm run reel -- --seed 7           another bot run (different footage)
 // Needs: `npm run build:sandbox` done, Playwright's Chromium, ffmpeg on PATH.
-// The video has no sound on purpose: add a trending sound in the app when
-// posting (it is what the algorithms push).
+//   npm run reel -- --lang it          Italian text and narration (default English)
+//   npm run reel -- --piper-model en_US-ryan-high.onnx
+//                                      narrator voice with Piper (free, offline TTS)
+//   npm run reel -- --voice-files 1.mp3,2.mp3,3.mp3,4.mp3
+//                                      narrator lines recorded elsewhere (TEXT.lines)
+// Without a voice the video is silent. Either way, add a trending sound in
+// the app when posting, under the voice (it is what the algorithms push).
 
 const fs = require('fs');
 const path = require('path');
@@ -74,6 +79,23 @@ async function recordGameplay(browser, rawPath) {
   await page.goto(`file://${sandbox}?nogl`);
   await page.waitForFunction(() => typeof DailyGame === 'function' && typeof apiFetch === 'function', null, { timeout: 30000 });
   await page.waitForTimeout(1500);
+
+  // English reel: translate the few Italian words the game draws on the canvas
+  if (opt('lang', 'en') !== 'it') {
+    await page.evaluate(() => {
+      const words = [
+        [/BOSS IN ARRIVO/, 'BOSS INCOMING'], [/SFIDA COMPLETATA/, 'CHALLENGE CLEARED'], [/VITE RIMASTE/, 'LIVES LEFT'],
+        [/^◆ SFIDA · /, '◆ DAILY · '], [/ MONETE$/, ' COINS'], [/^PERFETTO!$/, 'PERFECT!'], [/SCEGLI UN UPGRADE/, 'PICK AN UPGRADE'],
+        [/ TRA /, ' IN '], [/NESSUN DANNO/, 'NO DAMAGE']
+      ];
+      const tr = t => (typeof t === 'string' ? words.reduce((s, [re, to]) => s.replace(re, to), t) : t);
+      const P = CanvasRenderingContext2D.prototype;
+      const fill = P.fillText, stroke = P.strokeText, measure = P.measureText;
+      P.fillText = function (t, ...a) { return fill.call(this, tr(t), ...a); };
+      P.strokeText = function (t, ...a) { return stroke.call(this, tr(t), ...a); };
+      P.measureText = function (t) { return measure.call(this, tr(t)); };
+    });
+  }
 
   const info = await page.evaluate(async ({ botSeed }) => {
     const res = await apiFetch('/game/daily');
@@ -217,7 +239,79 @@ function pickCuts(rec) {
   return cuts.filter(c => c.to - c.from > 0.5);
 }
 
-// ── 3. Cards (HTML → transparent PNG, same arcade look as the game) ─────────
+// ── 3. Words: on-screen text and narration, English by default ─────────────
+const LANG = opt('lang', 'en') === 'it' ? 'it' : 'en';
+const MOD_EN = {
+  arsenal: 'FULL ARSENAL', scrap: 'SCRAP METAL', swarm: 'SWARM', elite: 'ELITE NIGHT', hail: 'HAILSTORM',
+  glass: 'GLASS CANNON', onelife: 'ONE LIFE', nood: 'NO OVERDRIVE', graze: 'GRAZE BONUS'
+};
+const TEXT = {
+  en: {
+    top: n => `DAILY CHALLENGE #${n}`,
+    hook: ['ONE NEW CHALLENGE', 'EVERY DAY', 'SAME FOR', 'EVERYONE', 'ONE SHOT ONLY'],
+    boss: 'BOSS FIGHT!',
+    board: 'TODAY\'S TOP 5', empty: ['1ST PLACE', 'IS OPEN'], players: n => `${n} PLAYERS TODAY`,
+    play: 'PLAY FREE', bio: 'LINK IN BIO', locale: 'en-US',
+    lines: [
+      'One new challenge every day. The same for every player on Earth.',
+      'Twelve waves, two twisted rules, and only one shot that counts.',
+      'Then the boss shows up... and it does not play fair.',
+      'Today\'s challenge is live. Can you top the leaderboard? Link in bio!'
+    ]
+  },
+  it: {
+    top: n => `SFIDA DEL GIORNO #${n}`,
+    hook: ['UNA SFIDA NUOVA', 'OGNI GIORNO', 'UGUALE PER', 'TUTTI', 'UN SOLO TENTATIVO'],
+    boss: 'ARRIVA IL BOSS!',
+    board: 'TOP 5 DI OGGI', empty: ['1° POSTO', 'LIBERO'], players: n => `${n} PILOTI IN GARA`,
+    play: 'GIOCA GRATIS', bio: 'LINK IN BIO', locale: 'it-IT',
+    lines: [
+      'Una sfida nuova ogni giorno. Uguale per tutti i giocatori.',
+      'Dodici wave, due regole folli, e un solo tentativo che conta.',
+      'Poi arriva il boss... e non gioca pulito.',
+      'La sfida di oggi è online. Riesci a scalare la classifica? Link in bio!'
+    ]
+  }
+}[LANG];
+const modName = m => (LANG === 'en' ? MOD_EN[m.id] || m.name : m.name);
+
+// Narration, one file per line in TEXT.lines:
+//   --voice-files a.mp3,b.mp3,c.mp3,d.mp3   ready-made lines (e.g. a pro voice)
+//   --piper-model voice.onnx                free offline TTS (Piper); also PIPER_MODEL
+//   --no-voice                              silent
+async function narration(dir) {
+  if (flag('no-voice')) return null;
+  const files = opt('voice-files', null);
+  let list = null;
+  if (files) list = files.split(',').map(f => path.resolve(f.trim()));
+  else {
+    const model = opt('piper-model', process.env.PIPER_MODEL || null);
+    if (!model) return null;
+    const bin = opt('piper-bin', process.env.PIPER_BIN || 'piper');
+    list = [];
+    for (const [i, line] of TEXT.lines.entries()) {
+      const out = path.join(dir, `voice-${i}.wav`);
+      await run(bin, ['-m', model, '-f', out, '--length-scale', '0.92', '--sentence-silence', '0.15'], { input: stdin => { stdin.end(line); } });
+      list.push(out);
+    }
+  }
+  if (list.length !== TEXT.lines.length) throw new Error(`--voice-files needs ${TEXT.lines.length} files`);
+  const durs = [];
+  for (const f of list) durs.push(await probeDuration(f));
+  return { files: list, durs };
+}
+
+function probeDuration(file) {
+  return new Promise((resolve, reject) => {
+    const p = spawn('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]);
+    let out = '';
+    p.stdout.on('data', d => { out += d; });
+    p.on('error', reject);
+    p.on('close', () => resolve(Number(out.trim()) || 0));
+  });
+}
+
+// ── 4. Cards (HTML → transparent PNG, same arcade look as the game) ─────────
 async function renderCards(browser, info, board, dir) {
   const font = fs.readFileSync(path.join(ROOT, 'public', 'fonts', 'press-start-2p-latin.woff2')).toString('base64');
   const ctx = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
@@ -231,42 +325,46 @@ async function renderCards(browser, info, board, dir) {
     .y { color: #ffd23f; } .cy { color: #46f0ff; } .r { color: #ff4a4a; } .g { color: #4cff7a; } .d { color: #c9ccff; }
     .band { position: absolute; left: 0; right: 0; background: rgba(3,4,20,.86); border-top: 6px solid #000; border-bottom: 6px solid #000; }
     .box { position: absolute; left: 70px; right: 70px; background: #05061a; border: 8px solid #ffd23f; box-shadow: 0 0 0 10px #000; }
+    .cap { position: absolute; left: 60px; right: 60px; top: 1430px; padding: 26px 30px; background: rgba(0,0,0,.78); border: 4px solid #000;
+           font: 700 46px/1.3 'Arial Black', 'Helvetica Neue', Arial, sans-serif; text-align: center; color: #fff; }
     ol { list-style: none; margin: 0; padding: 0; }
     li { display: flex; gap: 26px; padding: 20px 34px; font-size: 34px; align-items: center; }
     li:nth-child(odd) { background: #0b0e2e; }
     li .n { width: 70px; color: #ff4a4a; } li .k { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; } li .s { color: #fff; }
     li:first-child .k, li:first-child .s { color: #ffd23f; }`;
-  const mods = info.modifiers.map(m => esc(m.name)).join(' + ');
+  const mods = info.modifiers.map(m => esc(modName(m))).join(' + ');
+  const H = TEXT.hook;
   const cards = {
     // permanent top band during gameplay
     top: `<div class="band" style="top:0;height:250px"></div>
-      <div class="c sh y" style="top:60px;font-size:50px">SFIDA #${info.number}</div>
+      <div class="c sh y" style="top:60px;font-size:${TEXT.top(info.number).length > 18 ? 44 : 50}px">${esc(TEXT.top(info.number))}</div>
       <div class="c sh d" style="top:150px;font-size:28px">${mods}</div>`,
-    // 0–3 s hook over the first seconds of play
+    // the opening seconds, while the first line is spoken
     hook: `<div class="band" style="top:640px;height:560px;background:rgba(3,4,20,.78)"></div>
-      <div class="c sh cy" style="top:720px;font-size:40px">STESSA SFIDA</div>
-      <div class="c sh cy" style="top:790px;font-size:40px">PER TUTTI</div>
-      <div class="c sh y" style="top:900px;font-size:64px">UN SOLO</div>
-      <div class="c sh y" style="top:990px;font-size:64px">TENTATIVO</div>
-      <div class="c sh" style="top:1100px;font-size:34px">RIESCI A FINIRLA?</div>`,
-    // boss caption
-    boss: `<div class="c sh r" style="top:1330px;font-size:56px">BOSS!</div>`,
-    // end card
+      <div class="c sh cy" style="top:720px;font-size:40px">${esc(H[0])}</div>
+      <div class="c sh cy" style="top:790px;font-size:40px">${esc(H[1])}</div>
+      <div class="c sh y" style="top:900px;font-size:64px">${esc(H[2])}</div>
+      <div class="c sh y" style="top:990px;font-size:64px">${esc(H[3])}</div>
+      <div class="c sh" style="top:1100px;font-size:34px">${esc(H[4])}</div>`,
+    boss: `<div class="c sh r" style="top:1330px;font-size:56px">${esc(TEXT.boss)}</div>`,
+    // subtitles of lines 2 and 3 (most people watch muted)
+    cap1: `<div class="cap">${esc(TEXT.lines[1])}</div>`,
+    cap2: `<div class="cap">${esc(TEXT.lines[2])}</div>`,
     end: (() => {
       const rows = board && board.board && board.board.length
-        ? `<div class="c sh cy" style="top:520px;font-size:36px">CLASSIFICA DI OGGI</div>
-           <div class="box" style="top:600px"><ol>${board.board.slice(0, 5).map(r => `<li><span class="n">${r.rank}</span><span class="k">${esc(r.nickname)}</span><span class="s">${Number(r.score).toLocaleString('it-IT')}</span></li>`).join('')}</ol></div>
-           <div class="c sh d" style="top:${600 + Math.min(5, board.board.length) * 86 + 60}px;font-size:26px">${board.total} PILOTI IN GARA</div>`
-        : `<div class="c sh cy" style="top:600px;font-size:40px">CLASSIFICA DI OGGI</div>
-           <div class="c sh y" style="top:700px;font-size:64px">1° POSTO</div>
-           <div class="c sh y" style="top:800px;font-size:64px">LIBERO</div>`;
+        ? `<div class="c sh cy" style="top:520px;font-size:36px">${esc(TEXT.board)}</div>
+           <div class="box" style="top:600px"><ol>${board.board.slice(0, 5).map(r => `<li><span class="n">${r.rank}</span><span class="k">${esc(r.nickname)}</span><span class="s">${Number(r.score).toLocaleString(TEXT.locale)}</span></li>`).join('')}</ol></div>
+           <div class="c sh d" style="top:${600 + Math.min(5, board.board.length) * 86 + 60}px;font-size:26px">${esc(TEXT.players(board.total))}</div>`
+        : `<div class="c sh cy" style="top:600px;font-size:40px">${esc(TEXT.board)}</div>
+           <div class="c sh y" style="top:700px;font-size:64px">${esc(TEXT.empty[0])}</div>
+           <div class="c sh y" style="top:800px;font-size:64px">${esc(TEXT.empty[1])}</div>`;
       return `<div style="position:absolute;inset:0;background:rgba(3,4,20,.9)"></div>
-        <div class="c sh y" style="top:300px;font-size:60px">SFIDA #${info.number}</div>
+        <div class="c sh y" style="top:300px;font-size:${TEXT.top(info.number).length > 18 ? 52 : 60}px">${esc(TEXT.top(info.number))}</div>
         <div class="c sh d" style="top:400px;font-size:28px">${mods}</div>
         ${rows}
-        <div class="c sh g" style="top:1250px;font-size:44px">GIOCA GRATIS</div>
+        <div class="c sh g" style="top:1250px;font-size:44px">${esc(TEXT.play)}</div>
         <div class="c sh" style="top:1330px;font-size:30px">${esc(SITE.toUpperCase())}</div>
-        <div class="c sh cy" style="top:1420px;font-size:28px">LINK IN BIO</div>`;
+        <div class="c sh cy" style="top:1420px;font-size:28px">${esc(TEXT.bio)}</div>`;
     })()
   };
   const out = {};
@@ -280,31 +378,57 @@ async function renderCards(browser, info, board, dir) {
   return out;
 }
 
-// ── 4. Assemble ─────────────────────────────────────────────────────────────
-async function assemble(rawPath, cuts, cards, outPath) {
+// ── 5. Timeline: the narration sets the pace when there is one ─────────────
+function timeline(rec, voice) {
+  const d = voice ? voice.durs : [0, 0, 0, 0];
+  const hookLen = Math.max(3, d[0] + 0.3);
+  const cuts = pickCuts(rec);
+  // the opening runs while lines 1 and 2 are spoken
+  const openLen = Math.max(6, hookLen + 0.2 + d[1] + 0.5);
+  cuts[0] = { from: 0.6, to: Math.min(rec.frames / FPS, 0.6 + openLen) };
+  const play = cuts.reduce((s, c) => s + (c.to - c.from), 0);
+  const bossCut = cuts.length > 1 ? cuts[0].to - cuts[0].from : null;
+  const at = [0.15, hookLen + 0.2, bossCut != null ? bossCut + 0.2 : Math.max(hookLen + d[1] + 0.8, play - d[2] - 1), play + 0.5];
+  const end = Math.max(6, d[3] + 1.6);
+  return { cuts, hookLen, play, end, total: play + end, bossAt: bossCut != null ? bossCut + 1.5 : null, at, d };
+}
+
+// ── 6. Assemble ─────────────────────────────────────────────────────────────
+async function assemble(rawPath, T, cards, voice, outPath) {
   // game footage 960×1400 → 1080×1575, under the 250 px band, on a dark sky
+  const { cuts, play, end, total, bossAt, hookLen, at, d } = T;
   const parts = cuts.map((c, i) => `[0:v]trim=${c.from.toFixed(2)}:${c.to.toFixed(2)},setpts=PTS-STARTPTS[g${i}]`);
   const concat = `${cuts.map((_, i) => `[g${i}]`).join('')}concat=n=${cuts.length}:v=1:a=0[game]`;
-  const play = cuts.reduce((s, c) => s + (c.to - c.from), 0);
-  const END = 6;
-  const total = play + END;
-  // where the boss cut starts in the edited timeline
-  const bossAt = cuts.length > 1 ? cuts[0].to - cuts[0].from + 1.5 : null;
+  const capLen = i => Math.max(2.6, d[i] + 0.3);
+  const en = (a, b) => `enable='between(t,${a.toFixed(2)},${b.toFixed(2)})'`;
   const f = [
     ...parts, concat,
-    `[game]scale=1080:-2:flags=lanczos,tpad=stop_mode=clone:stop_duration=${END}[gs]`,
+    `[game]scale=1080:-2:flags=lanczos,tpad=stop_mode=clone:stop_duration=${end.toFixed(2)}[gs]`,
     `color=c=0x03041a:s=1080x1920:r=${FPS}:d=${total.toFixed(2)}[bg]`,
     '[bg][gs]overlay=0:250:shortest=1[v0]',
     `[v0][1:v]overlay=0:0:enable='lt(t,${play.toFixed(2)})'[v1]`,
-    "[2:v]format=rgba,fade=t=out:st=2.6:d=0.4:alpha=1[hook]",
-    "[v1][hook]overlay=0:0:enable='lt(t,3)'[v2]",
-    bossAt != null ? `[v2][3:v]overlay=0:0:enable='between(t,${bossAt.toFixed(2)},${(bossAt + 1.6).toFixed(2)})'[v3]` : '[v2]null[v3]',
+    `[2:v]format=rgba,fade=t=out:st=${(hookLen - 0.4).toFixed(2)}:d=0.4:alpha=1[hook]`,
+    `[v1][hook]overlay=0:0:enable='lt(t,${hookLen.toFixed(2)})'[v2]`,
+    `[v2][5:v]overlay=0:0:${en(at[1], at[1] + capLen(1))}[v2b]`,
+    bossAt != null ? `[v2b][3:v]overlay=0:0:${en(bossAt + 0.8, bossAt + 2.4)}[v3]` : '[v2b]null[v3]',
+    `[v3][6:v]overlay=0:0:${en(at[2], Math.min(play, at[2] + capLen(2)))}[v3b]`,
     `[4:v]format=rgba,fade=t=in:st=${play.toFixed(2)}:d=0.4:alpha=1[endc]`,
-    `[v3][endc]overlay=0:0:enable='gte(t,${play.toFixed(2)})'[out]`
-  ].join(';');
-  await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', rawPath,
-    '-loop', '1', '-i', cards.top, '-loop', '1', '-i', cards.hook, '-loop', '1', '-i', cards.boss, '-loop', '1', '-i', cards.end,
-    '-filter_complex', f, '-map', '[out]', '-t', total.toFixed(2), '-r', String(FPS),
+    `[v3b][endc]overlay=0:0:enable='gte(t,${play.toFixed(2)})'[out]`
+  ];
+  const inputs = ['-i', rawPath];
+  for (const k of ['top', 'hook', 'boss', 'end', 'cap1', 'cap2']) inputs.push('-loop', '1', '-i', cards[k]);
+  const maps = ['-map', '[out]'];
+  if (voice) {
+    voice.files.forEach((file, i) => {
+      inputs.push('-i', file);
+      const ms = Math.round(at[i] * 1000);
+      f.push(`[${7 + i}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[a${i}]`);
+    });
+    f.push(`${voice.files.map((_, i) => `[a${i}]`).join('')}amix=inputs=${voice.files.length}:normalize=0,alimiter=limit=0.9,apad[aout]`);
+    maps.push('-map', '[aout]', '-c:a', 'aac', '-b:a', '192k');
+  }
+  await run('ffmpeg', ['-y', '-loglevel', 'error', ...inputs,
+    '-filter_complex', f.join(';'), ...maps, '-t', total.toFixed(2), '-r', String(FPS),
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outPath]);
   return total;
 }
@@ -326,16 +450,25 @@ async function fetchBoard(info) {
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'reel-'));
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   try {
-    const raw = path.join(tmp, 'gameplay.mp4');
-    console.log('Bot in volo…');
-    const rec = await recordGameplay(browser, raw);
-    const cuts = pickCuts(rec);
+    // --reuse <dir>: the footage of an earlier --keep run (only re-edit)
+    const REUSE = opt('reuse', null);
+    const raw = REUSE ? path.join(REUSE, 'gameplay.mp4') : path.join(tmp, 'gameplay.mp4');
+    let rec;
+    if (REUSE) rec = JSON.parse(fs.readFileSync(path.join(REUSE, 'rec.json'), 'utf8'));
+    else {
+      console.log('Bot in volo…');
+      rec = await recordGameplay(browser, raw);
+      fs.writeFileSync(path.join(tmp, 'rec.json'), JSON.stringify(rec));
+    }
+    const voice = await narration(tmp);
+    const T = timeline(rec, voice);
     console.log('Eventi:', rec.events.filter(e => e.type !== 'perk').map(e => `${e.type}${e.wave ? e.wave : ''}@${(e.f / FPS).toFixed(0)}s`).join(' '));
-    console.log(`Fine run: wave ${rec.final.wave}, ${rec.final.score} punti · tagli ${cuts.map(c => `${c.from.toFixed(1)}–${c.to.toFixed(1)}s`).join(', ')}`);
+    console.log(`Fine run: wave ${rec.final.wave}, ${rec.final.score} punti · tagli ${T.cuts.map(c => `${c.from.toFixed(1)}–${c.to.toFixed(1)}s`).join(', ')} · voce ${voice ? 'sì' : 'no'}`);
     const board = await fetchBoard(rec);
     const cards = await renderCards(browser, rec, board, tmp);
-    const out = path.join(OUT_DIR, `sfida-${rec.number}${BOT_SEED !== 1 ? `-v${BOT_SEED}` : ''}.mp4`);
-    const secs = await assemble(raw, cuts, cards, out);
+    const name = opt('name', `${LANG === 'en' ? 'daily-challenge' : 'sfida'}-${rec.number}${BOT_SEED !== 1 ? `-v${BOT_SEED}` : ''}`);
+    const out = path.join(OUT_DIR, `${name}.mp4`);
+    const secs = await assemble(raw, T, cards, voice, out);
     console.log(`Reel pronto: ${out} (${secs.toFixed(1)} s)`);
     if (KEEP) console.log(`File intermedi: ${tmp}`);
   } finally {
