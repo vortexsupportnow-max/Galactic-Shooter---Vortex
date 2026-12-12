@@ -9,6 +9,7 @@ const { fail } = require('../lib/respond');
 const authMiddleware = require('../middleware/auth');
 const { generateRecoveryCode, hashRecoveryCode, verifyRecoveryCode } = require('../lib/recoveryCode');
 const { signSession, tokenVersionMatches, TERMS_VERSION } = require('../lib/session');
+const { touchLastSeen } = require('../lib/inactivity');
 
 const router = express.Router();
 
@@ -186,6 +187,8 @@ router.post('/login', async (req, res) => {
       }
     }
 
+    await touchLastSeen(supabase, user.id);
+
     // Accounts that predate recovery codes get one on their next login. This must
     // never block a login, so any failure here is swallowed.
     let recoveryCode = null;
@@ -329,6 +332,7 @@ router.get('/me', async (req, res) => {
     if (error) throw new Error(error.message);
     if (!user) return res.json({ success: false, error: 'Utente non trovato' });
     if (!tokenVersionMatches(decoded, user)) return res.json({ success: false, error: 'Sessione non valida' });
+    await touchLastSeen(supabase, user.id);
 
     const { token_version: _tv, terms_version: termsVersion, ...profile } = user;
     res.json({ success: true, data: { ...profile, termsOutdated: termsVersion !== TERMS_VERSION } });

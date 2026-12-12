@@ -14,6 +14,7 @@ const gameRoutes = require('./routes/game');
 const leaderboardRoutes = require('./routes/leaderboard');
 const authMiddleware = require('./middleware/auth');
 const securityHeaders = require('./middleware/securityHeaders');
+const { purgeInactiveUsers } = require('./lib/inactivity');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -94,7 +95,7 @@ app.use('/api/leaderboard', apiLimiter, leaderboardRoutes);
 
 // The newest columns in db/schema.sql: if selecting them fails, the SQL script
 // has not been re-run on this database yet.
-const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign';
+const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign, last_seen_at';
 
 // Deployment diagnostics. Deliberately says whether things work, never why in
 // detail and never a secret — the reasons go to the server logs.
@@ -113,6 +114,9 @@ app.get('/api/health', apiLimiter, async (req, res) => {
       // and the newest table (Sfida del giorno)
       const { error: tblErr } = colErr ? { error: colErr } : await getDB().from('daily_runs').select('id').limit(1);
       schema = colErr || tblErr ? 'outdated' : 'current';
+      // Daily cron hits this route: delete accounts unused for 24 months
+      // (privacy notice §6). Throttled inside, and a no-op if the schema is old.
+      if (schema === 'current') await purgeInactiveUsers(getDB());
     } else {
       console.error('[health] database check failed:', error.message);
       const denied = /permission denied|not authorized|unauthorized|JWT|row-level security|42501|401|403/i
