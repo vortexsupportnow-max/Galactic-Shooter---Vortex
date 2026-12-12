@@ -1897,6 +1897,7 @@ class CosmicBoss {
 
   // Forged shell (bosses.js BossArt) at the boss position, with the hit flash
   _art(ctx, sprite, rot = 0, scale = 1, x = this.x, y = this.y) {
+    sprite = PixelArt.frameOf(sprite, performance.now());
     const w = sprite.logicalW * scale, h = sprite.logicalH * scale;
     ctx.save();
     ctx.translate(x, y);
