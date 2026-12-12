@@ -237,3 +237,86 @@ describe('ranking and prizes', () => {
     expect((await get('/daily')).body.data.prizes).toEqual([]);
   });
 });
+
+describe('classifica generale and streak', () => {
+  it('numbers the challenge from the relaunch day', () => {
+    expect(D.dayNumber('2026-12-11')).toBe(1);
+    expect(D.challengeFor('2026-12-15').number).toBe(5);
+  });
+
+  it('gives 100 points to the winner and less down the table', () => {
+    expect(D.leaguePoints(1, 4)).toBe(100);
+    expect(D.leaguePoints(4, 4)).toBe(25);
+    expect(D.leaguePoints(200, 200)).toBe(1);
+    expect(D.leaguePoints(1, 0)).toBe(0);
+  });
+
+  it('sums league points over the days and ranks the week', async () => {
+    // day 1: Anna 1st, Bruno 2nd
+    as('Anna'); await play(9000);
+    as('Bruno'); await play(5000);
+    // day 2: Bruno 1st, Anna 2nd, Carla 3rd
+    at('2026-12-16T10:00:00Z');
+    as('Bruno'); await play(8000);
+    as('Anna'); await play(7000);
+    as('Carla'); await play(1000);
+
+    as('Carla');
+    const res = await get('/daily/league?range=week');
+    expect(res.body.success).toBe(true);
+    const { board, me, players } = res.body.data;
+    expect(players).toBe(3);
+    // Anna 100 + 67 = 167, Bruno 50 + 100 = 150, Carla 34
+    expect(board.map(r => [r.nickname, r.points, r.wins])).toEqual([['Anna', 167, 1], ['Bruno', 150, 1], ['Carla', 34, 0]]);
+    expect(me).toMatchObject({ nickname: 'Carla', rank: 3, days: 1 });
+  });
+
+  it('leaves out days older than the week', async () => {
+    as('Anna'); await play(9000);
+    at('2026-12-23T10:00:00Z');
+    as('Bruno'); await play(5000);
+    const week = (await get('/daily/league?range=week')).body.data;
+    expect(week.board.map(r => r.nickname)).toEqual(['Bruno']);
+    const all = (await get('/daily/league?range=all')).body.data;
+    expect(all.board.map(r => r.nickname).sort()).toEqual(['Anna', 'Bruno']);
+  });
+
+  it('counts the played-days streak', async () => {
+    as('Anna');
+    await play(1000);
+    at('2026-12-16T10:00:00Z'); await play(1000);
+    at('2026-12-17T10:00:00Z');
+    let stats = (await get('/daily')).body.data.stats;
+    expect(stats).toEqual({ current: 2, best: 2, played: 2 });
+    at('2026-12-19T10:00:00Z');
+    stats = (await get('/daily')).body.data.stats;
+    expect(stats.current).toBe(0);
+    expect(stats.best).toBe(2);
+  });
+});
+
+describe('public daily board (GET /api/leaderboard/daily)', () => {
+  const lbApp = express().use('/api/leaderboard', require('../../routes/leaderboard'));
+  const lb = q => request(lbApp).get(`/api/leaderboard/daily${q}`);
+
+  it('shows today\'s top players and the challenge, without user ids', async () => {
+    as('Anna'); await play(9000);
+    as('Bruno'); await play(5000);
+    const res = await lb('');
+    expect(res.body.success).toBe(true);
+    expect(res.body.data).toMatchObject({ day: '2026-12-15', number: 5, total: 2 });
+    expect(res.body.data.board.map(r => r.nickname)).toEqual(['Anna', 'Bruno']);
+    expect(res.body.data.modifiers).toHaveLength(2);
+    expect(JSON.stringify(res.body)).not.toMatch(/user_id/);
+  });
+
+  it('serves yesterday and refuses future days', async () => {
+    as('Anna'); await play(9000);
+    at('2026-12-16T10:00:00Z');
+    const y = await lb('?day=yesterday');
+    expect(y.body.data.day).toBe('2026-12-15');
+    expect(y.body.data.board).toHaveLength(1);
+    expect((await lb('?day=2026-12-17')).body.success).toBe(false);
+    expect((await lb('?day=2020-01-01')).body.success).toBe(false);
+  });
+});

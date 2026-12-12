@@ -9,7 +9,8 @@
     "local": "node scripts/local.js",
     "local:rich": "node scripts/local.js --rich",
     "local:reset": "node scripts/local.js --reset",
-    "build:sandbox": "node scripts/build-sandbox.js"
+    "build:sandbox": "node scripts/build-sandbox.js",
+    "reel": "node scripts/reel.js"
   },
   "jest": {
     "testEnvironment": "node",

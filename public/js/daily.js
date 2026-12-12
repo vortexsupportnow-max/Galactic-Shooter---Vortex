@@ -39,7 +39,7 @@ class DailyGame extends GalacticGame {
   _initDaily() {
     const gs = this.gs;
     const p = gs.player;
-    gs.daily = { done: false, cleared: false, endTimer: 0, bonus: 0, bossesDown: 0 };
+    gs.daily = { done: false, cleared: false, endTimer: 0, bonus: 0, bossesDown: 0, log: [], cur: null };
     gs.bestScore = 0;
     if (this.mods.has('arsenal')) p.weaponLevel = Math.max(p.weaponLevel, 3);
     if (this.mods.has('glass')) { p.maxHp = Math.round(p.maxHp / 2); p.hp = p.maxHp; }
@@ -61,11 +61,29 @@ class DailyGame extends GalacticGame {
     if (!this.gs.daily) this._initDaily();
     this._seeded(wave, () => super._spawnWave(wave));
     this._nameWave();
+    this._beginWaveLog(false);
   }
 
   _spawnBoss() {
     this._seeded(100 + this.gs.wave, () => super._spawnBoss());
     this._nameWave();
+    this._beginWaveLog(true);
+  }
+
+  // One square per wave in the shared result: clean / hit / life lost / died
+  _beginWaveLog(boss) {
+    const d = this.gs.daily;
+    if (!d || d.done) return;
+    const p = this.gs.player;
+    d.cur = { wave: this.gs.wave, boss, hit: false, life: false };
+    d.hp = p.hp; d.lives = p.lives;
+  }
+
+  _closeWaveLog(dead) {
+    const d = this.gs.daily;
+    if (!d || !d.cur) return;
+    d.log.push(dead ? 'dead' : d.cur.life ? 'life' : d.cur.hit ? 'hit' : 'clean');
+    d.cur = null;
   }
 
   _nameWave() {
@@ -100,6 +118,7 @@ class DailyGame extends GalacticGame {
   _onWaveCleared() {
     super._onWaveCleared();
     const gs = this.gs;
+    this._closeWaveLog(false);
     if (gs.wave >= this.daily.waves && !gs.daily.done) {
       gs.waveComplete = false;
       gs.perkChoice = null;
@@ -124,6 +143,12 @@ class DailyGame extends GalacticGame {
       }
     }
     const d = gs.daily;
+    if (d && d.cur && gs.player) {
+      const p = gs.player;
+      if (p.lives < d.lives) d.cur.life = true;
+      else if (p.hp < d.hp) d.cur.hit = true;
+      d.hp = p.hp; d.lives = p.lives;
+    }
     if (d && d.done && !gs.gameOver) {
       d.endTimer -= dt;
       if (d.endTimer <= 0) { gs.gameOver = true; this._onGameOver(); }
@@ -207,9 +232,11 @@ class DailyGame extends GalacticGame {
     const gs = this.gs;
     if (this.surrenderBtn) { this.surrenderBtn.disabled = true; this.surrenderBtn.style.display = 'none'; }
     gs.player.overdrive = false;
+    if (gs.daily && !gs.daily.cleared) this._closeWaveLog(true);
     const result = {
       cleared: !!(gs.daily && gs.daily.cleared), score: gs.score, wave: Math.min(gs.wave, this.daily.waves),
-      kills: gs.enemiesKilled, bonus: gs.daily ? gs.daily.bonus : 0, ranked: false
+      kills: gs.enemiesKilled, bonus: gs.daily ? gs.daily.bonus : 0, ranked: false,
+      log: gs.daily ? gs.daily.log.slice() : [], lives: gs.player.lives, practice: !this.ranked || !!gs.practice
     };
     const runId = await this._runIdPromise;
     if (runId) {
@@ -231,6 +258,10 @@ let dailyInstance = null;
 const DailyUI = (() => {
   let data = null;
   let tick = null;
+  let lastVisual = null;
+  let lastShare = null;
+  let boardTab = 'day';
+  const leagueCache = {};
   const $ = id => document.getElementById(id);
   const fmtLeft = ms => {
     const s = Math.max(0, Math.floor(ms / 1000));
@@ -240,6 +271,7 @@ const DailyUI = (() => {
 
   async function open() {
     showScreen('daily');
+    for (const k of Object.keys(leagueCache)) delete leagueCache[k];
     $('daily-body').innerHTML = '<div class="loading">CARICAMENTO…</div>';
     const res = await apiFetch('/game/daily');
     if (!res.success) {
@@ -264,9 +296,14 @@ const DailyUI = (() => {
     if (!me) status = '<div class="dly-status is-ready">IL TUO TENTATIVO DI OGGI È DISPONIBILE<br><span class="arc-dim">Vale solo il primo: dopo puoi allenarti</span></div>';
     else if (me.finished) status = `<div class="dly-status is-done">OGGI: ${formatNumber(me.score)} PUNTI · ${me.rank}° SU ${me.total}</div>`;
     else status = '<div class="dly-status">TENTATIVO DI OGGI USATO (NON CONCLUSO)</div>';
-    const board = d.board.length
-      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
-      : '<div class="dly-empty">Nessun pilota ancora: il primo posto è libero.</div>';
+    const st = d.stats || { current: 0, best: 0, played: 0 };
+    const stats = `<div class="dly-stats">
+        <div><b>${st.current}</b><span>SERIE</span></div>
+        <div><b>${st.best}</b><span>RECORD</span></div>
+        <div><b>${st.played}</b><span>GIOCATE</span></div>
+      </div>`;
+    const shareRes = DailyShare.saved(d.day);
+    const share = shareRes ? '<button class="btn btn-ghost dly-share-btn" id="daily-share-open">CONDIVIDI IL RISULTATO</button>' : '';
     const prizes = d.prizes.length
       ? `<div class="dly-prize">${d.prizes.map(p => `<div>${dayLabel(p.day)}: ${p.rank}° SU ${p.total} → ${p.rewards.map(r => escapeHtml(r.description)).join(' + ')}</div>`).join('')}<button class="btn btn-primary" id="daily-claim">RITIRA PREMI</button></div>`
       : '';
@@ -280,8 +317,15 @@ const DailyUI = (() => {
       <div class="dly-kit">${kit}</div>
       ${status}
       <button class="btn btn-primary" id="daily-play">${me ? 'ALLENATI' : 'GIOCA LA SFIDA'}</button>
-      <div class="cmp-label">CLASSIFICA DI OGGI</div>
-      ${board}
+      ${share}
+      ${stats}
+      <div class="cmp-label">CLASSIFICA</div>
+      <div class="lb-filters dly-tabs" role="tablist">
+        <button class="lb-filter" data-tab="day">OGGI</button>
+        <button class="lb-filter" data-tab="week">SETTIMANA</button>
+        <button class="lb-filter" data-tab="all">SEMPRE</button>
+      </div>
+      <div id="daily-board"></div>
       <div class="dly-rules">
         <div>Partecipazione: ${d.participation.map(r => escapeHtml(r.description)).join(' + ')}</div>
         <div>1°: ${rp[0].rewards.join(' + ')}</div>
@@ -291,6 +335,9 @@ const DailyUI = (() => {
         <div class="dly-next">NUOVA SFIDA TRA <span id="daily-left">--:--:--</span></div>
       </div>`;
     $('daily-play').addEventListener('click', () => play(!me));
+    if (shareRes) $('daily-share-open').addEventListener('click', () => DailyShare.open(shareRes));
+    $('daily-body').querySelectorAll('.dly-tabs [data-tab]').forEach(b => b.addEventListener('click', () => showBoard(b.dataset.tab)));
+    showBoard(boardTab);
     const claim = $('daily-claim');
     if (claim) claim.addEventListener('click', claimPrizes);
     clearInterval(tick);
@@ -303,6 +350,33 @@ const DailyUI = (() => {
     };
     upd();
     tick = setInterval(upd, 1000);
+  }
+
+  // OGGI = today's top 10; SETTIMANA / SEMPRE = league points (GET /game/daily/league)
+  async function showBoard(tab) {
+    boardTab = tab;
+    document.querySelectorAll('.dly-tabs [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    const el = $('daily-board');
+    if (!el) return;
+    if (tab === 'day') {
+      el.innerHTML = data.board.length
+        ? `<ol class="dly-board">${data.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
+        : '<div class="dly-empty">Nessun pilota ancora: il primo posto è libero.</div>';
+      return;
+    }
+    if (!leagueCache[tab]) {
+      el.innerHTML = '<div class="loading">CARICAMENTO…</div>';
+      const res = await apiFetch(`/game/daily/league?range=${tab}`);
+      if (boardTab !== tab || !$('daily-board')) return;
+      if (!res.success) { el.innerHTML = `<div class="cmp-error">${escapeHtml(res.error || 'Classifica non disponibile')}</div>`; return; }
+      leagueCache[tab] = res.data;
+    }
+    const L = leagueCache[tab];
+    const row = r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}</span><span class="dly-days">${r.days}G${r.wins ? ` ${r.wins}V` : ''}</span><span class="dly-score">${formatNumber(r.points)} PT</span></li>`;
+    const mine = L.me && !L.board.some(r => r.me) ? `<ol class="dly-board dly-board-me">${row(L.me)}</ol>` : '';
+    el.innerHTML = L.board.length
+      ? `<ol class="dly-board">${L.board.map(row).join('')}</ol>${mine}<div class="dly-rules"><div>Ogni sfida vale fino a 100 punti: 100 al primo, meno scendendo in classifica. G = sfide giocate, V = vittorie.</div></div>`
+      : '<div class="dly-empty">Ancora nessuna sfida conclusa in questo periodo.</div>';
   }
 
   async function claimPrizes() {
@@ -327,6 +401,7 @@ const DailyUI = (() => {
     $('daily-result').classList.add('hidden');
     if (ranked && !(await arcadeConfirm('Il primo tentativo è quello che conta per la classifica. Se esci a metà, il tentativo è perso. Pronto?', 'PARTI'))) return;
     const lk = await look();
+    lastVisual = lk.visual || null;
     if (!dailyInstance) dailyInstance = new DailyGame();
     showScreen('game');
     dailyInstance.startDaily(data, ranked, lk);
@@ -348,10 +423,27 @@ const DailyUI = (() => {
       rows.push('<div class="cmp-res-reason">PROVA: NON VALE PER LA CLASSIFICA</div>');
     }
     if (r.error) rows.push(`<div class="cmp-error">${escapeHtml(r.error)}</div>`);
+    // Shareable copy of this run (kept for the day, see DailyShare)
+    if (data) {
+      const sh = {
+        day: data.day, number: data.number, seed: data.seed, waves: data.waves,
+        cleared: r.cleared, wave: r.wave, score: Math.floor(r.score), log: r.log || [],
+        rank: r.server ? r.server.rank : null, total: r.server ? r.server.total : null,
+        practice: !r.server, // the screen's stats were read before this run: a ranked finish adds today
+        streak: ((data.stats && data.stats.current) || 0) + (r.server && !(data.me && data.me.finished) ? 1 : 0),
+        mods: data.modifiers.map(m => m.name), visual: lastVisual
+      };
+      const prev = DailyShare.saved(data.day);
+      // the ranked result stays the one to share; practice only fills an empty day
+      if (!prev || !prev.rank || sh.rank) DailyShare.save(sh);
+      lastShare = sh;
+    }
     $('dly-res-rows').innerHTML = rows.join('');
+    $('dly-res-share').classList.toggle('hidden', !lastShare);
     $('daily-result').classList.remove('hidden');
     if (r.server && typeof updateCurrency === 'function') updateCurrency();
   }
+
 
   function back() {
     $('daily-result').classList.add('hidden');
@@ -362,6 +454,7 @@ const DailyUI = (() => {
   function init() {
     $('daily-back').addEventListener('click', () => { clearInterval(tick); showMainMenu(); });
     $('dly-res-continue').addEventListener('click', back);
+    $('dly-res-share').addEventListener('click', () => { if (lastShare) DailyShare.open(lastShare); });
     $('dly-res-retry').addEventListener('click', () => { $('daily-result').classList.add('hidden'); if (dailyInstance) dailyInstance.stop(); play(false); });
   }
 
