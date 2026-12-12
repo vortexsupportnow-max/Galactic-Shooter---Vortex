@@ -32,7 +32,7 @@ const DailyShare = (() => {
 
   // r: result saved by save(); returns the text to post
   function text(r) {
-    const lines = [`👾 PIXELS INVADERS · Sfida #${r.number}`, grid(r, r.waves)];
+    const lines = [`👾 8-BIT BARRAGE · Sfida #${r.number}`, grid(r, r.waves)];
     const head = r.cleared ? `✅ ${r.waves}/${r.waves}` : `💥 WAVE ${r.wave}/${r.waves}`;
     lines.push(`${head} · ${full(r.score)} punti`);
     const extra = [];
@@ -83,7 +83,7 @@ const DailyShare = (() => {
       ctx.shadowBlur = 0;
     };
 
-    center('PIXELS INVADERS', 150, 58, '#ffd23f', 30);
+    center('8-BIT BARRAGE', 150, 64, '#ffd23f', 30);
     center(`SFIDA DEL GIORNO #${r.number}`, 225, 32, '#46f0ff');
     center(dayLabel(r.day).toUpperCase(), 280, 24, '#c9ccff');
 
@@ -166,7 +166,7 @@ const DailyShare = (() => {
     $('dly-share-img').classList.remove('is-loading');
   }
 
-  const fileName = () => `pixels-invaders-sfida-${current.r.number}.png`;
+  const fileName = () => `8-bit-barrage-sfida-${current.r.number}.png`;
 
   async function nativeShare() {
     if (!current) return;
