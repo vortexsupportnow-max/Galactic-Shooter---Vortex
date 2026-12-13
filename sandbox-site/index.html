@@ -13766,7 +13766,8 @@ class HUD {
 
     // ===== WAVE + SCORE (top-center): on a dark panel so enemies and
     // explosions passing behind never hide it =====
-    this._frame(ctx, W / 2 - 70, 3, 140, 39, gs.odTimer > 0 ? HUDC.gold : HUDC.line);
+    // (during a boss the panel stops above the boss bar, which keeps its place)
+    this._frame(ctx, W / 2 - 70, 3, 140, gs.boss ? 31 : 39, gs.odTimer > 0 ? HUDC.gold : HUDC.line);
     ctx.textAlign = 'center';
     ctx.font = gameFont(6);
     ctx.fillStyle = HUDC.cyan;
@@ -13779,7 +13780,7 @@ class HUD {
     ctx.fillText(scoreText, W / 2, 29);
 
     if (gs.boss) {
-      this._bossBar(ctx, gs, W, 58);
+      this._bossBar(ctx, gs, W, 38);
     } else {
       const total = gs.waveTotal || 1;
       const remaining = gs.enemies.length + (gs.spawnQueue ? gs.spawnQueue.length : 0);
