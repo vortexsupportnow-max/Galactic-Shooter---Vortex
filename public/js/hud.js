@@ -46,6 +46,9 @@ class HUD {
   }
 
   draw(ctx, gs, game) {
+    // the score counter rolls toward the real score (the PC side panel reads it too)
+    this.shownScore += (gs.score - this.shownScore) * 0.25;
+    if (!(Math.abs(gs.score - this.shownScore) >= 1)) this.shownScore = gs.score || 0;
     // Wide screens (PC): the HUD lives in the side panels, the canvas keeps
     // only the boss bar so the playfield stays clear
     if (document.body.classList.contains('hud-wide')) {
@@ -97,19 +100,22 @@ class HUD {
       ctx.fillText('MAX', hpX + hpW, wy + 13);
     }
 
-    // ===== WAVE + SCORE (top-center) =====
-    this.shownScore += (gs.score - this.shownScore) * 0.25;
-    if (Math.abs(gs.score - this.shownScore) < 1) this.shownScore = gs.score;
+    // ===== WAVE + SCORE (top-center): on a dark panel so enemies and
+    // explosions passing behind never hide it =====
+    this._frame(ctx, W / 2 - 70, 3, 140, 39, gs.odTimer > 0 ? HUDC.gold : HUDC.line);
     ctx.textAlign = 'center';
     ctx.font = gameFont(6);
     ctx.fillStyle = HUDC.cyan;
     ctx.fillText(gs.waveName || `WAVE ${gs.wave}`, W / 2, 13);
     ctx.font = gameFont(11);
+    const scoreText = Math.round(this.shownScore).toLocaleString('it-IT');
+    ctx.fillStyle = HUDC.ink;
+    ctx.fillText(scoreText, W / 2 + 1, 30);
     ctx.fillStyle = gs.odTimer > 0 ? '#ffe9a8' : '#ffffff';
-    ctx.fillText(Math.round(this.shownScore).toLocaleString('it-IT'), W / 2, 29);
+    ctx.fillText(scoreText, W / 2, 29);
 
     if (gs.boss) {
-      this._bossBar(ctx, gs, W, 38);
+      this._bossBar(ctx, gs, W, 58);
     } else {
       const total = gs.waveTotal || 1;
       const remaining = gs.enemies.length + (gs.spawnQueue ? gs.spawnQueue.length : 0);

@@ -3604,6 +3604,8 @@ body.has-nav .screen.active .screen-title { text-align: left; flex: 0 1 auto; }
 #screen-leaderboard .lb-tab.active { color: #0c0a1f; background: #f2c14e; border-color: #0c0a1f; box-shadow: 0 0 0 2px #f2c14e; }
 .app-nav-link.has-news { color: #f2c14e; }
 .app-nav-link.has-news::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; background: #ff3fa4; vertical-align: 1px; }
+/* PC: the full-screen button sits bottom-left so it never covers the SCORE panel */
+body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 
 </style>
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
@@ -13708,6 +13710,9 @@ class HUD {
   }
 
   draw(ctx, gs, game) {
+    // the score counter rolls toward the real score (the PC side panel reads it too)
+    this.shownScore += (gs.score - this.shownScore) * 0.25;
+    if (!(Math.abs(gs.score - this.shownScore) >= 1)) this.shownScore = gs.score || 0;
     // Wide screens (PC): the HUD lives in the side panels, the canvas keeps
     // only the boss bar so the playfield stays clear
     if (document.body.classList.contains('hud-wide')) {
@@ -13759,19 +13764,22 @@ class HUD {
       ctx.fillText('MAX', hpX + hpW, wy + 13);
     }
 
-    // ===== WAVE + SCORE (top-center) =====
-    this.shownScore += (gs.score - this.shownScore) * 0.25;
-    if (Math.abs(gs.score - this.shownScore) < 1) this.shownScore = gs.score;
+    // ===== WAVE + SCORE (top-center): on a dark panel so enemies and
+    // explosions passing behind never hide it =====
+    this._frame(ctx, W / 2 - 70, 3, 140, 39, gs.odTimer > 0 ? HUDC.gold : HUDC.line);
     ctx.textAlign = 'center';
     ctx.font = gameFont(6);
     ctx.fillStyle = HUDC.cyan;
     ctx.fillText(gs.waveName || `WAVE ${gs.wave}`, W / 2, 13);
     ctx.font = gameFont(11);
+    const scoreText = Math.round(this.shownScore).toLocaleString('it-IT');
+    ctx.fillStyle = HUDC.ink;
+    ctx.fillText(scoreText, W / 2 + 1, 30);
     ctx.fillStyle = gs.odTimer > 0 ? '#ffe9a8' : '#ffffff';
-    ctx.fillText(Math.round(this.shownScore).toLocaleString('it-IT'), W / 2, 29);
+    ctx.fillText(scoreText, W / 2, 29);
 
     if (gs.boss) {
-      this._bossBar(ctx, gs, W, 38);
+      this._bossBar(ctx, gs, W, 58);
     } else {
       const total = gs.waveTotal || 1;
       const remaining = gs.enemies.length + (gs.spawnQueue ? gs.spawnQueue.length : 0);
