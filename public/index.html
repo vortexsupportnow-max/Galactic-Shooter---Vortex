@@ -159,70 +159,77 @@
       <canvas id="attract-canvas" aria-hidden="true"></canvas>
       <div class="arc-crt" aria-hidden="true"></div>
 
-      <!-- Cabinet header: 1UP / HI-SCORE / CREDITS -->
-      <header class="arc-head">
-        <div class="arc-head-col">
-          <span class="arc-label arc-blink-slow">1UP</span>
-          <span class="arc-val" id="menu-nickname">-</span>
-          <span class="arc-val arc-dim" id="menu-best">000000</span>
+      <!-- Top bar: pilot (equipped aura), best score, HI-SCORE, currencies -->
+      <header class="hub-top" id="menu-top">
+        <div class="hub-avatar" id="menu-avatar" aria-hidden="true">[[moon]]</div>
+        <div class="hub-who">
+          <b class="hub-nick" id="menu-nickname">-</b>
+          <span class="hub-sub">BEST <span id="menu-best">000000</span></span>
         </div>
-        <div class="arc-head-col arc-head-mid">
-          <span class="arc-label arc-red">HI-SCORE</span>
-          <span class="arc-val arc-hi" id="menu-hiscore">000000</span>
-        </div>
-        <div class="arc-head-col arc-head-right">
-          <span class="arc-label">CREDITI</span>
-          <span class="arc-val"><span class="arc-coin">[[dot]]</span><span id="menu-coins">0</span></span>
-          <span class="arc-val"><span class="arc-gem">[[diamond]]</span><span id="menu-gems">0</span></span>
+        <div class="hub-hi"><span class="hub-hi-k">HI-SCORE</span><span id="menu-hiscore">000000</span></div>
+        <div class="hub-cur">
+          <span class="hub-chip"><span class="arc-coin">[[coin]]</span><span id="menu-coins">0</span></span>
+          <span class="hub-chip"><span class="arc-gem">[[gem]]</span><span id="menu-gems">0</span></span>
         </div>
       </header>
 
-      <div class="arc-main">
-        <h1 class="arc-title" aria-label="LUNABIT – Lunar Mission">
-          <span class="arc-t1" data-text="LUNA">LUNA</span>
-          <span class="arc-t2" data-text="BIT">BIT</span>
-          <span class="arc-t4">— LUNAR MISSION —</span>
-        </h1>
-        <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
+      <div class="arc-main hub-base">
+        <div class="base-hero">
+          <h1 class="arc-title" aria-label="LUNABIT – Lunar Mission">
+            <span class="arc-t1" data-text="LUNA">LUNA</span>
+            <span class="arc-t2" data-text="BIT">BIT</span>
+            <span class="arc-t4">— LUNAR MISSION —</span>
+          </h1>
+          <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
+          <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
+            <h2 id="season-pause-title">DAL 11 DIC</h2>
+            <p><span>WELCOME 2027 sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!</span></p>
+          </section>
+        </div>
 
-        <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
-          <h2 id="season-pause-title">DAL 11 DIC</h2>
-          <p><span>WELCOME 2027 sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!</span></p>
-        </section>
-
-        <nav class="arc-list" id="arc-list" aria-label="Menu principale">
-          <button class="arc-item arc-item--start" id="btn-play"><span class="arc-cur">[[play]]</span><span>GIOCA</span></button>
-          <button class="arc-item" id="btn-collection"><span class="arc-cur">[[play]]</span><span>ABILITÀ</span></button>
-          <button class="arc-item" id="btn-skins"><span class="arc-cur">[[play]]</span><span>AURE</span></button>
-          <button class="arc-item" id="btn-crates"><span class="arc-cur">[[play]]</span><span>NEGOZIO</span></button>
-          <button class="arc-item" id="btn-wheel"><span class="arc-cur">[[play]]</span><span>FIONDA</span><span class="arc-tag" id="wheel-button-status">…</span></button>
-          <button class="arc-item" id="btn-leaderboard"><span class="arc-cur">[[play]]</span><span>CLASSIFICA</span></button>
+        <nav class="base-actions" id="arc-list" aria-label="Menu principale">
+          <button class="arc-item arc-item--start base-play" id="btn-play"><span class="arc-cur">[[play]]</span><span>GIOCA</span></button>
+          <div class="base-tiles">
+            <button class="arc-item base-tile" id="btn-base-campaign">
+              <span class="base-tile-k">CAMPAGNA</span>
+              <span class="base-tile-v">LUNAR MISSION</span>
+              <span class="base-tile-s" id="base-campaign-sub">[[star]] STORIA E 3 STELLE</span>
+            </button>
+            <button class="arc-item base-tile base-tile--daily" id="btn-base-daily">
+              <span class="base-tile-k">SFIDA DEL GIORNO</span>
+              <span class="base-tile-v">12 WAVE</span>
+              <span class="base-tile-s" id="base-daily-sub">[[clock]] NUOVA OGNI GIORNO</span>
+            </button>
+          </div>
         </nav>
 
-        <div class="arc-season">
-          <div class="arc-season-row">
-            <span class="season-panel-title arc-yellow">WELCOME 2027</span>
-            <span class="season-panel-end">Dal 11 Dic</span>
+        <div class="base-side">
+          <div class="arc-season">
+            <div class="arc-season-row">
+              <span class="season-panel-title arc-yellow">WELCOME 2027</span>
+              <span class="season-panel-end">Dal 11 Dic</span>
+            </div>
+            <div class="arc-season-row">
+              <span class="arc-dim">PULSAR <span id="menu-pulsar">0</span></span>
+              <div class="arc-bar"><div class="arc-bar-fill" id="menu-pulsar-fill" style="width:0%"></div></div>
+            </div>
+            <div class="arc-chips">
+              <button class="arc-chip" id="btn-streak">[[fire]] STREAK <span class="arc-tag" id="streak-button-status"></span></button>
+              <button class="arc-chip hidden" id="btn-advent">[[calendar]] AVVENTO <span class="arc-tag" id="advent-button-status"></span></button>
+              <button class="arc-chip" id="btn-wheel">[[meteor]] FIONDA <span class="arc-tag" id="wheel-button-status">…</span></button>
+              <button class="arc-chip" id="btn-missions">[[target]] MISSIONI</button>
+              <button class="arc-chip arc-chip--pass" id="btn-pass">[[star]] SPACE PASS</button>
+              <button class="arc-chip arc-chip--gift hidden" id="btn-newyear-gift">REGALO 2027 <span class="arc-tag">[[dot]] DA APRIRE</span></button>
+            </div>
           </div>
-          <div class="arc-season-row">
-            <span class="arc-dim">PULSAR <span id="menu-pulsar">0</span></span>
-            <div class="arc-bar"><div class="arc-bar-fill" id="menu-pulsar-fill" style="width:0%"></div></div>
-          </div>
-          <div class="arc-chips">
-            <button class="arc-chip" id="btn-pass">SPACE PASS</button>
-            <button class="arc-chip" id="btn-missions">MISSIONI</button>
-            <button class="arc-chip" id="btn-streak">STREAK <span class="arc-tag" id="streak-button-status"></span></button>
-            <button class="arc-chip hidden" id="btn-advent">CALENDARIO <span class="arc-tag" id="advent-button-status"></span></button>
-            <button class="arc-chip arc-chip--gift hidden" id="btn-newyear-gift">REGALO 2027 <span class="arc-tag">[[dot]] DA APRIRE</span></button>
+
+          <div class="arc-hiscores">
+            <div class="arc-hs-title arc-red">MIGLIORI PUNTEGGI</div>
+            <ol class="arc-hs-list" id="arc-hs-list"><li class="arc-dim">CARICAMENTO…</li></ol>
           </div>
         </div>
 
-        <div class="arc-hiscores">
-          <div class="arc-hs-title arc-red">— MIGLIORI PUNTEGGI —</div>
-          <ol class="arc-hs-list" id="arc-hs-list"><li class="arc-dim">CARICAMENTO…</li></ol>
-        </div>
-
-        <div class="arc-press" id="arc-press">PREMI START</div>
+        <div class="arc-press hidden" id="arc-press">PREMI START</div>
       </div>
 
       <footer class="arc-foot">
@@ -330,6 +337,9 @@
               <li>Cielo lunare in pixel con lune e cristalli alla deriva, in partita e nei menu</li>
               <li>HUD nuovo: barre a cristalli, vite a fasi lunari, cornici pixel</li>
               <li>Un set di icone tutto nostro al posto delle emoji, in ogni schermata</li>
+              <li>Menu nuovo: barra in basso con BASE, SHOP, HANGAR, CLASSIFICA e PASS (su PC è una colonna a sinistra). GIOCA parte subito, campagna e sfida del giorno hanno il loro riquadro</li>
+              <li>Lo SHOP serve solo per comprare (geodi e fionda); nell'HANGAR trovi tutto quello che possiedi, gli slot Q/E/R e l'aura equipaggiata</li>
+              <li>Classifica con il podio dei primi 3 e le loro navi, la tua posizione sempre in vista e la classifica della sfida del giorno</li>
               <li>Le casse sono geodi: tieni premuto per caricarle, trascina in su per spaccarle</li>
               <li>La ruota diventa la FIONDA LUNARE: tira il meteorite, orbita intorno alla luna e cade nel cratere premio</li>
             </ul>
@@ -562,12 +572,17 @@
     <div id="screen-collection" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="collection-back">‹ INDIETRO</button>
-        <h2 class="screen-title">ABILITÀ</h2>
+        <h2 class="screen-title">HANGAR</h2>
         <div class="header-currency">
           [[coin]] <span id="coll-coins">0</span>
           <span class="coll-tokens hidden" id="coll-tokens-wrap" title="Gettoni potenziamento: +1 livello a un'abilità a scelta">[[up]] <span id="coll-tokens">0</span></span>
         </div>
       </div>
+      <div class="hangar-tabs" role="tablist">
+        <button class="hangar-tab active" data-hangar="collection" role="tab">ABILITÀ</button>
+        <button class="hangar-tab" data-hangar="skins" role="tab">AURE</button>
+      </div>
+      <div class="hangar-bay" id="hangar-bay"></div>
       <div class="ability-filters">
         <button class="filter-btn active" data-rarity="all">TUTTE</button>
         <button class="filter-btn common" data-rarity="common">COMUNI</button>
@@ -584,12 +599,16 @@
     <div id="screen-skins" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="skins-back">‹ INDIETRO</button>
-        <h2 class="screen-title">AURE</h2>
+        <h2 class="screen-title">HANGAR</h2>
         <div class="header-currency">
           [[coin]] <span id="skins-coins">0</span> &nbsp; [[gem]] <span id="skins-gems">0</span>
         </div>
       </div>
 
+      <div class="hangar-tabs" role="tablist">
+        <button class="hangar-tab" data-hangar="collection" role="tab">ABILITÀ</button>
+        <button class="hangar-tab active" data-hangar="skins" role="tab">AURE</button>
+      </div>
       <div class="skin-filters" id="skin-filters">
         <button class="skin-filter-btn active" data-filter="all">TUTTE</button>
         <button class="skin-filter-btn boss-rush-filter-btn" data-filter="campaign">[[diamond]] CAMPAGNA</button>
@@ -604,15 +623,15 @@
     <div id="screen-crates" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="crates-back">‹ INDIETRO</button>
-        <h2 class="screen-title">NEGOZIO</h2>
+        <h2 class="screen-title">SHOP</h2>
         <div class="header-currency">
           [[coin]] <span id="crates-coins">0</span> &nbsp; [[gem]] <span id="crates-gems">0</span>
         </div>
       </div>
       <div class="crates-content shop-scroll-list">
         <div class="crate-tabs">
-          <button class="crate-tab active" data-tab="abilities">CASSE ABILITÀ</button>
-          <button class="crate-tab" data-tab="skins">CASSE AURE</button>
+          <button class="crate-tab active" data-tab="abilities">GEODI ABILITÀ</button>
+          <button class="crate-tab" data-tab="skins">GEODI AURA</button>
         </div>
 
         <div id="crate-tab-abilities" class="crate-tab-content">
@@ -684,7 +703,15 @@
           </div>
         </div>
 
-        <!-- Currency Exchange Tab -->
+        <!-- Fionda lunare: always at the bottom of the shop -->
+        <div class="shop-fionda" id="shop-fionda">
+          <div class="shop-fionda-art" id="shop-fionda-art" aria-hidden="true">[[meteor]]</div>
+          <div class="shop-fionda-txt">
+            <span class="shop-fionda-k">FIONDA LUNARE</span>
+            <span class="shop-fionda-s" id="shop-fionda-status">…</span>
+          </div>
+          <button class="btn btn-pink" id="shop-fionda-btn">LANCIA</button>
+        </div>
       </div>
     </div>
 
@@ -697,28 +724,34 @@
       <div class="lb-tabs">
         <button class="lb-tab active" data-type="scores">SCORE</button>
         <button class="lb-tab" data-type="waves">WAVE</button>
+        <button class="lb-tab" data-type="daily">SFIDA</button>
       </div>
       <div class="lb-filters" id="lb-filters-normal">
         <button class="lb-filter active" data-filter="all">SEMPRE</button>
         <button class="lb-filter" data-filter="weekly">SETTIMANA</button>
         <button class="lb-filter" data-filter="daily">OGGI</button>
       </div>
-      <div class="lb-table-wrapper">
-        <table class="lb-table" id="lb-table-normal">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>PILOTA</th>
-              <th id="lb-value-header">SCORE</th>
-              <th>WAVE</th>
-            </tr>
-          </thead>
-          <tbody id="lb-tbody">
-            <tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>
-          </tbody>
-        </table>
+      <div class="lb-board" id="lb-board">
+        <div class="lb-podium" id="lb-podium"></div>
+        <ol class="lb-list" id="lb-list"><li class="loading">CARICAMENTO…</li></ol>
+        <div class="lb-me hidden" id="lb-me"></div>
       </div>
     </div>
+
+    <!-- Bottom bar (phone) / side rail (PC) of the hub screens: hub.js -->
+    <nav class="app-nav hidden" id="app-nav" aria-label="Sezioni">
+      <div class="app-nav-logo" aria-hidden="true"><span class="arc-t1">LUNA</span><span class="arc-t2">BIT</span></div>
+      <button class="app-nav-btn" data-nav="menu">[[moon]]<span>BASE</span></button>
+      <button class="app-nav-btn" data-nav="shop">[[geode]]<span>SHOP</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
+      <button class="app-nav-btn" data-nav="hangar">[[ship]]<span>HANGAR</span></button>
+      <button class="app-nav-btn" data-nav="leaderboard">[[trophy]]<span>CLASSIFICA</span></button>
+      <button class="app-nav-btn" data-nav="pass">[[star]]<span>PASS</span></button>
+      <div class="app-nav-extra">
+        <button class="app-nav-link" data-nav-act="profile">[[medal]] PROFILO</button>
+        <button class="app-nav-link" data-nav-act="news">[[calendar]] NOVITÀ</button>
+        <button class="app-nav-link" data-nav-act="settings">[[gear]] OPZIONI</button>
+      </div>
+    </nav>
 
     <!-- Ability Slot Selection Overlay -->
     <div id="slot-select-overlay" class="overlay hidden">
@@ -985,5 +1018,6 @@
   <script src="/js/season_pass.js"></script>
   <script src="/js/arcade_menu.js"></script>
   <script src="/js/main.js"></script>
+  <script src="/js/hub.js"></script>
 </body>
 </html>

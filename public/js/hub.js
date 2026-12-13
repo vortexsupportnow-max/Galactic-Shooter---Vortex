@@ -1,0 +1,128 @@
+// HUB navigation (Dec 2026 HUD patch): the five sections BASE / SHOP /
+// HANGAR / CLASSIFICA / PASS live in one bar, at the bottom on phones and as
+// a rail on the left on wide screens. It shows only on the hub screens and
+// follows showScreen(). Also fills the BASE extras: pilot avatar (the equipped
+// aura) and the CAMPAGNA / SFIDA DEL GIORNO tiles.
+(function () {
+  const nav = document.getElementById('app-nav');
+  if (!nav) return;
+
+  // screen id → section
+  const SECTION = {
+    menu: 'menu', crates: 'shop', collection: 'hangar', skins: 'hangar',
+    leaderboard: 'leaderboard', pass: 'pass', missions: 'pass'
+  };
+  const OPEN = {
+    menu: () => showMainMenu(),
+    shop: () => showCrateShop(),
+    hangar: () => showCollection(),
+    leaderboard: () => showLeaderboard(),
+    pass: () => showSeasonPass()
+  };
+  const ACT = {
+    profile: () => showProfile(),
+    news: () => openPatchNotes(),
+    settings: () => openSettings()
+  };
+
+  nav.querySelectorAll('[data-nav]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const s = btn.dataset.nav;
+      if (btn.classList.contains('is-on') && s !== 'menu') return;
+      if (typeof playTone === 'function') playTone(990, 'square', 0.04, 0.08);
+      OPEN[s] && OPEN[s]();
+    });
+  });
+  nav.querySelectorAll('[data-nav-act]').forEach(btn => {
+    btn.addEventListener('click', () => ACT[btn.dataset.navAct] && ACT[btn.dataset.navAct]());
+  });
+
+  function sync(name) {
+    const section = SECTION[name];
+    nav.classList.toggle('hidden', !section);
+    document.body.classList.toggle('has-nav', !!section);
+    nav.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('is-on', b.dataset.nav === section));
+    if (name === 'menu') { paintAvatar(); refreshTiles(); }
+  }
+
+  const origShow = window.showScreen;
+  window.showScreen = function (name) {
+    const r = origShow.apply(this, arguments);
+    sync(name);
+    return r;
+  };
+
+  // ── BASE extras ───────────────────────────────────────────────────────────
+  let avatarSkin = null;
+  function paintAvatar() {
+    const d = typeof _profileData !== 'undefined' ? _profileData : null;
+    const el = document.getElementById('menu-avatar');
+    if (!d || !el || typeof ShipRenderer === 'undefined') return;
+    const skin = d.equipped_skin || 'default';
+    if (skin === avatarSkin) return;
+    try {
+      el.innerHTML = `<img alt="" src="${ShipRenderer.previewURL(getSkinVisual(skin), 96)}">`;
+      avatarSkin = skin;
+    } catch (e) {}
+  }
+
+  let dailyTimer = 0;
+  async function refreshTiles() {
+    const camp = document.getElementById('base-campaign-sub');
+    const daily = document.getElementById('base-daily-sub');
+    try {
+      const res = await apiFetch('/game/campaign');
+      if (res.success && camp) {
+        let got = 0, max = 0, chapter = 1;
+        (res.data.chapters || []).forEach((ch, i) => {
+          const levels = ch.levels || [];
+          if (!levels.some(l => l.unlocked)) return;
+          chapter = i + 1;
+          levels.forEach(l => { got += l.stars || 0; max += 3; });
+        });
+        camp.innerHTML = `CAP. ${chapter} · ${pxi('star')} ${got}/${max}`;
+      }
+    } catch (e) {}
+    try {
+      const res = await apiFetch('/game/daily');
+      if (res.success && daily) {
+        const me = res.data.me;
+        const end = Date.now() + (res.data.msLeft || 0);
+        const done = me && me.finished ? `#${me.rank} OGGI` : me && me.started ? 'GIOCATA' : 'PRONTA';
+        const tick = () => {
+          const left = Math.max(0, end - Date.now());
+          const h = Math.floor(left / 3600000), m = Math.floor(left / 60000) % 60, s = Math.floor(left / 1000) % 60;
+          const t = [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+          daily.innerHTML = `${done} · ${pxi('clock')} ${t}`;
+          document.getElementById('btn-base-daily')?.classList.toggle('is-ready', !(me && me.started));
+        };
+        clearInterval(dailyTimer);
+        tick();
+        dailyTimer = setInterval(() => {
+          if (!document.getElementById('screen-menu').classList.contains('active')) { clearInterval(dailyTimer); return; }
+          tick();
+        }, 1000);
+      }
+    } catch (e) {}
+  }
+
+  if (typeof window.updateCurrency === 'function') {
+    const origCur = window.updateCurrency;
+    window.updateCurrency = async function () {
+      const r = await origCur.apply(this, arguments);
+      paintAvatar();
+      return r;
+    };
+  }
+  // the rail's NOVITÀ link mirrors the "unread" mark of the footer link
+  const newsSrc = document.getElementById('btn-topbar-news');
+  const newsDst = nav.querySelector('[data-nav-act="news"]');
+  if (newsSrc && newsDst) {
+    const mirror = () => newsDst.classList.toggle('has-news', newsSrc.classList.contains('has-news'));
+    new MutationObserver(mirror).observe(newsSrc, { attributes: true, attributeFilter: ['class'] });
+    mirror();
+  }
+
+  const active = document.querySelector('.screen.active');
+  if (active) sync(active.id.replace('screen-', ''));
+})();

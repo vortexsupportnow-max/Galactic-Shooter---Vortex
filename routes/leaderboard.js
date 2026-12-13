@@ -4,17 +4,21 @@ const { fail } = require('../lib/respond');
 
 const router = express.Router();
 
-// Profile badges (e.g. OG 26) shown next to the nickname. Non-fatal: a
-// leaderboard without badges is better than no leaderboard.
+// Profile badges (e.g. OG 26) shown next to the nickname, and the equipped
+// aura (the podium draws the top 3 ships). Non-fatal: a leaderboard without
+// badges is better than no leaderboard.
 async function withBadges(supabase, rows) {
   if (!Array.isArray(rows) || !rows.length) return rows || [];
   try {
     const ids = [...new Set(rows.map(r => r.user_id).filter(id => id != null))];
     if (!ids.length) return rows;
-    const { data, error } = await supabase.from('users').select('id, badges').in('id', ids);
+    const { data, error } = await supabase.from('users').select('id, badges, equipped_skin').in('id', ids);
     if (error) throw new Error(error.message);
-    const byId = new Map((data || []).map(u => [String(u.id), u.badges || []]));
-    return rows.map(r => ({ ...r, badges: byId.get(String(r.user_id)) || [] }));
+    const byId = new Map((data || []).map(u => [String(u.id), u]));
+    return rows.map(r => {
+      const u = byId.get(String(r.user_id));
+      return { ...r, badges: (u && u.badges) || [], skin: (u && u.equipped_skin) || 'default' };
+    });
   } catch (err) {
     console.warn('leaderboard badges skipped:', err.message);
     return rows;

@@ -230,6 +230,7 @@ function renderAbilityGrid(profile) {
   });
 
   const loadout = getLoadout();
+  renderHangarBay(profile);
 
   grid.innerHTML = '';
   for (const ability of abilities) {
@@ -246,7 +247,7 @@ function renderAbilityGrid(profile) {
       ${slotIdx >= 0 ? `<div class="ability-slot-badge">${SLOT_KEYS[slotIdx]}</div>` : ''}
       <div class="ability-name">${ability.name}</div>
       ${ability.season_exclusive ? `<div class="ability-season-tag">${ability.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
+      ${owned ? `<div class="lvl-cells" aria-hidden="true">${'<i class="on"></i>'.repeat(owned)}${'<i></i>'.repeat(10 - owned)}</div><div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
     `;
 
     if (owned) {
@@ -360,6 +361,40 @@ function buildLoadoutSlots(abilities) {
   });
 }
 
+// HANGAR bay: the equipped ship (aura) with the Q/E/R loadout and the aura
+// slot. A filled slot opens the ability card, an empty one explains how to fill it.
+let _hangarShipUrl = { id: null, url: null };
+function renderHangarBay(profile) {
+  const bay = document.getElementById('hangar-bay');
+  if (!bay) return;
+  const levels = {};
+  for (const a of (profile.abilities || [])) levels[a.ability_id] = a.level;
+  const skinId = profile.equipped_skin || 'default';
+  if (_hangarShipUrl.id !== skinId && typeof ShipRenderer !== 'undefined') {
+    try { _hangarShipUrl = { id: skinId, url: ShipRenderer.previewURL(getSkinVisual(skinId), 144) }; } catch (e) {}
+  }
+  const skinName = (typeof SKINS !== 'undefined' && SKINS[skinId]?.name) || 'STANDARD';
+  const slots = getLoadout().map((id, i) => {
+    const a = id && ABILITIES[id] && levels[id] ? ABILITIES[id] : null;
+    return a
+      ? `<button class="bay-slot ${a.rarity}" data-slot-ability="${a.id}"><span class="bay-key">${SLOT_KEYS[i]}</span><img alt="" src="${GameAssets.abilityIconURL(a.id, a.rarity)}"><span class="bay-name">${a.name}</span><span class="bay-lv">LV ${levels[id]}</span></button>`
+      : `<button class="bay-slot is-empty" data-slot-empty="${i}"><span class="bay-key">${SLOT_KEYS[i]}</span><span class="bay-plus">[[plus]]</span><span class="bay-name">LIBERO</span></button>`;
+  }).join('');
+  bay.innerHTML = `
+    <div class="bay-ship">${_hangarShipUrl.url ? `<img alt="" src="${_hangarShipUrl.url}">` : ''}<span class="bay-pad" aria-hidden="true"></span></div>
+    <div class="bay-slots">${slots}
+      <button class="bay-slot bay-aura" data-slot-aura="1"><span class="bay-key">AURA</span>${_hangarShipUrl.url ? `<img alt="" src="${_hangarShipUrl.url}">` : ''}<span class="bay-name">${escapeHtml(String(skinName).toUpperCase())}</span></button>
+    </div>`;
+  bay.querySelectorAll('[data-slot-ability]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.slotAbility;
+    openAbilityInfo(ABILITIES[id], levels[id] || null);
+  }));
+  bay.querySelectorAll('[data-slot-empty]').forEach(b => b.addEventListener('click', () => {
+    arcadeAlert('Tocca un\'abilità che possiedi e scegli EQUIPAGGIA per metterla in questo slot.');
+  }));
+  bay.querySelector('[data-slot-aura]')?.addEventListener('click', showSkins);
+}
+
 function refreshAbilityGrid() {
   if (_profileData && document.getElementById('ability-grid')) renderAbilityGrid(_profileData);
 }
@@ -403,8 +438,19 @@ function initSlotSelectHandlers() {
   });
 }
 
+function paintShopFionda() {
+  const art = document.getElementById('shop-fionda-art');
+  if (!art || art.dataset.ready || typeof LunarArt === 'undefined') return;
+  try {
+    art.innerHTML = `<img class="sf-meteor" alt="" src="${LunarArt.meteor().toDataURL()}"><img class="sf-moon" alt="" src="${LunarArt.moon().toDataURL()}">`;
+    art.dataset.ready = '1';
+  } catch (e) {}
+}
+
 function showCrateShop() {
   paintGeodeCards();
+  paintShopFionda();
+  refreshWheelStatus();
   showScreen('crates');
   _activeCrateTab('abilities');
   loadCrateShop();
@@ -612,37 +658,85 @@ function showLeaderboard() {
   loadLeaderboard();
 }
 
+// CLASSIFICA: podium of the top 3 (their ships = the equipped aura), the
+// rest as rows, and the player's own row pinned at the bottom with the gap to
+// the next place. SCORE/WAVE come from /leaderboard (top 100); SFIDA is
+// today's Sfida del giorno board (top 10 + my rank) from /game/daily.
+const _lbShipCache = {};
+function lbShip(skinId) {
+  const id = skinId || 'default';
+  if (!_lbShipCache[id]) {
+    try { _lbShipCache[id] = ShipRenderer.previewURL(getSkinVisual(id), 144); } catch (e) { _lbShipCache[id] = ''; }
+  }
+  return _lbShipCache[id];
+}
+
 async function loadLeaderboard() {
-  const tbody = document.getElementById('lb-tbody');
-  tbody.innerHTML = '<tr><td colspan="4" class="loading">CARICAMENTO…</td></tr>';
+  const podium = document.getElementById('lb-podium');
+  const list = document.getElementById('lb-list');
+  const meEl = document.getElementById('lb-me');
+  const daily = _lbType === 'daily';
+  document.getElementById('lb-filters-normal')?.classList.toggle('hidden', daily);
+  podium.innerHTML = '';
+  meEl.classList.add('hidden');
+  list.innerHTML = '<li class="loading">CARICAMENTO…</li>';
 
-  const endpoint = _lbType === 'scores' ? '/leaderboard/scores' : '/leaderboard/waves';
-  const res = await apiFetch(`${endpoint}?filter=${_lbFilter}`);
-
-  if (!res.success) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">ERRORE</td></tr>';
-    return;
+  const nick = getNickname();
+  let rows = [], me = null, note = '';
+  if (daily) {
+    const res = await apiFetch('/game/daily');
+    if (!res.success) { list.innerHTML = '<li class="loading">ERRORE</li>'; return; }
+    rows = (res.data.board || []).map(r => ({ nickname: r.nickname, value: r.score, sub: `WAVE ${r.wave}`, isMe: !!r.me }));
+    const m = res.data.me;
+    if (m && m.finished) me = { rank: m.rank, value: m.score, sub: `SU ${m.total}` };
+    note = m && m.finished ? '' : 'NON HAI ANCORA GIOCATO LA SFIDA DI OGGI';
+  } else {
+    const endpoint = _lbType === 'scores' ? '/leaderboard/scores' : '/leaderboard/waves';
+    const res = await apiFetch(`${endpoint}?filter=${_lbFilter}`);
+    if (!res.success) { list.innerHTML = '<li class="loading">ERRORE</li>'; return; }
+    rows = (res.data || []).map(r => ({
+      nickname: r.nickname, badges: r.badges, skin: r.skin, isMe: r.nickname === nick,
+      value: _lbType === 'scores' ? r.score : r.wave,
+      sub: _lbType === 'scores' ? `WAVE ${r.wave}` : `${formatNumber(r.score)}`
+    }));
+    const i = rows.findIndex(r => r.isMe);
+    if (i >= 0) me = { rank: i + 1, value: rows[i].value };
+    else note = 'NON SEI ANCORA IN CLASSIFICA: GIOCA UNA PARTITA';
   }
 
-  const currentNick = getNickname();
-  document.getElementById('lb-value-header').textContent = _lbType === 'scores' ? 'SCORE' : 'WAVE';
-
-  if (res.data.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="4" class="loading">NESSUN DATO</td></tr>';
-    return;
+  const fmt = v => (_lbType === 'waves' ? `WAVE ${v}` : formatNumber(v || 0));
+  if (!rows.length) {
+    list.innerHTML = `<li class="loading">${daily ? 'NESSUNO HA ANCORA FINITO LA SFIDA DI OGGI' : 'NESSUN DATO'}</li>`;
+  } else {
+    // podium: 2nd, 1st, 3rd
+    const place = (r, n) => r ? `<div class="lb-pod lb-pod--${n}${r.isMe ? ' is-me' : ''}">
+        <div class="lb-pod-ship">${daily ? `<span class="lb-pod-medal">[[medal]]</span>` : `<img alt="" src="${lbShip(r.skin)}">`}</div>
+        <div class="lb-pod-name">${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</div>
+        <div class="lb-pod-val">${fmt(r.value)}</div>
+        <div class="lb-pod-step">${n}</div>
+      </div>` : `<div class="lb-pod lb-pod--${n} is-void"><div class="lb-pod-step">${n}</div></div>`;
+    podium.innerHTML = place(rows[1], 2) + place(rows[0], 1) + place(rows[2], 3);
+    list.innerHTML = rows.slice(3, 50).map((r, i) => `<li class="lb-row${r.isMe ? ' is-me' : ''}">
+        <span class="lb-rank">${i + 4}</span>
+        <span class="lb-name">${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</span>
+        <span class="lb-sub">${r.sub}</span>
+        <span class="lb-val">${fmt(r.value)}</span>
+      </li>`).join('');
   }
 
-  tbody.innerHTML = res.data.map((row, i) => {
-    const isCurrent = row.nickname === currentNick;
-    const val = _lbType === 'scores' ? formatNumber(row.score) : row.wave;
-    const waveVal = _lbType === 'scores' ? row.wave : formatNumber(row.score);
-    return `<tr class="${isCurrent ? 'current-user' : ''}">
-      <td>${i+1}</td>
-      <td>${escapeHtml(row.nickname)}${badgeHtml(row.badges)}</td>
-      <td>${val}</td>
-      <td>${waveVal}</td>
-    </tr>`;
-  }).join('');
+  // my row, pinned at the bottom when it is below the first screenful
+  if ((me && me.rank > 8) || (!me && note)) {
+    let gap = '';
+    if (me && !daily && me.rank > 1) {
+      const ahead = rows[me.rank - 2];
+      const diff = Math.max(1, (ahead.value || 0) - (me.value || 0) + 1);
+      gap = _lbType === 'scores' ? `TI MANCANO ${formatNumber(diff)} PUNTI PER IL ${me.rank - 1}°` : `${diff} WAVE PER IL ${me.rank - 1}°`;
+    } else if (me && me.rank === 1) gap = 'SEI IN TESTA!';
+    meEl.innerHTML = me
+      ? `<div class="lb-row is-me"><span class="lb-rank">${me.rank}</span><span class="lb-name">TU · ${escapeHtml(nick || '')}</span><span class="lb-sub">${me.sub || ''}</span><span class="lb-val">${fmt(me.value)}</span></div>${gap ? `<div class="lb-gap">${gap}</div>` : ''}`
+      : `<div class="lb-gap">${note}</div>`;
+    meEl.classList.remove('hidden');
+  }
 }
 
 
@@ -667,6 +761,12 @@ function initLeaderboardHandlers() {
 }
 
 function initCollectionHandlers() {
+  document.querySelectorAll('.hangar-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      if (tab.classList.contains('active')) return;
+      if (tab.dataset.hangar === 'skins') showSkins(); else showCollection();
+    });
+  });
   document.querySelectorAll('.filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -678,13 +778,15 @@ function initCollectionHandlers() {
 }
 
 function initMenuHandlers() {
+  // BASE: GIOCA starts the endless run, the two tiles the other modes
+  // (the mode-select overlay stays for anything that still opens it).
   document.getElementById('btn-play').addEventListener('click', () => {
-    openModeSelect();
+    document.getElementById('mode-btn-normal').click();
   });
-  document.getElementById('btn-collection').addEventListener('click', showCollection);
-  document.getElementById('btn-crates').addEventListener('click', showCrateShop);
+  document.getElementById('btn-base-campaign')?.addEventListener('click', () => document.getElementById('mode-btn-campaign').click());
+  document.getElementById('btn-base-daily')?.addEventListener('click', () => document.getElementById('mode-btn-daily').click());
   document.getElementById('btn-wheel').addEventListener('click', openWheelOverlay);
-  document.getElementById('btn-leaderboard').addEventListener('click', showLeaderboard);
+  document.getElementById('shop-fionda-btn')?.addEventListener('click', openWheelOverlay);
   document.getElementById('btn-logout').addEventListener('click', () => {
     clearToken();
     setNickname('');
@@ -1070,6 +1172,14 @@ function refreshWheelStatus() {
     buttonStatus.textContent = availability.canSpin ? 'PRONTA'
       : extra ? `${bonus} EXTRA` : `IN ${formatWheelCountdown(availability.remainingMs)}`;
   }
+  // Shop card and the SHOP dot of the bottom bar
+  const shopStatus = document.getElementById('shop-fionda-status');
+  if (shopStatus) {
+    shopStatus.textContent = availability.canSpin ? `LANCIO GRATIS PRONTO${extraLabel}`
+      : extra ? `${bonus} ${bonus === 1 ? 'LANCIO EXTRA' : 'LANCI EXTRA'}` : `PROSSIMO LANCIO TRA ${formatWheelCountdown(availability.remainingMs)}`;
+    shopStatus.classList.toggle('is-ready', availability.canSpin || extra);
+  }
+  document.getElementById('nav-dot-shop')?.classList.toggle('hidden', !(availability.canSpin || extra));
 
   if (status) {
     status.innerHTML = availability.canSpin
@@ -1514,7 +1624,6 @@ async function openSkinCrate() {
 
 function initSkinHandlers() {
   document.getElementById('skins-back').addEventListener('click', showMainMenu);
-  document.getElementById('btn-skins').addEventListener('click', showSkins);
 }
 
 // ===== DAILY STREAK SYSTEM =====
