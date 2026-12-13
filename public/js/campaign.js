@@ -507,7 +507,8 @@ class CampaignGame extends GalacticGame {
     ctx.fillStyle = 'rgba(3,4,16,0.75)';
     ctx.fillRect(240 - w / 2, y - 9, w, 13);
     ctx.fillStyle = col;
-    ctx.fillText('◆ ' + text, 240, y);
+    ctx.fillText(text, 240, y);
+    PixelIcons.draw(ctx, 'diamond', 240 - ctx.measureText(text).width / 2 - 8, y - 3, 9);
     ctx.restore();
 
     if (c.done) {
@@ -595,7 +596,7 @@ const CampaignUI = (() => {
       (ch2 && ch2.open ? 'Il Capitolo 2 · MEZZANOTTE ti aspetta.' : `Il prossimo capitolo arriva il ${ch2 ? openDate(ch2.opensAt) : '28 dicembre'}.`),
     2: () => 'L\'Orologio si è fermato e il Vortice si richiude.<br>La Voce tace... per ora.'
   };
-  const starsHtml = n => [1, 2, 3].map(i => `<span class="cmp-star${i <= n ? ' is-on' : ''}">★</span>`).join('');
+  const starsHtml = n => [1, 2, 3].map(i => `<span class="cmp-star${i <= n ? ' is-on' : ''}">[[star]]</span>`).join('');
 
   async function load() {
     const res = await apiFetch('/game/campaign');
@@ -649,7 +650,7 @@ const CampaignUI = (() => {
       card.className = 'cmp-task' + (st.unlocked ? '' : ' is-locked') + (done && st.unlocked ? ' is-ready' : '');
       let body;
       if (!st.unlocked) {
-        body = `<div class="cmp-task-lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg> Si sblocca completando la missione ${st.unlockAfter.n} · ${escapeHtml(st.unlockAfter.title)}</div>`;
+        body = `<div class="cmp-task-lock"><i class="pxi pxi-lock" aria-hidden="true"></i> Si sblocca completando la missione ${st.unlockAfter.n} · ${escapeHtml(st.unlockAfter.title)}</div>`;
       } else if (!t) {
         body = '<div class="cmp-task-title">TUTTI GLI INCARICHI COMPLETATI</div>';
       } else {
@@ -712,7 +713,7 @@ const CampaignUI = (() => {
     $('cmp-ch-note').textContent = note;
     $('cmp-ch-note').classList.toggle('hidden', !note);
     const totalStars = ch.levels.reduce((n, l) => n + l.stars, 0);
-    $('campaign-stars').innerHTML = `★ ${totalStars}/${ch.levels.length * 3}`;
+    $('campaign-stars').innerHTML = `[[star]] ${totalStars}/${ch.levels.length * 3}`;
     const list = $('campaign-levels');
     list.innerHTML = '';
     const nextId = (ch.levels.find(l => l.unlocked && !l.stars) || {}).id;
@@ -728,7 +729,7 @@ const CampaignUI = (() => {
           <span class="cmp-title">${escapeHtml(lv.title)}</span>
           <span class="cmp-giver" style="color:${who.color}">${escapeHtml(who.name)}</span>
         </span>
-        <span class="cmp-stars">${lv.unlocked ? starsHtml(lv.stars) : '<svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>'}</span>`;
+        <span class="cmp-stars">${lv.unlocked ? starsHtml(lv.stars) : '<i class="pxi pxi-lock" aria-hidden="true"></i>'}</span>`;
       drawPortrait(btn.querySelector('canvas'), lv.giver);
       if (lv.unlocked) btn.addEventListener('click', () => brief(lv));
       list.appendChild(btn);
@@ -749,8 +750,8 @@ const CampaignUI = (() => {
       `<div>${starsHtml(3)} Senza perdere vite, entro ${fmtTime(lv.par)}</div>`;
     const rw = list => list.map(r => `<div>${escapeHtml(r.description)}</div>`).join('');
     $('cmp-brief-rewards').innerHTML =
-      `<div class="cmp-rw-head${lv.stars ? ' is-got' : ''}">PRIMA VITTORIA${lv.stars ? ' ✓' : ''}</div>${rw(lv.rewards.clear)}` +
-      `<div class="cmp-rw-head${lv.stars >= 3 ? ' is-got' : ''}">3 STELLE${lv.stars >= 3 ? ' ✓' : ''}</div>${rw(lv.rewards.perfect)}`;
+      `<div class="cmp-rw-head${lv.stars ? ' is-got' : ''}">PRIMA VITTORIA${lv.stars ? ' [[check]]' : ''}</div>${rw(lv.rewards.clear)}` +
+      `<div class="cmp-rw-head${lv.stars >= 3 ? ' is-got' : ''}">3 STELLE${lv.stars >= 3 ? ' [[check]]' : ''}</div>${rw(lv.rewards.perfect)}`;
     $('campaign-brief').classList.remove('hidden');
   }
 

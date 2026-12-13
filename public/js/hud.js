@@ -1,29 +1,48 @@
 // ===== HUD =====
 const HUD_SLOT_KEYS = ['Q', 'E', 'R'];
 
+// Fauna Selenita HUD: square pixel frames (dark ring, coloured inner line,
+// cut corners), segmented crystal bars, moon phases for lives and the pixel
+// icon set (icons.js). Every rect sits on whole logical pixels.
+const HUDC = {
+  ink: '#0c0a1f', panel: 'rgba(12,10,31,0.78)', line: '#464c8a', silver: '#c9d3ff', dim: '#7f88c9',
+  cyan: '#7ef0ff', magenta: '#ff3fa4', gold: '#f2c14e', violet: '#c77dff', red: '#ff4d6d', green: '#4fe08a'
+};
+
 class HUD {
   constructor() {
     this.comboFlash = 0;
     this.shownScore = 0; // rolls toward the real score for a counter effect
   }
 
-  _miniShip(ctx, x, y, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x + 4, y);
-    ctx.lineTo(x + 8, y + 8);
-    ctx.lineTo(x + 4, y + 6);
-    ctx.lineTo(x, y + 8);
-    ctx.closePath();
-    ctx.fill();
+  // pixel frame: outer dark ring, inner coloured line, corners cut
+  _frame(ctx, x, y, w, h, col = HUDC.line, fill = HUDC.panel) {
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    ctx.fillStyle = fill;
+    ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.fillStyle = HUDC.ink;
+    ctx.fillRect(x + 1, y - 1, w - 2, 1); ctx.fillRect(x + 1, y + h, w - 2, 1);
+    ctx.fillRect(x - 1, y + 1, 1, h - 2); ctx.fillRect(x + w, y + 1, 1, h - 2);
+    ctx.fillStyle = col;
+    ctx.fillRect(x + 1, y, w - 2, 1); ctx.fillRect(x + 1, y + h - 1, w - 2, 1);
+    ctx.fillRect(x, y + 1, 1, h - 2); ctx.fillRect(x + w - 1, y + 1, 1, h - 2);
   }
 
-  _panel(ctx, x, y, w, h, border = 'rgba(0,255,255,0.35)') {
-    ctx.fillStyle = 'rgba(2,6,20,0.55)';
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  // segmented bar: n cells filled up to ratio, the last one partly
+  _cells(ctx, x, y, w, h, n, ratio, col, empty = 'rgba(70,76,138,0.35)', hi = null) {
+    const gap = 1, cw = (w - gap * (n - 1)) / n;
+    for (let i = 0; i < n; i++) {
+      const cx = Math.round(x + i * (cw + gap)), cwr = Math.round(x + (i + 1) * (cw + gap) - gap) - cx;
+      ctx.fillStyle = empty;
+      ctx.fillRect(cx, y, cwr, h);
+      const f = Math.max(0, Math.min(1, ratio * n - i));
+      if (f > 0) {
+        ctx.fillStyle = col;
+        ctx.fillRect(cx, y, Math.max(1, Math.round(cwr * f)), h);
+        ctx.fillStyle = hi || 'rgba(255,255,255,0.35)';
+        ctx.fillRect(cx, y, Math.max(1, Math.round(cwr * f)), 1);
+      }
+    }
   }
 
   draw(ctx, gs, game) {
@@ -40,61 +59,42 @@ class HUD {
     ctx.save();
     ctx.textBaseline = 'alphabetic';
 
-    // ===== HP (top-left) =====
-    const hpBarW = 130, hpBarH = 10;
-    const hpX = 10, hpY = 10;
+    // ===== HULL (top-left): crystal cells, moon-phase lives, weapon =====
+    const hpX = 10, hpY = 9, hpW = 126;
     const hpRatio = Math.max(0, p.hp / p.maxHp);
     const lowHp = hpRatio <= 0.3;
-    const framePulse = lowHp ? 0.5 + Math.sin(now * 0.012) * 0.5 : 1;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(hpX - 2, hpY - 2, hpBarW + 4, hpBarH + 4);
-    ctx.strokeStyle = lowHp ? `rgba(255,40,68,${framePulse})` : 'rgba(0,255,255,0.5)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(hpX - 2.5, hpY - 2.5, hpBarW + 5, hpBarH + 5);
-    ctx.fillStyle = '#1a0508';
-    ctx.fillRect(hpX, hpY, hpBarW, hpBarH);
-    const hpGrad = ctx.createLinearGradient(hpX, 0, hpX + hpBarW, 0);
-    hpGrad.addColorStop(0, '#ff2244');
-    hpGrad.addColorStop(0.5, '#ff8800');
-    hpGrad.addColorStop(1, '#00ff66');
-    ctx.fillStyle = hpGrad;
-    ctx.fillRect(hpX, hpY, hpBarW * hpRatio, hpBarH);
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.fillRect(hpX, hpY, hpBarW * hpRatio, 2);
-    ctx.fillStyle = '#ffffff';
+    const blink = lowHp && Math.sin(now * 0.012) > 0;
+    this._frame(ctx, hpX - 4, hpY - 4, hpW + 8, 44, lowHp ? (blink ? HUDC.red : '#8a1a2a') : HUDC.line);
     ctx.font = gameFont(5);
-    ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillText(`HP ${Math.ceil(Math.max(0, p.hp))}`, hpX + 3, hpY + hpBarH / 2 + 1);
-    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = lowHp ? HUDC.red : HUDC.dim;
+    ctx.fillText('SCAFO', hpX, hpY + 5);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = HUDC.silver;
+    ctx.fillText(String(Math.ceil(Math.max(0, p.hp))), hpX + hpW, hpY + 5);
+    this._cells(ctx, hpX, hpY + 8, hpW, 6, 10, hpRatio, lowHp ? HUDC.red : hpRatio <= 0.6 ? HUDC.gold : HUDC.cyan);
 
-    for (let i = 0; i < p.lives; i++) this._miniShip(ctx, hpX + i * 12, hpY + hpBarH + 5, '#00ffff');
-    if (p.phoenixReady) {
-      FX.glow(ctx, hpX + p.lives * 12 + 5, hpY + hpBarH + 9, 7, '#ff8800', 0.9);
-    }
+    // lives: one full moon each, then the phoenix flame
+    for (let i = 0; i < p.lives; i++) PixelIcons.draw(ctx, 'moon', hpX + 5 + i * 11, hpY + 22, 10);
+    if (p.phoenixReady) PixelIcons.draw(ctx, 'fire', hpX + 5 + p.lives * 11, hpY + 22, 10);
 
-    // Weapon level: 6 pips + core progress to the next level
-    const wy = hpY + hpBarH + 20;
-    ctx.font = gameFont(5);
-    ctx.fillStyle = '#ffb366';
-    ctx.fillText('ARMA', hpX, wy + 5);
+    // weapon level: 6 gold crystals + core progress
     const lvl = p.effectiveWeaponLevel;
+    const wx = hpX + hpW - 6 * 8 + 1, wy = hpY + 19;
     for (let i = 0; i < WEAPON_MAX_LEVEL; i++) {
-      const px = hpX + 26 + i * 9;
-      const on = i < lvl;
-      const boosted = i >= p.weaponLevel && on;
-      ctx.fillStyle = on ? (boosted ? '#ffee66' : '#ff9a3a') : 'rgba(255,154,58,0.15)';
-      ctx.fillRect(px, wy, 7, 6);
+      const on = i < lvl, boosted = i >= p.weaponLevel && on;
+      ctx.fillStyle = on ? (boosted ? '#ffe9a8' : HUDC.gold) : 'rgba(242,193,78,0.16)';
+      ctx.fillRect(wx + i * 8, wy, 6, 6);
+      if (on) { ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(wx + i * 8, wy, 6, 1); }
     }
     if (p.weaponLevel < WEAPON_MAX_LEVEL) {
-      const need = p.coresForNext;
-      ctx.fillStyle = 'rgba(255,154,58,0.18)';
-      ctx.fillRect(hpX + 26, wy + 8, 6 * 9 - 2, 2);
-      ctx.fillStyle = '#ffd08a';
-      ctx.fillRect(hpX + 26, wy + 8, (6 * 9 - 2) * (p.cores / need), 2);
+      ctx.fillStyle = 'rgba(242,193,78,0.16)';
+      ctx.fillRect(wx, wy + 8, 6 * 8 - 2, 2);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillRect(wx, wy + 8, Math.round((6 * 8 - 2) * (p.cores / p.coresForNext)), 2);
     } else {
-      ctx.fillStyle = '#ffee66';
-      ctx.fillText('MAX', hpX + 26 + 6 * 9 + 2, wy + 5);
+      ctx.font = gameFont(4); ctx.textAlign = 'right'; ctx.fillStyle = '#ffe9a8';
+      ctx.fillText('MAX', hpX + hpW, wy + 13);
     }
 
     // ===== WAVE + SCORE (top-center) =====
@@ -102,14 +102,11 @@ class HUD {
     if (Math.abs(gs.score - this.shownScore) < 1) this.shownScore = gs.score;
     ctx.textAlign = 'center';
     ctx.font = gameFont(6);
-    ctx.fillStyle = '#00e5ff';
+    ctx.fillStyle = HUDC.cyan;
     ctx.fillText(gs.waveName || `WAVE ${gs.wave}`, W / 2, 13);
     ctx.font = gameFont(11);
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = gs.odTimer > 0 ? '#ffcc33' : '#00ffff';
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = gs.odTimer > 0 ? '#ffe9a8' : '#ffffff';
     ctx.fillText(Math.round(this.shownScore).toLocaleString('it-IT'), W / 2, 29);
-    ctx.shadowBlur = 0;
 
     if (gs.boss) {
       this._bossBar(ctx, gs, W, 38);
@@ -117,69 +114,45 @@ class HUD {
       const total = gs.waveTotal || 1;
       const remaining = gs.enemies.length + (gs.spawnQueue ? gs.spawnQueue.length : 0);
       const prog = Math.max(0, total - remaining) / total;
-      const wbW = 130, wbH = 4;
-      const wbX = (W - wbW) / 2, wbY = 36;
-      ctx.fillStyle = '#0a2230';
-      ctx.fillRect(wbX, wbY, wbW, wbH);
-      const wg = ctx.createLinearGradient(wbX, 0, wbX + wbW, 0);
-      wg.addColorStop(0, '#00ccff');
-      wg.addColorStop(1, '#00ffcc');
-      ctx.fillStyle = wg;
-      ctx.fillRect(wbX, wbY, wbW * prog, wbH);
+      this._cells(ctx, (W - 130) / 2, 35, 130, 3, 13, prog, HUDC.cyan);
     }
 
     // ===== MULTIPLIER / CHAIN (top-right) =====
     const rx = W - 10;
     const flash = this.comboFlash > 0;
     this.comboFlash -= 16;
-    let mColor = '#8fa0c8';
-    if (gs.mult >= 7) mColor = '#ff3355';
-    else if (gs.mult >= 4) mColor = '#ff8800';
-    else if (gs.mult >= 2) mColor = '#ffdd00';
-    else if (gs.mult > 1) mColor = '#ccff66';
+    let mColor = HUDC.dim;
+    if (gs.mult >= 7) mColor = HUDC.magenta;
+    else if (gs.mult >= 4) mColor = '#ff9a3c';
+    else if (gs.mult >= 2) mColor = HUDC.gold;
+    else if (gs.mult > 1) mColor = HUDC.green;
+    this._frame(ctx, rx - 76, 5, 80, 48, gs.mult > 1 ? mColor : HUDC.line);
     ctx.textAlign = 'right';
     ctx.font = gameFont(flash ? 13 : 12);
     ctx.fillStyle = flash ? '#ffffff' : mColor;
-    ctx.shadowColor = mColor;
-    ctx.shadowBlur = 0;
-    if (gs.mult > 1) FX.glow(ctx, rx - 30, 18, 26, mColor, 0.35);
-    ctx.fillText(`×${gs.mult.toFixed(2)}`, rx, 22);
-    ctx.shadowBlur = 0;
+    ctx.fillText(`x${gs.mult.toFixed(2)}`, rx - 3, 22);
     ctx.font = gameFont(5);
-    ctx.fillStyle = '#c8d0ee';
-    ctx.fillText(`CHAIN ${gs.chain}`, rx, 32);
-    if (gs.chain > 0) {
-      const cbW = 70, cbX = rx - cbW, cbY = 36;
-      const left = Math.max(0, 1 - (gs.chainTimer || 0) / (gs.chainWindow || CHAIN_WINDOW));
-      ctx.fillStyle = 'rgba(255,255,255,0.1)';
-      ctx.fillRect(cbX, cbY, cbW, 3);
-      ctx.fillStyle = left < 0.3 && Math.sin(now * 0.03) > 0 ? '#ffffff' : mColor;
-      ctx.fillRect(cbX + cbW * (1 - left), cbY, cbW * left, 3);
-    }
+    ctx.fillStyle = HUDC.silver;
+    ctx.fillText(`CHAIN ${gs.chain}`, rx - 3, 32);
+    const left = gs.chain > 0 ? Math.max(0, 1 - (gs.chainTimer || 0) / (gs.chainWindow || CHAIN_WINDOW)) : 0;
+    this._cells(ctx, rx - 70, 36, 67, 3, 10, left, left < 0.3 && Math.sin(now * 0.03) > 0 ? '#ffffff' : mColor);
     // Medal value
     const medalVal = MEDAL_VALUES[Math.min(gs.medalLevel, MEDAL_VALUES.length - 1)];
-    ctx.fillStyle = '#ffd23a';
-    ctx.beginPath(); ctx.arc(rx - 52, 47, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText(formatNumber(medalVal), rx, 50);
+    PixelIcons.draw(ctx, 'medal', rx - 66, 46, 9);
+    ctx.fillStyle = HUDC.gold;
+    ctx.fillText(formatNumber(medalVal), rx - 3, 49);
 
     // ===== OVERDRIVE (above the ability slots) =====
     const odW = 196, odH = 6, odX = (W - odW) / 2, odY = 616;
     const odFull = gs.od >= 100 && gs.odTimer <= 0;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(odX - 2, odY - 2, odW + 4, odH + 4);
-    ctx.fillStyle = '#2a2208';
-    ctx.fillRect(odX, odY, odW, odH);
+    this._frame(ctx, odX - 3, odY - 3, odW + 6, odH + 6, odFull || gs.odTimer > 0 ? HUDC.gold : HUDC.line);
     const odRatio = gs.odTimer > 0 ? gs.odTimer / OVERDRIVE_DURATION : gs.od / 100;
-    const og = ctx.createLinearGradient(odX, 0, odX + odW, 0);
-    og.addColorStop(0, '#ff8800');
-    og.addColorStop(1, '#ffee44');
-    ctx.fillStyle = og;
-    ctx.fillRect(odX, odY, odW * odRatio, odH);
-    if (odFull || gs.odTimer > 0) FX.glow(ctx, odX + odW * odRatio, odY + 3, 14, '#ffcc33', 0.7 + Math.sin(now * 0.02) * 0.3);
+    this._cells(ctx, odX, odY, odW, odH, 20, odRatio, gs.odTimer > 0 ? '#ffe9a8' : HUDC.gold, 'rgba(154,106,26,0.25)');
+    if (odFull || gs.odTimer > 0) FX.glow(ctx, odX + odW * odRatio, odY + 3, 12, HUDC.gold, 0.5 + Math.sin(now * 0.02) * 0.25);
     ctx.textAlign = 'center';
     ctx.font = gameFont(5);
-    ctx.fillStyle = odFull ? (Math.sin(now * 0.015) > 0 ? '#ffffff' : '#ffcc33') : gs.odTimer > 0 ? '#ffee66' : '#9a8a5a';
-    ctx.fillText(gs.odTimer > 0 ? 'OVERDRIVE ×2' : odFull ? (typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE ? 'OVERDRIVE PRONTO · TOCCA QUI' : 'OVERDRIVE PRONTO · SPAZIO') : 'OVERDRIVE', W / 2, odY - 4);
+    ctx.fillStyle = odFull ? (Math.sin(now * 0.015) > 0 ? '#ffffff' : HUDC.gold) : gs.odTimer > 0 ? '#ffe9a8' : '#9a8a5a';
+    ctx.fillText(gs.odTimer > 0 ? 'OVERDRIVE x2' : odFull ? (typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE ? 'OVERDRIVE PRONTO · TOCCA QUI' : 'OVERDRIVE PRONTO · SPAZIO') : 'OVERDRIVE', W / 2, odY - 6);
 
     // ===== ABILITY SLOTS (bottom-center) =====
     const slotW = 56, slotH = 56, gap = 8;
@@ -193,36 +166,27 @@ class HUD {
       if (ability) {
         const borderColor = RARITY_COLORS[ability.rarity] || '#aaaaaa';
         const ready = !(ability.cooldown > 0);
-
+        if (ready && ability.readyFlash > 0) FX.glow(ctx, slotX + slotW / 2, slotY + slotH / 2, 34, borderColor, 0.7);
+        this._frame(ctx, slotX, slotY, slotW, slotH, ready ? borderColor : HUDC.line, 'rgba(12,10,31,0.9)');
         if (ready) {
-          const pulse = 0.5 + Math.sin(now * 0.006 + i) * 0.5;
-          FX.glow(ctx, slotX + slotW / 2, slotY + slotH / 2, 34, borderColor, 0.25 + pulse * 0.2 + (ability.readyFlash > 0 ? 0.6 : 0));
+          // crystal corners pulse while ready
+          const pulse = 0.55 + Math.sin(now * 0.006 + i) * 0.45;
+          ctx.globalAlpha = pulse;
+          ctx.fillStyle = borderColor;
+          ctx.fillRect(slotX + 2, slotY + 2, 3, 1); ctx.fillRect(slotX + 2, slotY + 2, 1, 3);
+          ctx.fillRect(slotX + slotW - 5, slotY + slotH - 3, 3, 1); ctx.fillRect(slotX + slotW - 3, slotY + slotH - 5, 1, 3);
+          ctx.globalAlpha = 1;
         }
-        ctx.fillStyle = 'rgba(2,4,14,0.88)';
-        ctx.fillRect(slotX, slotY, slotW, slotH);
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = 1.5;
         ctx.globalAlpha = ready ? 1 : 0.5;
-        ctx.strokeRect(slotX + 0.5, slotY + 0.5, slotW - 1, slotH - 1);
-
         const icon = GameAssets.drawAbilityIcon(ability.id, ability.rarity);
         ctx.drawImage(icon, slotX + (slotW - 22) / 2, slotY + 8, 22, 22);
         ctx.globalAlpha = 1;
 
-        // Cooldown: dark sweep + seconds
+        // Cooldown: the slot drains from the top + seconds
         if (!ready) {
           const k = ability.cooldown / (ability.cooldownMax || 1);
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(slotX, slotY, slotW, slotH);
-          ctx.clip();
-          ctx.fillStyle = 'rgba(0,0,0,0.6)';
-          ctx.beginPath();
-          ctx.moveTo(slotX + slotW / 2, slotY + slotH / 2);
-          ctx.arc(slotX + slotW / 2, slotY + slotH / 2, slotW, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
+          ctx.fillStyle = 'rgba(12,10,31,0.7)';
+          ctx.fillRect(slotX + 1, slotY + 1, slotW - 2, Math.round((slotH - 2) * k));
           ctx.textAlign = 'center';
           ctx.font = gameFont(9);
           ctx.fillStyle = '#ffffff';
@@ -231,27 +195,21 @@ class HUD {
 
         ctx.textAlign = 'center';
         ctx.font = gameFont(4);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = HUDC.silver;
         const name = ability.name.length > 10 ? ability.name.slice(0, 10) : ability.name;
         ctx.fillText(name.toUpperCase(), slotX + slotW / 2, slotY + slotH - 14);
-        ctx.fillStyle = '#ffff00';
+        ctx.fillStyle = HUDC.gold;
         ctx.fillText(`LV${ability.level || 1}`, slotX + slotW / 2, slotY + slotH - 6);
       } else {
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        ctx.fillRect(slotX, slotY, slotW, slotH);
-        ctx.save();
-        ctx.strokeStyle = '#2b2b46';
-        ctx.setLineDash([4, 4]);
-        ctx.strokeRect(slotX + 0.5, slotY + 0.5, slotW - 1, slotH - 1);
-        ctx.restore();
+        this._frame(ctx, slotX, slotY, slotW, slotH, '#2b2b46', 'rgba(12,10,31,0.5)');
         ctx.textAlign = 'center';
         ctx.font = gameFont(5);
         ctx.fillStyle = '#3a3a5c';
         ctx.fillText('VUOTO', slotX + slotW / 2, slotY + slotH / 2 + 2);
       }
 
-      ctx.fillStyle = ability ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
-      ctx.fillRect(slotX, slotY, 12, 11);
+      ctx.fillStyle = ability ? HUDC.line : 'rgba(70,76,138,0.35)';
+      ctx.fillRect(Math.round(slotX) + 1, slotY + 1, 11, 10);
       ctx.font = gameFont(6);
       ctx.fillStyle = ability ? '#ffffff' : '#6a6a8c';
       ctx.textAlign = 'left';
@@ -267,33 +225,23 @@ class HUD {
       const b = gs.bonusSlot;
       const bx = slotX, by = slotY + slotH - bonusW;
       if (b) {
-        const col = RARITY_COLORS[b.rarity] || '#ffd23a';
-        FX.glow(ctx, bx + bonusW / 2, by + bonusW / 2, 26 + (b.flash > 0 ? 8 : 0), col, 0.35 + Math.sin(now * 0.008) * 0.15);
-        ctx.fillStyle = 'rgba(2,4,14,0.9)';
-        ctx.fillRect(bx, by, bonusW, bonusW);
-        ctx.strokeStyle = '#ffd23a';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(bx + 0.5, by + 0.5, bonusW - 1, bonusW - 1);
+        const col = RARITY_COLORS[b.rarity] || HUDC.gold;
+        FX.glow(ctx, bx + bonusW / 2, by + bonusW / 2, 22 + (b.flash > 0 ? 8 : 0), col, 0.3 + Math.sin(now * 0.008) * 0.12);
+        this._frame(ctx, bx, by, bonusW, bonusW, HUDC.gold, 'rgba(12,10,31,0.9)');
         ctx.drawImage(GameAssets.drawAbilityIcon(b.id, b.rarity), bx + 9, by + 7, 22, 22);
         ctx.textAlign = 'center';
         ctx.font = gameFont(4);
-        ctx.fillStyle = '#ffd23a';
-        ctx.fillText('×1', bx + bonusW / 2, by + bonusW - 4);
+        ctx.fillStyle = HUDC.gold;
+        ctx.fillText('x1', bx + bonusW / 2, by + bonusW - 4);
       } else {
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.fillRect(bx, by, bonusW, bonusW);
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,210,58,0.35)';
-        ctx.setLineDash([3, 3]);
-        ctx.strokeRect(bx + 0.5, by + 0.5, bonusW - 1, bonusW - 1);
-        ctx.restore();
+        this._frame(ctx, bx, by, bonusW, bonusW, 'rgba(242,193,78,0.3)', 'rgba(12,10,31,0.45)');
         ctx.textAlign = 'center';
         ctx.font = gameFont(4);
-        ctx.fillStyle = 'rgba(255,210,58,0.5)';
+        ctx.fillStyle = 'rgba(242,193,78,0.5)';
         ctx.fillText('BONUS', bx + bonusW / 2, by + bonusW / 2 + 2);
       }
-      ctx.fillStyle = b ? 'rgba(255,210,58,0.3)' : 'rgba(255,210,58,0.1)';
-      ctx.fillRect(bx, by, 11, 10);
+      ctx.fillStyle = b ? 'rgba(242,193,78,0.35)' : 'rgba(242,193,78,0.12)';
+      ctx.fillRect(Math.round(bx) + 1, by + 1, 10, 9);
       ctx.font = gameFont(5);
       ctx.fillStyle = b ? '#ffffff' : '#8a7a4a';
       ctx.textAlign = 'left';
@@ -302,57 +250,38 @@ class HUD {
       ctx.textBaseline = 'alphabetic';
     }
 
-    // ===== Active effects (left, under the weapon) =====
-    let effectsY = 72;
+    // ===== Active effects (left, under the hull panel) =====
+    let effectsY = 60;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.font = gameFont(5);
-    const effects = [];
-    if (p.shielded)       effects.push({ name: 'SCUDO',     color: '#00ffff', t: p.shieldTimer });
-    if (p.overcharge)     effects.push({ name: 'OVERCHARGE',color: '#ffff00', t: p.overchargeTimer });
-    if (p.tripleShot)     effects.push({ name: 'ARMA+',     color: '#ffee66', t: p.tripleShotTimer });
-    if (p.spreadShot)     effects.push({ name: 'SPREAD',    color: '#88ffff', t: p.spreadShotTimer });
-    if (p.rapidFire)      effects.push({ name: 'RAPID',     color: '#ff8800', t: p.rapidFireTimer });
-    if (p.laserActive)    effects.push({ name: 'LASER',     color: '#ff3366', t: p.laserTimer });
-    if (p.homingShot)     effects.push({ name: 'RICERCA',   color: '#66ffcc', t: p.homingShotTimer });
-    if (p.piercing && !p.overdrive) effects.push({ name: 'PERFORANTI', color: '#aaccff', t: p.piercingTimer });
-    if (gs.scoreBoostTimer > 0) effects.push({ name: 'PUNTI ×2', color: '#ffdd33', t: gs.scoreBoostTimer });
-    if (gs.magnetTimer > 0)     effects.push({ name: 'CALAMITA', color: '#ff66aa', t: gs.magnetTimer });
-    if (p.magneticField)  effects.push({ name: 'REFLECT',   color: '#44ffff', t: p.magneticFieldTimer });
-    if (gs.timeSlow)      effects.push({ name: 'SLOW',      color: '#aa44ff', t: gs.timeSlowTimer });
-    if (gs.empActive)     effects.push({ name: 'EMP',       color: '#88ffff', t: gs.empTimer });
-
-    for (const eff of effects.slice(0, 5)) {
+    for (const eff of activeEffects(gs).slice(0, 5)) {
       const label = `${eff.name} ${(Math.max(0, eff.t) / 1000).toFixed(1)}s`;
       const chipW = 14 + label.length * 5;
       const ending = eff.t < 1000 && Math.sin(now * 0.02) < 0;
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillRect(8, effectsY - 5, chipW, 10);
-      ctx.fillStyle = ending ? 'rgba(255,255,255,0.9)' : eff.color;
-      ctx.beginPath();
-      ctx.arc(14, effectsY, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#dfe6ff';
-      ctx.fillText(label, 20, effectsY + 0.5);
+      ctx.fillStyle = 'rgba(12,10,31,0.7)';
+      ctx.fillRect(7, effectsY - 5, chipW, 10);
+      ctx.fillStyle = ending ? '#ffffff' : eff.color;
+      ctx.fillRect(10, effectsY - 2, 4, 4);
+      ctx.fillStyle = HUDC.silver;
+      ctx.fillText(label, 18, effectsY + 0.5);
       effectsY += 12;
     }
     ctx.textBaseline = 'alphabetic';
 
-    // Perks taken this run (small icons under the medal value)
+    // Perks taken this run (pixel icons under the multiplier panel)
     const perkIds = Object.keys(gs.perks || {});
     if (perkIds.length) {
       ctx.textAlign = 'right';
-      ctx.font = '9px sans-serif';
-      let px = W - 10;
+      let px = W - 12;
       for (const id of perkIds) {
         const def = PERKS[id];
         if (!def) continue;
-        ctx.fillText(def.icon, px, 66);
+        PixelIcons.draw(ctx, def.icon, px - 5, 64, 11);
         if (gs.perks[id] > 1) {
           ctx.font = gameFont(4);
           ctx.fillStyle = '#ffffff';
-          ctx.fillText(String(gs.perks[id]), px + 2, 70);
-          ctx.font = '9px sans-serif';
+          ctx.fillText(String(gs.perks[id]), px + 2, 72);
         }
         px -= 14;
       }
@@ -361,31 +290,42 @@ class HUD {
   }
 
   _bossBar(ctx, gs, W, by) {
-      const bossBarW = 260, bossBarH = 9;
-      const bx = (W - bossBarW) / 2;
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(bx - 2, by - 2, bossBarW + 4, bossBarH + 4);
-      ctx.strokeStyle = 'rgba(255,0,136,0.6)';
-      ctx.strokeRect(bx - 2.5, by - 2.5, bossBarW + 5, bossBarH + 5);
-      ctx.fillStyle = '#2a0011';
-      ctx.fillRect(bx, by, bossBarW, bossBarH);
-      const bossRatio = Math.max(0, gs.boss.hp / gs.boss.maxHp);
-      const bossGrad = ctx.createLinearGradient(bx, 0, bx + bossBarW, 0);
-      bossGrad.addColorStop(0, '#ff0088');
-      bossGrad.addColorStop(1, '#ff44ff');
-      ctx.fillStyle = bossGrad;
-      ctx.fillRect(bx, by, bossBarW * bossRatio, bossBarH);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      for (let t = 0.25; t < 1; t += 0.25) ctx.fillRect(bx + bossBarW * t, by, 1, bossBarH);
-      ctx.font = gameFont(5);
-      ctx.fillStyle = '#ffffff';
-      ctx.textBaseline = 'middle';
-      const bossName = typeof gs.boss._bossName === 'function' ? gs.boss._bossName() : 'MOTHERSHIP';
-      ctx.fillText(bossName, W / 2, by + bossBarH / 2 + 1);
-      ctx.textBaseline = 'alphabetic';
+    const bossBarW = 260, bossBarH = 8;
+    const bx = (W - bossBarW) / 2;
+    this._frame(ctx, bx - 3, by - 3, bossBarW + 6, bossBarH + 6, HUDC.magenta, 'rgba(12,10,31,0.85)');
+    const bossRatio = Math.max(0, gs.boss.hp / gs.boss.maxHp);
+    this._cells(ctx, bx, by, bossBarW, bossBarH, 26, bossRatio, HUDC.magenta, 'rgba(138,20,96,0.35)');
+    PixelIcons.draw(ctx, 'skull', bx - 12, by + 4, 11);
+    ctx.font = gameFont(5);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const bossName = typeof gs.boss._bossName === 'function' ? gs.boss._bossName() : 'MOTHERSHIP';
+    ctx.fillText(bossName, W / 2, by + bossBarH / 2 + 1);
+    ctx.textBaseline = 'alphabetic';
   }
 
   triggerComboFlash() { this.comboFlash = 300; }
+}
+
+// Timed effects on the player and the run, shared by both HUDs
+function activeEffects(gs) {
+  const p = gs.player, fx = [];
+  const add = (name, color, t) => fx.push({ name, color, t });
+  if (p.shielded) add('SCUDO', HUDC.cyan, p.shieldTimer);
+  if (p.overcharge) add('OVERCHARGE', HUDC.gold, p.overchargeTimer);
+  if (p.tripleShot) add('ARMA+', '#ffe9a8', p.tripleShotTimer);
+  if (p.spreadShot) add('SPREAD', HUDC.cyan, p.spreadShotTimer);
+  if (p.rapidFire) add('RAPID', '#ff9a3c', p.rapidFireTimer);
+  if (p.laserActive) add('LASER', HUDC.magenta, p.laserTimer);
+  if (p.homingShot) add('RICERCA', HUDC.green, p.homingShotTimer);
+  if (p.piercing && !p.overdrive) add('PERFORANTI', HUDC.silver, p.piercingTimer);
+  if (gs.scoreBoostTimer > 0) add('PUNTI x2', HUDC.gold, gs.scoreBoostTimer);
+  if (gs.magnetTimer > 0) add('CALAMITA', HUDC.magenta, gs.magnetTimer);
+  if (p.magneticField) add('REFLECT', HUDC.cyan, p.magneticFieldTimer);
+  if (gs.timeSlow) add('SLOW', HUDC.violet, gs.timeSlowTimer);
+  if (gs.empActive) add('EMP', HUDC.cyan, gs.empTimer);
+  return fx;
 }
 
 // ── Side panels (PC) ─────────────────────────────────────────────────────────
@@ -430,7 +370,7 @@ const SideHud = (() => {
     const col = RARITY_COLORS[a.rarity] || '#aaa';
     return `<div class="hs-slot" data-slot="${i}" style="--c:${col}"><span class="hs-key">${key}</span>` +
       `<img src="${GameAssets.abilityIconURL(a.id, a.rarity)}" alt="">` +
-      `<span class="hs-slot-name">${escapeHtml(a.name.toUpperCase())}</span><span class="hs-slot-lv">${i === 3 ? '×1' : 'LV' + (a.level || 1)}</span>` +
+      `<span class="hs-slot-name">${escapeHtml(a.name.toUpperCase())}</span><span class="hs-slot-lv">${i === 3 ? 'x1' : 'LV' + (a.level || 1)}</span>` +
       `<i class="hs-cd"></i><b class="hs-cd-s"></b></div>`;
   }
 
@@ -449,7 +389,7 @@ const SideHud = (() => {
     set('waveBar', els.waveBar, 'style', `width:${(prog * 100).toFixed(1)}%;background:${gs.boss ? '#ff2a8a' : 'var(--arc-cyan)'}`);
     let mColor = '#8fa0c8';
     if (gs.mult >= 7) mColor = '#ff3355'; else if (gs.mult >= 4) mColor = '#ff8800'; else if (gs.mult >= 2) mColor = '#ffdd00'; else if (gs.mult > 1) mColor = '#ccff66';
-    set('mult', els.mult, 'text', `×${gs.mult.toFixed(2)}`);
+    set('mult', els.mult, 'text', `x${gs.mult.toFixed(2)}`);
     set('multC', els.mult, 'color', mColor);
     set('chain', els.chain, 'text', String(gs.chain));
     const left = gs.chain > 0 ? Math.max(0, 1 - (gs.chainTimer || 0) / (gs.chainWindow || CHAIN_WINDOW)) : 0;
@@ -462,7 +402,7 @@ const SideHud = (() => {
     const hpR = Math.max(0, p.hp / p.maxHp);
     set('hp', els.hp, 'text', `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`);
     set('hpBar', els.hpBar, 'style', `width:${(hpR * 100).toFixed(1)}%;background:${hpR <= 0.3 ? '#ff2244' : hpR <= 0.6 ? '#ff9a3a' : '#2bff88'}`);
-    set('lives', els.lives, 'text', '▲'.repeat(Math.max(0, p.lives)) + (p.phoenixReady ? ' ✹' : ''));
+    set('lives', els.lives, 'html', pxi('moon').repeat(Math.max(0, p.lives)) + (p.phoenixReady ? pxi('fire') : ''));
     const lvl = p.effectiveWeaponLevel;
     let pips = '';
     for (let i = 0; i < WEAPON_MAX_LEVEL; i++) pips += `<i class="${i < lvl ? (i >= p.weaponLevel ? 'is-boost' : 'is-on') : ''}"></i>`;
@@ -471,7 +411,7 @@ const SideHud = (() => {
     const odRatio = gs.odTimer > 0 ? gs.odTimer / OVERDRIVE_DURATION : gs.od / 100;
     const odFull = gs.od >= 100 && gs.odTimer <= 0;
     set('odBar', els.odBar, 'style', `width:${(odRatio * 100).toFixed(1)}%`);
-    set('od', els.od, 'text', gs.odTimer > 0 ? 'OVERDRIVE ×2' : odFull ? 'PRONTO · SPAZIO' : `${Math.floor(gs.od)}%`);
+    set('od', els.od, 'text', gs.odTimer > 0 ? 'OVERDRIVE x2' : odFull ? 'PRONTO · SPAZIO' : `${Math.floor(gs.od)}%`);
     set('odC', els.od, 'class', odFull ? 'hs-val is-blink' : 'hs-val');
 
     // abilities: rebuild when the loadout changes, then only the cooldowns
@@ -495,26 +435,13 @@ const SideHud = (() => {
     });
 
     // active effects and upgrades
-    const fx = [];
-    if (p.shielded) fx.push(['SCUDO', '#00ffff', p.shieldTimer]);
-    if (p.overcharge) fx.push(['OVERCHARGE', '#ffff00', p.overchargeTimer]);
-    if (p.tripleShot) fx.push(['ARMA+', '#ffee66', p.tripleShotTimer]);
-    if (p.spreadShot) fx.push(['SPREAD', '#88ffff', p.spreadShotTimer]);
-    if (p.rapidFire) fx.push(['RAPID', '#ff8800', p.rapidFireTimer]);
-    if (p.laserActive) fx.push(['LASER', '#ff3366', p.laserTimer]);
-    if (p.homingShot) fx.push(['RICERCA', '#66ffcc', p.homingShotTimer]);
-    if (p.piercing && !p.overdrive) fx.push(['PERFORANTI', '#aaccff', p.piercingTimer]);
-    if (gs.scoreBoostTimer > 0) fx.push(['PUNTI ×2', '#ffdd33', gs.scoreBoostTimer]);
-    if (gs.magnetTimer > 0) fx.push(['CALAMITA', '#ff66aa', gs.magnetTimer]);
-    if (p.magneticField) fx.push(['REFLECT', '#44ffff', p.magneticFieldTimer]);
-    if (gs.timeSlow) fx.push(['SLOW', '#aa44ff', gs.timeSlowTimer]);
-    if (gs.empActive) fx.push(['EMP', '#88ffff', gs.empTimer]);
+    const fx = activeEffects(gs).map(e => [e.name, e.color, e.t]);
     set('fx', els.effects, 'html', fx.length
       ? fx.map(([n, c, t]) => `<div class="hs-fx${t < 1000 ? ' is-ending' : ''}"><i style="background:${c}"></i>${n}<span>${(Math.max(0, t) / 1000).toFixed(1)}s</span></div>`).join('')
       : '<div class="hs-none">NESSUNO</div>');
     const perks = Object.keys(gs.perks || {}).filter(id => PERKS[id]);
     set('perks', els.perks, 'html', perks.length
-      ? perks.map(id => `<span class="hs-perk" title="${escapeHtml(PERKS[id].name)}">${PERKS[id].icon}${gs.perks[id] > 1 ? `<b>${gs.perks[id]}</b>` : ''}</span>`).join('')
+      ? perks.map(id => `<span class="hs-perk" title="${escapeHtml(PERKS[id].name)}">${pxi(PERKS[id].icon)}${gs.perks[id] > 1 ? `<b>${gs.perks[id]}</b>` : ''}</span>`).join('')
       : '<div class="hs-none">DOPO OGNI BOSS</div>');
   }
 

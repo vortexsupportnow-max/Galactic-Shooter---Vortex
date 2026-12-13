@@ -3177,3 +3177,63 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
 .legal-check a { color: var(--arc-dim); text-decoration: underline; text-underline-offset: 2px; }
 .legal-check a:hover { color: var(--arc-white); }
 .legal-check input:focus-visible { outline: 2px solid var(--arc-cyan); outline-offset: 2px; }
+
+/* ==========================================================================
+   FAUNA SELENITA (graphics patch, Dec 2026): the arcade UI moves to the lunar
+   palette of the creatures (indigo night, silver crystal, La Voce magenta,
+   gold, cyan). Same frames and layout, new colours; pixel icons from icons.js
+   replace every emoji/symbol.
+   ========================================================================== */
+:root, #screen-menu.arcade {
+  --arc-red: #ff3fa4;
+  --arc-yellow: #f2c14e;
+  --arc-cyan: #7ef0ff;
+  --arc-white: #e9ecff;
+  --arc-dim: #8f97cf;
+  --arc-edge: #464c8a;
+  --arc-ring: #0c0a1f;
+  --arc-panel: rgba(18, 14, 48, 0.88);
+  --arc-fill: #1d1846;
+  --fs-violet: #c77dff;
+}
+.screen:not(#screen-game):not(#screen-menu),
+body.has-backdrop .screen:not(#screen-game):not(#screen-menu) {
+  background: radial-gradient(ellipse at 50% 35%, rgba(29, 24, 70, 0.55), rgba(7, 6, 26, 0.92) 78%);
+}
+body.has-backdrop .overlay { background: rgba(7, 6, 26, 0.8); }
+.screen-title, .form-title, .mode-select-title, .overlay-box h3, .patchnotes-title,
+.account-delete-dialog h2, .tutorial-slide-title, .wheel-box h3, .streak-box h3 {
+  text-shadow: 2px 2px 0 #0c0a1f, 0 0 10px rgba(242, 193, 78, 0.3);
+}
+
+/* pixel icons sit on the text line */
+.pxi { margin: 0 0.12em; }
+.btn .pxi, .arc-item .pxi { vertical-align: -0.28em; }
+.arc-coin .pxi, .arc-gem .pxi { margin: 0; }
+.mode-card-icon .pxi, .crate-card-icon .pxi, .crate-icon .pxi, .skin-crate-icon .pxi, .skin-crate-box-icon .pxi { width: 48px; height: 48px; }
+.skin-emoji .pxi, .skin-result-emoji .pxi, .tutorial-slide-emoji .pxi, .season-intro-card-emoji .pxi { width: 1.4em; height: 1.4em; }
+.fs-btn .fs-ico .pxi { width: 14px; height: 14px; }
+.hs-lives .pxi { width: 14px; height: 14px; margin: 0 1px; }
+.hs-perks .pxi { width: 18px; height: 18px; }
+
+/* rarity odds: a square swatch instead of the ■ glyph */
+.rarity-chance::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.6em; background: currentColor; vertical-align: -0.05em; }
+
+/* PC side HUD */
+.hs-box { background: rgba(18, 14, 48, 0.9); border-color: #464c8a; box-shadow: 0 0 0 2px #0c0a1f; }
+.hs-score { text-shadow: 2px 2px 0 #0c0a1f, 0 0 12px rgba(126, 240, 255, 0.3); }
+.hs-row { color: #8f97cf; }
+/* crystal cells: bars are cut into segments */
+.hs-bar { background: rgba(70, 76, 138, 0.35); border: 1px solid #0c0a1f; }
+.hs-bar > i {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 12px);
+          mask: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 12px);
+}
+.hs-bar--od > i { background: #f2c14e; }
+.hs-bar--core > i { background: #ffe9a8; }
+.hs-pips i { background: rgba(242, 193, 78, 0.16); }
+.hs-pips i.is-on { background: #f2c14e; }
+.hs-pips i.is-boost { background: #ffe9a8; }
+.hs-slot { background: #120e30; }
+.hs-key { background: #464c8a; }
+.fs-btn { background: rgba(18, 14, 48, 0.88); border-color: #464c8a; box-shadow: 0 0 0 2px #0c0a1f; }

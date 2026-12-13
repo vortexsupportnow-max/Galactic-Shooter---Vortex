@@ -177,7 +177,8 @@ class DailyGame extends GalacticGame {
     ctx.fillStyle = 'rgba(3,4,16,0.75)';
     ctx.fillRect(240 - w / 2, y - 9, w, 13);
     ctx.fillStyle = '#ffd23f';
-    ctx.fillText('◆ ' + text, 240, y);
+    ctx.fillText(text, 240, y);
+    PixelIcons.draw(ctx, 'diamond', 240 - ctx.measureText(text).width / 2 - 8, y - 3, 9);
     ctx.restore();
 
     if (d.done) {
@@ -268,7 +269,7 @@ const DailyUI = (() => {
       ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
       : '<div class="dly-empty">Nessun pilota ancora: il primo posto è libero.</div>';
     const prizes = d.prizes.length
-      ? `<div class="dly-prize">${d.prizes.map(p => `<div>${dayLabel(p.day)}: ${p.rank}° SU ${p.total} → ${p.rewards.map(r => escapeHtml(r.description)).join(' + ')}</div>`).join('')}<button class="btn btn-primary" id="daily-claim">RITIRA PREMI</button></div>`
+      ? `<div class="dly-prize">${d.prizes.map(p => `<div>${dayLabel(p.day)}: ${p.rank}° SU ${p.total} [[arrowRight]] ${p.rewards.map(r => escapeHtml(r.description)).join(' + ')}</div>`).join('')}<button class="btn btn-primary" id="daily-claim">RITIRA PREMI</button></div>`
       : '';
     const rp = d.rankPrizes;
     $('daily-body').innerHTML = `

@@ -18,7 +18,7 @@ const MINUTES_PER_HOUR = 60;
 const WHEEL_COOLDOWN_MS = 12 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
 const WHEEL_SEGMENTS = [
-  { id: 'coins', label: '🪙<br>MONETE' },
+  { id: 'coins', label: '[[coin]]<br>MONETE' },
   { id: 'gems', label: 'GEMME' },
   { id: 'ability_common', label: 'ABILITÀ<br>COMUNE', cssClass: 'common' },
   { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare' },
@@ -78,7 +78,7 @@ async function loadProfile() {
 
   const equippedSkin = d.equipped_skin || 'default';
   const skinObj = SKINS[equippedSkin];
-  const skinLabel = skinObj ? `${skinObj.emoji} ${skinObj.name}` : '🚀 NESSUNA';
+  const skinLabel = skinObj ? `${skinObj.emoji} ${skinObj.name}` : '[[ship]] NESSUNA';
   const skinsOwned = (d.skins || []).length;
   content.innerHTML = `
     <div class="profile-card">
@@ -88,9 +88,9 @@ async function loadProfile() {
     </div>
     <div class="profile-card">
       <h3>VALUTE</h3>
-      <div class="stat-row"><span>🪙 MONETE</span><span class="val">${formatNumber(d.coins)}</span></div>
-      <div class="stat-row"><span>💎 GEMME</span><span class="val">${formatNumber(d.gems)}</span></div>
-      <div class="stat-row"><span>🎡 RUOTA</span><span class="val">${getWheelStatusLabel(d.wheel_available)}</span></div>
+      <div class="stat-row"><span>[[coin]] MONETE</span><span class="val">${formatNumber(d.coins)}</span></div>
+      <div class="stat-row"><span>[[gem]] GEMME</span><span class="val">${formatNumber(d.gems)}</span></div>
+      <div class="stat-row"><span>[[meteor]] RUOTA</span><span class="val">${getWheelStatusLabel(d.wheel_available)}</span></div>
     </div>
     <div class="profile-card">
       <h3>STATISTICHE</h3>
@@ -99,19 +99,19 @@ async function loadProfile() {
       <div class="stat-row"><span>RECORD WAVE</span><span class="val">${d.max_wave}</span></div>
       <div class="stat-row"><span>ABILITÀ</span><span class="val">${aCount}/${Object.values(ABILITIES).filter(a => !a.season_exclusive).length}</span></div>
       <div class="stat-row"><span>CASSE GRATIS</span><span class="val">${(d.free_mystery_crates || 0) + (d.free_void_crates || 0)}</span></div>
-      ${d.upgrade_tokens ? `<div class="stat-row"><span>⬆️ GETTONI</span><span class="val">${d.upgrade_tokens}</span></div>` : ''}
-      ${d.bonus_wheel_spins ? `<div class="stat-row"><span>🎡 GIRI EXTRA</span><span class="val">${d.bonus_wheel_spins}</span></div>` : ''}
+      ${d.upgrade_tokens ? `<div class="stat-row"><span>[[up]] GETTONI</span><span class="val">${d.upgrade_tokens}</span></div>` : ''}
+      ${d.bonus_wheel_spins ? `<div class="stat-row"><span>[[meteor]] GIRI EXTRA</span><span class="val">${d.bonus_wheel_spins}</span></div>` : ''}
       <div class="stat-row"><span>AURE POSSEDUTE</span><span class="val">${skinsOwned}/${Object.values(SKINS).filter(s => !s.season_exclusive && !s.streak_exclusive).length}</span></div>
     </div>
     <div class="profile-card">
-      <h3>🌟 AURA EQUIPAGGIATA</h3>
+      <h3>[[aura]] AURA EQUIPAGGIATA</h3>
       <div class="stat-row"><span>AURA</span><span class="val" style="color:#ff66cc">${skinLabel}</span></div>
       ${skinObj ? `<div class="stat-row"><span>BOOST</span><span class="val" style="font-size:0.38rem;color:var(--yellow)">${skinObj.description}</span></div>` : ''}
-      ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#ff4400">★ ESCLUSIVA STAGIONE</span><span class="val" style="color:#ff4400">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
-      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ff6600">🔥 ESCLUSIVA STREAK</span><span class="val" style="color:#ff6600">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
+      ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#ff4400">[[star]] ESCLUSIVA STAGIONE</span><span class="val" style="color:#ff4400">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
+      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ff6600">[[fire]] ESCLUSIVA STREAK</span><span class="val" style="color:#ff6600">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
     </div>
     <div class="profile-card">
-      <h3>🔑 CODICE DI RECUPERO</h3>
+      <h3>[[key]] CODICE DI RECUPERO</h3>
       <div class="stat-row"><span style="font-size:0.34rem;line-height:1.6;color:rgba(255,255,255,0.7)">Serve a rientrare se dimentichi la password. Generarne uno nuovo annulla il precedente.</span></div>
       <button class="btn btn-ghost btn-tiny" id="profile-new-recovery">GENERA NUOVO CODICE</button>
     </div>
@@ -173,7 +173,7 @@ function renderAchievements(unlocked) {
   return all.map(a => {
     const done = unlockedIds.includes(a.id);
     return `<div class="stat-row" style="color:${done?'#ffff00':'#555577'}">
-      <span>${done?'★':'☆'} ${a.name}</span><span class="val" style="font-size:0.4rem">${a.desc}</span>
+      <span>${done?'[[star]]':'[[starOff]]'} ${a.name}</span><span class="val" style="font-size:0.4rem">${a.desc}</span>
     </div>`;
   }).join('');
 }
@@ -230,7 +230,7 @@ function renderAbilityGrid(profile) {
       ${slotIdx >= 0 ? `<div class="ability-slot-badge">${SLOT_KEYS[slotIdx]}</div>` : ''}
       <div class="ability-name">${ability.name}</div>
       ${ability.season_exclusive ? `<div class="ability-season-tag">${ability.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">🔒 ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
+      ${owned ? `<div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
     `;
 
     if (owned) {
@@ -238,7 +238,7 @@ function renderAbilityGrid(profile) {
         const cost = getAbilityCost(ability.id, owned);
         const btn = document.createElement('button');
         btn.className = 'upgrade-btn';
-        btn.textContent = `⬆ ${formatNumber(cost)}🪙`;
+        btn.textContent = `[[up]] ${formatNumber(cost)}[[coin]]`;
         btn.addEventListener('click', e => {
           e.stopPropagation();
           upgradeAbility(ability.id, btn, profile);
@@ -248,7 +248,7 @@ function renderAbilityGrid(profile) {
         if (profile.upgrade_tokens > 0) {
           const tokenBtn = document.createElement('button');
           tokenBtn.className = 'upgrade-btn token-btn';
-          tokenBtn.textContent = '⬆ GETTONE';
+          tokenBtn.textContent = '[[up]] GETTONE';
           tokenBtn.title = 'Usa un gettone potenziamento: +1 livello gratis';
           tokenBtn.addEventListener('click', e => {
             e.stopPropagation();
@@ -409,29 +409,29 @@ async function loadCrateShop() {
 
 const CRATE_DEFS = {
   mystery: {
-    icon: '📦', svg: 'crate-mystery', name: 'CASSA MYSTERY', cost: 10,
+    icon: '[[geode]]', svg: 'crate-mystery', name: 'CASSA MYSTERY', cost: 10,
     count: 1,
     odds: [
-      { cls: 'common',    label: '■ COMUNE: 50%' },
-      { cls: 'rare',      label: '■ RARA: 30%' },
-      { cls: 'epic',      label: '■ EPICA: 20%' }
+      { cls: 'common',    label: 'COMUNE: 50%' },
+      { cls: 'rare',      label: 'RARA: 30%' },
+      { cls: 'epic',      label: 'EPICA: 20%' }
     ]
   },
   galactic: {
-    icon: '🌌', svg: 'crate-galactic', name: 'CASSA GALACTIC', cost: 50,
+    icon: '[[planet]]', svg: 'crate-galactic', name: 'CASSA GALACTIC', cost: 50,
     count: 2,
     odds: [
-      { cls: 'common',    label: '■ COMUNE: 20%' },
-      { cls: 'rare',      label: '■ RARA: 40%' },
-      { cls: 'epic',      label: '■ EPICA: 40%' }
+      { cls: 'common',    label: 'COMUNE: 20%' },
+      { cls: 'rare',      label: 'RARA: 40%' },
+      { cls: 'epic',      label: 'EPICA: 40%' }
     ]
   },
   void: {
-    icon: '🕳️', svg: 'crate-void', name: 'CASSA VOID', cost: 150,
+    icon: '[[ring]]', svg: 'crate-void', name: 'CASSA VOID', cost: 150,
     count: 3,
     odds: [
-      { cls: 'rare',      label: '■ RARA: 10%' },
-      { cls: 'epic',      label: '■ EPICA: 90%' }
+      { cls: 'rare',      label: 'RARA: 10%' },
+      { cls: 'epic',      label: 'EPICA: 90%' }
     ]
   }
 };
@@ -495,14 +495,14 @@ function updateCrateDisplay(type) {
 
   box.className = `crate-box type-${type}`;
 
-  document.getElementById('selected-crate-icon').innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${def.svg}"/></svg>`;
+  document.getElementById('selected-crate-icon').innerHTML = pxi('geode');
   document.getElementById('selected-crate-name').textContent = def.name;
-  document.getElementById('selected-crate-cost').textContent = freeCrates > 0 ? `GRATIS ×${freeCrates} · ${def.cost} 💎` : `${def.cost} 💎`;
+  document.getElementById('selected-crate-cost').textContent = freeCrates > 0 ? `GRATIS x${freeCrates} · ${def.cost} [[gem]]` : `${def.cost} [[gem]]`;
   document.getElementById('open-crate-btn').textContent = freeCrates > 0 ? 'APRI CASSA GRATIS' : 'APRI CASSA';
 
   const info = document.getElementById('crate-info');
-  const freeLine = freeCrates > 0 ? `<div class="rarity-chance legendary">★ CASSE GRATIS: ${freeCrates}</div>` : '';
-  const countLine = def.count > 1 ? `<div class="rarity-chance epic">★ ${def.count} ABILITÀ PER APERTURA</div>` : '';
+  const freeLine = freeCrates > 0 ? `<div class="rarity-chance legendary">[[star]] CASSE GRATIS: ${freeCrates}</div>` : '';
+  const countLine = def.count > 1 ? `<div class="rarity-chance epic">[[star]] ${def.count} ABILITÀ PER APERTURA</div>` : '';
   info.innerHTML = freeLine + countLine + def.odds.map(o => `<div class="rarity-chance ${o.cls}">${o.label}</div>`).join('');
 
   document.getElementById('crate-result').classList.add('hidden');
@@ -794,9 +794,9 @@ function openSettings() {
 
 function _updateMuteBtn() {
   const btn = document.getElementById('settings-mute-btn');
-  if (btn) btn.textContent = window.audioMuted ? '🔇 AUDIO SPENTO' : '🔊 AUDIO ACCESO';
+  if (btn) btn.textContent = window.audioMuted ? '[[soundOff]] AUDIO SPENTO' : '[[soundOn]] AUDIO ACCESO';
   const mus = document.getElementById('settings-music-btn');
-  if (mus) mus.textContent = window.musicOn ? '♪ MUSICA ACCESA' : '♪ MUSICA SPENTA';
+  if (mus) mus.textContent = window.musicOn ? '[[note]] MUSICA ACCESA' : '[[note]] MUSICA SPENTA';
 }
 
 function initSettingsHandlers() {
@@ -896,35 +896,35 @@ window.showMainMenu = showMainMenu;
 
 const TUTORIAL_SLIDES = [
   {
-    emoji: '🚀',
+    emoji: '[[ship]]',
     title: 'BENVENUTO, PILOTA!',
     body: "La Base Lunare Selene ha bisogno di piloti.\nSopravvivi alle ondate, abbatti i boss,\nsegui la CAMPAGNA e scala la classifica!"
   },
   {
-    emoji: '🕹️',
+    emoji: '[[gamepad]]',
     title: 'COMANDI',
     body: 'PC: WASD o frecce per muoverti, SHIFT per la precisione.\nTELEFONO: trascina il dito ovunque, la nave lo segue.\nSi spara da soli. Ti colpiscono solo al centro della nave.'
   },
   {
-    emoji: '⚡',
+    emoji: '[[bolt]]',
     title: 'ABILITÀ',
     body: "Equipaggia 3 abilità da ABILITÀ: si usano con Q / E / R\n(o toccando gli slot) e si ricaricano col tempo.\nLe abilità extra raccolte vanno nello slot F: un solo uso."
   },
   {
-    emoji: '🔺',
+    emoji: '[[up]]',
     title: 'POTENZIAMENTI',
     body: 'Raccogli i nuclei P per potenziare l\'arma (livelli 1-6).\nI potenziamenti caduti si attivano subito.\nDopo ogni boss scegli 1 UPGRADE su 3 per tutta la partita.'
   },
   {
-    emoji: '🏆',
+    emoji: '[[trophy]]',
     title: 'PUNTEGGIO',
-    body: 'Uccidi in fretta per far salire la CATENA (fino a ×10).\nSfiora i proiettili (GRAZE) e raccogli le medaglie di fila.\nBarra piena: SPAZIO o tocca la barra per l\'OVERDRIVE ×2!'
+    body: 'Uccidi in fretta per far salire la CATENA (fino a x10).\nSfiora i proiettili (GRAZE) e raccogli le medaglie di fila.\nBarra piena: SPAZIO o tocca la barra per l\'OVERDRIVE x2!'
   },
   {
-    emoji: '🎁',
+    emoji: '[[gift]]',
     title: 'REGALO DI BENVENUTO!',
     body: 'Sei pronto a combattere!\nEcco il tuo pacchetto iniziale:',
-    reward: '🪙 1.000 MONETE\n💎 10 GEMME'
+    reward: '[[coin]] 1.000 MONETE\n[[gem]] 10 GEMME'
   }
 ];
 
@@ -971,7 +971,7 @@ function renderTutorialSlide() {
   // Update buttons
   document.getElementById('tutorial-prev').style.visibility = _tutorialSlide === 0 ? 'hidden' : '';
   const nextBtn = document.getElementById('tutorial-next');
-  nextBtn.textContent = isLast ? 'RISCATTA ★' : 'AVANTI ▶';
+  nextBtn.textContent = isLast ? 'RISCATTA [[star]]' : 'AVANTI [[play]]';
   nextBtn.className = isLast ? 'btn btn-yellow tutorial-nav-btn' : 'btn btn-cyan tutorial-nav-btn';
 }
 
@@ -990,7 +990,7 @@ async function completeTutorial() {
       }
     }
     updateCurrency();
-    await arcadeAlert('🎉 PACCHETTO INIZIALE RICEVUTO!\n🪙 +1.000 MONETE\n💎 +10 GEMME\n\nBuon volo, pilota!');
+    await arcadeAlert('[[burst]] PACCHETTO INIZIALE RICEVUTO!\n[[coin]] +1.000 MONETE\n[[gem]] +10 GEMME\n\nBuon volo, pilota!');
   }
 
   if (window.maybeShowSeasonIntro) await window.maybeShowSeasonIntro();
@@ -1234,7 +1234,7 @@ function openAbilityInfo(ability, ownedLevel) {
     levelEl.textContent = `${ability.season_tag || 'SEASON PASS'} — Esclusiva: ${ability.unlock_hint || 'riscatta dal PASS'}`;
     levelEl.style.color = '#ff4400';
   } else {
-    levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : (ability.unlock ? `🔒 ${ability.unlock.toUpperCase()}` : '🔒 BLOCCATA — APRI CASSE PER SBLOCCARE');
+    levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : (ability.unlock ? `[[lock]] ${ability.unlock.toUpperCase()}` : '[[lock]] BLOCCATA — APRI CASSE PER SBLOCCARE');
     levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#555577';
   }
 
@@ -1343,7 +1343,7 @@ function renderSkinGrid() {
       <div class="skin-name">NESSUNA AURA</div>
       <div class="skin-desc" style="color:#555">Nessun bonus</div>
       ${equipped === 'default'
-        ? '<div class="skin-equipped-label">✓ EQUIPAGGIATA</div>'
+        ? '<div class="skin-equipped-label">[[check]] EQUIPAGGIATA</div>'
         : '<button class="skin-equip-btn" data-skin="default">EQUIPAGGIA</button>'}
     `;
     if (equipped !== 'default') {
@@ -1361,22 +1361,22 @@ function renderSkinGrid() {
     card.className = `skin-card ${skin.rarity} ${isOwned ? '' : 'locked'} ${isEquipped ? 'equipped' : ''}`;
 
     const boostLines = [];
-    if (skin.boost.coins_mult > 1)      boostLines.push(`🪙 ×${skin.boost.coins_mult.toFixed(2)}`);
-    if (skin.boost.gems_mult  > 1)      boostLines.push(`💎 ×${skin.boost.gems_mult.toFixed(2)}`);
-    if (skin.boost.score_mult > 1)      boostLines.push(`⭐ ×${skin.boost.score_mult.toFixed(2)}`);
-    if (skin.boost.extra_lives > 0)     boostLines.push(`❤️ +${skin.boost.extra_lives} ${skin.boost.extra_lives === 1 ? 'life' : 'lives'}`);
-    if (skin.boost.starting_shield)     boostLines.push(`🛡️ Start shielded`);
+    if (skin.boost.coins_mult > 1)      boostLines.push(`[[coin]] x${skin.boost.coins_mult.toFixed(2)}`);
+    if (skin.boost.gems_mult  > 1)      boostLines.push(`[[gem]] x${skin.boost.gems_mult.toFixed(2)}`);
+    if (skin.boost.score_mult > 1)      boostLines.push(`[[star]] x${skin.boost.score_mult.toFixed(2)}`);
+    if (skin.boost.extra_lives > 0)     boostLines.push(`[[heart]] +${skin.boost.extra_lives} ${skin.boost.extra_lives === 1 ? 'life' : 'lives'}`);
+    if (skin.boost.starting_shield)     boostLines.push(`[[shield]] Start shielded`);
 
-    let lockLabel = '<div class="skin-locked-label">🔒 BLOCCATA</div>';
+    let lockLabel = '<div class="skin-locked-label">[[lock]] BLOCCATA</div>';
     if (skin.campaign_exclusive) {
       const obj = skin.unlock_objective || 'Campagna';
-      lockLabel = `<div class="skin-locked-label br-lock-label-card" title="${obj}">🔒 <span class="br-lock-obj">${obj}</span></div>`;
+      lockLabel = `<div class="skin-locked-label br-lock-label-card" title="${obj}">[[lock]] <span class="br-lock-obj">${obj}</span></div>`;
     } else if (skin.unlock_label) {
       lockLabel = `<div class="skin-locked-label">${skin.unlock_label}</div>`;
     } else if (skin.season_exclusive) {
-      lockLabel = '<div class="skin-locked-label">★ SOLO DAL PASS</div>';
+      lockLabel = '<div class="skin-locked-label">[[star]] SOLO DAL PASS</div>';
     } else if (skin.streak_exclusive) {
-      lockLabel = '<div class="skin-locked-label">🔥 STREAK 30 GIORNI</div>';
+      lockLabel = '<div class="skin-locked-label">[[fire]] STREAK 30 GIORNI</div>';
     }
 
     // Flag skins get the CSS tricolore: the 🇮🇹 emoji has no glyph on Windows.
@@ -1392,11 +1392,11 @@ function renderSkinGrid() {
       <div class="skin-desc">${skin.description}</div>
       <div class="skin-boosts">${boostLines.join(' · ')}</div>
       ${skin.season_exclusive ? `<div class="skin-season-tag">${skin.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">${skin.streak_tag ? '❄ STREAK INVERNALE' : '🔥 ESCLUSIVA STREAK'}</div>` : ''}
-      ${skin.campaign_exclusive ? '<div class="skin-season-tag skin-br-tag">◆ CAMPAGNA</div>' : ''}
+      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">${skin.streak_tag ? '[[snow]] STREAK INVERNALE' : '[[fire]] ESCLUSIVA STREAK'}</div>` : ''}
+      ${skin.campaign_exclusive ? '<div class="skin-season-tag skin-br-tag">[[diamond]] CAMPAGNA</div>' : ''}
       ${isOwned
         ? isEquipped
-          ? '<div class="skin-equipped-label">✓ EQUIPAGGIATA</div>'
+          ? '<div class="skin-equipped-label">[[check]] EQUIPAGGIATA</div>'
           : `<button class="skin-equip-btn" data-skin="${skin.id}">EQUIPAGGIA</button>`
         : lockLabel}
     `;
@@ -1446,14 +1446,14 @@ function updateSkinCrateDisplay(type) {
   const labelEl = document.getElementById('skin-crate-box-label');
   const costEl  = document.getElementById('skin-crate-box-cost');
 
-  if (iconEl)  iconEl.innerHTML = def.svg ? `<svg class="i" aria-hidden="true"><use href="#i-${def.svg}"/></svg>` : def.icon;
+  if (iconEl)  iconEl.innerHTML = def.svg ? pxi('geode') : def.icon;
   if (labelEl) labelEl.textContent = def.name;
 
   const freeCrates = Number(_profileData?.free_skin_crates || 0);
   if (costEl) {
     costEl.textContent = freeCrates > 0
-      ? `GRATIS ×${freeCrates} · ${def.costCoins}🪙 + ${def.costGems}💎`
-      : `${def.costCoins}🪙 + ${def.costGems}💎`;
+      ? `GRATIS x${freeCrates} · ${def.costCoins}[[coin]] + ${def.costGems}[[gem]]`
+      : `${def.costCoins}[[coin]] + ${def.costGems}[[gem]]`;
   }
 
   const openBtn = document.getElementById('open-skin-crate-btn');
@@ -1461,7 +1461,7 @@ function updateSkinCrateDisplay(type) {
 
   const info = document.getElementById('skin-crate-info');
   if (info) {
-    const freeLine = freeCrates > 0 ? `<div class="rarity-chance legendary">★ CASSE AURA GRATIS: ${freeCrates}</div>` : '';
+    const freeLine = freeCrates > 0 ? `<div class="rarity-chance legendary">[[star]] CASSE AURA GRATIS: ${freeCrates}</div>` : '';
     info.innerHTML = freeLine + def.odds.map(o => `<div class="rarity-chance ${o.cls}">${o.label}</div>`).join('');
   }
 
@@ -1501,11 +1501,11 @@ async function openSkinCrate() {
 
   resultEl.innerHTML = `
     <div class="skin-result-rarity ${rarity}">${rarityLabel(rarity)}</div>
-    <div class="skin-result-emoji">${skin?.emoji || '🎨'}</div>
+    <div class="skin-result-emoji">${skin?.emoji || '[[palette]]'}</div>
     <div class="skin-result-name">${skinName}</div>
     <div class="skin-result-desc">${skin?.description || ''}</div>
     <div style="font-size:0.4rem;margin-top:0.4rem;color:#aaa">
-      ${alreadyOwned ? `Già posseduta: +${formatNumber(coinsCompensation)} monete` : '🎉 NUOVA AURA SBLOCCATA!'}
+      ${alreadyOwned ? `Già posseduta: +${formatNumber(coinsCompensation)} monete` : '[[burst]] NUOVA AURA SBLOCCATA!'}
       ${usedFreeCrate ? '<br>CASSA GRATIS USATA' : ''}
     </div>
     <div class="crate-continue-hint">[ TOCCA PER CONTINUARE ]</div>
@@ -1573,36 +1573,36 @@ function setStreakClaimButton(canClaim) {
     claimBtn.classList.remove('btn-ghost');
     claimBtn.classList.add('btn-yellow');
   } else {
-    claimBtn.textContent = '✓ GIÀ RISCOSSO OGGI';
+    claimBtn.textContent = '[[check]] GIÀ RISCOSSO OGGI';
     claimBtn.disabled = true;
     claimBtn.classList.remove('btn-yellow');
     claimBtn.classList.add('btn-ghost');
   }
 }
 
-const STREAK_REWARD_ICONS = { coins: '🪙', gems: '💎', crate: '📦', spins: '🎡', tokens: '⬆️', ability: '⚡', skin: '🌟', badge: '🏅' };
+const STREAK_REWARD_ICONS = { coins: '[[coin]]', gems: '[[gem]]', crate: '[[geode]]', spins: '[[meteor]]', tokens: '[[up]]', ability: '[[bolt]]', skin: '[[aura]]', badge: '[[medal]]' };
 
 // WELCOME 2027: 14 days in a row with one spare life per cycle.
 function refreshSeasonStreakUI(streak) {
   const box = document.querySelector('.streak-box');
   box.classList.add('is-winter');
-  box.querySelector('h3').textContent = '❄ STREAK INVERNALE · 14 GIORNI';
+  box.querySelector('h3').textContent = '[[snow]] STREAK INVERNALE · 14 GIORNI';
   const current = streak.current || 0;
   document.getElementById('streak-day-num').textContent = current;
   document.getElementById('streak-progress-bar').style.width = `${(current / streak.days) * 100}%`;
   const life = streak.willUseLife
-    ? '♥ OGGI USI LA VITA DI SCORTA'
-    : streak.lifeAvailable ? '♥ VITA DI SCORTA PRONTA' : '♡ VITA DI SCORTA USATA';
+    ? '[[heart]] OGGI USI LA VITA DI SCORTA'
+    : streak.lifeAvailable ? '[[heart]] VITA DI SCORTA PRONTA' : '[[heartOff]] VITA DI SCORTA USATA';
   document.getElementById('streak-progress-label').textContent = `${current} / ${streak.days} · ${life}`;
 
   const nextDay = streak.canClaim ? streak.nextDay : null;
   document.getElementById('streak-rewards-grid').innerHTML = streak.allRewards.map(d => {
     const done = streak.canClaim ? d.day < nextDay && !streak.willReset : d.day <= current;
-    const icons = d.rewards.map(r => STREAK_REWARD_ICONS[r.type] || '🎁').join('');
+    const icons = d.rewards.map(r => STREAK_REWARD_ICONS[r.type] || '[[gift]]').join('');
     const main = d.rewards[0];
-    const label = main.type === 'skin' ? 'AURA' : main.type === 'tokens' ? `×${main.amount}` : main.amount ? formatNumber(main.amount) : '';
+    const label = main.type === 'skin' ? 'AURA' : main.type === 'tokens' ? `x${main.amount}` : main.amount ? formatNumber(main.amount) : '';
     return `<div class="streak-reward-cell ${done ? 'claimed' : ''} ${d.day === nextDay ? 'next' : ''} ${d.day === streak.days ? 'final' : ''}"
-      title="${d.rewards.map(r => r.description).join(' + ')}">
+      title="${stripIcons(d.rewards.map(r => r.description).join(" + "))}">
       <div class="streak-reward-day">G${d.day}</div>
       <div class="streak-reward-icon">${icons}</div>
       <div class="streak-reward-label">${label}</div>
@@ -1621,7 +1621,7 @@ function refreshSeasonStreakUI(streak) {
 function refreshClassicStreakUI(streak) {
   const box = document.querySelector('.streak-box');
   box.classList.remove('is-winter');
-  box.querySelector('h3').textContent = '🔥 STREAK GIORNALIERA';
+  box.querySelector('h3').textContent = '[[fire]] STREAK GIORNALIERA';
   const current = streak.current || 0;
   const dayInCycle = current === 0 ? 0 : (((current - 1) % 30) + 1);
   document.getElementById('streak-day-num').textContent = current;
@@ -1636,10 +1636,10 @@ function refreshClassicStreakUI(streak) {
     .map(r => {
       const claimed = current >= r.day;
       const isNext = r.day === streak.rewardDay;
-      let icon = '🪙';
-      if (r.type === 'gems') icon = '💎';
-      else if (r.type === 'ability') icon = '⚡';
-      else if (r.type === 'skin') icon = '🔥';
+      let icon = '[[coin]]';
+      if (r.type === 'gems') icon = '[[gem]]';
+      else if (r.type === 'ability') icon = '[[bolt]]';
+      else if (r.type === 'skin') icon = '[[fire]]';
       let label = '';
       if (r.type === 'coins') label = `${r.amount}`;
       else if (r.type === 'gems') label = `${r.amount}`;
@@ -1656,10 +1656,10 @@ function refreshClassicStreakUI(streak) {
   const nextRewardEl = document.getElementById('streak-next-reward');
   const nr = streak.nextReward;
   let nrText = '';
-  if (nr.type === 'coins') nrText = `Prossimo: 🪙 +${nr.amount} coins`;
-  else if (nr.type === 'gems') nrText = `Prossimo: 💎 +${nr.amount} gems`;
-  else if (nr.type === 'ability') nrText = `Prossimo: ⚡ Abilità ${rarityLabel(nr.rarity)}`;
-  else if (nr.type === 'skin') nrText = `Prossimo: 🔥 AURA LEGGENDARIA ESCLUSIVA`;
+  if (nr.type === 'coins') nrText = `Prossimo: [[coin]] +${nr.amount} coins`;
+  else if (nr.type === 'gems') nrText = `Prossimo: [[gem]] +${nr.amount} gems`;
+  else if (nr.type === 'ability') nrText = `Prossimo: [[bolt]] Abilità ${rarityLabel(nr.rarity)}`;
+  else if (nr.type === 'skin') nrText = `Prossimo: [[fire]] AURA LEGGENDARIA ESCLUSIVA`;
   nextRewardEl.textContent = nrText;
 }
 
@@ -1680,17 +1680,17 @@ async function claimStreak() {
   const resultEl = document.getElementById('streak-result');
   resultEl.classList.remove('hidden');
   const winter = res.data.mode === 'season14';
-  const note = res.data.usedLife ? '<div class="streak-result-note">♥ Vita di scorta usata per il giorno perso</div>'
+  const note = res.data.usedLife ? '<div class="streak-result-note">[[heart]] Vita di scorta usata per il giorno perso</div>'
     : res.data.reset ? '<div class="streak-result-note">Streak ripartita dal giorno 1</div>' : '';
   resultEl.innerHTML = `
     <div class="streak-result-content">
-      <div class="streak-result-day">GIORNO ${res.data.streakDay} ${winter ? '❄' : '🔥'}</div>
+      <div class="streak-result-day">GIORNO ${res.data.streakDay} ${winter ? '[[snow]]' : '[[fire]]'}</div>
       <div class="streak-result-reward">${winter ? res.data.rewards.map(r => r.description).join('<br>') : res.data.description}</div>
       ${note}
     </div>
   `;
 
-  btn.textContent = '✓ GIÀ RISCOSSO OGGI';
+  btn.textContent = '[[check]] GIÀ RISCOSSO OGGI';
   btn.disabled = true;
   btn.classList.remove('btn-yellow');
   btn.classList.add('btn-ghost');
@@ -1704,7 +1704,7 @@ function updateStreakButton() {
   const statusEl = document.getElementById('streak-button-status');
   if (!statusEl) return;
   if (_profileData && _profileData.streak && _profileData.streak.canClaim) {
-    statusEl.textContent = '● DISPONIBILE';
+    statusEl.textContent = '[[dot]] DISPONIBILE';
     statusEl.style.color = '#00ff88';
   } else {
     statusEl.textContent = '';

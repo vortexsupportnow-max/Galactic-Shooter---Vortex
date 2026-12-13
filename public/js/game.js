@@ -360,9 +360,7 @@ class GalacticGame {
       const stacks = gs.perks[id] || 0;
       if (def.max > 1) ctx.fillText(`${stacks}/${def.max}`, r.x + r.w - 16, r.y + lift + 12);
 
-      ctx.font = '34px sans-serif';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(def.icon, r.x + r.w / 2, r.y + lift + 64);
+      PixelIcons.draw(ctx, def.icon, r.x + r.w / 2, r.y + lift + 60, 30);
 
       ctx.font = gameFont(6);
       ctx.fillStyle = def.color;
@@ -702,7 +700,7 @@ class GalacticGame {
     if (gs.mult > prevMult) {
       this.hud.triggerComboFlash();
       if (gs.mult % 1 === 0) {
-        gs.floaters.add(gs.player.x, gs.player.y - 40, `×${gs.mult} CHAIN`, '#ffdd33', 8, 900);
+        gs.floaters.add(gs.player.x, gs.player.y - 40, `x${gs.mult} CHAIN`, '#ffdd33', 8, 900);
         Sounds.powerup();
       }
     }
@@ -2242,7 +2240,7 @@ class GalacticGame {
         y += 22;
       }
       if (gs.bossWave || (!gs.campaign && gs.wave % 5 === 0)) {
-        this._glowText(ctx, '⚠ BOSS IN ARRIVO', 240, y, 10, '#ff3388', 18);
+        this._glowText(ctx, 'BOSS IN ARRIVO', 240, y, 10, '#ff3388', 18);
       } else if (gs.waveLabel) {
         this._glowText(ctx, gs.waveLabel, 240, y, 9, '#00e0c0', 15);
       }
@@ -2271,7 +2269,7 @@ class GalacticGame {
       }
       if (gs.chain > 0) {
         ctx.fillStyle = '#ff9944';
-        ctx.fillText(`CHAIN ${gs.chain}  ×${gs.mult.toFixed(2)}`, 240, y); y += 18;
+        ctx.fillText(`CHAIN ${gs.chain}  x${gs.mult.toFixed(2)}`, 240, y); y += 18;
       }
       ctx.font = gameFont(6);
       ctx.fillStyle = '#9aa3c8';
@@ -2337,7 +2335,7 @@ class GalacticGame {
     if (gs.newAchievements && gs.newAchievements.length) {
       ctx.font = gameFont(6);
       ctx.fillStyle = '#ffcc33';
-      gs.newAchievements.slice(0, 3).forEach((a, i) => ctx.fillText(`★ TROFEO: ${a.name.toUpperCase()}`, 240, y + 6 + i * 13));
+      gs.newAchievements.slice(0, 3).forEach((a, i) => ctx.fillText(`TROFEO: ${a.name.toUpperCase()}`, 240, y + 6 + i * 13));
       if (gs.newAchievements.length > 3) {
         ctx.fillStyle = '#9aa3c8';
         ctx.fillText(`+${gs.newAchievements.length - 3} ALTRI TROFEI (PROFILO)`, 240, y + 6 + 3 * 13);
