@@ -3252,6 +3252,67 @@ body:not(.hud-wide) .fs-btn .fs-txt { display: none; }
 .legal-check a:hover { color: var(--arc-white); }
 .legal-check input:focus-visible { outline: 2px solid var(--arc-cyan); outline-offset: 2px; }
 
+/* ==========================================================================
+   FAUNA SELENITA (graphics patch, Dec 2026): the arcade UI moves to the lunar
+   palette of the creatures (indigo night, silver crystal, La Voce magenta,
+   gold, cyan). Same frames and layout, new colours; pixel icons from icons.js
+   replace every emoji/symbol.
+   ========================================================================== */
+:root, #screen-menu.arcade {
+  --arc-red: #ff3fa4;
+  --arc-yellow: #f2c14e;
+  --arc-cyan: #7ef0ff;
+  --arc-white: #e9ecff;
+  --arc-dim: #8f97cf;
+  --arc-edge: #464c8a;
+  --arc-ring: #0c0a1f;
+  --arc-panel: rgba(18, 14, 48, 0.88);
+  --arc-fill: #1d1846;
+  --fs-violet: #c77dff;
+}
+.screen:not(#screen-game):not(#screen-menu),
+body.has-backdrop .screen:not(#screen-game):not(#screen-menu) {
+  background: radial-gradient(ellipse at 50% 35%, rgba(29, 24, 70, 0.55), rgba(7, 6, 26, 0.92) 78%);
+}
+body.has-backdrop .overlay { background: rgba(7, 6, 26, 0.8); }
+.screen-title, .form-title, .mode-select-title, .overlay-box h3, .patchnotes-title,
+.account-delete-dialog h2, .tutorial-slide-title, .wheel-box h3, .streak-box h3 {
+  text-shadow: 2px 2px 0 #0c0a1f, 0 0 10px rgba(242, 193, 78, 0.3);
+}
+
+/* pixel icons sit on the text line */
+.pxi { margin: 0 0.12em; }
+.btn .pxi, .arc-item .pxi { vertical-align: -0.28em; }
+.arc-coin .pxi, .arc-gem .pxi { margin: 0; }
+.mode-card-icon .pxi, .crate-card-icon .pxi, .crate-icon .pxi, .skin-crate-icon .pxi, .skin-crate-box-icon .pxi { width: 48px; height: 48px; }
+.skin-emoji .pxi, .skin-result-emoji .pxi, .tutorial-slide-emoji .pxi, .season-intro-card-emoji .pxi { width: 1.4em; height: 1.4em; }
+.fs-btn .fs-ico .pxi { width: 14px; height: 14px; }
+.hs-lives .pxi { width: 14px; height: 14px; margin: 0 1px; }
+.hs-perks .pxi { width: 18px; height: 18px; }
+
+/* rarity odds: a square swatch instead of the ■ glyph */
+.rarity-chance::before { content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.6em; background: currentColor; vertical-align: -0.05em; }
+
+/* PC side HUD */
+.hs-box { background: rgba(18, 14, 48, 0.9); border-color: #464c8a; box-shadow: 0 0 0 2px #0c0a1f; }
+.hs-score { text-shadow: 2px 2px 0 #0c0a1f, 0 0 12px rgba(126, 240, 255, 0.3); }
+.hs-row { color: #8f97cf; }
+/* crystal cells: bars are cut into segments */
+.hs-bar { background: rgba(70, 76, 138, 0.35); border: 1px solid #0c0a1f; }
+.hs-bar > i {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 12px);
+          mask: repeating-linear-gradient(90deg, #000 0 10px, transparent 10px 12px);
+}
+.hs-bar--od > i { background: #f2c14e; }
+.hs-bar--core > i { background: #ffe9a8; }
+.hs-pips i { background: rgba(242, 193, 78, 0.16); }
+.hs-pips i.is-on { background: #f2c14e; }
+.hs-pips i.is-boost { background: #ffe9a8; }
+.hs-slot { background: #120e30; }
+.hs-key { background: #464c8a; }
+.fs-btn { background: rgba(18, 14, 48, 0.88); border-color: #464c8a; box-shadow: 0 0 0 2px #0c0a1f; }
+.ability-icon-img, img[src^='data:image/png'] { image-rendering: pixelated; }
+
 </style>
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
@@ -5633,9 +5694,6 @@ const GameAssets = (function() {
     ctx.scale(3, 3);
     const color = RARITY_COLORS[rarity] || '#aaaaaa';
 
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(0, 0, 24, 24);
-
     ctx.fillStyle = color;
 
     const icons = {
@@ -5679,7 +5737,36 @@ const GameAssets = (function() {
       ctx.fillRect(4,4,16,16);
     }
 
-    return c;
+    return _pixelizeIcon(c);
+  }
+
+  // Fauna Selenita: the vector drawing becomes a 24×24 pixel sprite with a
+  // dark outline and a lit top edge, on a dark tile (3× backing pixels).
+  function _pixelizeIcon(src) {
+    const N = 24;
+    const small = makeCanvas(N, N);
+    const sx = small.getContext('2d');
+    sx.drawImage(src, 0, 0, N, N);
+    const d = sx.getImageData(0, 0, N, N).data;
+    const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3] >= 110;
+    const out = makeCanvas(72, 72);
+    const o = out.getContext('2d');
+    o.fillStyle = 'rgba(12,10,31,0.6)';
+    o.fillRect(0, 0, 72, 72);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (on(x, y)) {
+        const a = d[i + 3] / 255;
+        let r = d[i] / a, g = d[i + 1] / a, b = d[i + 2] / a;
+        if (!on(x, y - 1)) { r = r + (255 - r) * 0.45; g = g + (255 - g) * 0.45; b = b + (255 - b) * 0.45; }
+        else if (!on(x, y + 1) || !on(x + 1, y)) { r *= 0.62; g *= 0.62; b *= 0.62; }
+        o.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+      } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) {
+        o.fillStyle = '#0c0a1f';
+      } else continue;
+      o.fillRect(x * 3, y * 3, 3, 3);
+    }
+    return out;
   }
 
   // Shield effect overlay (for player)
@@ -5983,11 +6070,11 @@ class SpaceBackground {
     });
   }
 
-  _spawnBody(first) {
+  _spawnBody(first, kind) {
     if (typeof PixelArt === 'undefined') return;
     const art = PixelArt.backdrop();
     const hasMoon = this.bodies.some(b => b.moon);
-    const moon = first || (!hasMoon && Math.random() < 0.55);
+    const moon = kind ? kind === 'moon' : first || (!hasMoon && Math.random() < 0.55);
     let spr, scale, speed;
     if (moon) {
       const i = first || Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 2);
@@ -8218,16 +8305,17 @@ const MenuBackdrop = (function () {
   }
 
   function seedScene() {
-    // Open on a lit planet and a distant sun so the first frame already has depth
+    // Open on the big pixel crescent and a few crystal shards (Fauna Selenita)
     bg.planets = [];
-    bg._spawnGpuBody();
-    const hero = bg.planets[0];
-    // sized like the game's planets, relative to the narrower side
-    hero.gpuType = 1; hero.r = Math.min(110, bg.W * 0.24); hero.x = bg.W * 0.8; hero.y = 500; hero.ring = true; hero.ringTilt = -0.35; hero.speed = 0.02;
-    bg._spawnGpuBody();
-    const sun = bg.planets[1];
-    sun.gpuType = 3; sun.r = 30; sun.x = bg.W * 0.16; sun.y = 120; sun.speed = 0.01;
-    sun.gpuA = [1, 0.86, 0.62];
+    bg.bodies = [];
+    bg._spawnBody(true);
+    const moon = bg.bodies[0];
+    if (moon) {
+      const k = Math.min(1.5, bg.W * 0.55 / moon.spr.logicalW);
+      moon.w = moon.spr.logicalW * k; moon.h = moon.spr.logicalH * k;
+      moon.x = bg.W * 0.74; moon.y = 470; moon.speed = 0.012; moon.alpha = 0.95;
+    }
+    for (let i = 0; i < 3; i++) bg._spawnBody(true, 'shard');
   }
 
   const frameDue = createFrameLimiter(60);
@@ -8253,6 +8341,7 @@ const MenuBackdrop = (function () {
       bg.travel = gb.travel;
       bg.fade = gb.fade;
       bg.planets = [];
+      bg.bodies = [];
       bg.warp = gb.warp;
       for (const st of bg.stars) { st.y += st.speed * (dt / 16.667) * (1 + gb.warp * 9); if (st.y > LOG_H) { st.y = -5; st.x = Math.random() * bg.W; } }
     } else {
@@ -8265,6 +8354,7 @@ const MenuBackdrop = (function () {
     }
     starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
     bg._drawStars(starCtx);
+    bg._drawBodies(starCtx);
     renderer.present(starCanvas, bg, dt, now);
   }
 

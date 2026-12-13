@@ -3237,3 +3237,4 @@ body.has-backdrop .overlay { background: rgba(7, 6, 26, 0.8); }
 .hs-slot { background: #120e30; }
 .hs-key { background: #464c8a; }
 .fs-btn { background: rgba(18, 14, 48, 0.88); border-color: #464c8a; box-shadow: 0 0 0 2px #0c0a1f; }
+.ability-icon-img, img[src^='data:image/png'] { image-rendering: pixelated; }

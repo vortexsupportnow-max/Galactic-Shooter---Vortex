@@ -248,11 +248,11 @@ class SpaceBackground {
     });
   }
 
-  _spawnBody(first) {
+  _spawnBody(first, kind) {
     if (typeof PixelArt === 'undefined') return;
     const art = PixelArt.backdrop();
     const hasMoon = this.bodies.some(b => b.moon);
-    const moon = first || (!hasMoon && Math.random() < 0.55);
+    const moon = kind ? kind === 'moon' : first || (!hasMoon && Math.random() < 0.55);
     let spr, scale, speed;
     if (moon) {
       const i = first || Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 2);
