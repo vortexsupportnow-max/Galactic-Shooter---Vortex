@@ -3530,3 +3530,5 @@ body.has-nav .screen.active .screen-title { text-align: left; flex: 0 1 auto; }
 #screen-leaderboard .lb-tab.active { color: #0c0a1f; background: #f2c14e; border-color: #0c0a1f; box-shadow: 0 0 0 2px #f2c14e; }
 .app-nav-link.has-news { color: #f2c14e; }
 .app-nav-link.has-news::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; background: #ff3fa4; vertical-align: 1px; }
+/* PC: the full-screen button sits bottom-left so it never covers the SCORE panel */
+body.hud-wide .fs-btn { top: auto; bottom: 14px; }
