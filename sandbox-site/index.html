@@ -3624,9 +3624,20 @@ body.has-backdrop .overlay { background: rgba(7, 6, 26, 0.8); }
           <span class="patchnotes-badge">NOVITÀ</span>
           <h3 class="patchnotes-title"><i class="pxi pxi-calendar" aria-hidden="true"></i> NOVITÀ DELLA VERSIONE</h3>
         </div>
-        <div class="patchnotes-version">V4.0 · LUNAR MISSION</div>
-        <div class="patchnotes-date">11 dicembre 2026</div>
+        <div class="patchnotes-version">V4.1 · FAUNA SELENITA</div>
+        <div class="patchnotes-date">dicembre 2026</div>
         <div class="patchnotes-list">
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">NUOVA GRAFICA · FAUNA SELENITA</div>
+            <ul>
+              <li>Nemici e boss ridisegnati in pixel art: creature lunari di cristallo corrotte dalla Voce</li>
+              <li>Cielo lunare in pixel con lune e cristalli alla deriva, in partita e nei menu</li>
+              <li>HUD nuovo: barre a cristalli, vite a fasi lunari, cornici pixel</li>
+              <li>Un set di icone tutto nostro al posto delle emoji, in ogni schermata</li>
+              <li>Le casse sono geodi: tieni premuto per caricarle, trascina in su per spaccarle</li>
+              <li>La ruota diventa la FIONDA LUNARE: tira il meteorite, orbita intorno alla luna e cade nel cratere premio</li>
+            </ul>
+          </div>
           <div class="patchnotes-section">
             <div class="patchnotes-section-title">UN NUOVO INIZIO</div>
             <ul>
@@ -8065,7 +8076,7 @@ const GeodeOpening = (function () {
         ctx.font = S.FONT(9);
         const tw = ctx.measureText(tag).width + 20;
         ctx.fillStyle = col; ctx.fillRect(-tw / 2, 28, tw, 20);
-        S.text(ctx, tag, 0, 43, 9, INK2);
+        ctx.font = S.FONT(9); ctx.textAlign = 'center'; ctx.fillStyle = INK2; ctx.fillText(tag, 0, 43);
         let y = S.wrap(ctx, item.title || '', 0, 78, 13, '#ffffff', w - 30, 20);
         if (item.note) S.wrap(ctx, item.note, 0, Math.max(y + 4, 120), 7, '#c9d3ff', w - 30, 13);
         // sheen
@@ -8160,7 +8171,7 @@ const GeodeOpening = (function () {
 
         if (state === 'card') {
           const rv = t - cardAt;
-          const flip = rv < 0.5 ? Math.abs(Math.cos(rv * Math.PI * 2)) : S.ease((rv - 0.5) / 0.4);
+          const flip = rv < 0.5 ? Math.abs(Math.cos(rv * Math.PI * 2)) : 1;
           drawCard(results[card], GX, GY - 30 + (1 - S.ease(rv / 0.6)) * 30, flip, S.cl(rv * 3), W);
           if (results.length > 1) S.text(ctx, `${card + 1} / ${results.length}`, W / 2, GY + 160, 8, '#8f97cf');
           if (rv > 0.8) S.text(ctx, card < results.length - 1 ? 'TOCCA PER LA PROSSIMA' : 'TOCCA PER CONTINUARE', W / 2, H - 50, 8, '#c9d3ff', 0.55 + 0.4 * Math.sin(t * 4));
@@ -18526,7 +18537,7 @@ function initMenuHandlers() {
 
 // ===== PATCH NOTES =====
 // Bump this when the notes in index.html change: it re-arms the "unread" dot.
-const PATCH_NOTES_VERSION = 'v4_0';
+const PATCH_NOTES_VERSION = 'v4_1';
 
 function patchNotesSeenKey() {
   return `gs_patchnotes_seen_${PATCH_NOTES_VERSION}`;
