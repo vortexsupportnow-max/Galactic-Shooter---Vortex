@@ -17,15 +17,31 @@ const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
 const WHEEL_COOLDOWN_MS = 12 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
+// Geode colours by crate type (lunarfx.js)
+const GEODE_ACCENTS = { mystery: '#7ef0ff', galactic: '#c77dff', void: '#ff3fa4', stellar: '#f2c14e', nova: '#ff9a3c' };
+
+const _geodeUrls = {};
+function geodeImg(type, cls = 'geode-img') {
+  if (typeof LunarArt === 'undefined') return pxi('geode');
+  if (!_geodeUrls[type]) _geodeUrls[type] = LunarArt.geode(GEODE_ACCENTS[type] || '#c77dff').toDataURL();
+  return `<img class="${cls}" alt="" src="${_geodeUrls[type]}">`;
+}
+function paintGeodeCards() {
+  document.querySelectorAll('.crate-card[data-crate], .skin-crate-card[data-crate]').forEach(card => {
+    const icon = card.querySelector('.crate-card-icon, .skin-crate-icon');
+    if (icon && !icon.dataset.geode) { icon.innerHTML = geodeImg(card.dataset.crate); icon.dataset.geode = '1'; }
+  });
+}
+
 const WHEEL_SEGMENTS = [
-  { id: 'coins', label: '[[coin]]<br>MONETE' },
-  { id: 'gems', label: 'GEMME' },
-  { id: 'ability_common', label: 'ABILITÀ<br>COMUNE', cssClass: 'common' },
-  { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare' },
-  { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic' },
-  { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic' },
-  { id: 'crate_mystery', label: 'CASSA<br>MYSTERY' },
-  { id: 'crate_void', label: 'CASSA<br>VOID' }
+  { id: 'coins', label: '[[coin]]<br>MONETE', short: 'MONETE', color: '#f2c14e', icon: 'coin' },
+  { id: 'gems', label: '[[gem]]<br>GEMME', short: 'GEMME', color: '#7ef0ff', icon: 'gem' },
+  { id: 'ability_common', label: 'ABILITÀ<br>COMUNE', cssClass: 'common', short: 'COMUNE', color: '#aaaaaa', icon: 'spark' },
+  { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare', short: 'RARA', color: '#4488ff', icon: 'spark' },
+  { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#aa44ff', icon: 'spark' },
+  { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#aa44ff', icon: 'spark' },
+  { id: 'crate_mystery', label: 'CASSA<br>MYSTERY', short: 'MYSTERY', color: '#c9d3ff', icon: 'geode' },
+  { id: 'crate_void', label: 'CASSA<br>VOID', short: 'VOID', color: '#ff3fa4', icon: 'geode' }
 ];
 
 function showMainMenu() {
@@ -90,7 +106,7 @@ async function loadProfile() {
       <h3>VALUTE</h3>
       <div class="stat-row"><span>[[coin]] MONETE</span><span class="val">${formatNumber(d.coins)}</span></div>
       <div class="stat-row"><span>[[gem]] GEMME</span><span class="val">${formatNumber(d.gems)}</span></div>
-      <div class="stat-row"><span>[[meteor]] RUOTA</span><span class="val">${getWheelStatusLabel(d.wheel_available)}</span></div>
+      <div class="stat-row"><span>[[meteor]] FIONDA</span><span class="val">${getWheelStatusLabel(d.wheel_available)}</span></div>
     </div>
     <div class="profile-card">
       <h3>STATISTICHE</h3>
@@ -100,7 +116,7 @@ async function loadProfile() {
       <div class="stat-row"><span>ABILITÀ</span><span class="val">${aCount}/${Object.values(ABILITIES).filter(a => !a.season_exclusive).length}</span></div>
       <div class="stat-row"><span>CASSE GRATIS</span><span class="val">${(d.free_mystery_crates || 0) + (d.free_void_crates || 0)}</span></div>
       ${d.upgrade_tokens ? `<div class="stat-row"><span>[[up]] GETTONI</span><span class="val">${d.upgrade_tokens}</span></div>` : ''}
-      ${d.bonus_wheel_spins ? `<div class="stat-row"><span>[[meteor]] GIRI EXTRA</span><span class="val">${d.bonus_wheel_spins}</span></div>` : ''}
+      ${d.bonus_wheel_spins ? `<div class="stat-row"><span>[[meteor]] LANCI EXTRA</span><span class="val">${d.bonus_wheel_spins}</span></div>` : ''}
       <div class="stat-row"><span>AURE POSSEDUTE</span><span class="val">${skinsOwned}/${Object.values(SKINS).filter(s => !s.season_exclusive && !s.streak_exclusive).length}</span></div>
     </div>
     <div class="profile-card">
@@ -388,6 +404,7 @@ function initSlotSelectHandlers() {
 }
 
 function showCrateShop() {
+  paintGeodeCards();
   showScreen('crates');
   _activeCrateTab('abilities');
   loadCrateShop();
@@ -495,7 +512,7 @@ function updateCrateDisplay(type) {
 
   box.className = `crate-box type-${type}`;
 
-  document.getElementById('selected-crate-icon').innerHTML = pxi('geode');
+  document.getElementById('selected-crate-icon').innerHTML = geodeImg(_selectedCrate);
   document.getElementById('selected-crate-name').textContent = def.name;
   document.getElementById('selected-crate-cost').textContent = freeCrates > 0 ? `GRATIS x${freeCrates} · ${def.cost} [[gem]]` : `${def.cost} [[gem]]`;
   document.getElementById('open-crate-btn').textContent = freeCrates > 0 ? 'APRI CASSA GRATIS' : 'APRI CASSA';
@@ -562,44 +579,19 @@ async function openCrate() {
 
   const { results, usedFreeCrate } = res.data;
 
-  // Show each ability result one at a time
-  for (const item of results) {
-    const { abilityId, rarity, level, alreadyOwned, coinsCompensation } = item;
-
-    // Run the suspense animation for this ability
-    await animateCrateOpening(rarity);
-
-    // Reveal result
-    const ability = ABILITIES[abilityId];
-    const resultEl = document.getElementById('crate-result');
-
-    resultEl.innerHTML = `<div style="font-size:0.5rem;margin-bottom:0.5rem">${rarityLabel(rarity)}</div>
-      <img class="ability-icon-img" alt="" style="width:40px;height:40px" src="${GameAssets.abilityIconURL(abilityId, rarity)}">
-      <div style="font-size:0.6rem;margin-top:0.5rem">${ability ? ability.name : abilityId}</div>
-      <div style="font-size:0.45rem;margin-top:0.3rem;color:#aaa">
-        ${alreadyOwned ? `POTENZIATA A LV ${level}` : 'NUOVA ABILITÀ!'}
-        ${usedFreeCrate ? '<br>CASSA GRATIS USATA' : ''}
-        ${coinsCompensation ? `<br>RIMBORSO: ${formatNumber(coinsCompensation)} MONETE` : ''}
-      </div>
-      <div class="crate-continue-hint">[ PREMI UN TASTO O CLICCA PER CONTINUARE ]</div>
-    `;
-
-    // Force browser reflow to restart CSS animation
-    resultEl.className = 'crate-result hidden';
-    void resultEl.offsetWidth;
-    resultEl.className = `crate-result ${rarity}`;
-
-    // Wait for the user to acknowledge the result before continuing
-    await new Promise(resolve => {
-      const dismiss = () => {
-        document.removeEventListener('keydown', dismiss);
-        resultEl.removeEventListener('click', dismiss);
-        resolve();
-      };
-      document.addEventListener('keydown', dismiss);
-      resultEl.addEventListener('click', dismiss);
-    });
-  }
+  // Fauna Selenita: the crate is a geode, opened with two gestures
+  const def = CRATE_DEFS[_selectedCrate] || {};
+  await GeodeOpening.play({
+    name: (def.name || 'CASSA').replace('CASSA', 'GEODE'),
+    accent: GEODE_ACCENTS[_selectedCrate] || '#c77dff',
+    results: results.map(({ abilityId, rarity, level, alreadyOwned, coinsCompensation }) => {
+      const ability = ABILITIES[abilityId];
+      const notes = [alreadyOwned ? `POTENZIATA A LV ${level}` : 'NUOVA ABILITA!'];
+      if (coinsCompensation) notes.push(`RIMBORSO: ${formatNumber(coinsCompensation)} MONETE`);
+      if (usedFreeCrate) notes.push('CASSA GRATIS USATA');
+      return { rarity, title: (ability ? ability.name : abilityId).toUpperCase(), note: notes.join(' · '), icon: GameAssets.drawAbilityIcon(abilityId, rarity) };
+    })
+  });
 
   btn.textContent = 'APRI CASSA';
   btn.disabled = false;
@@ -1081,16 +1073,16 @@ function refreshWheelStatus() {
 
   if (status) {
     status.innerHTML = availability.canSpin
-      ? `Giro gratis pronto.${bonus ? `<br>Hai anche ${bonus} ${bonus === 1 ? 'giro extra' : 'giri extra'}.` : ''}`
+      ? `Lancio gratis pronto.${bonus ? `<br>Hai anche ${bonus} ${bonus === 1 ? 'lancio extra' : 'lanci extra'}.` : ''}`
       : extra
-        ? `${bonus} ${bonus === 1 ? 'giro extra disponibile' : 'giri extra disponibili'}.<br>Giro gratis tra ${formatWheelCountdown(availability.remainingMs)}`
-        : `Prossimo giro tra<br>${formatWheelCountdown(availability.remainingMs)}`;
+        ? `${bonus} ${bonus === 1 ? 'lancio extra disponibile' : 'lanci extra disponibili'}.<br>Lancio gratis tra ${formatWheelCountdown(availability.remainingMs)}`
+        : `Prossimo lancio tra<br>${formatWheelCountdown(availability.remainingMs)}`;
   }
 
   if (spinBtn && !_wheelSpinning) {
     spinBtn.disabled = !availability.canSpin && !extra;
-    spinBtn.textContent = availability.canSpin ? `GIRA ORA${extraLabel}`
-      : extra ? `GIRO EXTRA (${bonus})` : `ATTENDI ${formatWheelCountdown(availability.remainingMs)}`;
+    spinBtn.textContent = availability.canSpin ? `LANCIA ORA${extraLabel}`
+      : extra ? `LANCIO EXTRA (${bonus})` : `ATTENDI ${formatWheelCountdown(availability.remainingMs)}`;
   }
 }
 
@@ -1134,6 +1126,16 @@ function closeWheelOverlay() {
   document.getElementById('wheel-overlay').classList.add('hidden');
 }
 
+function wheelRewardMeta(reward) {
+  if (reward.kind === 'ability') {
+    return reward.maxedOut ? `Convertita in ${formatNumber(reward.coinsCompensation || 0)} monete`
+      : reward.alreadyOwned ? `Abilità potenziata al LV ${reward.level}` : 'Nuova abilità sbloccata!';
+  }
+  if (reward.kind === 'crate') return `Geode ${reward.crateType.toUpperCase()} gratis nell'inventario`;
+  if (reward.amount) return `+${formatNumber(reward.amount)} aggiunte al tuo account`;
+  return '';
+}
+
 function renderWheelRewardResult(reward) {
   const resultEl = document.getElementById('wheel-result');
   let meta = '';
@@ -1168,25 +1170,28 @@ async function spinWheel() {
 
   _wheelSpinning = true;
   spinBtn.disabled = true;
-  spinBtn.textContent = 'GIRA…';
+  spinBtn.textContent = 'LANCIO…';
 
   const res = await apiFetch('/game/spin-wheel', { method: 'POST', body: '{}' });
   if (!res.success) {
     _wheelSpinning = false;
     await refreshWheelProfile();
-    arcadeAlert(res.error || 'Giro della ruota non riuscito');
+    arcadeAlert(res.error || 'Lancio della fionda non riuscito');
     return;
   }
 
+  // Fionda lunare: the server already picked the crater; the scene stages it
   const segmentIndex = Math.max(0, WHEEL_SEGMENTS.findIndex(segment => segment.id === res.data.segmentId));
-  const centerAngle = segmentIndex * 45 + 22.5;
-  const extraRotation = 360 * 6 + (360 - centerAngle);
-  _wheelRotation += extraRotation;
-  wheel.style.transform = `rotate(${_wheelRotation}deg)`;
-
-  await sleep(4600);
-  renderWheelRewardResult(res.data.reward);
-  if (window.Sounds?.levelup) Sounds.levelup();
+  const reward = res.data.reward;
+  const seg = WHEEL_SEGMENTS[segmentIndex];
+  document.getElementById('wheel-overlay').classList.add('hidden');
+  await SlingshotLaunch.play({
+    craters: WHEEL_SEGMENTS.map(sg => ({ label: sg.short, color: sg.color, icon: sg.icon })),
+    landOn: segmentIndex,
+    result: { title: stripIcons(reward.title || ''), body: stripIcons(reward.description || ''), meta: wheelRewardMeta(reward), color: seg.color }
+  });
+  document.getElementById('wheel-overlay').classList.remove('hidden');
+  renderWheelRewardResult(reward);
 
   _wheelSpinning = false;
   await refreshWheelProfile();
@@ -1446,7 +1451,7 @@ function updateSkinCrateDisplay(type) {
   const labelEl = document.getElementById('skin-crate-box-label');
   const costEl  = document.getElementById('skin-crate-box-cost');
 
-  if (iconEl)  iconEl.innerHTML = def.svg ? pxi('geode') : def.icon;
+  if (iconEl)  iconEl.innerHTML = geodeImg(_selectedSkinCrate);
   if (labelEl) labelEl.textContent = def.name;
 
   const freeCrates = Number(_profileData?.free_skin_crates || 0);
@@ -1488,41 +1493,18 @@ async function openSkinCrate() {
 
   const { skinId, rarity, skinName, alreadyOwned, coinsCompensation, usedFreeCrate } = res.data;
 
-  // Flash animation
-  const flash = document.getElementById('skin-crate-flash');
-  if (flash) {
-    flash.className = `crate-flash-overlay flash-${rarity}`;
-    await sleep(600);
-    flash.className = 'crate-flash-overlay hidden';
+  let icon = null;
+  if (typeof ShipRenderer !== 'undefined' && getSkinVisual(skinId)) {
+    icon = new Image();
+    icon.src = _skinPreview(skinId);
+    try { await icon.decode(); } catch (e) { icon = null; }
   }
-
-  const skin = SKINS[skinId];
-  const resultEl = document.getElementById('skin-crate-result');
-
-  resultEl.innerHTML = `
-    <div class="skin-result-rarity ${rarity}">${rarityLabel(rarity)}</div>
-    <div class="skin-result-emoji">${skin?.emoji || '[[palette]]'}</div>
-    <div class="skin-result-name">${skinName}</div>
-    <div class="skin-result-desc">${skin?.description || ''}</div>
-    <div style="font-size:0.4rem;margin-top:0.4rem;color:#aaa">
-      ${alreadyOwned ? `Già posseduta: +${formatNumber(coinsCompensation)} monete` : '[[burst]] NUOVA AURA SBLOCCATA!'}
-      ${usedFreeCrate ? '<br>CASSA GRATIS USATA' : ''}
-    </div>
-    <div class="crate-continue-hint">[ TOCCA PER CONTINUARE ]</div>
-  `;
-
-  resultEl.className = 'skin-crate-result hidden';
-  void resultEl.offsetWidth;
-  resultEl.className = `skin-crate-result ${rarity}`;
-
-  await new Promise(resolve => {
-    const dismiss = () => {
-      document.removeEventListener('keydown', dismiss);
-      resultEl.removeEventListener('click', dismiss);
-      resolve();
-    };
-    document.addEventListener('keydown', dismiss);
-    resultEl.addEventListener('click', dismiss);
+  const notes = [alreadyOwned ? `GIA POSSEDUTA: +${formatNumber(coinsCompensation)} MONETE` : 'NUOVA AURA SBLOCCATA!'];
+  if (usedFreeCrate) notes.push('CASSA GRATIS USATA');
+  await GeodeOpening.play({
+    name: (SKIN_CRATE_DEFS?.[_selectedSkinCrate]?.name || 'CASSA AURA').replace('CASSA', 'GEODE'),
+    accent: GEODE_ACCENTS[_selectedSkinCrate] || '#f2c14e',
+    results: [{ rarity, title: String(skinName || skinId).toUpperCase(), note: notes.join(' · '), icon }]
   });
 
   btn.textContent = 'APRI CASSA AURA';

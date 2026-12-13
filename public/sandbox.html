@@ -193,7 +193,7 @@
           <button class="arc-item" id="btn-collection"><span class="arc-cur">[[play]]</span><span>ABILITÀ</span></button>
           <button class="arc-item" id="btn-skins"><span class="arc-cur">[[play]]</span><span>AURE</span></button>
           <button class="arc-item" id="btn-crates"><span class="arc-cur">[[play]]</span><span>NEGOZIO</span></button>
-          <button class="arc-item" id="btn-wheel"><span class="arc-cur">[[play]]</span><span>RUOTA</span><span class="arc-tag" id="wheel-button-status">…</span></button>
+          <button class="arc-item" id="btn-wheel"><span class="arc-cur">[[play]]</span><span>FIONDA</span><span class="arc-tag" id="wheel-button-status">…</span></button>
           <button class="arc-item" id="btn-leaderboard"><span class="arc-cur">[[play]]</span><span>CLASSIFICA</span></button>
         </nav>
 
@@ -360,7 +360,7 @@
           <div class="patchnotes-section">
             <div class="patchnotes-section-title">ABILITÀ RIVISTE</div>
             <ul>
-              <li>Le leggendarie e Black Hole non escono più da casse e ruota: si guadagnano con la campagna e gli incarichi</li>
+              <li>Le leggendarie e Black Hole non escono più da casse e fionda: si guadagnano con la campagna e gli incarichi</li>
               <li>Nuove: Missile Salvo (6 missili a ricerca) e Tractor Beam (attira nuclei, medaglie e pezzi)</li>
               <li>Tolte perché doppioni o poco utili: Ricochet, Turret, Gravity Well, Freeze e Singularity</li>
               <li>EMP ora scatena un'onda d'urto; Chain Lightning e Vortex Blade più forti</li>
@@ -760,13 +760,12 @@
     <!-- Fortune Wheel Overlay -->
     <div id="wheel-overlay" class="overlay hidden">
       <div class="wheel-box">
-        <h3>&#127922; RUOTA DELLA FORTUNA</h3>
+        <h3>FIONDA LUNARE</h3>
         <div class="wheel-status" id="wheel-status">CARICAMENTO…</div>
-        <div class="fortune-wheel-wrap">
-          <div class="wheel-pointer"></div>
-          <div class="fortune-wheel" id="fortune-wheel"></div>
-        </div>
-        <button class="btn btn-yellow" id="wheel-spin-btn">GIRA ORA</button>
+        <div class="fionda-preview" aria-hidden="true">[[meteor]] [[moon]]</div>
+        <div class="fionda-hint">Tira indietro il meteorite e lascialo: orbita intorno alla luna e cade in uno degli 8 crateri premio.</div>
+        <div class="fortune-wheel hidden" id="fortune-wheel"></div>
+        <button class="btn btn-yellow" id="wheel-spin-btn">LANCIA ORA</button>
         <div class="wheel-result hidden" id="wheel-result"></div>
         <button class="btn btn-ghost" id="wheel-close">CHIUDI</button>
       </div>
@@ -957,6 +956,7 @@
   <script src="/js/assets.js"></script>
   <script src="/js/visuals.js"></script>
   <script src="/js/pixelart.js"></script>
+  <script src="/js/lunarfx.js"></script>
   <script src="/js/postfx.js"></script>
   <script src="/js/backdrop.js"></script>
   <script src="/js/abilities.js"></script>

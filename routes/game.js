@@ -448,7 +448,7 @@ function describeReward(r) {
     case 'coins':   return `[[coin]] +${thousands(n)} MONETE`;
     case 'gems':    return `[[gem]] +${thousands(n)} GEMME`;
     case 'crate':   return `[[geode]] ${n}x CASSA ${r.crateType === 'void' ? 'VOID' : 'MYSTERY'}`;
-    case 'spins':   return `[[meteor]] +${n} ${n === 1 ? 'GIRO' : 'GIRI'} RUOTA`;
+    case 'spins':   return `[[meteor]] +${n} ${n === 1 ? 'LANCIO' : 'LANCI'} FIONDA`;
     case 'tokens':  return `[[up]] +${n} ${n === 1 ? 'GETTONE' : 'GETTONI'} POTENZIAMENTO`;
     case 'ability': return `[[spark]] ABILITÀ: ${abilityLabel(r.abilityId)}`;
     case 'skin':    return `[[aura]] AURA: ${(SKINS[r.skinId]?.name || r.skinId).toUpperCase()}`;
@@ -1054,7 +1054,7 @@ router.post('/spin-wheel', userLock('spin-wheel'), async (req, res) => {
     if (!availability.canSpin && !usingBonusSpin) {
       return res.json({
         success: false,
-        error: 'La ruota non è ancora pronta',
+        error: 'La fionda non è ancora pronta',
         data: availability
       });
     }
