@@ -59,14 +59,14 @@ function dropPool(rarity) {
 
 const WHEEL_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 const WHEEL_REWARDS = [
-  { id: 'coins', kind: 'coins', amount: 750, weight: 28, title: 'MONETE', description: '🪙 +750 MONETE' },
-  { id: 'gems', kind: 'gems', amount: 25, weight: 22, title: 'GEMME', description: '💎 +25 GEMME' },
+  { id: 'coins', kind: 'coins', amount: 750, weight: 28, title: 'MONETE', description: '[[coin]] +750 MONETE' },
+  { id: 'gems', kind: 'gems', amount: 25, weight: 22, title: 'GEMME', description: '[[gem]] +25 GEMME' },
   { id: 'ability_common', kind: 'ability', rarity: 'common', weight: 16, title: 'ABILITÀ COMUNE', description: 'Sblocca o potenzia un’abilità COMUNE' },
   { id: 'ability_rare', kind: 'ability', rarity: 'rare', weight: 12, title: 'ABILITÀ RARA', description: 'Sblocca o potenzia un’abilità RARA' },
   { id: 'ability_epic', kind: 'ability', rarity: 'epic', weight: 8, title: 'ABILITÀ EPICA', description: 'Sblocca o potenzia un’abilità EPICA' },
   { id: 'ability_epic_2', kind: 'ability', rarity: 'epic', weight: 4, title: 'ABILITÀ EPICA', description: 'Sblocca o potenzia un’abilità EPICA' },
-  { id: 'crate_mystery', kind: 'crate', crateType: 'mystery', weight: 7, title: 'CASSA MYSTERY', description: '📦 Cassa Mystery gratis' },
-  { id: 'crate_void', kind: 'crate', crateType: 'void', weight: 3, title: 'CASSA VOID', description: '🕳️ Cassa Void gratis' }
+  { id: 'crate_mystery', kind: 'crate', crateType: 'mystery', weight: 7, title: 'CASSA MYSTERY', description: '[[geode]] Cassa Mystery gratis' },
+  { id: 'crate_void', kind: 'crate', crateType: 'void', weight: 3, title: 'CASSA VOID', description: '[[ring]] Cassa Void gratis' }
 ];
 const RARITY_IT = { common: 'COMUNE', rare: 'RARA', epic: 'EPICA', legendary: 'LEGGENDARIA' };
 const MAXED_ABILITY_COMPENSATION = { common: 1000, rare: 2500, epic: 6000, legendary: 15000 };
@@ -399,7 +399,7 @@ async function grantAbilityReward(supabase, userId, rarity) {
     maxedOut: true,
     coinsCompensation: compensation,
     title: `ABILITÀ ${RARITY_IT[rarity] || rarity.toUpperCase()}`,
-    description: `${abilityLabel(abilityId)} è già al MAX: convertita in 🪙 ${compensation}`
+    description: `${abilityLabel(abilityId)} è già al MAX: convertita in [[coin]] ${compensation}`
   };
 }
 
@@ -445,14 +445,14 @@ const thousands = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 function describeReward(r) {
   const n = r.amount;
   switch (r.type) {
-    case 'coins':   return `🪙 +${thousands(n)} MONETE`;
-    case 'gems':    return `💎 +${thousands(n)} GEMME`;
-    case 'crate':   return `📦 ${n}× CASSA ${r.crateType === 'void' ? 'VOID' : 'MYSTERY'}`;
-    case 'spins':   return `🎡 +${n} ${n === 1 ? 'GIRO' : 'GIRI'} RUOTA`;
-    case 'tokens':  return `⬆️ +${n} ${n === 1 ? 'GETTONE' : 'GETTONI'} POTENZIAMENTO`;
-    case 'ability': return `✨ ABILITÀ: ${abilityLabel(r.abilityId)}`;
-    case 'skin':    return `🌟 AURA: ${(SKINS[r.skinId]?.name || r.skinId).toUpperCase()}`;
-    case 'badge':   return `🏅 BADGE: ${S.BADGES[r.badgeId]?.label || r.badgeId}`;
+    case 'coins':   return `[[coin]] +${thousands(n)} MONETE`;
+    case 'gems':    return `[[gem]] +${thousands(n)} GEMME`;
+    case 'crate':   return `[[geode]] ${n}x CASSA ${r.crateType === 'void' ? 'VOID' : 'MYSTERY'}`;
+    case 'spins':   return `[[meteor]] +${n} ${n === 1 ? 'LANCIO' : 'LANCI'} FIONDA`;
+    case 'tokens':  return `[[up]] +${n} ${n === 1 ? 'GETTONE' : 'GETTONI'} POTENZIAMENTO`;
+    case 'ability': return `[[spark]] ABILITÀ: ${abilityLabel(r.abilityId)}`;
+    case 'skin':    return `[[aura]] AURA: ${(SKINS[r.skinId]?.name || r.skinId).toUpperCase()}`;
+    case 'badge':   return `[[medal]] BADGE: ${S.BADGES[r.badgeId]?.label || r.badgeId}`;
     default:        return '';
   }
 }
@@ -493,7 +493,7 @@ async function grantRewards(supabase, userId, rewards) {
       } else {
         item.coinsCompensation = MAXED_ABILITY_COMPENSATION[getAbilityRarity(r.abilityId)] || 1000;
         add('coins', item.coinsCompensation);
-        item.description += ` già al MAX · 🪙 +${thousands(item.coinsCompensation)}`;
+        item.description += ` già al MAX · [[coin]] +${thousands(item.coinsCompensation)}`;
       }
     } else if (r.type === 'skin') {
       const { data: owned, error: skErr } = await supabase.from('user_skins')
@@ -506,7 +506,7 @@ async function grantRewards(supabase, userId, rewards) {
       } else {
         item.coinsCompensation = DUPLICATE_SKIN_COINS[SKINS[r.skinId]?.rarity] || 5000;
         add('coins', item.coinsCompensation);
-        item.description += ` già posseduta · 🪙 +${thousands(item.coinsCompensation)}`;
+        item.description += ` già posseduta · [[coin]] +${thousands(item.coinsCompensation)}`;
       }
     } else if (r.type === 'badge') {
       const badges = patch.badges || user.badges || [];
@@ -793,11 +793,11 @@ router.post('/claim-streak', userLock('claim-streak'), async (req, res) => {
     if (rewardDef.type === 'coins') {
       userUpdate.coins = (user.coins || 0) + rewardDef.amount;
       rewardResult.amount = rewardDef.amount;
-      rewardResult.description = `🪙 +${rewardDef.amount} COINS`;
+      rewardResult.description = `[[coin]] +${rewardDef.amount} COINS`;
     } else if (rewardDef.type === 'gems') {
       userUpdate.gems = (user.gems || 0) + rewardDef.amount;
       rewardResult.amount = rewardDef.amount;
-      rewardResult.description = `💎 +${rewardDef.amount} GEMS`;
+      rewardResult.description = `[[gem]] +${rewardDef.amount} GEMS`;
     } else if (rewardDef.type === 'ability') {
       const abilityResult = await grantAbilityReward(supabase, userId, rewardDef.rarity);
       rewardResult.abilityData = abilityResult;
@@ -817,14 +817,14 @@ router.post('/claim-streak', userLock('claim-streak'), async (req, res) => {
       if (!existingSkin) {
         await supabase.from('user_skins').insert({ user_id: userId, skin_id: rewardDef.skinId });
         rewardResult.skinId = rewardDef.skinId;
-        rewardResult.description = `🔥 AURA LEGGENDARIA ESCLUSIVA: STREAK INFERNO`;
+        rewardResult.description = `[[fire]] AURA LEGGENDARIA ESCLUSIVA: STREAK INFERNO`;
         rewardResult.newSkin = true;
       } else {
         // Already has the skin — give coin compensation
         const compensation = 25000;
         userUpdate.coins = (user.coins || 0) + compensation;
         rewardResult.skinId = rewardDef.skinId;
-        rewardResult.description = `Streak Inferno già posseduta — 🪙 +${compensation}`;
+        rewardResult.description = `Streak Inferno già posseduta — [[coin]] +${compensation}`;
         rewardResult.coinsCompensation = compensation;
         rewardResult.newSkin = false;
       }
@@ -1054,7 +1054,7 @@ router.post('/spin-wheel', userLock('spin-wheel'), async (req, res) => {
     if (!availability.canSpin && !usingBonusSpin) {
       return res.json({
         success: false,
-        error: 'La ruota non è ancora pronta',
+        error: 'La fionda non è ancora pronta',
         data: availability
       });
     }

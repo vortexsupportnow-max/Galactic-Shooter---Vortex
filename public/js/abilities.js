@@ -77,7 +77,7 @@ const ABILITIES = {
   },
   speed_boost: {
     id: 'speed_boost', name: 'Afterburner', rarity: 'common', icon: 'speed_boost',
-    description: 'Velocità ×1.6 e fuoco +30% per 4s (+0.3s/liv), con 0.6s di schivata invulnerabile',
+    description: 'Velocità x1.6 e fuoco +30% per 4s (+0.3s/liv), con 0.6s di schivata invulnerabile',
     maxLevel: 10,
     apply(gs, level) {
       gs.player.speedBoost = true;
@@ -248,7 +248,7 @@ const ABILITIES = {
   },
   overcharge: {
     id: 'overcharge', name: 'Overcharge', rarity: 'rare', icon: 'overcharge',
-    description: 'Danni ×2 per 4s (+0.4s/livello)',
+    description: 'Danni x2 per 4s (+0.4s/livello)',
     maxLevel: 10,
     apply(gs, level) {
       gs.player.overcharge = true;
@@ -362,7 +362,7 @@ const ABILITIES = {
   // ===== WELCOME 2027 · Winter Season (pass / calendar exclusive) =====
   snowball: {
     id: 'snowball', name: 'Palla di Neve Cosmica', rarity: 'rare', icon: 'snowball',
-    season_exclusive: true, season_tag: '❄ WELCOME 2027',
+    season_exclusive: true, season_tag: '[[snow]] WELCOME 2027',
     description: 'Una palla di neve che cresce rotolando: 160 danni (+25/liv), rallenta i nemici colpiti per 1.5s (+0.1s/liv) e spegne i proiettili',
     maxLevel: 10,
     apply(gs, level) {
@@ -385,7 +385,7 @@ const ABILITIES = {
   },
   orbit_garland: {
     id: 'orbit_garland', name: 'Ghirlanda Orbitale', rarity: 'rare', icon: 'orbit_garland',
-    season_exclusive: true, season_tag: '❄ WELCOME 2027', unlock_label: '🎁 CALENDARIO 25 DIC', unlock_hint: 'casella del 25 dicembre del calendario',
+    season_exclusive: true, season_tag: '[[snow]] WELCOME 2027', unlock_label: '[[gift]] CALENDARIO 25 DIC', unlock_hint: 'casella del 25 dicembre del calendario',
     description: '8 luci girano attorno alla nave per 7s (+0.4s/liv): 30 danni (+6/liv) a contatto e bloccano i proiettili',
     maxLevel: 10,
     apply(gs, level) {
@@ -404,7 +404,7 @@ const ABILITIES = {
   },
   midnight_fireworks: {
     id: 'midnight_fireworks', name: 'Fuochi di Mezzanotte', rarity: 'epic', icon: 'midnight_fireworks',
-    season_exclusive: true, season_tag: '❄ WELCOME 2027',
+    season_exclusive: true, season_tag: '[[snow]] WELCOME 2027',
     description: '7 razzi (+1 ogni 2 liv) esplodono sui nemici: 120 danni (+20/liv) ad area per ogni scoppio',
     maxLevel: 10,
     apply(gs, level) {
@@ -419,7 +419,7 @@ const ABILITIES = {
   },
   stellar_toast: {
     id: 'stellar_toast', name: 'Brindisi Stellare', rarity: 'legendary', icon: 'stellar_toast',
-    season_exclusive: true, season_tag: '❄ WELCOME 2027',
+    season_exclusive: true, season_tag: '[[snow]] WELCOME 2027',
     description: 'Cin cin! Cancella i proiettili nemici, poi per 6s (+0.3s/liv) bollicine dorate inseguono i nemici (26 danni +5/liv) e ripari 3 HP/s',
     maxLevel: 10,
     apply(gs, level) {
@@ -438,7 +438,7 @@ const ABILITIES = {
   god_mode: {
     id: 'god_mode', name: 'God Mode', rarity: 'legendary', icon: 'god_mode',
     unlock: 'Campagna · finale del Capitolo 2',
-    description: 'Invulnerabile e danni ×3 per 3s (+0.3s/livello)',
+    description: 'Invulnerabile e danni x3 per 3s (+0.3s/livello)',
     maxLevel: 10,
     apply(gs, level) {
       const dur = (3 + level * 0.3) * 1000;

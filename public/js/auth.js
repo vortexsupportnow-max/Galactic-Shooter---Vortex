@@ -41,7 +41,7 @@ function showRecoveryCode(code) {
     const onCopy = async () => {
       try {
         await navigator.clipboard.writeText(code);
-        copy.textContent = 'COPIATO ✓';
+        copy.textContent = 'COPIATO [[check]]';
       } catch (e) {
         copy.textContent = 'COPIA NON RIUSCITA';
       }

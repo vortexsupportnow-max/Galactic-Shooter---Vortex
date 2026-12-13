@@ -274,6 +274,7 @@ const BossArt = (function () {
     }, { metal: 0.8 })
   };
 })();
+if (typeof PixelArt !== 'undefined') PixelArt.installBosses(BossArt);
 
 // ── Shared base ─────────────────────────────────────────────────────────────
 class BossBase {
@@ -343,6 +344,7 @@ class BossBase {
     if (this.phaseFlash > 0) FX.glow(ctx, this.x, this.y, this.width * 1.2, '#ffffff', this.phaseFlash / 1400 * 0.6);
   }
   _sprite(ctx, sprite, x, y, rot = 0, scale = 1) {
+    sprite = PixelArt.frameOf(sprite, performance.now());
     const w = sprite.logicalW * scale, h = sprite.logicalH * scale;
     ctx.save();
     ctx.translate(x, y);

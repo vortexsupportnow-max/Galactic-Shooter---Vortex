@@ -12,15 +12,15 @@ const MONTHS_SHORT = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'S
 // new season automatically re-arms the intro for everyone.
 const SEASON_INTRO = {
   id: 'winter_2027',
-  emblemHtml: '<span class="winter-flake" aria-hidden="true">❄</span>',
+  emblemHtml: '<span class="winter-flake" aria-hidden="true">[[snow]]</span>',
   title: 'WELCOME 2027',
   number: 3,
   tagline: 'Sette settimane di neve: calendario dell\'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive.',
   items: [
-    { emoji: '❄️', name: 'PALLA DI NEVE', rarity: 'rare',      where: 'TIER 6',      desc: 'Una palla gigante che rotola e congela' },
-    { emoji: '🛷', name: 'SLITTA COMETA', rarity: 'epic',      where: 'TIER 12',     desc: 'Aura con scia di comete · +15% monete' },
-    { emoji: '🎄', name: 'GHIRLANDA',     rarity: 'rare',      where: 'AVVENTO 25',  desc: 'Luci in orbita che colpiscono i nemici' },
-    { emoji: '🌌', name: 'AURORA BOREALE', rarity: 'legendary', where: 'TIER 30',    desc: 'Aura leggendaria · scudo e vita extra' }
+    { emoji: '[[snow]]', name: 'PALLA DI NEVE', rarity: 'rare',      where: 'TIER 6',      desc: 'Una palla gigante che rotola e congela' },
+    { emoji: '[[meteor]]', name: 'SLITTA COMETA', rarity: 'epic',      where: 'TIER 12',     desc: 'Aura con scia di comete · +15% monete' },
+    { emoji: '[[star]]', name: 'GHIRLANDA',     rarity: 'rare',      where: 'AVVENTO 25',  desc: 'Luci in orbita che colpiscono i nemici' },
+    { emoji: '[[planet]]', name: 'AURORA BOREALE', rarity: 'legendary', where: 'TIER 30',    desc: 'Aura leggendaria · scudo e vita extra' }
   ]
 };
 
@@ -28,7 +28,7 @@ const SEASON_INTRO_FLAKE_COLORS = ['#ffffff', '#bfe9ff', '#ffd23f'];
 const SEASON_INTRO_FLAKE_COUNT = 30;
 
 // Icons for the reward types the server sends (lib/season.js)
-const REWARD_ICONS = { coins: '🪙', gems: '💎', crate: '📦', spins: '🎡', tokens: '⬆️', ability: '✨', skin: '🌟', badge: '🏅' };
+const REWARD_ICONS = { coins: '[[coin]]', gems: '[[gem]]', crate: '[[geode]]', spins: '[[meteor]]', tokens: '[[up]]', ability: '[[spark]]', skin: '[[aura]]', badge: '[[medal]]' };
 
 function rewardText(r) {
   return r?.description || '';
@@ -268,13 +268,13 @@ async function loadSeasonPass() {
       <div class="pass-season-name">${SEASON_INTRO.emblemHtml} ${data.season_name} <span class="pass-season-sub">${data.season_subtitle || ''}</span></div>
       <div class="pass-season-info">${info}</div>
       <div class="pass-pulsar-section">
-        <div class="pass-pulsar-label">⚡ PULSAR: <strong>${formatNumber(pulsar)}</strong> / ${formatNumber(PASS_MAX_PULSAR)}</div>
+        <div class="pass-pulsar-label">[[bolt]] PULSAR: <strong>${formatNumber(pulsar)}</strong> / ${formatNumber(PASS_MAX_PULSAR)}</div>
         <div class="pass-bar-outer">
           <div class="pass-bar-fill" style="width:${getPulsarPercent(pulsar)}%"></div>
         </div>
       </div>
       <div class="pass-how">Completa le MISSIONI per guadagnare Pulsar. I tier PARTE 2 si riscattano dal ${shortItalianDate(data.part2_at)}.</div>
-      <button class="btn btn-ghost pass-replay-intro-btn" id="pass-replay-intro">▶ RIVEDI INTRO STAGIONE</button>
+      <button class="btn btn-ghost pass-replay-intro-btn" id="pass-replay-intro">[[play]] RIVEDI INTRO STAGIONE</button>
     </div>
   `;
 
@@ -298,14 +298,14 @@ async function loadSeasonPass() {
     card.className = `pass-tier-card ${isUnlocked ? 'unlocked' : ''} ${isClaimed ? 'claimed' : ''} ${isGrand ? 'grand' : ''} ${special ? 'special' : ''}`;
 
     let action;
-    if (isClaimed) action = '<div class="pass-tier-claimed">✓ RISCATTATO</div>';
-    else if (isUnlocked && waitsPart2) action = `<div class="pass-tier-locked">❄ DAL ${shortItalianDate(data.part2_at).toUpperCase()}</div>`;
+    if (isClaimed) action = '<div class="pass-tier-claimed">[[check]] RISCATTATO</div>';
+    else if (isUnlocked && waitsPart2) action = `<div class="pass-tier-locked">[[snow]] DAL ${shortItalianDate(data.part2_at).toUpperCase()}</div>`;
     else if (isUnlocked) action = `<button class="btn btn-season pass-claim-btn" data-tier="${tier.tier}">RISCATTA</button>`;
-    else action = `<div class="pass-tier-locked">🔒 ${formatNumber(tier.pulsar - pulsar)} Pulsar</div>`;
+    else action = `<div class="pass-tier-locked">[[lock]] ${formatNumber(tier.pulsar - pulsar)} Pulsar</div>`;
 
     card.innerHTML = `
       <div class="pass-tier-num">TIER ${tier.tier}${tier.part === 2 ? ' <span class="pass-tier-part">PARTE 2</span>' : ''}</div>
-      <div class="pass-tier-pulsar">⚡ ${formatNumber(tier.pulsar)}</div>
+      <div class="pass-tier-pulsar">[[bolt]] ${formatNumber(tier.pulsar)}</div>
       <div class="pass-tier-reward">${rewardText(tier)}</div>
       ${action}
     `;
@@ -326,7 +326,7 @@ async function claimPassTier(tier) {
   });
   if (res.success) {
     const desc = res.data.rewardDesc || '';
-    arcadeAlert(`✅ Ricompensa riscattata!\n${desc}`);
+    arcadeAlert(`[[check]] Ricompensa riscattata!\n${desc}`);
     loadSeasonPass();
     updateCurrency();
   } else {
@@ -364,12 +364,12 @@ async function loadMissions() {
   const all = data.all_missions_reward;
   const allBanner = all ? `
     <div class="missions-all-reward ${all.owned ? 'done' : ''}">
-      🦌 ${all.owned ? 'RENNA SPAZIALE OTTENUTA!' : `Riscatta tutte le ${all.total} missioni: ${rewardText(all)}`}
+      [[antlers]] ${all.owned ? 'RENNA SPAZIALE OTTENUTA!' : `Riscatta tutte le ${all.total} missioni: ${rewardText(all)}`}
       <span class="missions-all-count">${all.claimed} / ${all.total}</span>
     </div>` : '';
 
   content.innerHTML = `
-    <div class="missions-week-info">📅 ${data.started === false ? `Le missioni partono il ${shortItalianDate(data.season_start)}` : `Settimana ${currentWeek} / 7`} · ⚡ ${formatNumber(data.pulsar || 0)} Pulsar totali</div>
+    <div class="missions-week-info">[[calendar]] ${data.started === false ? `Le missioni partono il ${shortItalianDate(data.season_start)}` : `Settimana ${currentWeek} / 7`} · [[bolt]] ${formatNumber(data.pulsar || 0)} Pulsar totali</div>
     ${allBanner}
     <div class="missions-actions">
       <button id="claimAllMissionsBtn" class="btn btn-season mission-claim-all-btn" ${claimableCount > 0 ? '' : 'disabled'}>
@@ -396,9 +396,9 @@ async function loadMissions() {
     const pct        = Math.min(100, Math.round((progress / m.target) * 100));
 
     // Build reward string
-    const rewardParts = [`⚡ +${m.pulsar}`];
-    if (m.reward_coins) rewardParts.push(`🪙 +${formatNumber(m.reward_coins)}`);
-    if (m.reward_gems)  rewardParts.push(`💎 +${m.reward_gems}`);
+    const rewardParts = [`[[bolt]] +${m.pulsar}`];
+    if (m.reward_coins) rewardParts.push(`[[coin]] +${formatNumber(m.reward_coins)}`);
+    if (m.reward_gems)  rewardParts.push(`[[gem]] +${m.reward_gems}`);
 
     const card = document.createElement('div');
     card.className = `mission-card ${completed ? 'completed' : ''} ${claimed ? 'claimed' : ''} ${!isUnlocked ? 'locked' : ''}`;
@@ -418,13 +418,13 @@ async function loadMissions() {
              </div>
              <div class="mission-progress-label">${formatNumber(progress)} / ${formatNumber(m.target)}</div>
            </div>`
-        : `<div class="mission-locked-msg">🔒 Si sblocca alla settimana ${m.week}</div>`
+        : `<div class="mission-locked-msg">[[lock]] Si sblocca alla settimana ${m.week}</div>`
       }
       ${completed && !claimed
-        ? `<button class="btn btn-season mission-claim-btn" data-id="${m.id}">RISCATTA ⚡</button>`
+        ? `<button class="btn btn-season mission-claim-btn" data-id="${m.id}">RISCATTA [[bolt]]</button>`
         : ''
       }
-      ${claimed ? '<div class="mission-claimed-label">✓ RISCATTATO</div>' : ''}
+      ${claimed ? '<div class="mission-claimed-label">[[check]] RISCATTATO</div>' : ''}
     `;
 
     if (completed && !claimed) {
@@ -448,11 +448,11 @@ async function claimMissionReward(missionId) {
   });
   if (res.success) {
     const { pulsarEarned, totalPulsar, coinsEarned, gemsEarned } = res.data;
-    let msg = `⚡ +${pulsarEarned} Pulsar!`;
-    if (coinsEarned > 0) msg += `\n🪙 +${formatNumber(coinsEarned)} Monete`;
-    if (gemsEarned  > 0) msg += `\n💎 +${gemsEarned} Gemme`;
+    let msg = `[[bolt]] +${pulsarEarned} Pulsar!`;
+    if (coinsEarned > 0) msg += `\n[[coin]] +${formatNumber(coinsEarned)} Monete`;
+    if (gemsEarned  > 0) msg += `\n[[gem]] +${gemsEarned} Gemme`;
     msg += `\n\nTotale: ${formatNumber(totalPulsar)} Pulsar`;
-    if (res.data.allMissionsReward) msg += `\n\n🦌 TUTTE LE MISSIONI COMPLETATE!\n${res.data.allMissionsReward.description}`;
+    if (res.data.allMissionsReward) msg += `\n\n[[antlers]] TUTTE LE MISSIONI COMPLETATE!\n${res.data.allMissionsReward.description}`;
     arcadeAlert(msg);
     loadMissions();
     updateMenuPassPanel({ pulsar: totalPulsar });
@@ -468,11 +468,11 @@ async function claimAllMissionRewards() {
   });
   if (res.success) {
     const { claimedCount, pulsarEarned, totalPulsar, coinsEarned, gemsEarned } = res.data;
-    let msg = `✅ Riscattate ${claimedCount} missioni!\n⚡ +${pulsarEarned} Pulsar`;
-    if (coinsEarned > 0) msg += `\n🪙 +${formatNumber(coinsEarned)} Monete`;
-    if (gemsEarned > 0) msg += `\n💎 +${gemsEarned} Gemme`;
+    let msg = `[[check]] Riscattate ${claimedCount} missioni!\n[[bolt]] +${pulsarEarned} Pulsar`;
+    if (coinsEarned > 0) msg += `\n[[coin]] +${formatNumber(coinsEarned)} Monete`;
+    if (gemsEarned > 0) msg += `\n[[gem]] +${gemsEarned} Gemme`;
     msg += `\n\nTotale: ${formatNumber(totalPulsar)} Pulsar`;
-    if (res.data.allMissionsReward) msg += `\n\n🦌 TUTTE LE MISSIONI COMPLETATE!\n${res.data.allMissionsReward.description}`;
+    if (res.data.allMissionsReward) msg += `\n\n[[antlers]] TUTTE LE MISSIONI COMPLETATE!\n${res.data.allMissionsReward.description}`;
     arcadeAlert(msg);
     loadMissions();
     updateMenuPassPanel({ pulsar: totalPulsar });
@@ -499,7 +499,7 @@ function updateAdventChip(data) {
   chip.classList.toggle('hidden', !advent || data.active === false);
   const tag = document.getElementById('advent-button-status');
   const n = adventOpenable(advent);
-  if (tag) tag.textContent = n ? `● ${n} DA APRIRE` : '';
+  if (tag) tag.textContent = n ? `[[dot]] ${n} DA APRIRE` : '';
 }
 
 function openAdventOverlay() {
@@ -530,17 +530,17 @@ function renderAdvent(advent) {
   }
   grid.innerHTML = advent.boxes.map(b => {
     const day = Number(b.date.slice(8, 10));
-    const icons = b.rewards ? b.rewards.map(r => REWARD_ICONS[r.type] || '🎁').join('') : '🎁';
+    const icons = b.rewards ? b.rewards.map(r => REWARD_ICONS[r.type] || '[[gift]]').join('') : '[[gift]]';
     const big = b.rewards && b.rewards.some(r => r.type === 'ability' || r.type === 'skin');
     const title = b.rewards ? b.rewards.map(rewardText).join(' + ') : 'Sorpresa';
     return `<button class="advent-cell is-${b.state} ${b.today ? 'is-today' : ''} ${big ? 'is-big' : ''}"
       data-box="${b.box}" ${b.state === 'open' ? '' : 'disabled'} title="${title}">
       <span class="advent-day">${day}</span>
-      <span class="advent-icon">${b.state === 'locked' ? '🎁' : icons}</span>
+      <span class="advent-icon">${b.state === 'locked' ? '[[gift]]' : icons}</span>
       <span class="advent-state">${b.today && b.state === 'open' ? 'OGGI' : ADVENT_LABELS[b.state]}</span>
     </button>`;
   }).join('') + `<div class="advent-bonus ${advent.allOpened ? 'done' : ''}">
-      ⭐ TUTTE E ${advent.boxes.length}: ${advent.bonus.map(rewardText).join(' + ')}
+      [[star]] TUTTE E ${advent.boxes.length}: ${advent.bonus.map(rewardText).join(' + ')}
     </div>`;
 
   grid.querySelectorAll('.advent-cell.is-open').forEach(btn => {
@@ -560,7 +560,7 @@ async function openAdventBox(box, btn) {
   }
   const lines = res.data.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
   const bonus = res.data.bonus
-    ? `<div class="advent-result-bonus">⭐ CALENDARIO COMPLETO!</div>${res.data.bonus.map(r => `<div>${rewardText(r)}</div>`).join('')}`
+    ? `<div class="advent-result-bonus">[[star]] CALENDARIO COMPLETO!</div>${res.data.bonus.map(r => `<div>${rewardText(r)}</div>`).join('')}`
     : '';
   const date = res.data.advent?.boxes.find(b => b.box === box)?.date;
   result.innerHTML = `<div class="advent-result-title">${date ? shortItalianDate(date).toUpperCase() : `CASELLA ${box}`}</div>${lines}${bonus}`;
@@ -590,7 +590,7 @@ async function refreshNewYearGift() {
   _giftData = res.success ? res.data : null;
   const cur = _giftData && _giftData.current;
   chip.classList.toggle('hidden', !cur);
-  if (cur) chip.innerHTML = `${GIFT_CHIP[cur.kind] || 'REGALO'} <span class="arc-tag">● DA APRIRE</span>`;
+  if (cur) chip.innerHTML = `${GIFT_CHIP[cur.kind] || 'REGALO'} <span class="arc-tag">[[dot]] DA APRIRE</span>`;
   return _giftData;
 }
 
@@ -599,12 +599,12 @@ function showGift(g) {
   document.getElementById('newyear-title').textContent = g.title;
   document.getElementById('newyear-sub').textContent = g.sub;
   const year = document.querySelector('#newyear-overlay .newyear-year');
-  if (year) year.textContent = g.kind === 'newyear' ? '2027' : g.kind === 'pioneer' ? '★' : 'SELENE';
+  if (year) year.textContent = g.kind === 'newyear' ? '2027' : g.kind === 'pioneer' ? '[[star]]' : 'SELENE';
   document.getElementById('newyear-rewards').innerHTML = g.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
   const btn = document.getElementById('newyear-claim');
   btn.disabled = g.claimed;
   btn.dataset.mode = 'claim';
-  btn.textContent = g.claimed ? '✓ GIÀ APERTO' : 'APRI IL REGALO';
+  btn.textContent = g.claimed ? '[[check]] GIÀ APERTO' : 'APRI IL REGALO';
 }
 
 function openNewYearGift() {
@@ -635,9 +635,9 @@ async function claimNewYearGift() {
   if (res.data.next && _giftData && _giftData.current) {
     btn.dataset.mode = 'next';
     btn.disabled = false;
-    btn.textContent = 'PROSSIMO REGALO ▶';
+    btn.textContent = 'PROSSIMO REGALO [[play]]';
   } else {
-    btn.textContent = '✓ GIÀ APERTO';
+    btn.textContent = '[[check]] GIÀ APERTO';
   }
 }
 

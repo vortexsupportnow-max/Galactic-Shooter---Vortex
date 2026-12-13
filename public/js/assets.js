@@ -365,9 +365,6 @@ const GameAssets = (function() {
     ctx.scale(3, 3);
     const color = RARITY_COLORS[rarity] || '#aaaaaa';
 
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(0, 0, 24, 24);
-
     ctx.fillStyle = color;
 
     const icons = {
@@ -411,7 +408,36 @@ const GameAssets = (function() {
       ctx.fillRect(4,4,16,16);
     }
 
-    return c;
+    return _pixelizeIcon(c);
+  }
+
+  // Fauna Selenita: the vector drawing becomes a 24×24 pixel sprite with a
+  // dark outline and a lit top edge, on a dark tile (3× backing pixels).
+  function _pixelizeIcon(src) {
+    const N = 24;
+    const small = makeCanvas(N, N);
+    const sx = small.getContext('2d');
+    sx.drawImage(src, 0, 0, N, N);
+    const d = sx.getImageData(0, 0, N, N).data;
+    const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3] >= 110;
+    const out = makeCanvas(72, 72);
+    const o = out.getContext('2d');
+    o.fillStyle = 'rgba(12,10,31,0.6)';
+    o.fillRect(0, 0, 72, 72);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (on(x, y)) {
+        const a = d[i + 3] / 255;
+        let r = d[i] / a, g = d[i + 1] / a, b = d[i + 2] / a;
+        if (!on(x, y - 1)) { r = r + (255 - r) * 0.45; g = g + (255 - g) * 0.45; b = b + (255 - b) * 0.45; }
+        else if (!on(x, y + 1) || !on(x + 1, y)) { r *= 0.62; g *= 0.62; b *= 0.62; }
+        o.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+      } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) {
+        o.fillStyle = '#0c0a1f';
+      } else continue;
+      o.fillRect(x * 3, y * 3, 3, 3);
+    }
+    return out;
   }
 
   // Shield effect overlay (for player)

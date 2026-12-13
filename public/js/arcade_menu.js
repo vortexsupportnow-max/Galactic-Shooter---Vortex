@@ -224,20 +224,20 @@
     ctx.imageSmoothingEnabled = true;
 
     if (boss && EnemySprites.boss) {
-      const s = EnemySprites.boss, d = spriteSize(s) * 1.4;
-      ctx.drawImage(s, boss.x - d / 2, boss.y - d / 2, d, d);
+      const s = PixelArt.frameOf(EnemySprites.boss, t), d = spriteSize(s) * 1.4, dh = d * (s.logicalH || s.logicalW || 1) / (s.logicalW || 1);
+      ctx.drawImage(s, boss.x - d / 2, boss.y - dh / 2, d, dh);
       if (boss.hit > 0) {
         ctx.globalAlpha = 0.5;
-        ctx.drawImage(FX.whiteOf(s), boss.x - d / 2, boss.y - d / 2, d, d);
+        ctx.drawImage(FX.whiteOf(s), boss.x - d / 2, boss.y - dh / 2, d, dh);
         ctx.globalAlpha = 1;
       }
     }
 
     for (const e of enemies) {
-      const s = EnemySprites[e.type];
-      if (!s) continue;
-      const d = spriteSize(s);
-      ctx.drawImage(s, e.x - d / 2, e.y - d / 2, d, d);
+      const s0 = EnemySprites[e.type];
+      if (!s0) continue;
+      const s = PixelArt.frameOf(s0, t, e.x * 7), d = spriteSize(s), dh = d * (s.logicalH || d) / (s.logicalW || d);
+      ctx.drawImage(s, e.x - d / 2, e.y - dh / 2, d, dh);
     }
 
     ctx.fillStyle = '#bff6ff';

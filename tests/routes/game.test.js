@@ -552,7 +552,7 @@ describe('POST /api/game/spin-wheel', () => {
 
     const res = await request(app).post('/api/game/spin-wheel').send({});
     expect(res.body.success).toBe(false);
-    expect(res.body.error).toBe('La ruota non è ancora pronta');
+    expect(res.body.error).toBe('La fionda non è ancora pronta');
   });
 
   it('awards coins when the wheel lands on the coin segment', async () => {

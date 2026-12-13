@@ -177,3 +177,27 @@ describe('GET /api/leaderboard/waves', () => {
     expect(res.body).toEqual({ success: true, data: [] });
   });
 });
+
+// ─── Badges and podium ships ──────────────────────────────────────────────────
+
+describe('leaderboard rows carry badges and the equipped aura', () => {
+  let app;
+  beforeAll(() => { app = buildApp(); });
+
+  it('adds badges and skin from the users table', async () => {
+    const rows = [
+      { nickname: 'Alice', score: 9999, wave: 20, user_id: 1 },
+      { nickname: 'Bob', score: 8000, wave: 15, user_id: 2 }
+    ];
+    const users = [{ id: 1, badges: ['pioneer'], equipped_skin: 'aurora' }, { id: 2, badges: null, equipped_skin: null }];
+    const supabase = {
+      rpc: jest.fn().mockResolvedValue({ data: rows, error: null }),
+      from: jest.fn(() => ({ select: () => ({ in: () => Promise.resolve({ data: users, error: null }) }) }))
+    };
+    getDB.mockReturnValue(supabase);
+
+    const res = await request(app).get('/api/leaderboard/scores');
+    expect(res.body.data[0]).toMatchObject({ nickname: 'Alice', badges: ['pioneer'], skin: 'aurora' });
+    expect(res.body.data[1]).toMatchObject({ nickname: 'Bob', badges: [], skin: 'default' });
+  });
+});

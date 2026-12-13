@@ -103,16 +103,18 @@ const FX = (function () {
 })();
 
 // ── Sectors: a new look every 10 waves ───────────────────────────────────────
+// Fauna Selenita: deep indigo nights tinted by La Voce; the colours stay dark
+// and muted so the pixel creatures read on top.
 const SECTORS = [
-  { name: 'NEBULOSA DI ORIONE', base: '#02030b', nebula: ['#1d2f8a', '#6a1c8a', '#0d5a7a'], star: '#cfe3ff', planet: ['#3a6ad8', '#0b1a4a'] },
-  { name: 'CINTURA CREMISI',    base: '#0a0205', nebula: ['#8a1c26', '#a3471a', '#4a0d3a'], star: '#ffd9cf', planet: ['#d86a3a', '#4a120b'] },
-  { name: 'ABISSO SMERALDO',    base: '#010806', nebula: ['#0d7a5a', '#1c5a8a', '#0d4a2a'], star: '#cfffe8', planet: ['#3ad8a0', '#0b4a32'] },
-  { name: 'CORONA SOLARE',      base: '#0a0602', nebula: ['#a36a12', '#8a2c12', '#6a5a0d'], star: '#fff1cf', planet: ['#e8c048', '#5a3a0b'] },
-  { name: 'VUOTO VIOLA',        base: '#05020b', nebula: ['#4a1c8a', '#8a1c6a', '#1c1c5a'], star: '#e8d9ff', planet: ['#a05ae8', '#22104a'] }
+  { name: 'MARE DELLA QUIETE',   base: '#07061a', nebula: ['#1d1846', '#3a1f6a', '#123a5a'], star: '#c9d3ff', planet: ['#7f88c9', '#1d1846'] },
+  { name: 'CRATERE CREMISI',     base: '#0c0514', nebula: ['#4a1240', '#6a1c46', '#24164a'], star: '#ffc9e4', planet: ['#c95a8a', '#2a0a26'] },
+  { name: 'GROTTE DI GIADA',     base: '#040c14', nebula: ['#0d3a4a', '#1d4a5a', '#16204a'], star: '#c9fff0', planet: ['#4fe0b0', '#0b2a32'] },
+  { name: 'DUNE DORATE',         base: '#0c0814', nebula: ['#4a3216', '#3a1f4a', '#2a2246'], star: '#fff0c9', planet: ['#f2c14e', '#3a2a0b'] },
+  { name: 'CUORE DELLA VOCE',    base: '#0a0418', nebula: ['#3a0f5a', '#6a0f5a', '#1d1846'], star: '#f0c9ff', planet: ['#ff3fa4', '#2a0a3a'] }
 ];
 
 // WELCOME 2027: the first sector is snowed in while the season runs.
-const WINTER_SECTOR = { name: 'SETTORE INNEVATO', base: '#030812', nebula: ['#3a6ab8', '#9ad4ff', '#24407a'], star: '#e8f6ff', planet: ['#e8f6ff', '#3a6ab8'] };
+const WINTER_SECTOR = { name: 'SETTORE INNEVATO', base: '#060a1c', nebula: ['#1a2456', '#2c3f6e', '#241a4e'], star: '#e8f6ff', planet: ['#c9d3ff', '#1d1846'] };
 if (typeof isWinterSeason === 'function' && isWinterSeason()) SECTORS[0] = WINTER_SECTOR;
 
 function sectorForWave(wave) {
@@ -131,8 +133,9 @@ class SpaceBackground {
     this.prevLayer = null;   // previous one, cross-fading out
     this.fade = 1;
     this.scroll = 0;
-    this.planets = [];
-    this.planetTimer = 4000;
+    this.planets = [];       // shader planets: no longer spawned (kept for postfx)
+    this.bodies = [];
+    this.planetTimer = 600;
     this.warp = 0;           // 0..1, star streaking between waves
     this.stars = [];
     const layers = [
@@ -164,6 +167,7 @@ class SpaceBackground {
       }
     }
     this.setSector(0, true);
+    this._spawnBody(true);
   }
 
   _buildNebula(sector) {
@@ -244,6 +248,43 @@ class SpaceBackground {
     });
   }
 
+  _spawnBody(first, kind) {
+    if (typeof PixelArt === 'undefined') return;
+    const art = PixelArt.backdrop();
+    const hasMoon = this.bodies.some(b => b.moon);
+    const moon = kind ? kind === 'moon' : first || (!hasMoon && Math.random() < 0.55);
+    let spr, scale, speed;
+    if (moon) {
+      const i = first || Math.random() < 0.5 ? 0 : 1 + Math.floor(Math.random() * 2);
+      spr = art.moons[i]; scale = i === 0 ? 1 : 0.8 + Math.random() * 0.5; speed = 0.05 + Math.random() * 0.04;
+    } else {
+      spr = art.shards[Math.floor(Math.random() * art.shards.length)];
+      scale = 0.5 + Math.random() * 0.6; speed = 0.25 + Math.random() * 0.25;
+    }
+    const w = spr.logicalW * scale, h = spr.logicalH * scale;
+    this.bodies.push({
+      spr, moon, w, h, speed,
+      x: 30 + Math.random() * (this.W - 60), y: first ? Math.random() * this.H * 0.6 : -h,
+      rot: moon ? 0 : Math.random() * 6, spin: moon ? 0 : (Math.random() - 0.5) * 0.004,
+      alpha: moon ? 0.9 : 0.55 + scale * 0.3
+    });
+  }
+
+  _drawBodies(ctx) {
+    const sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    for (const b of this.bodies) {
+      ctx.globalAlpha = b.alpha;
+      if (b.rot) {
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+        ctx.drawImage(b.spr, -b.w / 2, -b.h / 2, b.w, b.h);
+        ctx.restore();
+      } else ctx.drawImage(b.spr, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+    }
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = sm;
+  }
+
   _spawnPlanet() {
     const s = this.sector;
     const r = 30 + Math.random() * 90;
@@ -317,15 +358,18 @@ class SpaceBackground {
       if (f.y > this.H + 6) { f.y = -6; f.x = Math.random() * this.W; }
     }
 
+    // Pixel moons and drifting crystal shards (PixelArt.backdrop) took the
+    // place of the lit planets: they match the creatures' pixel art.
     this.planetTimer -= dt;
-    if (this.planetTimer <= 0 && this.planets.length < (this.gpu ? 3 : 2)) {
-      if (this.gpu) this._spawnGpuBody(); else this._spawnPlanet();
-      this.planetTimer = (this.gpu ? 14000 : 20000) + Math.random() * 20000;
+    if (this.planetTimer <= 0 && this.bodies.length < 4) {
+      this._spawnBody();
+      this.planetTimer = 6000 + Math.random() * 9000;
     }
-    for (let i = this.planets.length - 1; i >= 0; i--) {
-      const p = this.planets[i];
-      p.y += p.speed * dtF * (1 + this.warp * 2);
-      if (p.y - p.size / 2 > this.H) this.planets.splice(i, 1);
+    for (let i = this.bodies.length - 1; i >= 0; i--) {
+      const b = this.bodies[i];
+      b.y += b.speed * dtF * (1 + this.warp * 2);
+      b.rot += b.spin * dtF;
+      if (b.y - b.h > this.H) this.bodies.splice(i, 1);
     }
   }
 
@@ -340,19 +384,14 @@ class SpaceBackground {
   }
 
   draw(ctx) {
-    if (this.gpu) { this._drawStars(ctx); return; }
+    if (this.gpu) { this._drawStars(ctx); this._drawBodies(ctx); return; }
     ctx.fillStyle = this.sector.base;
     ctx.fillRect(0, 0, this.W, this.H);
     if (this.prevLayer && this.fade < 1) this._drawLayer(ctx, this.prevLayer, 1);
     this._drawLayer(ctx, this.layer, this.prevLayer ? this.fade : 1);
 
-    for (const p of this.planets) {
-      ctx.globalAlpha = 0.7;
-      ctx.drawImage(p.sprite, p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-      ctx.globalAlpha = 1;
-    }
-
     this._drawStars(ctx);
+    this._drawBodies(ctx);
   }
 
   _drawStars(ctx) {
@@ -366,14 +405,18 @@ class SpaceBackground {
         const len = s.speed * this.warp * 22;
         ctx.fillRect(s.x, s.y - len, Math.max(0.8, s.size * 0.6), len + s.size);
       } else {
-        ctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+        // square pixel stars; the brightest twinkle as a small cross
+        const px = s.size > 1.6 ? 2 : 1, x = Math.round(s.x), y = Math.round(s.y);
+        ctx.fillRect(x, y, px, px);
+        if (px === 2 && Math.sin(s.tw) > 0.6) { ctx.fillRect(x - 2, y, 6, px / 2); ctx.fillRect(x, y - 2, px / 2, 6); }
       }
     }
     if (this.snow.length) {
       ctx.fillStyle = '#ffffff';
       for (const f of this.snow) {
         ctx.globalAlpha = f.alpha;
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        const r = f.r > 1.6 ? 2 : 1;
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), r, r);
       }
     }
     ctx.globalAlpha = 1;

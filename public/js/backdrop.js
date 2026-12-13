@@ -42,16 +42,17 @@ const MenuBackdrop = (function () {
   }
 
   function seedScene() {
-    // Open on a lit planet and a distant sun so the first frame already has depth
+    // Open on the big pixel crescent and a few crystal shards (Fauna Selenita)
     bg.planets = [];
-    bg._spawnGpuBody();
-    const hero = bg.planets[0];
-    // sized like the game's planets, relative to the narrower side
-    hero.gpuType = 1; hero.r = Math.min(110, bg.W * 0.24); hero.x = bg.W * 0.8; hero.y = 500; hero.ring = true; hero.ringTilt = -0.35; hero.speed = 0.02;
-    bg._spawnGpuBody();
-    const sun = bg.planets[1];
-    sun.gpuType = 3; sun.r = 30; sun.x = bg.W * 0.16; sun.y = 120; sun.speed = 0.01;
-    sun.gpuA = [1, 0.86, 0.62];
+    bg.bodies = [];
+    bg._spawnBody(true);
+    const moon = bg.bodies[0];
+    if (moon) {
+      const k = Math.min(1.5, bg.W * 0.55 / moon.spr.logicalW);
+      moon.w = moon.spr.logicalW * k; moon.h = moon.spr.logicalH * k;
+      moon.x = bg.W * 0.74; moon.y = 470; moon.speed = 0.012; moon.alpha = 0.95;
+    }
+    for (let i = 0; i < 3; i++) bg._spawnBody(true, 'shard');
   }
 
   const frameDue = createFrameLimiter(60);
@@ -77,6 +78,7 @@ const MenuBackdrop = (function () {
       bg.travel = gb.travel;
       bg.fade = gb.fade;
       bg.planets = [];
+      bg.bodies = [];
       bg.warp = gb.warp;
       for (const st of bg.stars) { st.y += st.speed * (dt / 16.667) * (1 + gb.warp * 9); if (st.y > LOG_H) { st.y = -5; st.x = Math.random() * bg.W; } }
     } else {
@@ -89,6 +91,7 @@ const MenuBackdrop = (function () {
     }
     starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
     bg._drawStars(starCtx);
+    bg._drawBodies(starCtx);
     renderer.present(starCanvas, bg, dt, now);
   }
 
