@@ -9,6 +9,7 @@ const S = require('../lib/season');
 const C = require('../lib/campaign');
 const D = require('../lib/daily');
 const RUN_SESSION = require('../lib/runSession');
+const Social = require('./social');
 
 const router = express.Router();
 
@@ -648,10 +649,17 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
         max_wave: newMaxWave,
         games_played: user.games_played + 1,
         coins: user.coins + coinsEarned,
-        gems: user.gems + gemsEarned
+        gems: user.gems + gemsEarned,
+        // shared later with "batti il mio record" (routes/social.js)
+        last_run: { score, wave, kills: enemiesKilled || 0, at: new Date().toISOString() }
       })
       .eq('id', userId);
     if (updateErr) throw new Error(updateErr.message);
+
+    // A run started from a share link also goes on that challenge's board
+    const challenge = req.body.challenge
+      ? await Social.recordClassicChallenge(supabase, userId, user.nickname, req.body.challenge, score, wave)
+      : null;
 
     const newAchievements = await checkAchievements(supabase, userId, runStats);
 
@@ -691,7 +699,7 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
       }
     }
 
-    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged } });
+    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged, challenge } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
@@ -1929,8 +1937,10 @@ router.post('/daily/start', userLock('daily-start'), async (req, res) => {
       .select('id').eq('user_id', userId).eq('day', day).maybeSingle();
     if (exErr) throw new Error(exErr.message);
     if (existing) return res.json({ success: true, data: { ranked: false, day } });
-    const { data: user, error: userErr } = await supabase.from('users').select('nickname').eq('id', userId).single();
+    const { data: user, error: userErr } = await supabase.from('users').select('nickname, is_guest').eq('id', userId).single();
     if (userErr) throw new Error(userErr.message);
+    // Guests are not on the public boards: their attempts are practice
+    if (user.is_guest) return res.json({ success: true, data: { ranked: false, guest: true, day } });
     const runId = Array.from(require('crypto').randomBytes(16), b => b.toString(16).padStart(2, '0')).join('');
     const { error: insErr } = await supabase.from('daily_runs').insert({
       user_id: userId, day, nickname: user.nickname, run_id: runId, started_at: new Date(S.clock.now()).toISOString()
@@ -2013,6 +2023,9 @@ router.post('/daily/claim', userLock('daily-claim'), async (req, res) => {
     return fail(res, err, `game${req.path}`);
   }
 });
+
+// Share links and the RAID LUNARE (routes/social.js)
+Social.install(router, { toCount, describeReward, grantRewards, MAX_SCORE_PER_WAVE, MAX_ENEMIES_PER_WAVE });
 
 // Returns the ids unlocked by this run that the player did not have before.
 async function checkAchievements(supabase, userId, stats) {

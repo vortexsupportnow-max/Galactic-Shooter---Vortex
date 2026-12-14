@@ -75,6 +75,13 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS campaign                 JSONB   NOT 
 -- the 24-month inactivity purge (lib/inactivity.js) starts counting from then.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at             TIMESTAMPTZ NOT NULL DEFAULT NOW();
 CREATE INDEX IF NOT EXISTS idx_users_last_seen_at ON users(last_seen_at);
+-- Guest accounts ("GIOCA SUBITO", no nickname/password chosen yet): left out of
+-- every public leaderboard, deleted after 30 days unused, turned into a normal
+-- account by POST /auth/claim-guest (same row, so progress is kept).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_guest                 BOOLEAN NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS idx_users_is_guest ON users(is_guest) WHERE is_guest;
+-- The last saved classic run, so "batti il mio record" can share it later
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_run                 JSONB;
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.
@@ -157,6 +164,60 @@ CREATE TABLE IF NOT EXISTS daily_runs (
   UNIQUE(user_id, day)
 );
 
+-- Share links ("batti il mio record"): /?sfida=<code>. kind 'classic' = beat a
+-- score in a normal run; 'daily' = replay that day's seeded Sfida del giorno.
+CREATE TABLE IF NOT EXISTS challenges (
+  code        TEXT PRIMARY KEY,
+  user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  nickname    TEXT NOT NULL,
+  kind        TEXT NOT NULL,
+  day         TEXT,
+  score       INTEGER NOT NULL,
+  wave        INTEGER NOT NULL DEFAULT 0,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Everyone who played a challenge (best score kept); run_id = attempt in progress
+CREATE TABLE IF NOT EXISTS challenge_entries (
+  id          BIGSERIAL PRIMARY KEY,
+  code        TEXT NOT NULL REFERENCES challenges(code) ON DELETE CASCADE,
+  user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  nickname    TEXT NOT NULL,
+  score       INTEGER,
+  wave        INTEGER NOT NULL DEFAULT 0,
+  run_id      TEXT,
+  started_at  TIMESTAMPTZ,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(code, user_id)
+);
+
+-- RAID LUNARE (lib/raid.js): one community boss a week (Monday–Sunday, Italian
+-- time). HP is fixed when the week's row is created, from the active players.
+CREATE TABLE IF NOT EXISTS raid_weeks (
+  week         TEXT PRIMARY KEY,
+  boss_id      TEXT NOT NULL,
+  hp           BIGINT NOT NULL,
+  damage       BIGINT NOT NULL DEFAULT 0,
+  players      INTEGER NOT NULL DEFAULT 0,
+  defeated_at  TIMESTAMPTZ,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Each player's week: damage dealt, attempts used today, the attempt in progress
+CREATE TABLE IF NOT EXISTS raid_hits (
+  id              BIGSERIAL PRIMARY KEY,
+  week            TEXT NOT NULL,
+  user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  nickname        TEXT NOT NULL,
+  damage          BIGINT NOT NULL DEFAULT 0,
+  attempts        INTEGER NOT NULL DEFAULT 0,
+  day             TEXT,
+  day_attempts    INTEGER NOT NULL DEFAULT 0,
+  run_id          TEXT,
+  run_started_at  TIMESTAMPTZ,
+  reward_claimed  BOOLEAN NOT NULL DEFAULT false,
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(week, user_id)
+);
+
 -- ── 2. Indexes ──────────────────────────────────────────────
 
 CREATE INDEX IF NOT EXISTS idx_users_nickname ON users(nickname);
@@ -175,6 +236,11 @@ CREATE INDEX IF NOT EXISTS idx_user_skins_user_id             ON user_skins(user
 CREATE INDEX IF NOT EXISTS idx_user_season_pass_user_id       ON user_season_pass(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_mission_progress_user_id  ON user_mission_progress(user_id);
 CREATE INDEX IF NOT EXISTS idx_daily_runs_day_score           ON daily_runs(day, score DESC);
+CREATE INDEX IF NOT EXISTS idx_challenges_user_id             ON challenges(user_id);
+CREATE INDEX IF NOT EXISTS idx_challenge_entries_code_score   ON challenge_entries(code, score DESC);
+CREATE INDEX IF NOT EXISTS idx_challenge_entries_user_id      ON challenge_entries(user_id);
+CREATE INDEX IF NOT EXISTS idx_raid_hits_week_damage          ON raid_hits(week, damage DESC);
+CREATE INDEX IF NOT EXISTS idx_raid_hits_user_id              ON raid_hits(user_id);
 
 
 -- ── 3. Functions ────────────────────────────────────────────
@@ -194,6 +260,7 @@ RETURNS TABLE(
     SELECT DISTINCT ON (s.user_id)
       s.nickname, s.score, s.wave, s.enemies_killed, s.created_at, s.user_id
     FROM scores s
+    JOIN users u ON u.id = s.user_id AND NOT u.is_guest
     WHERE (filter_date IS NULL OR s.created_at >= filter_date)
     ORDER BY s.user_id, s.score DESC
   ) best
@@ -216,6 +283,7 @@ RETURNS TABLE(
     SELECT DISTINCT ON (s.user_id)
       s.nickname, s.wave, s.score, s.enemies_killed, s.created_at, s.user_id
     FROM scores s
+    JOIN users u ON u.id = s.user_id AND NOT u.is_guest
     WHERE (filter_date IS NULL OR s.created_at >= filter_date)
     ORDER BY s.user_id, s.wave DESC
   ) best
@@ -293,6 +361,36 @@ LANGUAGE sql STABLE AS $$
   WHERE d.day = p_day AND d.score IS NOT NULL AND d.finished_at IS NOT NULL;
 $$;
 
+-- RAID LUNARE: adds an attempt's damage to the week in one statement (no lost
+-- updates between server instances) and stamps the moment the boss falls.
+CREATE OR REPLACE FUNCTION raid_add_damage(p_week TEXT, p_damage BIGINT)
+RETURNS TABLE(damage BIGINT, hp BIGINT, defeated_at TIMESTAMPTZ)
+LANGUAGE sql AS $$
+  UPDATE raid_weeks r
+  SET damage = r.damage + GREATEST(p_damage, 0),
+      defeated_at = CASE WHEN r.defeated_at IS NULL AND r.damage + GREATEST(p_damage, 0) >= r.hp
+                         THEN NOW() ELSE r.defeated_at END
+  WHERE r.week = p_week
+  RETURNING r.damage, r.hp, r.defeated_at;
+$$;
+
+-- Players with a login/app start since p_since (guests left out): sizes the boss
+CREATE OR REPLACE FUNCTION raid_active_players(p_since TIMESTAMPTZ)
+RETURNS INTEGER LANGUAGE sql STABLE AS $$
+  SELECT COUNT(*)::INTEGER FROM users WHERE last_seen_at >= p_since AND NOT is_guest;
+$$;
+
+-- RAID LUNARE: the week's damage dealers, guests left out
+CREATE OR REPLACE FUNCTION raid_board(p_week TEXT)
+RETURNS TABLE(nickname TEXT, damage BIGINT, user_id BIGINT)
+LANGUAGE sql STABLE AS $$
+  SELECT h.nickname, h.damage, h.user_id
+  FROM raid_hits h JOIN users u ON u.id = h.user_id AND NOT u.is_guest
+  WHERE h.week = p_week AND h.damage > 0
+  ORDER BY h.damage DESC, h.updated_at ASC
+  LIMIT 50;
+$$;
+
 CREATE OR REPLACE FUNCTION set_user_role(p_user_id BIGINT, p_role TEXT)
 RETURNS VOID LANGUAGE plpgsql AS $$
 BEGIN
@@ -350,6 +448,10 @@ ALTER TABLE user_skins            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_season_pass      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_mission_progress ENABLE ROW LEVEL SECURITY;
 ALTER TABLE daily_runs            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE challenges            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE challenge_entries     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE raid_weeks            ENABLE ROW LEVEL SECURITY;
+ALTER TABLE raid_hits             ENABLE ROW LEVEL SECURITY;
 
 -- Also for the table owner, so nothing slips through via ownership
 ALTER TABLE users                 FORCE ROW LEVEL SECURITY;
@@ -360,6 +462,10 @@ ALTER TABLE user_skins            FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_season_pass      FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_mission_progress FORCE ROW LEVEL SECURITY;
 ALTER TABLE daily_runs            FORCE ROW LEVEL SECURITY;
+ALTER TABLE challenges            FORCE ROW LEVEL SECURITY;
+ALTER TABLE challenge_entries     FORCE ROW LEVEL SECURITY;
+ALTER TABLE raid_weeks            FORCE ROW LEVEL SECURITY;
+ALTER TABLE raid_hits             FORCE ROW LEVEL SECURITY;
 
 -- No direct table access for the public API roles (defence in depth)
 REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM anon, authenticated;
@@ -379,13 +485,16 @@ REVOKE ALL ON FUNCTION set_user_role(BIGINT, TEXT)  FROM PUBLIC, anon, authentic
 REVOKE ALL ON FUNCTION promote_to_developer(TEXT)   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION demote_to_player(TEXT)       FROM PUBLIC, anon, authenticated, service_role;
 
--- The five RPCs the backend calls
+-- The RPCs the backend calls
 GRANT EXECUTE ON FUNCTION get_score_leaderboard(TIMESTAMPTZ) TO service_role;
 GRANT EXECUTE ON FUNCTION get_wave_leaderboard(TIMESTAMPTZ)  TO service_role;
 GRANT EXECUTE ON FUNCTION unlock_achievement(BIGINT, TEXT)   TO service_role;
 GRANT EXECUTE ON FUNCTION trim_user_scores(BIGINT, INTEGER)  TO service_role;
 GRANT EXECUTE ON FUNCTION daily_board(TEXT)                  TO service_role;
 GRANT EXECUTE ON FUNCTION daily_rank(TEXT, INTEGER, TIMESTAMPTZ) TO service_role;
+GRANT EXECUTE ON FUNCTION raid_add_damage(TEXT, BIGINT)      TO service_role;
+GRANT EXECUTE ON FUNCTION raid_active_players(TIMESTAMPTZ)   TO service_role;
+GRANT EXECUTE ON FUNCTION raid_board(TEXT)                   TO service_role;
 
 
 -- ── 5. Check (run separately after the script) ──────────────

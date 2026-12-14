@@ -28,7 +28,7 @@ const DEFAULTS = {
     terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
     bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
     season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
-    campaign: {},
+    campaign: {}, is_guest: false, last_run: null,
     last_seen_at: new Date().toISOString(),
     created_at: new Date().toISOString()
   }),
@@ -41,7 +41,11 @@ const DEFAULTS = {
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()
   }),
   user_mission_progress: () => ({ progress: 0, completed: false, reward_claimed: false, updated_at: new Date().toISOString() }),
-  daily_runs: () => ({ run_id: null, score: null, wave: 0, kills: 0, finished_at: null, reward_claimed: false, started_at: new Date().toISOString() })
+  daily_runs: () => ({ run_id: null, score: null, wave: 0, kills: 0, finished_at: null, reward_claimed: false, started_at: new Date().toISOString() }),
+  challenges: () => ({ day: null, wave: 0, created_at: new Date().toISOString() }),
+  challenge_entries: () => ({ score: null, wave: 0, run_id: null, started_at: null, updated_at: new Date().toISOString() }),
+  raid_weeks: () => ({ damage: 0, players: 0, defeated_at: null, created_at: new Date().toISOString() }),
+  raid_hits: () => ({ damage: 0, attempts: 0, day: null, day_attempts: 0, run_id: null, run_started_at: null, reward_claimed: false, updated_at: new Date().toISOString() })
 };
 
 // Unique constraints (column lists). Nicknames are unique case-insensitively.
@@ -52,7 +56,11 @@ const UNIQUE = {
   user_skins: [['user_id', 'skin_id']],
   user_season_pass: [['user_id', 'season_id']],
   user_mission_progress: [['user_id', 'mission_id']],
-  daily_runs: [['user_id', 'day']]
+  daily_runs: [['user_id', 'day']],
+  challenges: [['code']],
+  challenge_entries: [['code', 'user_id']],
+  raid_weeks: [['week']],
+  raid_hits: [['week', 'user_id']]
 };
 
 const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
@@ -240,6 +248,11 @@ class Query {
               st.data.tables[name] = st.data.tables[name].filter(r => !ids.has(r.user_id));
             }
           }
+          // challenge_entries hang off challenges(code) too
+          if (this.tableName === 'users' || this.tableName === 'challenges') {
+            const codes = new Set(st.table('challenges').map(c => c.code));
+            st.data.tables.challenge_entries = st.table('challenge_entries').filter(r => codes.has(r.code));
+          }
           st.save();
         }
         return this.returning ? this._finish(gone) : { data: null, error: null };
@@ -286,17 +299,24 @@ function createLocalClient(file) {
     .filter(r => r.day === day && r.score != null && r.finished_at)
     .sort((a, b) => b.score - a.score || (a.finished_at < b.finished_at ? -1 : 1));
 
+  // Guest accounts never show on public boards (JOIN ... NOT u.is_guest in SQL)
+  const guestIds = () => new Set(store.table('users').filter(u => u.is_guest).map(u => u.id));
+  const listed = (rows, since) => {
+    const guests = guestIds();
+    return rows.filter(s => !guests.has(s.user_id) && (since == null || Date.parse(s.created_at) >= since));
+  };
+
   const rpcs = {
     get_score_leaderboard({ filter_date } = {}) {
       const since = filter_date ? Date.parse(filter_date) : null;
-      const rows = store.table('scores').filter(s => since == null || Date.parse(s.created_at) >= since);
+      const rows = listed(store.table('scores'), since);
       return bestPerUser(rows, (a, b) => a.score > b.score)
         .sort((a, b) => b.score - a.score).slice(0, 100)
         .map(({ nickname, score, wave, enemies_killed, created_at, user_id }) => ({ nickname, score, wave, enemies_killed, created_at, user_id }));
     },
     get_wave_leaderboard({ filter_date } = {}) {
       const since = filter_date ? Date.parse(filter_date) : null;
-      const rows = store.table('scores').filter(s => since == null || Date.parse(s.created_at) >= since);
+      const rows = listed(store.table('scores'), since);
       return bestPerUser(rows, (a, b) => a.wave > b.wave)
         .sort((a, b) => b.wave - a.wave).slice(0, 100)
         .map(({ nickname, wave, score, enemies_killed, created_at, user_id }) => ({ nickname, wave, score, enemies_killed, created_at, user_id }));
@@ -325,6 +345,27 @@ function createLocalClient(file) {
       const rows = dailyFinished(p_day);
       const ahead = rows.filter(r => r.score > p_score || (r.score === p_score && r.finished_at < p_finished_at)).length;
       return [{ rank: ahead + 1, total: rows.length }];
+    },
+    // RAID LUNARE (see db/schema.sql)
+    raid_add_damage({ p_week, p_damage } = {}) {
+      const w = store.table('raid_weeks').find(r => r.week === p_week);
+      if (!w) return [];
+      w.damage = Number(w.damage || 0) + Math.max(0, Number(p_damage) || 0);
+      if (!w.defeated_at && w.damage >= w.hp) w.defeated_at = new Date().toISOString();
+      store.save();
+      return [{ damage: w.damage, hp: w.hp, defeated_at: w.defeated_at }];
+    },
+    raid_active_players({ p_since } = {}) {
+      const since = Date.parse(p_since);
+      return store.table('users').filter(u => !u.is_guest && Date.parse(u.last_seen_at) >= since).length;
+    },
+    raid_board({ p_week } = {}) {
+      const guests = guestIds();
+      return store.table('raid_hits')
+        .filter(h => h.week === p_week && h.damage > 0 && !guests.has(h.user_id))
+        .sort((a, b) => b.damage - a.damage || (a.updated_at < b.updated_at ? -1 : 1))
+        .slice(0, 50)
+        .map(({ nickname, damage, user_id }) => ({ nickname, damage, user_id }));
     }
   };
 

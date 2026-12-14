@@ -1,6 +1,7 @@
 const express = require('express');
 const { getDB } = require('../db/database');
 const { fail } = require('../lib/respond');
+const Social = require('./social');
 
 const router = express.Router();
 
@@ -53,6 +54,20 @@ router.get('/waves', async (req, res) => {
     res.json({ success: true, data: await withBadges(supabase, data) });
   } catch (err) {
     return fail(res, err, 'leaderboard/waves');
+  }
+});
+
+// Public preview of a "batti il mio record" link, for the start screen of a
+// visitor who has no account yet: who sent it and the score to beat.
+router.get('/challenge', async (req, res) => {
+  try {
+    const code = Social.validCode(req.query.code);
+    if (!code) return res.json({ success: false, error: 'Codice sfida non valido' });
+    const data = await Social.challengePreview(code);
+    if (!data) return res.json({ success: false, error: 'Sfida non trovata' });
+    res.json({ success: true, data });
+  } catch (err) {
+    return fail(res, err, 'leaderboard/challenge');
   }
 });
 

@@ -10,6 +10,7 @@ const authMiddleware = require('../middleware/auth');
 const { generateRecoveryCode, hashRecoveryCode, verifyRecoveryCode } = require('../lib/recoveryCode');
 const { signSession, tokenVersionMatches, TERMS_VERSION } = require('../lib/session');
 const { touchLastSeen } = require('../lib/inactivity');
+const { randomBytes } = require('crypto');
 
 const router = express.Router();
 
@@ -58,38 +59,34 @@ function isUniqueViolation(err) {
   return code === '23505' || /duplicate key|already exists/i.test(message);
 }
 
+const TERMS_REQUIRED = 'Conferma di avere almeno 14 anni (o il permesso di un genitore) e di accettare i Termini';
+
+// Shared by /register and /claim-guest. Returns an error message or null.
+function credentialsProblem(nickname, password) {
+  // Type checks first: a non-string here would flow straight into a DB filter.
+  if (!isNonEmptyString(nickname) || !isNonEmptyString(password)) return 'Nickname e password richiesti';
+  if (nickname.length < 3 || nickname.length > 20) return 'Il nickname deve avere da 3 a 20 caratteri';
+  if (!NICKNAME_PATTERN.test(nickname)) return 'Il nickname può contenere solo lettere, numeri, spazi e . _ -';
+  if (containsProfanity(nickname)) return 'Il nickname contiene parole non consentite';
+  // "Ospite-12345" is how guests are listed: nobody may pick a name like it
+  if (GUEST_NICK_PATTERN.test(nickname)) return 'I nickname "Ospite-..." sono riservati: scegline un altro';
+  if (password.length < MIN_PASSWORD_LENGTH) return 'La password deve avere almeno 8 caratteri';
+  if (password.length > MAX_PASSWORD_LENGTH) return `La password può avere al massimo ${MAX_PASSWORD_LENGTH} caratteri`;
+  return null;
+}
+
+const GUEST_NICK_PATTERN = /^ospite[-_ .]?\d*$/i;
+
 router.post('/register', async (req, res) => {
   try {
     const { nickname, password, acceptTerms } = req.body || {};
 
-    // Type checks first: a non-string here would flow straight into a DB filter.
-    if (!isNonEmptyString(nickname) || !isNonEmptyString(password)) {
-      return res.json({ success: false, error: 'Nickname e password richiesti' });
-    }
-    if (nickname.length < 3 || nickname.length > 20) {
-      return res.json({ success: false, error: 'Il nickname deve avere da 3 a 20 caratteri' });
-    }
-    if (!NICKNAME_PATTERN.test(nickname)) {
-      return res.json({ success: false, error: 'Il nickname può contenere solo lettere, numeri, spazi e . _ -' });
-    }
-    if (containsProfanity(nickname)) {
-      return res.json({ success: false, error: 'Il nickname contiene parole non consentite' });
-    }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      return res.json({ success: false, error: 'La password deve avere almeno 8 caratteri' });
-    }
-    if (password.length > MAX_PASSWORD_LENGTH) {
-      return res.json({ success: false, error: `La password può avere al massimo ${MAX_PASSWORD_LENGTH} caratteri` });
-    }
+    const problem = credentialsProblem(nickname, password);
+    if (problem) return res.json({ success: false, error: problem });
     // The registration checkbox: age (14+, or a parent's permission — Italian
     // age of digital consent, art. 2-quinquies D.Lgs. 196/2003) and the terms.
     // Recorded with terms_version/terms_accepted_at below.
-    if (acceptTerms !== true) {
-      return res.json({
-        success: false,
-        error: 'Conferma di avere almeno 14 anni (o il permesso di un genitore) e di accettare i Termini'
-      });
-    }
+    if (acceptTerms !== true) return res.json({ success: false, error: TERMS_REQUIRED });
 
     const supabase = getDB();
 
@@ -132,6 +129,120 @@ router.post('/register', async (req, res) => {
     res.json({ success: true, data: { token, nickname, recoveryCode } });
   } catch (err) {
     return fail(res, err, 'auth/register');
+  }
+});
+
+// ── Guest accounts ("GIOCA SUBITO") ─────────────────────────────────────────
+// A real account row with a random "Ospite-12345" nickname and a random
+// password nobody knows: every game route works unchanged, the progress is
+// kept on the server, and /claim-guest later turns the same row into a normal
+// account (nickname + password), so nothing has to be moved. Guests are left
+// out of the public leaderboards and deleted after 30 days unused.
+const guestLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
+
+function randomGuestNickname() {
+  return `Ospite-${10000 + (randomBytes(4).readUInt32BE(0) % 90000)}`;
+}
+
+router.post('/guest', guestLimiter, async (req, res) => {
+  try {
+    // The GIOCA SUBITO button says that playing accepts the terms (14+)
+    if ((req.body || {}).acceptTerms !== true) return res.json({ success: false, error: TERMS_REQUIRED });
+    const supabase = getDB();
+    // Unusable on purpose: a guest signs in with the token, never a password
+    const hash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+    const now = new Date().toISOString();
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const nickname = randomGuestNickname();
+      const { data: user, error } = await supabase.from('users')
+        .insert({ nickname, password_hash: hash, is_guest: true, terms_version: TERMS_VERSION, terms_accepted_at: now })
+        .select('id').single();
+      if (error) {
+        if (isUniqueViolation(error)) continue;
+        throw new Error(error.message);
+      }
+      const token = signSession({ id: user.id, nickname, token_version: 0, is_guest: true });
+      return res.json({ success: true, data: { token, nickname, guest: true } });
+    }
+    return res.json({ success: false, error: 'Riprova tra un attimo' });
+  } catch (err) {
+    return fail(res, err, 'auth/guest');
+  }
+});
+
+// Tables that copy the nickname next to the user id (leaderboards, boards)
+const NICKNAME_COPIES = ['scores', 'daily_runs', 'challenges', 'challenge_entries', 'raid_hits'];
+
+// SALVA I PROGRESSI: the guest picks a nickname and a password; same account
+router.post('/claim-guest', authMiddleware, async (req, res) => {
+  try {
+    const { nickname, password, acceptTerms } = req.body || {};
+    const problem = credentialsProblem(nickname, password);
+    if (problem) return res.json({ success: false, error: problem });
+    if (acceptTerms !== true) return res.json({ success: false, error: TERMS_REQUIRED });
+
+    const supabase = getDB();
+    const { data: user, error } = await supabase.from('users')
+      .select('id, is_guest, token_version').eq('id', req.user.userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!user) return res.status(401).json({ success: false, error: 'Account non trovato.' });
+    if (!user.is_guest) return res.json({ success: false, error: 'Questo account è già registrato.' });
+
+    const { data: taken } = await supabase.from('users').select('id').eq('nickname', nickname).maybeSingle();
+    if (taken) return res.json({ success: false, error: 'Nickname già in uso' });
+
+    const recoveryCode = generateRecoveryCode();
+    const tokenVersion = (user.token_version || 0) + 1;
+    const { data: claimed, error: upErr } = await supabase.from('users')
+      .update({
+        nickname,
+        password_hash: await bcrypt.hash(password, 10),
+        recovery_hash: await hashRecoveryCode(recoveryCode),
+        is_guest: false,
+        token_version: tokenVersion,
+        terms_version: TERMS_VERSION,
+        terms_accepted_at: new Date().toISOString()
+      })
+      .eq('id', user.id).eq('is_guest', true)
+      .select('id');
+    if (upErr) {
+      if (isUniqueViolation(upErr)) return res.json({ success: false, error: 'Nickname già in uso' });
+      throw new Error(upErr.message);
+    }
+    if (!claimed || claimed.length !== 1) return res.json({ success: false, error: 'Questo account è già registrato.' });
+
+    // Copies of the old "Ospite-..." name: best effort, the account is already saved
+    for (const table of NICKNAME_COPIES) {
+      try {
+        const { error: copyErr } = await supabase.from(table).update({ nickname }).eq('user_id', user.id);
+        if (copyErr) console.warn(`[auth/claim-guest] ${table} nickname not updated:`, copyErr.message);
+      } catch (e) {
+        console.warn(`[auth/claim-guest] ${table} nickname not updated:`, e && e.message);
+      }
+    }
+
+    const token = signSession({ id: user.id, nickname, token_version: tokenVersion });
+    return res.json({ success: true, data: { token, nickname, recoveryCode } });
+  } catch (err) {
+    return fail(res, err, 'auth/claim-guest');
+  }
+});
+
+// A guest has no password: deleting the account only needs the confirmation
+router.delete('/guest', authMiddleware, async (req, res) => {
+  try {
+    if ((req.body || {}).confirmation !== 'ELIMINA') {
+      return res.status(400).json({ success: false, error: 'Conferma la cancellazione.' });
+    }
+    const { data: deleted, error } = await getDB().from('users')
+      .delete().eq('id', req.user.userId).eq('is_guest', true).select('id');
+    if (error) throw new Error(error.message);
+    if (!deleted || deleted.length !== 1) {
+      return res.status(409).json({ success: false, error: 'Questo account non è un ospite: usa ELIMINA ACCOUNT con la password.' });
+    }
+    return res.json({ success: true });
+  } catch (err) {
+    return fail(res, err, 'auth/delete-guest');
   }
 });
 
@@ -325,7 +436,7 @@ router.get('/me', async (req, res) => {
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at, token_version, terms_version')
+      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at, token_version, terms_version, is_guest')
       .eq('id', decoded.userId)
       .maybeSingle();
 
@@ -334,8 +445,11 @@ router.get('/me', async (req, res) => {
     if (!tokenVersionMatches(decoded, user)) return res.json({ success: false, error: 'Sessione non valida' });
     await touchLastSeen(supabase, user.id);
 
-    const { token_version: _tv, terms_version: termsVersion, ...profile } = user;
-    res.json({ success: true, data: { ...profile, termsOutdated: termsVersion !== TERMS_VERSION } });
+    const { token_version: _tv, terms_version: termsVersion, is_guest: isGuest, ...profile } = user;
+    const data = { ...profile, guest: !!isGuest, termsOutdated: termsVersion !== TERMS_VERSION };
+    // A guest's token is the only key to the account: renew it on every start
+    if (isGuest) data.token = signSession(user);
+    res.json({ success: true, data });
   } catch (err) {
     res.json({ success: false, error: 'Sessione non valida' });
   }
@@ -421,7 +535,7 @@ router.post('/accept-terms', authMiddleware, async (req, res) => {
 // would only help an attacker who got hold of the file.
 const EXPORT_TABLES = [
   'user_abilities', 'user_skins', 'achievements', 'scores', 'user_season_pass',
-  'user_mission_progress'
+  'user_mission_progress', 'challenges', 'challenge_entries', 'raid_hits'
 ];
 const EXPORT_HIDDEN_USER_FIELDS = ['password_hash', 'recovery_hash', 'run_id'];
 const exportLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
