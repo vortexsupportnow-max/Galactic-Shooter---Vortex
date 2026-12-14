@@ -244,6 +244,21 @@ function showSeasonPass() {
   loadSeasonPass();
 }
 
+// One "claim everything" button, shared by the pass and the missions: a big
+// yellow bar with a gift, a count and a light sweep while something is ready.
+function claimAllButtonHtml(id, count, what) {
+  const ready = count > 0;
+  return `
+    <button id="${id}" class="claim-all ${ready ? 'is-ready' : ''}" ${ready ? '' : 'disabled'}>
+      <span class="claim-all-icon">[[gift]]</span>
+      <span class="claim-all-text">
+        <b>${ready ? 'RISCATTA TUTTO' : 'TUTTO RISCATTATO'}</b>
+        <small>${ready ? `${count} ${what} ${count === 1 ? 'pronta' : 'pronte'}` : 'Niente da ritirare per ora'}</small>
+      </span>
+      ${ready ? `<span class="claim-all-count">${count}</span>` : ''}
+    </button>`;
+}
+
 async function loadSeasonPass() {
   const content = document.getElementById('pass-content');
   content.innerHTML = '<div class="loading">CARICAMENTO…</div>';
@@ -277,6 +292,17 @@ async function loadSeasonPass() {
       <button class="btn btn-ghost pass-replay-intro-btn" id="pass-replay-intro">[[play]] RIVEDI INTRO STAGIONE</button>
     </div>
   `;
+
+  const readyCount = (data.tiers || []).filter(t =>
+    pulsar >= t.pulsar && !claimed.includes(`tier_${t.tier}`) && !(t.part === 2 && !data.part2)).length;
+  content.insertAdjacentHTML('beforeend', `<div class="claim-all-row">${claimAllButtonHtml('claimAllPassBtn', readyCount, 'ricompense')}</div>`);
+  const claimAllPassBtn = document.getElementById('claimAllPassBtn');
+  if (claimAllPassBtn && readyCount > 0) {
+    claimAllPassBtn.addEventListener('click', async () => {
+      claimAllPassBtn.disabled = true;
+      try { await claimAllPassTiers(); } finally { claimAllPassBtn.disabled = false; }
+    });
+  }
 
   const replayBtn = document.getElementById('pass-replay-intro');
   if (replayBtn) replayBtn.addEventListener('click', () => showSeasonIntro(data));
@@ -334,6 +360,19 @@ async function claimPassTier(tier) {
   }
 }
 
+async function claimAllPassTiers() {
+  const res = await apiFetch('/game/claim-all-pass-tiers', { method: 'POST' });
+  if (res.success) {
+    const list = (res.data.rewardDescs || []).map(d => `${d}`).join('\n');
+    arcadeAlert(`[[check]] Riscattati ${res.data.tiers.length} tier del pass!\n\n${list}`);
+    loadSeasonPass();
+    updateCurrency();
+  } else {
+    arcadeAlert(res.error || 'Niente da riscattare');
+    loadSeasonPass();
+  }
+}
+
 // ── Missions Screen ──────────────────────────────────────────────────────────
 
 function showMissions() {
@@ -371,11 +410,7 @@ async function loadMissions() {
   content.innerHTML = `
     <div class="missions-week-info">[[calendar]] ${data.started === false ? `Le missioni partono il ${shortItalianDate(data.season_start)}` : `Settimana ${currentWeek} / 7`} · [[bolt]] ${formatNumber(data.pulsar || 0)} Pulsar totali</div>
     ${allBanner}
-    <div class="missions-actions">
-      <button id="claimAllMissionsBtn" class="btn btn-season mission-claim-all-btn" ${claimableCount > 0 ? '' : 'disabled'}>
-        RISCATTA TUTTE (${claimableCount})
-      </button>
-    </div>
+    <div class="claim-all-row">${claimAllButtonHtml('claimAllMissionsBtn', claimableCount, 'missioni')}</div>
   `;
   const claimAllMissionsBtn = document.getElementById('claimAllMissionsBtn');
   if (claimAllMissionsBtn && claimableCount > 0) {

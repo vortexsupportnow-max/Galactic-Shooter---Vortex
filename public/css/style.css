@@ -1794,15 +1794,6 @@ html, body {
   color: var(--cyan);
   padding: 0.4rem 0;
 }
-.missions-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-.mission-claim-all-btn {
-  width: auto !important;
-  padding: 0.4rem 0.75rem !important;
-  font-size: 0.38rem !important;
-}
 .missions-list {
   display: flex;
   flex-direction: column;
@@ -3305,10 +3296,13 @@ body.has-nav .screen.active .screen-title { text-align: left; flex: 0 1 auto; }
   .app-nav-btn.is-on::before { display: none; }
   .app-nav-btn.is-on .pxi { filter: brightness(0.25); }
   .app-nav-dot { top: 50%; right: 10px; margin-top: -4px; }
-  .app-nav-extra { display: flex; flex-direction: column; gap: 2px; margin-top: auto; }
-  .app-nav-link { background: none; border: 0; color: #8f97cf; font: inherit; font-size: 7px; text-align: left; padding: 8px 12px; cursor: pointer; }
-  .app-nav-link .pxi { width: 12px; height: 12px; margin-right: 6px; }
-  .app-nav-link:hover, .app-nav-link:focus-visible { color: #7ef0ff; outline: none; }
+  .app-nav-extra { display: flex; flex-direction: column; gap: 4px; margin-top: auto; padding-top: 12px; border-top: 2px solid #2a2a5e; }
+  .app-nav-link { display: flex; align-items: center; gap: 12px; background: none; border: 2px solid transparent; color: #aab2e6; font: inherit; font-size: 9px; text-align: left; padding: 10px 12px; cursor: pointer; }
+  .app-nav-link .pxi { width: 16px; height: 16px; margin: 0; flex: 0 0 auto; }
+  .app-nav-link:hover, .app-nav-link:focus-visible { color: #7ef0ff; background: #15123a; outline: none; }
+  .app-nav-link.has-news { color: #f2c14e; }
+  .app-nav-quit { white-space: nowrap; line-height: 1.4; margin-top: 6px; color: #ff8aa0; border-color: #4a1830; background: #1a0c22; }
+  .app-nav-quit:hover, .app-nav-quit:focus-visible { color: #fff; background: #5a1630; border-color: #ff4d6d; }
   body.has-nav .screen.active { padding-bottom: 16px; padding-left: var(--rail-w); }
   body.has-nav #screen-menu.arcade.active { padding-bottom: 0; padding-left: var(--rail-w); }
   body.has-nav #btn-topbar-profile, body.has-nav #btn-topbar-news, body.has-nav #btn-topbar-settings { display: none; }
@@ -3600,3 +3594,50 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .share-status { margin: 0; min-height: 10px; font-family: 'Press Start 2P', monospace; font-size: 6px; line-height: 1.8; color: #4cffb0; text-align: center; word-break: break-all; }
 .chl-sub { font-size: 7px; color: #8f97cf; }
 .raid-wrap .cmp-label, #challenge-body .cmp-label { margin-top: 8px; }
+
+
+/* ── CLAIM ALL (pass + missions) ─────────────────────────────────────────── */
+.claim-all-row { margin: 12px 0 14px; }
+.claim-all {
+  position: relative; overflow: hidden; width: 100%;
+  display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+  font-family: 'Press Start 2P', monospace; text-align: left; cursor: pointer;
+  color: #0c0a1f; background: linear-gradient(#ffe9a8 0 3px, #f2c14e 3px calc(100% - 5px), #9a6a1a calc(100% - 5px));
+  border: 2px solid #0c0a1f; box-shadow: 0 0 0 2px #f2c14e, 4px 4px 0 2px #0c0a1f;
+  transition: transform 0.08s steps(2);
+}
+.claim-all.is-ready { animation: claim-all-glow 1.2s steps(2) infinite; }
+.claim-all.is-ready::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-20deg); animation: claim-all-sweep 2.4s ease-in-out infinite; pointer-events: none;
+}
+.claim-all:hover:not(:disabled) { filter: brightness(1.08); }
+.claim-all:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 0 0 0 2px #f2c14e, 2px 2px 0 2px #0c0a1f; }
+.claim-all-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; background: #0c0a1f; border: 2px solid #9a6a1a; }
+.claim-all-icon .pxi { width: 26px; height: 26px; margin: 0; }
+.claim-all.is-ready .claim-all-icon .pxi { animation: claim-all-hop 0.9s steps(2) infinite; }
+.claim-all-text { display: flex; flex-direction: column; gap: 7px; flex: 1 1 auto; min-width: 0; }
+.claim-all-text b { font-size: 12px; letter-spacing: 1px; }
+.claim-all-text small { font-size: 7px; color: #5a3a08; line-height: 1.4; }
+.claim-all-count {
+  flex: 0 0 auto; min-width: 34px; padding: 8px 6px; text-align: center; font-size: 12px;
+  color: #fff; background: #ff3fa4; border: 2px solid #0c0a1f; box-shadow: 2px 2px 0 #0c0a1f;
+}
+.claim-all:disabled { cursor: default; color: #8f97cf; background: #15123a; box-shadow: 0 0 0 2px #2a2a5e; animation: none; }
+.claim-all:disabled .claim-all-icon { border-color: #2a2a5e; filter: grayscale(1) brightness(0.7); }
+.claim-all:disabled .claim-all-text small { color: #6a70a8; }
+@keyframes claim-all-glow { 50% { box-shadow: 0 0 0 2px #ffe9a8, 4px 4px 0 2px #0c0a1f, 0 0 18px 2px rgba(242, 193, 78, 0.55); } }
+@keyframes claim-all-sweep { 0%, 55% { left: -40%; } 100% { left: 130%; } }
+@keyframes claim-all-hop { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .claim-all.is-ready, .claim-all.is-ready::after, .claim-all.is-ready .claim-all-icon .pxi { animation: none; }
+}
+
+/* ── QUIT SCREEN ─────────────────────────────────────────────────────────── */
+.quit-screen { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: #07061a; }
+.quit-screen.hidden { display: none; }
+.quit-box { max-width: 460px; padding: 32px 26px; text-align: center; background: #120e30; border: 2px solid #464c8a; box-shadow: 0 0 0 2px #0c0a1f; }
+.quit-icon .pxi { width: 48px; height: 48px; }
+.quit-box h2 { margin: 18px 0 16px; font-size: 16px; color: #f2c14e; }
+.quit-box p { margin: 0 0 24px; font-size: 9px; line-height: 1.8; color: #c9d3ff; }

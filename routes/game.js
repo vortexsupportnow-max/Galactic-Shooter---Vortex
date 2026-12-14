@@ -1594,6 +1594,43 @@ router.post('/claim-pass-tier', userLock('claim-pass-tier'), async (req, res) =>
   }
 });
 
+// Every tier the player has the Pulsar for (and that is open: part 2 waits for
+// its date), claimed in one write. Same checks as /claim-pass-tier.
+router.post('/claim-all-pass-tiers', userLock('claim-pass-tier'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: passRow } = await supabase.from('user_season_pass')
+      .select('pulsar, claimed_tiers')
+      .eq('user_id', userId)
+      .eq('season_id', SEASON_ID)
+      .maybeSingle();
+    if (!passRow) return res.json({ success: false, error: 'Nessun dato del pass' });
+
+    const claimedTiers = passRow.claimed_tiers || [];
+    const part2 = S.isPart2();
+    const ready = PASS_TIERS.filter(t =>
+      !claimedTiers.includes(`tier_${t.tier}`) &&
+      passRow.pulsar >= t.pulsar &&
+      (t.part !== 2 || part2));
+    if (!ready.length) return res.json({ success: false, error: 'Nessun livello del pass da riscattare' });
+
+    const { error: claimErr } = await supabase.from('user_season_pass')
+      .update({ claimed_tiers: [...claimedTiers, ...ready.map(t => `tier_${t.tier}`)] })
+      .eq('user_id', userId)
+      .eq('season_id', SEASON_ID);
+    if (claimErr) throw new Error(claimErr.message);
+
+    const items = await grantRewards(supabase, userId, ready.map(t => t.reward));
+    res.json({
+      success: true,
+      data: { tiers: ready.map(t => t.tier), rewards: items, rewardDescs: items.map(i => i.description) }
+    });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
 // ── Advent calendar ───────────────────────────────────────────────────────────
 // Box n opens on its own day and stays openable for ADVENT_GRACE_DAYS more.
 router.post('/open-advent', userLock('open-advent'), async (req, res) => {

@@ -250,7 +250,7 @@
         <button class="arc-link" id="btn-topbar-profile">PROFILO</button>
         <button class="arc-link" id="btn-topbar-news">NOVITÀ</button>
         <button class="arc-link" id="btn-topbar-settings">OPZIONI</button>
-        <button class="arc-link" id="btn-logout">ESCI</button>
+        <button class="arc-link" id="btn-logout">DISCONNETTI</button>
         <a class="arc-link" href="/privacy" target="_blank" rel="noopener">PRIVACY</a>
         <a class="arc-link" href="/termini" target="_blank" rel="noopener">TERMINI</a>
         <span class="arc-copy">© 2026 MOONPIXELS</span>
@@ -367,6 +367,13 @@
               <li>Si può giocare senza registrarsi, come ospite</li>
               <li>SALVA I PROGRESSI quando vuoi: scegli nickname e password e tieni tutto quello che hai guadagnato</li>
               <li>Gli ospiti non compaiono in classifica e la loro sfida del giorno è solo allenamento</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">PICCOLI MIGLIORAMENTI</div>
+            <ul>
+              <li>RISCATTA TUTTO anche nel pass, con un pulsante nuovo (lo stesso delle missioni)</li>
+              <li>Da PC: menu laterale più leggibile e nuovo pulsante ESCI DAL GIOCO</li>
             </ul>
           </div>
           <div class="patchnotes-section">
@@ -811,8 +818,19 @@
         <button class="app-nav-link" data-nav-act="profile">[[medal]] PROFILO</button>
         <button class="app-nav-link" data-nav-act="news">[[calendar]] NOVITÀ</button>
         <button class="app-nav-link" data-nav-act="settings">[[gear]] OPZIONI</button>
+        <button class="app-nav-link app-nav-quit" data-nav-act="quit">[[power]] ESCI DAL GIOCO</button>
       </div>
     </nav>
+
+    <!-- "ESCI DAL GIOCO" (PC rail): a browser tab can't always be closed by the page -->
+    <div id="quit-screen" class="quit-screen hidden" role="dialog" aria-modal="true" aria-labelledby="quit-title">
+      <div class="quit-box">
+        <div class="quit-icon">[[power]]</div>
+        <h2 id="quit-title">A PRESTO, PILOTA!</h2>
+        <p>Il gioco è fermo e i tuoi progressi sono salvati. Ora puoi chiudere questa finestra.</p>
+        <button class="btn btn-primary" id="quit-back">[[play]] TORNA A GIOCARE</button>
+      </div>
+    </div>
 
     <!-- Ability Slot Selection Overlay -->
     <div id="slot-select-overlay" class="overlay hidden">

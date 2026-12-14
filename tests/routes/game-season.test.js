@@ -201,6 +201,25 @@ describe('pass tiers', () => {
     expect(skin).toBeTruthy();
     expect((await post('/claim-pass-tier', { tier: 30 })).body.success).toBe(false);
   });
+
+  it('claims every ready tier at once, leaving part 2 for its date', async () => {
+    setDay('2026-12-20');
+    const S = require('../../lib/season');
+    const pulsar = S.PASS_TIERS.find(t => t.tier === 20).pulsar;
+    await db.from('user_season_pass').insert({ user_id: userId, season_id: 'winter_2027', pulsar, claimed_tiers: ['tier_3'] });
+    const res = await post('/claim-all-pass-tiers');
+    expect(res.body.success).toBe(true);
+    const expected = S.PASS_TIERS.filter(t => t.part !== 2 && t.tier !== 3 && t.pulsar <= pulsar).map(t => t.tier);
+    expect(res.body.data.tiers).toEqual(expected);
+    expect(res.body.data.rewardDescs).toHaveLength(expected.length);
+    expect((await post('/claim-all-pass-tiers')).body.success).toBe(false);
+
+    setDay('2026-12-28');
+    const again = await post('/claim-all-pass-tiers');
+    expect(again.body.data.tiers.every(t => t >= 16 && t <= 20)).toBe(true);
+    const { data: row } = await db.from('user_season_pass').select('claimed_tiers').eq('user_id', userId).maybeSingle();
+    expect(row.claimed_tiers).toHaveLength(20);
+  });
 });
 
 describe('upgrade tokens', () => {

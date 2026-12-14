@@ -22,6 +22,9 @@ const PixelIcons = (function () {
     share: [
       '.....cccc.', '.......cc.', '......c.c.', '.....c..c.', '....c.....',
       's..c....s.', 's.......s.', 's.......s.', 'sssssssss.', '..........'],
+    power: [
+      '....rr....', '.rR.rR.rR.', 'rR..rR..rR', 'r...rR...r', 'r........r',
+      'r........r', 'rR......rR', '.rR....rR.', '..rrrrrR..', '..........'],
     coin: [
       '...yyyy...', '..yllyyy..', '.ylyyyyyY.', 'ylyyYYyyyY', 'ylyYlyYyyY',
       'yyyYlyYyyY', 'yyyyYYyyyY', '.yyyyyyyY.', '..YyyyyY..', '...YYYY...'],

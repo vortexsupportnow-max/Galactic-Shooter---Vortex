@@ -22,8 +22,28 @@
   const ACT = {
     profile: () => showProfile(),
     news: () => openPatchNotes(),
-    settings: () => openSettings()
+    settings: () => openSettings(),
+    quit: () => quitGame()
   };
+
+  // A page may close only a window it opened (or an installed app window), so
+  // try that first and otherwise stop everything behind a goodbye screen.
+  function quitGame() {
+    if (window.Fullscreen) Fullscreen.exit();
+    if (typeof Music !== 'undefined') Music.stop();
+    const screen = document.getElementById('quit-screen');
+    try { window.close(); } catch (e) {}
+    setTimeout(() => {
+      if (window.closed || !screen) return;
+      screen.classList.remove('hidden');
+      document.getElementById('quit-back').focus();
+    }, 250);
+  }
+  const quitBack = document.getElementById('quit-back');
+  if (quitBack) quitBack.addEventListener('click', () => {
+    document.getElementById('quit-screen').classList.add('hidden');
+    if (typeof Music !== 'undefined') Music.play('menu');
+  });
 
   nav.querySelectorAll('[data-nav]').forEach(btn => {
     btn.addEventListener('click', () => {
