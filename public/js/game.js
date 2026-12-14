@@ -599,7 +599,9 @@ class GalacticGame {
       // campaign tasks: ship parts drop in classic runs once Bullone's tasks are open
       partsHunt: !!opts.partsHunt,
       partsCollected: 0,
-      bossKills: []
+      bossKills: [],
+      // "batti il mio record" link: { code, target, nickname } (social.js)
+      challenge: opts.challenge || null
     };
 
     this._spawnWave(1);
@@ -803,6 +805,14 @@ class GalacticGame {
 
     if (gs.waveAnnounce > 0) gs.waveAnnounce -= dt;
     if (!gs.waveComplete) gs.waveTime += dt;
+
+    // Score of a share-link challenge beaten mid-run
+    if (gs.challenge && !gs.challenge.mine && !gs.challengeBeaten && gs.score > gs.challenge.target) {
+      gs.challengeBeaten = true;
+      gs.floaters.add(240, 330, 'SFIDA VINTA!', '#4cffb0', 12, 1800);
+      gs.particles.emit(240, 330, 40, '#4cffb0', { speed: 6, decay: 0.02 });
+      Sounds.levelup();
+    }
 
     // Personal best beaten mid-run
     if (!gs.recordBroken && gs.bestScore > 0 && gs.score > gs.bestScore) {
@@ -2173,7 +2183,10 @@ class GalacticGame {
     }
 
     if (!gs.gameOver) this.hud.draw(ctx, gs, this);
-    if (gs.campaign || gs.daily) this._renderObjective(ctx, gs, now);
+    if (gs.campaign || gs.daily || gs.raid) this._renderObjective(ctx, gs, now);
+    else if (gs.challenge && !gs.gameOver && typeof drawChallengeTarget === 'function') {
+      drawChallengeTarget(ctx, gs, gs.challenge.nickname, gs.challenge.target, gs.boss ? 62 : 54);
+    }
 
     if (gs.perkChoice && !gs.gameOver) this._renderPerkChoice(ctx, gs, now);
     else this._renderAnnouncements(ctx, gs, now);
@@ -2324,6 +2337,11 @@ class GalacticGame {
       ctx.fillStyle = '#ff6688';
       ctx.fillText(gs.saveError, 240, y); y += 18;
     }
+    if (gs.challengeResult) {
+      const c = gs.challengeResult;
+      ctx.fillStyle = c.beaten ? '#4cffb0' : '#7ef0ff';
+      ctx.fillText(c.beaten ? `SFIDA VINTA · ${c.rank}° SU ${c.total}` : `SFIDA: ${c.rank}° SU ${c.total} · DA BATTERE ${formatNumber(c.target)}`, 240, y); y += 18;
+    }
     if (gs.tasksChanged) {
       ctx.fillStyle = '#4cffb0';
       ctx.fillText('INCARICHI AGGIORNATI · CAMPAGNA', 240, y); y += 18;
@@ -2374,7 +2392,8 @@ class GalacticGame {
           parts: gs.partsCollected || 0,
           bossKills: gs.bossKills || [],
           medals: gs.medalsCollected,
-          weaponMax: gs.reachedWeaponMax === true
+          weaponMax: gs.reachedWeaponMax === true,
+          challenge: gs.challenge ? gs.challenge.code : undefined
         })
       });
       if (res.success) {
@@ -2382,6 +2401,7 @@ class GalacticGame {
         gs.coinsEarned = res.data.coinsEarned;
         gs.gemsEarned  = res.data.gemsEarned;
         gs.tasksChanged = res.data.tasksChanged === true;
+        gs.challengeResult = res.data.challenge || null;
         gs.newAchievements = (res.data.newAchievements || [])
           .map(id => (typeof ACHIEVEMENT_DEFS !== 'undefined' && ACHIEVEMENT_DEFS.find(a => a.id === id)) || { name: id });
       } else if (getToken()) {
@@ -2389,12 +2409,19 @@ class GalacticGame {
       }
     }
 
+    // CONDIVIDI / SALVA I PROGRESSI under the canvas GAME OVER (social.js)
+    if (typeof GameOverActions !== 'undefined' && this.gs === gs) GameOverActions.show(gs);
+    const challenge = gs.challenge;
+
     const returnHandler = () => {
       document.removeEventListener('keydown', returnHandler);
       this.canvas.removeEventListener('click', returnHandler);
       this.canvas.removeEventListener('touchend', returnHandler);
+      if (typeof GameOverActions !== 'undefined') GameOverActions.hide();
       this.stop();
-      if (window.showMainMenu) window.showMainMenu();
+      // a run started from a challenge goes back to that challenge
+      if (challenge && typeof ChallengeUI !== 'undefined') ChallengeUI.open(challenge.code);
+      else if (window.showMainMenu) window.showMainMenu();
     };
     setTimeout(() => {
       document.addEventListener('keydown', returnHandler);

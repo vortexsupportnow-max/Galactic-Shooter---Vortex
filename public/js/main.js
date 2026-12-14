@@ -212,8 +212,10 @@ async function init() {
     const res = await apiFetch('/auth/me');
     if (res.success) {
       setNickname(res.data.nickname);
-      showMainMenu();
-      runWelcomeFlow();
+      setGuest(!!res.data.guest);
+      // a guest's token is the account: the server renews it on every start
+      if (res.data.token) setToken(res.data.token);
+      afterSignIn();
       return;
     } else {
       clearToken();

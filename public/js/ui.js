@@ -48,6 +48,7 @@ function showMainMenu() {
   showScreen('menu');
   const nick = getNickname();
   document.getElementById('menu-nickname').textContent = nick || '???';
+  if (typeof GuestUI !== 'undefined') GuestUI.syncMenu();
   updateCurrency();
   refreshWheelStatus();
   updateStreakButton();
@@ -787,9 +788,12 @@ function initMenuHandlers() {
   document.getElementById('btn-base-daily')?.addEventListener('click', () => document.getElementById('mode-btn-daily').click());
   document.getElementById('btn-wheel').addEventListener('click', openWheelOverlay);
   document.getElementById('shop-fionda-btn')?.addEventListener('click', openWheelOverlay);
-  document.getElementById('btn-logout').addEventListener('click', () => {
+  document.getElementById('btn-logout').addEventListener('click', async () => {
+    // A guest has no password: leaving loses the account on this device
+    if (isGuest() && !(await arcadeConfirm('Stai giocando come ospite: se esci perdi monete, abilità e record. Prima salva i progressi con un nickname e una password.', 'ESCI COMUNQUE', 'ANNULLA'))) return;
     clearToken();
     setNickname('');
+    setGuest(false);
     showLoginScreen();
   });
 
@@ -806,7 +810,7 @@ function initMenuHandlers() {
 
 // ===== PATCH NOTES =====
 // Bump this when the notes in index.html change: it re-arms the "unread" dot.
-const PATCH_NOTES_VERSION = 'v4_1';
+const PATCH_NOTES_VERSION = 'v4_2';
 
 function patchNotesSeenKey() {
   return `gs_patchnotes_seen_${PATCH_NOTES_VERSION}`;
@@ -855,8 +859,11 @@ function initModeSelectHandlers() {
     const skinVisual      = getSkinVisual(equippedSkin);
     const bestScore       = res.success ? (res.data.max_score || 0) : 0;
     const partsHunt       = res.success && res.data.parts_hunt === true;
+    // set by the challenge screen (social.js) just before it presses GIOCA
+    const challenge = window.pendingRunChallenge || null;
+    window.pendingRunChallenge = null;
     showScreen('game');
-    startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore, partsHunt });
+    startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore, partsHunt, challenge });
   });
 
   document.getElementById('mode-btn-campaign').addEventListener('click', () => {
@@ -873,6 +880,12 @@ function initModeSelectHandlers() {
 // ===== SETTINGS =====
 function openSettings() {
   document.getElementById('settings-overlay').classList.remove('hidden');
+  // A guest has no password yet: no password buttons, SALVA I PROGRESSI instead
+  if (!window.SANDBOX) {
+    const guest = isGuest();
+    ['btn-change-password', 'btn-logout-all'].forEach(id => { const b = document.getElementById(id); if (b) b.hidden = guest; });
+    document.getElementById('btn-settings-guest-save')?.classList.toggle('hidden', !guest);
+  }
   const vol = Math.round((window.audioVolume ?? 1) * 100);
   document.getElementById('settings-volume').value = vol;
   const valEl = document.getElementById('settings-volume-val');

@@ -5,7 +5,7 @@
 //   with fresh files on a slow connection).
 // - Fonts and icons never change: cache first.
 // Bump VERSION to drop old caches.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `lunar-mission-${VERSION}`;
 const SHELL = ['/', '/css/style.css', '/css/fonts.css', '/manifest.webmanifest', '/icons/icon-192.png'];
 

@@ -68,6 +68,7 @@
 
   let dailyTimer = 0;
   async function refreshTiles() {
+    if (typeof RaidUI !== 'undefined') RaidUI.refreshTile().catch(() => {});
     const camp = document.getElementById('base-campaign-sub');
     const daily = document.getElementById('base-daily-sub');
     try {

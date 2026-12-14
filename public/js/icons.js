@@ -19,6 +19,9 @@ const PixelIcons = (function () {
   };
 
   const ICONS = {
+    share: [
+      '.....cccc.', '.......cc.', '......c.c.', '.....c..c.', '....c.....',
+      's..c....s.', 's.......s.', 's.......s.', 'sssssssss.', '..........'],
     coin: [
       '...yyyy...', '..yllyyy..', '.ylyyyyyY.', 'ylyyYYyyyY', 'ylyYlyYyyY',
       'yyyYlyYyyY', 'yyyyYYyyyY', '.yyyyyyyY.', '..YyyyyY..', '...YYYY...'],

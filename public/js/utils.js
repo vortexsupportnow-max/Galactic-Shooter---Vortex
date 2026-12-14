@@ -6,6 +6,9 @@ function setToken(t) { localStorage.setItem('gs_token', t); }
 function clearToken()  { localStorage.removeItem('gs_token'); }
 function getNickname() { return localStorage.getItem('gs_nickname'); }
 function setNickname(n) { localStorage.setItem('gs_nickname', n); }
+// Guest account (GIOCA SUBITO): no password yet, see social.js GuestUI
+function isGuest() { try { return localStorage.getItem('gs_guest') === '1'; } catch (e) { return false; } }
+function setGuest(on) { try { on ? localStorage.setItem('gs_guest', '1') : localStorage.removeItem('gs_guest'); } catch (e) { /* private mode */ } }
 
 // ===== AUDIO SETTINGS =====
 window.audioVolume = parseFloat(localStorage.getItem('gs_audio_volume') || '1.0');
@@ -153,8 +156,11 @@ function isWinterPart2() {
 // Earned badges shown next to a nickname (leaderboards, menu, profile).
 // Only known ids are rendered, so nothing user-supplied reaches the markup.
 const PILOT_BADGES = {
-  og26:    { label: 'OG 26',    title: 'Streak invernale completata · WELCOME 2027' },
-  pioneer: { label: 'PIONIERE', title: 'In volo prima del rilancio di dicembre 2026' }
+  og26:     { label: 'OG 26',       title: 'Streak invernale completata · WELCOME 2027' },
+  pioneer:  { label: 'PIONIERE',    title: 'In volo prima del rilancio di dicembre 2026' },
+  raid:     { label: 'RAID',        title: 'Ha colpito un boss della comunità abbattuto' },
+  raid_top: { label: 'TOP 10 RAID', title: 'Tra i 10 piloti con più danni in un Raid Lunare vinto' },
+  raid_mvp: { label: 'MVP RAID',    title: 'Primo per danni in un Raid Lunare vinto' }
 };
 
 function badgeHtml(badges) {

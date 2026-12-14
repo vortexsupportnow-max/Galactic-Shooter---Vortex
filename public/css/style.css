@@ -3532,3 +3532,71 @@ body.has-nav .screen.active .screen-title { text-align: left; flex: 0 1 auto; }
 .app-nav-link.has-news::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; background: #ff3fa4; vertical-align: 1px; }
 /* PC: the full-screen button sits bottom-left so it never covers the SCORE panel */
 body.hud-wide .fs-btn { top: auto; bottom: 14px; }
+
+/* ===== SOCIAL UPDATE (Dec 2026): guests, share card, challenges, raid ===== */
+.guest-start { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.guest-btn { font-size: 13px; padding: 16px 10px; }
+.guest-btn .pxi { width: 14px; height: 14px; vertical-align: -2px; filter: brightness(0.2); }
+.guest-note { margin: 0; font-family: 'Press Start 2P', monospace; font-size: 6px; line-height: 1.9; color: #8f97cf; text-align: center; }
+.guest-note a { color: #7ef0ff; }
+.auth-or { display: flex; align-items: center; gap: 8px; margin: 4px 0 -2px; font-family: 'Press Start 2P', monospace; font-size: 6px; color: #ff3fa4; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 2px; background: #2a2a5a; }
+.challenge-invite { padding: 12px 10px; text-align: center; font-family: 'Press Start 2P', monospace; background: #0c0a1f; border: 2px solid #f2c14e; box-shadow: 0 0 0 2px #000, 0 0 18px rgba(242, 193, 78, 0.35); }
+.challenge-invite .ci-k { font-size: 8px; color: #ff3fa4; }
+.challenge-invite .ci-v { margin: 10px 0 8px; font-size: 20px; color: #fff; text-shadow: 3px 3px 0 #000; }
+.challenge-invite .ci-s { font-size: 6px; color: #7ef0ff; line-height: 1.8; }
+
+.hub-guest {
+  align-self: flex-start; padding: 5px 7px; font-family: 'Press Start 2P', monospace; font-size: 6px;
+  color: #0c0a1f; background: #f2c14e; border: 2px solid #0c0a1f; box-shadow: 0 0 0 2px #f2c14e; cursor: pointer;
+  animation: guestPulse 2.4s steps(2) infinite;
+}
+.hub-guest.hidden { display: none; }
+@keyframes guestPulse { 50% { box-shadow: 0 0 0 2px #fff; } }
+
+/* BASE: the raid tile spans both columns */
+#screen-menu.arcade .base-tile--raid { grid-column: 1 / -1; min-height: 0; border-color: #8a1460; }
+#screen-menu.arcade .base-tile--raid.is-ready { border-color: #ff3fa4; box-shadow: 0 0 0 2px #0c0a1f, 0 0 14px rgba(255, 63, 164, 0.35); }
+
+/* challenge + raid screens */
+.chl-head { text-align: center; display: flex; flex-direction: column; gap: 8px; }
+.chl-target { font-size: 24px; color: #fff; text-shadow: 3px 3px 0 #000, 0 0 14px rgba(126, 240, 255, 0.4); }
+.chl-what { padding: 8px 10px; font-size: 7px; line-height: 2; text-align: center; color: #7ef0ff; background: #0b0e2e; border: 2px solid #3a4278; }
+.chl-owner { font-size: 5px; color: #ff3fa4; vertical-align: 1px; }
+#challenge-body .btn .pxi, #raid-body .btn .pxi, #share-overlay .btn .pxi, .gameover-actions .pxi, .cmp-result .btn .pxi { width: 11px; height: 11px; vertical-align: -1px; }
+
+.raid-boss { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #0b0e2e; border: 2px solid #8a1460; box-shadow: 0 0 0 2px #000; }
+.raid-portrait-wrap { display: flex; justify-content: center; }
+.raid-portrait { width: 100%; max-width: 380px; height: auto; image-rendering: pixelated; }
+.raid-name { text-align: center; font-size: 11px; color: #f2c14e; text-shadow: 2px 2px 0 #000; line-height: 1.6; }
+.raid-bar { height: 16px; background: #1a0a1e; border: 2px solid #000; box-shadow: 0 0 0 2px #ff3fa4; }
+.raid-bar i { display: block; height: 100%; background: linear-gradient(#ff8ac8 0 30%, #ff3fa4 30% 75%, #8a1460 75%); }
+.raid-bar.is-down { box-shadow: 0 0 0 2px #4cffb0; }
+.raid-bar-row { display: flex; justify-content: space-between; font-size: 7px; color: #e9ecff; }
+.raid-fighters { font-size: 6px; text-align: center; line-height: 1.8; }
+.raid-me { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.raid-me > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 4px; background: #120e30; border: 2px solid #464c8a; font-size: 6px; color: #ff3fa4; text-align: center; }
+.raid-me b { font-size: 10px; color: #fff; font-weight: normal; }
+.raid-pips { display: flex; gap: 4px; }
+.raid-pip { display: inline-block; width: 10px; height: 10px; background: #2a2a5a; border: 2px solid #000; }
+.raid-pip.is-on { background: #4cffb0; }
+
+/* GAME OVER buttons over the canvas */
+.gameover-actions {
+  position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); z-index: 6;
+  display: flex; flex-direction: column; gap: 8px; width: min(300px, 70vw);
+}
+.gameover-actions.hidden { display: none; }
+.gameover-actions .btn { margin: 0; }
+
+/* share overlay */
+.share-panel { width: min(420px, 94vw); max-height: 94vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.share-preview { display: flex; justify-content: center; min-height: 120px; align-items: center; }
+.share-canvas { width: 100%; max-width: 300px; height: auto; border: 2px solid #000; box-shadow: 0 0 0 2px #464c8a; }
+@media (max-height: 700px) { .share-canvas { max-width: 220px; } }
+.share-link { font-family: 'Press Start 2P', monospace; font-size: 7px; color: #7ef0ff; text-align: center; word-break: break-all; line-height: 1.7; }
+.share-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.share-row .btn { margin: 0; }
+.share-status { margin: 0; min-height: 10px; font-family: 'Press Start 2P', monospace; font-size: 6px; line-height: 1.8; color: #4cffb0; text-align: center; word-break: break-all; }
+.chl-sub { font-size: 7px; color: #8f97cf; }
+.raid-wrap .cmp-label, #challenge-body .cmp-label { margin-top: 8px; }

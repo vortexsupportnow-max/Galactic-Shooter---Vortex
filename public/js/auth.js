@@ -2,16 +2,27 @@
 
 function showLoginScreen() {
   showScreen('login');
+  if (typeof ChallengeUI !== 'undefined') ChallengeUI.showInvite();
   document.getElementById('login-error').textContent = '';
   document.getElementById('login-nickname').value = '';
   document.getElementById('login-password').value = '';
 }
 
-function showRegisterScreen() {
+// claim: a guest saving their progress (same form, same account row)
+let registerClaimMode = false;
+function showRegisterScreen(opts = {}) {
+  registerClaimMode = !!opts.claim;
   showScreen('register');
   document.getElementById('reg-error').textContent = '';
   document.getElementById('reg-nickname').value = '';
   document.getElementById('reg-password').value = '';
+  const accept = document.getElementById('reg-accept');
+  if (accept) accept.checked = false;
+  const title = document.getElementById('reg-title');
+  if (title) title.textContent = registerClaimMode ? 'SALVA I PROGRESSI' : 'NUOVO PILOTA';
+  const hint = document.getElementById('reg-claim-hint');
+  if (hint) hint.classList.toggle('hidden', !registerClaimMode);
+  document.getElementById('register-btn').textContent = registerClaimMode ? 'SALVA' : 'CREA';
 }
 
 function showRecoverScreen() {
@@ -89,9 +100,9 @@ async function handleRecover() {
     setToken(res.data.token);
     setNickname(res.data.nickname);
     // The used code is now dead — hand over the replacement before moving on
+    setGuest(false);
     if (res.data.recoveryCode) await showRecoveryCode(res.data.recoveryCode);
-    showMainMenu();
-    runWelcomeFlow();
+    afterSignIn();
   } else {
     errEl.textContent = res.error || 'RECUPERO FALLITO';
   }
@@ -101,7 +112,15 @@ function initAuthHandlers() {
   const deleteDialog = document.getElementById('delete-account-dialog');
   const deleteForm = document.getElementById('delete-account-form');
   let deleting = false;
-  document.getElementById('btn-delete-account').addEventListener('click', () => {
+  document.getElementById('btn-delete-account').addEventListener('click', async () => {
+    if (isGuest()) {
+      if (!(await arcadeConfirm('Eliminare l\'account ospite e tutti i progressi? Non si può annullare.', 'ELIMINA'))) return;
+      const res = await apiFetch('/auth/guest', { method: 'DELETE', body: JSON.stringify({ confirmation: 'ELIMINA' }) });
+      if (!res.success) { arcadeAlert(res.error || 'Eliminazione non riuscita. Riprova.'); return; }
+      clearToken(); setNickname(''); setGuest(false);
+      window.location.reload();
+      return;
+    }
     deleteForm.reset();
     document.getElementById('delete-account-error').textContent = '';
     deleteDialog.showModal();
@@ -151,7 +170,7 @@ function initAuthHandlers() {
   document.getElementById('reg-password').addEventListener('keydown', e => { if (e.key === 'Enter') handleRegister(); });
 
   document.getElementById('goto-register').addEventListener('click', showRegisterScreen);
-  document.getElementById('goto-login').addEventListener('click', showLoginScreen);
+  document.getElementById('goto-login').addEventListener('click', () => (registerClaimMode ? showMainMenu() : showLoginScreen()));
 
   document.getElementById('goto-recover').addEventListener('click', showRecoverScreen);
   document.getElementById('recover-back').addEventListener('click', showLoginScreen);
@@ -181,10 +200,10 @@ async function handleLogin() {
   if (res.success) {
     setToken(res.data.token);
     setNickname(res.data.nickname);
+    setGuest(false);
     // Accounts created before recovery codes existed are issued one here
     if (res.data.recoveryCode) await showRecoveryCode(res.data.recoveryCode);
-    showMainMenu();
-    runWelcomeFlow();
+    afterSignIn();
   } else {
     errEl.textContent = res.error || 'Accesso non riuscito';
   }
@@ -205,20 +224,27 @@ async function handleRegister() {
   btn.textContent = '...';
   btn.disabled = true;
 
-  const res = await apiFetch('/auth/register', {
+  const claim = registerClaimMode && isGuest();
+  const res = await apiFetch(claim ? '/auth/claim-guest' : '/auth/register', {
     method: 'POST',
     body: JSON.stringify({ nickname, password, acceptTerms: Boolean(accept && accept.checked) })
   });
 
-  btn.textContent = 'CREA';
+  btn.textContent = claim ? 'SALVA' : 'CREA';
   btn.disabled = false;
 
   if (res.success) {
     setToken(res.data.token);
     setNickname(res.data.nickname);
+    setGuest(false);
+    registerClaimMode = false;
     if (res.data.recoveryCode) await showRecoveryCode(res.data.recoveryCode);
-    showMainMenu();
-    runWelcomeFlow();
+    if (claim) {
+      showMainMenu();
+      arcadeAlert(`PROGRESSI SALVATI\nOra sei ${res.data.nickname}: entri con nickname e password da qualsiasi dispositivo e compari in classifica.`);
+    } else {
+      afterSignIn();
+    }
   } else {
     errEl.textContent = res.error || 'Registrazione non riuscita';
   }
@@ -333,6 +359,7 @@ function initAccountSecurityHandlers() {
   // A page cached from before these buttons existed must still start
   if (!changeBtn || !logoutAllBtn) return;
   if (IS_SANDBOX) { changeBtn.hidden = true; logoutAllBtn.hidden = true; return; }
+
   changeBtn.addEventListener('click', openChangePassword);
   logoutAllBtn.addEventListener('click', logoutEverywhere);
 }
