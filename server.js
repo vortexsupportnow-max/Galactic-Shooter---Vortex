@@ -92,7 +92,12 @@ function sendGamePage(req, res, next) {
   try {
     res.setHeader('Cache-Control', CDN_CACHE_PAGES);
     res.type('html').send(Assets.get().page);
-  } catch (err) { next(err); }
+  } catch (err) {
+    // never leave players without the game: fall back to one file per script
+    console.error('[assets] bundle failed, serving the plain page:', err && err.message);
+    res.removeHeader('Cache-Control');
+    next();
+  }
 }
 app.get(['/', '/index.html'], staticLimiter, sendGamePage);
 app.get('/v/:version/app.:ext(js|css)', staticLimiter, (req, res, next) => {
