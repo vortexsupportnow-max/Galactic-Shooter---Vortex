@@ -97,7 +97,7 @@ async function loadProfile() {
   const skinObj = SKINS[equippedSkin];
   const skinLabel = skinObj ? `${skinObj.emoji} ${skinObj.name}` : '[[ship]] NESSUNA';
   const skinsOwned = (d.skins || []).length;
-  content.innerHTML = `
+  content.innerHTML = (typeof PilotStyle !== 'undefined' ? PilotStyle.cardHtml(d) : '') + `
     <div class="profile-card">
       <h3>PILOTA</h3>
       <div class="stat-row"><span>NICKNAME</span><span class="val">${escapeHtml(d.nickname)}${badgeHtml(d.badges)}</span></div>
@@ -140,6 +140,8 @@ async function loadProfile() {
 
   const recoveryBtn = document.getElementById('profile-new-recovery');
   if (recoveryBtn) recoveryBtn.addEventListener('click', regenerateRecoveryCode);
+  // a saved style redraws the card (and the BASE avatar next time it shows)
+  if (typeof PilotStyle !== 'undefined') PilotStyle.wire(d, () => showProfile());
 }
 
 // A new code invalidates the old one, so ask for the password first: otherwise
@@ -696,7 +698,7 @@ async function loadLeaderboard() {
     const res = await apiFetch(`${endpoint}?filter=${_lbFilter}`);
     if (!res.success) { list.innerHTML = '<li class="loading">ERRORE</li>'; return; }
     rows = (res.data || []).map(r => ({
-      nickname: r.nickname, badges: r.badges, skin: r.skin, isMe: r.nickname === nick,
+      nickname: r.nickname, badges: r.badges, skin: r.skin, style: r.style, isMe: r.nickname === nick,
       value: _lbType === 'scores' ? r.score : r.wave,
       sub: _lbType === 'scores' ? `WAVE ${r.wave}` : `${formatNumber(r.score)}`
     }));
@@ -712,14 +714,15 @@ async function loadLeaderboard() {
     // podium: 2nd, 1st, 3rd
     const place = (r, n) => r ? `<div class="lb-pod lb-pod--${n}${r.isMe ? ' is-me' : ''}">
         <div class="lb-pod-ship">${daily ? `<span class="lb-pod-medal">[[medal]]</span>` : `<img alt="" src="${lbShip(r.skin)}">`}</div>
-        <div class="lb-pod-name">${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</div>
+        <div class="lb-pod-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</div>
+        ${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}
         <div class="lb-pod-val">${fmt(r.value)}</div>
         <div class="lb-pod-step">${n}</div>
       </div>` : `<div class="lb-pod lb-pod--${n} is-void"><div class="lb-pod-step">${n}</div></div>`;
     podium.innerHTML = place(rows[1], 2) + place(rows[0], 1) + place(rows[2], 3);
     list.innerHTML = rows.slice(3, 50).map((r, i) => `<li class="lb-row${r.isMe ? ' is-me' : ''}">
         <span class="lb-rank">${i + 4}</span>
-        <span class="lb-name">${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</span>
+        <span class="lb-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}${escapeHtml(r.nickname)}${badgeHtml(r.badges)}${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}</span>
         <span class="lb-sub">${r.sub}</span>
         <span class="lb-val">${fmt(r.value)}</span>
       </li>`).join('');

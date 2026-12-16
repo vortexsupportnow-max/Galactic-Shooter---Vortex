@@ -3657,3 +3657,56 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .offline-box p { margin: 0; font-size: 8px; line-height: 1.9; color: #c9d3ff; }
 .offline-box .offline-kit { color: #7ef0ff; }
 .offline-box .offline-note { color: #8f97cf; font-size: 7px; }
+
+/* ── SCHEDA PILOTA (profile style) ───────────────────────────────────────── */
+.pilot-card {
+  display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 12px;
+  background: linear-gradient(135deg, #1d1846, #120e30 60%);
+  border: 2px solid var(--fc); box-shadow: 0 0 0 2px #0c0a1f, 0 0 16px -4px var(--fc);
+  flex-wrap: wrap;
+}
+.pilot-card-avatar {
+  position: relative; width: 76px; height: 76px; flex: 0 0 auto; display: grid; place-items: center;
+  background: #0c0a1f; border: 3px solid var(--fc); box-shadow: 0 0 0 2px #0c0a1f;
+}
+.pilot-card-avatar img { width: 70px; height: 70px; image-rendering: pixelated; }
+.pilot-card-emblem {
+  position: absolute; right: -10px; bottom: -10px; width: 28px; height: 28px; display: grid; place-items: center;
+  background: #0c0a1f; border: 2px solid var(--fc);
+}
+.pilot-card-emblem .pxi { width: 18px; height: 18px; margin: 0; }
+.pilot-card-who { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pilot-card-kicker { font-size: 7px; color: #ff6a8a; letter-spacing: 1px; }
+.pilot-card-nick { font-size: 14px; color: #fff; overflow-wrap: anywhere; }
+.pilot-card-title { font-size: 8px; color: var(--fc); }
+.pilot-card-edit { flex: 1 1 100%; width: 100%; }
+.pilot-editor { padding: 14px; margin-bottom: 12px; background: #120e30; border: 2px solid #464c8a; box-shadow: 0 0 0 2px #0c0a1f; display: flex; flex-direction: column; gap: 14px; }
+.pilot-editor.hidden { display: none; }
+.pilot-row-k { font-size: 7px; color: #ff6a8a; margin-bottom: 8px; }
+.pilot-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pilot-chip {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px;
+  font-family: inherit; font-size: 7px; color: #c9d3ff; background: #0c0a1f;
+  border: 2px solid #2a2a5e; cursor: pointer;
+}
+.pilot-chip:hover, .pilot-chip:focus-visible { border-color: #7ef0ff; outline: none; }
+.pilot-chip.is-on { color: #0c0a1f; background: #f2c14e; border-color: #0c0a1f; box-shadow: 0 0 0 2px #f2c14e; }
+.pilot-chip.is-locked { opacity: 0.45; }
+.pilot-chip--emblem { padding: 6px; }
+.pilot-chip--emblem .pxi { width: 20px; height: 20px; margin: 0; }
+.pilot-chip.is-on.pilot-chip--emblem { background: #2a2250; }
+.pilot-swatch { width: 12px; height: 12px; border: 2px solid #0c0a1f; }
+.pilot-lock .pxi { width: 10px; height: 10px; margin: 0; }
+.pilot-chip--emblem .pilot-lock { position: absolute; top: -6px; right: -6px; }
+.pilot-hint { font-size: 7px; line-height: 1.7; color: #8f97cf; }
+/* leaderboard */
+.pilot-emblem { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; border: 2px solid var(--fc); background: #0c0a1f; }
+.pilot-emblem .pxi { width: 10px; height: 10px; margin: 0; }
+.pilot-title { display: block; margin-top: 4px; font-size: 6px; color: var(--fc); letter-spacing: 0.5px; }
+.lb-pod .pilot-title { text-align: center; }
+/* BASE avatar */
+.hub-avatar.has-frame { position: relative; overflow: visible; border-color: var(--fc); }
+.hub-avatar.has-frame img { width: 36px; height: 36px; }
+.hub-avatar-emblem { position: absolute; right: -8px; bottom: -8px; width: 20px; height: 20px; display: grid; place-items: center; background: #0c0a1f; border: 2px solid var(--fc); }
+.hub-avatar-emblem .pxi { width: 12px; height: 12px; margin: 0; }
+.hub-title { display: block; font-size: 6px; color: #8f97cf; margin: 2px 0; }

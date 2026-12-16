@@ -28,7 +28,7 @@ const DEFAULTS = {
     terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
     bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
     season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
-    campaign: {}, is_guest: false, last_run: null,
+    campaign: {}, is_guest: false, last_run: null, profile_style: {},
     last_seen_at: new Date().toISOString(),
     created_at: new Date().toISOString()
   }),

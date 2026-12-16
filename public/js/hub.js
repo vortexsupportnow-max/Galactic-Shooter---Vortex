@@ -77,11 +77,13 @@
   function paintAvatar() {
     const d = typeof _profileData !== 'undefined' ? _profileData : null;
     const el = document.getElementById('menu-avatar');
+    if (d && typeof PilotStyle !== 'undefined') PilotStyle.paintMenu(d);
     if (!d || !el || typeof ShipRenderer === 'undefined') return;
     const skin = d.equipped_skin || 'default';
     if (skin === avatarSkin) return;
     try {
       el.innerHTML = `<img alt="" src="${ShipRenderer.previewURL(getSkinVisual(skin), 96)}">`;
+      if (typeof PilotStyle !== 'undefined') PilotStyle.paintMenu(d);
       avatarSkin = skin;
     } catch (e) {}
   }

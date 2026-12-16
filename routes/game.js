@@ -10,6 +10,7 @@ const C = require('../lib/campaign');
 const D = require('../lib/daily');
 const RUN_SESSION = require('../lib/runSession');
 const Social = require('./social');
+const PS = require('../lib/profileStyle');
 
 const router = express.Router();
 
@@ -527,7 +528,7 @@ async function fetchUserProfileData(supabase, userId) {
   const [userResult, abilitiesResult, achievementsResult, skinsResult, passResult, missionsResult] = await Promise.all([
     supabase
       .from('users')
-      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, campaign, ${STREAK_USER_COLUMNS}`)
+      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, campaign, profile_style, ${STREAK_USER_COLUMNS}`)
       .eq('id', userId)
       .maybeSingle(),
     supabase
@@ -567,6 +568,8 @@ async function fetchUserProfileData(supabase, userId) {
     bonus_wheel_spins: userResult.data.bonus_wheel_spins || 0,
     upgrade_tokens: userResult.data.upgrade_tokens || 0,
     badges: userResult.data.badges || [],
+    style: PS.resolve(userResult.data.profile_style, userResult.data),
+    style_options: PS.options(userResult.data),
     // Classic runs drop ship parts once Bullone's tasks are open and unfinished
     parts_hunt: C.taskUnlocked('bullone', (userResult.data.campaign || {}).stars || {})
       && C.taskOf(userResult.data.campaign, 'bullone').i < C.TASKS.bullone.chain.length,
@@ -877,6 +880,27 @@ router.post('/regenerate-recovery-code', userLock('recovery-code'), async (req, 
     if (error) throw new Error(error.message);
 
     res.json({ success: true, data: { recoveryCode } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// Scheda pilota: title, frame and emblem (cosmetic, lib/profileStyle.js)
+router.post('/profile-style', userLock('profile-style'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: user, error } = await supabase.from('users')
+      .select('badges, max_wave, max_score, games_played, profile_style')
+      .eq('id', userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!user) return res.json({ success: false, error: 'Utente non trovato' });
+    const body = req.body || {};
+    const r = PS.validate({ title: body.title, frame: body.frame, emblem: body.emblem }, user, user.profile_style);
+    if (r.error) return res.json({ success: false, error: r.error });
+    const { error: upErr } = await supabase.from('users').update({ profile_style: r.style }).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+    res.json({ success: true, data: { style: r.style } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }

@@ -2,6 +2,7 @@ const express = require('express');
 const { getDB } = require('../db/database');
 const { fail } = require('../lib/respond');
 const Social = require('./social');
+const PS = require('../lib/profileStyle');
 
 const router = express.Router();
 
@@ -13,12 +14,12 @@ async function withBadges(supabase, rows) {
   try {
     const ids = [...new Set(rows.map(r => r.user_id).filter(id => id != null))];
     if (!ids.length) return rows;
-    const { data, error } = await supabase.from('users').select('id, badges, equipped_skin').in('id', ids);
+    const { data, error } = await supabase.from('users').select('id, badges, equipped_skin, profile_style, max_wave, games_played').in('id', ids);
     if (error) throw new Error(error.message);
     const byId = new Map((data || []).map(u => [String(u.id), u]));
     return rows.map(r => {
       const u = byId.get(String(r.user_id));
-      return { ...r, badges: (u && u.badges) || [], skin: (u && u.equipped_skin) || 'default' };
+      return { ...r, badges: (u && u.badges) || [], skin: (u && u.equipped_skin) || 'default', style: u ? PS.publicView(u.profile_style, u) : null };
     });
   } catch (err) {
     console.warn('leaderboard badges skipped:', err.message);

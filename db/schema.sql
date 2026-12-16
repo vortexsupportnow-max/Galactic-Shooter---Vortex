@@ -82,6 +82,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS is_guest                 BOOLEAN NOT 
 CREATE INDEX IF NOT EXISTS idx_users_is_guest ON users(is_guest) WHERE is_guest;
 -- The last saved classic run, so "batti il mio record" can share it later
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_run                 JSONB;
+-- "Scheda pilota": cosmetic title / frame / emblem (lib/profileStyle.js)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_style            JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.
