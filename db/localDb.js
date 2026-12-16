@@ -28,7 +28,7 @@ const DEFAULTS = {
     terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
     bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
     season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
-    campaign: {}, is_guest: false, last_run: null, profile_style: {},
+    campaign: {}, is_guest: false, last_run: null, profile_style: {}, banned_at: null, banned_reason: null,
     last_seen_at: new Date().toISOString(),
     created_at: new Date().toISOString()
   }),
@@ -45,7 +45,8 @@ const DEFAULTS = {
   challenges: () => ({ day: null, wave: 0, created_at: new Date().toISOString() }),
   challenge_entries: () => ({ score: null, wave: 0, run_id: null, started_at: null, updated_at: new Date().toISOString() }),
   raid_weeks: () => ({ damage: 0, players: 0, defeated_at: null, created_at: new Date().toISOString() }),
-  raid_hits: () => ({ damage: 0, attempts: 0, day: null, day_attempts: 0, run_id: null, run_started_at: null, reward_claimed: false, updated_at: new Date().toISOString() })
+  raid_hits: () => ({ damage: 0, attempts: 0, day: null, day_attempts: 0, run_id: null, run_started_at: null, reward_claimed: false, updated_at: new Date().toISOString() }),
+  admin_log: () => ({ target_id: null, detail: {}, created_at: new Date().toISOString() })
 };
 
 // Unique constraints (column lists). Nicknames are unique case-insensitively.
@@ -366,6 +367,29 @@ function createLocalClient(file) {
         .sort((a, b) => b.damage - a.damage || (a.updated_at < b.updated_at ? -1 : 1))
         .slice(0, 50)
         .map(({ nickname, damage, user_id }) => ({ nickname, damage, user_id }));
+    },
+    admin_stats({ p_day } = {}) {
+      const users = store.table('users');
+      const since = ms => u => u.last_seen_at && Date.now() - Date.parse(u.last_seen_at) < ms;
+      const day = 24 * 3600 * 1000;
+      return [{
+        players: users.filter(u => !u.is_guest).length,
+        guests: users.filter(u => u.is_guest).length,
+        active_day: users.filter(since(day)).length,
+        active_week: users.filter(since(7 * day)).length,
+        banned: users.filter(u => u.banned_at).length,
+        runs_day: store.table('scores').filter(s => Date.now() - Date.parse(s.created_at) < day).length,
+        daily_day: store.table('daily_runs').filter(d => d.day === p_day).length
+      }];
+    },
+    admin_find({ p_query } = {}) {
+      const q = String(p_query || '').toLowerCase();
+      return store.table('users')
+        .filter(u => String(u.nickname).toLowerCase().includes(q))
+        .sort((a, b) => (String(b.nickname).toLowerCase() === q) - (String(a.nickname).toLowerCase() === q))
+        .slice(0, 20)
+        .map(u => ({ id: u.id, nickname: u.nickname, is_guest: !!u.is_guest, created_at: u.created_at, last_seen_at: u.last_seen_at,
+          games_played: u.games_played || 0, max_score: u.max_score || 0, max_wave: u.max_wave || 0, banned_at: u.banned_at || null, banned_reason: u.banned_reason || null }));
     }
   };
 

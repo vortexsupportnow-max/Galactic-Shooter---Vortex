@@ -884,6 +884,7 @@ function initModeSelectHandlers() {
 // ===== SETTINGS =====
 function openSettings() {
   document.getElementById('settings-overlay').classList.remove('hidden');
+  if (typeof AdminUI !== 'undefined') AdminUI.sync();
   // A guest has no password yet: no password buttons, SALVA I PROGRESSI instead
   if (!window.SANDBOX) {
     const guest = isGuest();

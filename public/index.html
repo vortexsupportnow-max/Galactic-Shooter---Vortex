@@ -375,6 +375,10 @@
             <ul>
               <li>RISCATTA TUTTO anche nel pass, con un pulsante nuovo (lo stesso delle missioni)</li>
               <li>Da PC: menu laterale più leggibile e nuovo pulsante ESCI DAL GIOCO</li>
+              <li>SCHEDA PILOTA nel profilo: scegli titolo, cornice e stemma. Alcuni si sbloccano giocando e si vedono anche in classifica</li>
+              <li>Due nuovi settori, FORESTA DI SPORE e NEBBIA D'ARGENTO, e niente più sfondi rossi: i proiettili nemici si vedono sempre</li>
+              <li>Il gioco si carica più in fretta e, se cade la connessione, non ti fa più uscire dall'account</li>
+              <li>MODALITÀ OFFLINE: senza rete puoi comunque fare una partita classica (non viene salvata)</li>
             </ul>
           </div>
           <div class="patchnotes-section">
@@ -616,6 +620,28 @@
         <div class="header-currency"></div>
       </div>
       <div class="cmp-wrap dly-wrap" id="challenge-body"></div>
+    </div>
+
+    <!-- ADMIN: owner's account only (admin.js, routes/admin.js) -->
+    <div id="screen-admin" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="admin-back">‹ INDIETRO</button>
+        <h2 class="screen-title">PANNELLO ADMIN</h2>
+      </div>
+      <div class="admin-content">
+        <section class="adm-card">
+          <div class="adm-card-head"><span class="adm-k">SITUAZIONE</span><button class="btn btn-ghost btn-small" id="admin-refresh" type="button">AGGIORNA</button></div>
+          <div id="admin-stats"></div>
+        </section>
+        <section class="adm-card">
+          <div class="adm-k">CERCA UN PILOTA</div>
+          <form class="adm-search" id="admin-search-form">
+            <input class="adm-input" id="admin-q" maxlength="20" placeholder="NICKNAME" autocomplete="off">
+            <button class="btn btn-primary btn-small" type="submit">CERCA</button>
+          </form>
+          <ul class="adm-results" id="admin-results"></ul>
+        </section>
+      </div>
     </div>
 
     <!-- OFFLINE: the server can't be reached (offline.js) -->
@@ -883,6 +909,7 @@
         <button class="btn btn-cyan btn-small hidden" id="btn-install-app">[[phone]] INSTALLA L'APP</button>
         <div class="settings-section-title">ACCOUNT</div>
         <button class="btn btn-primary btn-small hidden" id="btn-settings-guest-save">SALVA I PROGRESSI</button>
+        <button class="btn btn-ghost btn-small hidden" id="btn-settings-admin">[[key]] PANNELLO ADMIN</button>
         <button class="btn btn-ghost btn-small" id="btn-change-password">CAMBIA PASSWORD</button>
         <button class="btn btn-ghost btn-small" id="btn-logout-all">ESCI DA TUTTI I DISPOSITIVI</button>
         <p id="account-security-status" class="settings-hint" role="status" aria-live="polite"></p>
@@ -1148,6 +1175,7 @@
   <script src="/js/social.js"></script>
   <script src="/js/raid.js"></script>
   <script src="/js/offline.js"></script>
+  <script src="/js/admin.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/pilot.js"></script>

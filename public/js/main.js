@@ -218,12 +218,13 @@ async function init() {
       if (res.data.token) setToken(res.data.token);
       afterSignIn();
       return;
-    } else if (getToken() && typeof OfflineUI !== 'undefined') {
+    } else if ((res.offline || res.unavailable) && typeof OfflineUI !== 'undefined') {
       // no connection or the server is down: keep the account (a guest would
-      // lose it for good) and offer a run that isn't saved. An expired token
-      // was already dropped by apiFetch (401).
+      // lose it for good) and offer a run that isn't saved
       OfflineUI.open();
       return;
+    } else {
+      clearToken(); // invalid session, deleted or suspended account
     }
   }
 

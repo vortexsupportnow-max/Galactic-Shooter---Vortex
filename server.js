@@ -12,6 +12,7 @@ const {
 const authRoutes = require('./routes/auth');
 const gameRoutes = require('./routes/game');
 const leaderboardRoutes = require('./routes/leaderboard');
+const adminRoutes = require('./routes/admin');
 const authMiddleware = require('./middleware/auth');
 const securityHeaders = require('./middleware/securityHeaders');
 const { purgeInactiveUsers } = require('./lib/inactivity');
@@ -115,6 +116,9 @@ app.use('/api/game', apiLimiter, authMiddleware, gameRoutes);
 
 // Public leaderboard routes
 app.use('/api/leaderboard', apiLimiter, leaderboardRoutes);
+
+// Owner-only admin panel (routes/admin.js): 404 for everyone else
+app.use('/api/admin', apiLimiter, authMiddleware, adminRoutes);
 
 // The newest columns in db/schema.sql: if selecting them fails, the SQL script
 // has not been re-run on this database yet.

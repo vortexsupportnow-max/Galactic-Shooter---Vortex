@@ -84,6 +84,9 @@ CREATE INDEX IF NOT EXISTS idx_users_is_guest ON users(is_guest) WHERE is_guest;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_run                 JSONB;
 -- "Scheda pilota": cosmetic title / frame / emblem (lib/profileStyle.js)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_style            JSONB NOT NULL DEFAULT '{}'::jsonb;
+-- Suspended by the admin (routes/admin.js): no login, signed out everywhere
+ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at                TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_reason            TEXT;
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.
@@ -218,6 +221,16 @@ CREATE TABLE IF NOT EXISTS raid_hits (
   reward_claimed  BOOLEAN NOT NULL DEFAULT false,
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE(week, user_id)
+);
+
+-- What the admin did (routes/admin.js): who, what, to whom, when
+CREATE TABLE IF NOT EXISTS admin_log (
+  id          BIGSERIAL PRIMARY KEY,
+  admin_id    BIGINT NOT NULL,
+  action      TEXT NOT NULL,
+  target_id   BIGINT,
+  detail      JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- ── 2. Indexes ──────────────────────────────────────────────
@@ -393,6 +406,33 @@ LANGUAGE sql STABLE AS $$
   LIMIT 50;
 $$;
 
+-- ADMIN panel (routes/admin.js): headline numbers and a nickname search
+CREATE OR REPLACE FUNCTION admin_stats(p_day TEXT)
+RETURNS TABLE(players BIGINT, guests BIGINT, active_day BIGINT, active_week BIGINT,
+              banned BIGINT, runs_day BIGINT, daily_day BIGINT)
+LANGUAGE sql STABLE AS $$
+  SELECT
+    (SELECT COUNT(*) FROM users WHERE NOT is_guest),
+    (SELECT COUNT(*) FROM users WHERE is_guest),
+    (SELECT COUNT(*) FROM users WHERE last_seen_at > NOW() - INTERVAL '1 day'),
+    (SELECT COUNT(*) FROM users WHERE last_seen_at > NOW() - INTERVAL '7 days'),
+    (SELECT COUNT(*) FROM users WHERE banned_at IS NOT NULL),
+    (SELECT COUNT(*) FROM scores WHERE created_at > NOW() - INTERVAL '1 day'),
+    (SELECT COUNT(*) FROM daily_runs WHERE day = p_day);
+$$;
+
+CREATE OR REPLACE FUNCTION admin_find(p_query TEXT)
+RETURNS TABLE(id BIGINT, nickname TEXT, is_guest BOOLEAN, created_at TIMESTAMPTZ, last_seen_at TIMESTAMPTZ,
+              games_played INTEGER, max_score INTEGER, max_wave INTEGER, banned_at TIMESTAMPTZ, banned_reason TEXT)
+LANGUAGE sql STABLE AS $$
+  SELECT u.id, u.nickname, u.is_guest, u.created_at, u.last_seen_at,
+         u.games_played, u.max_score, u.max_wave, u.banned_at, u.banned_reason
+  FROM users u
+  WHERE u.nickname ILIKE '%' || replace(replace(replace(p_query, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+  ORDER BY (lower(u.nickname) = lower(p_query)) DESC, u.last_seen_at DESC
+  LIMIT 20;
+$$;
+
 CREATE OR REPLACE FUNCTION set_user_role(p_user_id BIGINT, p_role TEXT)
 RETURNS VOID LANGUAGE plpgsql AS $$
 BEGIN
@@ -454,6 +494,7 @@ ALTER TABLE challenges            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE challenge_entries     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE raid_weeks            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE raid_hits             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admin_log             ENABLE ROW LEVEL SECURITY;
 
 -- Also for the table owner, so nothing slips through via ownership
 ALTER TABLE users                 FORCE ROW LEVEL SECURITY;
@@ -468,6 +509,7 @@ ALTER TABLE challenges            FORCE ROW LEVEL SECURITY;
 ALTER TABLE challenge_entries     FORCE ROW LEVEL SECURITY;
 ALTER TABLE raid_weeks            FORCE ROW LEVEL SECURITY;
 ALTER TABLE raid_hits             FORCE ROW LEVEL SECURITY;
+ALTER TABLE admin_log             FORCE ROW LEVEL SECURITY;
 
 -- No direct table access for the public API roles (defence in depth)
 REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM anon, authenticated;
@@ -497,6 +539,8 @@ GRANT EXECUTE ON FUNCTION daily_rank(TEXT, INTEGER, TIMESTAMPTZ) TO service_role
 GRANT EXECUTE ON FUNCTION raid_add_damage(TEXT, BIGINT)      TO service_role;
 GRANT EXECUTE ON FUNCTION raid_active_players(TIMESTAMPTZ)   TO service_role;
 GRANT EXECUTE ON FUNCTION raid_board(TEXT)                   TO service_role;
+GRANT EXECUTE ON FUNCTION admin_stats(TEXT)                  TO service_role;
+GRANT EXECUTE ON FUNCTION admin_find(TEXT)                   TO service_role;
 
 
 -- ── 5. Check (run separately after the script) ──────────────

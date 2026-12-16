@@ -253,7 +253,7 @@ describe('GET /api/auth/me', () => {
     expect(res.body).toEqual({ success: false, error: 'Utente non trovato' });
   });
 
-  it('returns error when DB query errors', async () => {
+  it('answers 503 (not "invalid session") when the database fails, so the client keeps the account', async () => {
     const supabase = {
       from: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
@@ -264,7 +264,8 @@ describe('GET /api/auth/me', () => {
     getDB.mockReturnValue(supabase);
 
     const res = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
-    expect(res.body).toEqual({ success: false, error: 'Sessione non valida' });
+    expect(res.status).toBe(503);
+    expect(res.body).toEqual({ success: false, error: 'Server non raggiungibile', unavailable: true });
   });
 
   it('returns user data on success', async () => {

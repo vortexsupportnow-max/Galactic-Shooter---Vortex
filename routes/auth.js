@@ -10,6 +10,7 @@ const authMiddleware = require('../middleware/auth');
 const { generateRecoveryCode, hashRecoveryCode, verifyRecoveryCode } = require('../lib/recoveryCode');
 const { signSession, tokenVersionMatches, TERMS_VERSION } = require('../lib/session');
 const { touchLastSeen } = require('../lib/inactivity');
+const { isAdminId, BANNED_MESSAGE } = require('../lib/admin');
 const { randomBytes } = require('crypto');
 
 const router = express.Router();
@@ -59,17 +60,25 @@ function isUniqueViolation(err) {
   return code === '23505' || /duplicate key|already exists/i.test(message);
 }
 
+// Also used by the admin panel to rename a player. Returns a message or null.
+function nicknameProblem(nickname) {
+  if (!isNonEmptyString(nickname)) return 'Nickname richiesto';
+  if (nickname.length < 3 || nickname.length > 20) return 'Il nickname deve avere da 3 a 20 caratteri';
+  if (!NICKNAME_PATTERN.test(nickname)) return 'Il nickname può contenere solo lettere, numeri, spazi e . _ -';
+  if (containsProfanity(nickname)) return 'Il nickname contiene parole non consentite';
+  // "Ospite-12345" is how guests are listed: nobody may pick a name like it
+  if (GUEST_NICK_PATTERN.test(nickname)) return 'I nickname "Ospite-..." sono riservati: scegline un altro';
+  return null;
+}
+
 const TERMS_REQUIRED = 'Conferma di avere almeno 14 anni (o il permesso di un genitore) e di accettare i Termini';
 
 // Shared by /register and /claim-guest. Returns an error message or null.
 function credentialsProblem(nickname, password) {
   // Type checks first: a non-string here would flow straight into a DB filter.
   if (!isNonEmptyString(nickname) || !isNonEmptyString(password)) return 'Nickname e password richiesti';
-  if (nickname.length < 3 || nickname.length > 20) return 'Il nickname deve avere da 3 a 20 caratteri';
-  if (!NICKNAME_PATTERN.test(nickname)) return 'Il nickname può contenere solo lettere, numeri, spazi e . _ -';
-  if (containsProfanity(nickname)) return 'Il nickname contiene parole non consentite';
-  // "Ospite-12345" is how guests are listed: nobody may pick a name like it
-  if (GUEST_NICK_PATTERN.test(nickname)) return 'I nickname "Ospite-..." sono riservati: scegline un altro';
+  const bad = nicknameProblem(nickname);
+  if (bad) return bad;
   if (password.length < MIN_PASSWORD_LENGTH) return 'La password deve avere almeno 8 caratteri';
   if (password.length > MAX_PASSWORD_LENGTH) return `La password può avere al massimo ${MAX_PASSWORD_LENGTH} caratteri`;
   return null;
@@ -260,7 +269,7 @@ router.post('/login', async (req, res) => {
 
     const { data: user } = await supabase
       .from('users')
-      .select('id, nickname, password_hash, recovery_hash, token_version, failed_logins, locked_until')
+      .select('id, nickname, password_hash, recovery_hash, token_version, failed_logins, locked_until, banned_at')
       .eq('nickname', nickname)
       .maybeSingle();
 
@@ -289,6 +298,7 @@ router.post('/login', async (req, res) => {
       }
       return res.json({ success: false, error: 'Nickname o password non validi' });
     }
+    if (user.banned_at) return res.json({ success: false, error: BANNED_MESSAGE });
 
     if (user.failed_logins || user.locked_until) {
       try {
@@ -341,7 +351,7 @@ router.post('/recover', async (req, res) => {
     const supabase = getDB();
     const { data: user } = await supabase
       .from('users')
-      .select('id, nickname, recovery_hash, token_version')
+      .select('id, nickname, recovery_hash, token_version, banned_at')
       .eq('nickname', nickname)
       .maybeSingle();
 
@@ -351,6 +361,7 @@ router.post('/recover', async (req, res) => {
     if (!user || !user.recovery_hash || !valid) {
       return res.json({ success: false, error: 'Nickname o codice di recupero non valido' });
     }
+    if (user.banned_at) return res.json({ success: false, error: BANNED_MESSAGE });
 
     const nextCode = generateRecoveryCode();
     // A reset also signs out every other session (whoever had the old password
@@ -430,28 +441,37 @@ router.get('/me', async (req, res) => {
     if (!authHeader) return res.json({ success: false, error: 'Accesso richiesto' });
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, JWT_SECRET);
+    let decoded;
+    try { decoded = jwt.verify(token, JWT_SECRET); } catch (e) {
+      return res.json({ success: false, error: 'Sessione non valida' });
+    }
 
     const supabase = getDB();
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at, token_version, terms_version, is_guest')
+      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at, token_version, terms_version, is_guest, banned_at')
       .eq('id', decoded.userId)
       .maybeSingle();
 
     if (error) throw new Error(error.message);
     if (!user) return res.json({ success: false, error: 'Utente non trovato' });
     if (!tokenVersionMatches(decoded, user)) return res.json({ success: false, error: 'Sessione non valida' });
+    if (user.banned_at) return res.json({ success: false, error: BANNED_MESSAGE, banned: true });
     await touchLastSeen(supabase, user.id);
 
-    const { token_version: _tv, terms_version: termsVersion, is_guest: isGuest, ...profile } = user;
+    const { token_version: _tv, terms_version: termsVersion, is_guest: isGuest, banned_at: _b, ...profile } = user;
     const data = { ...profile, guest: !!isGuest, termsOutdated: termsVersion !== TERMS_VERSION };
+    // only the owner's account (ADMIN_USER_ID) ever sees the admin panel
+    if (isAdminId(user.id)) data.admin = true;
     // A guest's token is the only key to the account: renew it on every start
     if (isGuest) data.token = signSession(user);
     res.json({ success: true, data });
   } catch (err) {
-    res.json({ success: false, error: 'Sessione non valida' });
+    // the database, not the session, failed: the client keeps the account
+    // (a guest would lose it for good) and offers offline play
+    console.error('[auth/me]', err && err.message);
+    res.status(503).json({ success: false, error: 'Server non raggiungibile', unavailable: true });
   }
 });
 
@@ -599,3 +619,6 @@ router.delete('/account', authMiddleware, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.nicknameProblem = nicknameProblem;
+module.exports.isUniqueViolation = isUniqueViolation;
+module.exports.NICKNAME_COPIES = NICKNAME_COPIES;
