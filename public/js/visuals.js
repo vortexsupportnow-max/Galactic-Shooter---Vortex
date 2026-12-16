@@ -103,14 +103,17 @@ const FX = (function () {
 })();
 
 // ── Sectors: a new look every 10 waves ───────────────────────────────────────
-// Fauna Selenita: deep indigo nights tinted by La Voce; the colours stay dark
-// and muted so the pixel creatures read on top.
+// Fauna Selenita: deep, muted nights so the pixel creatures read on top. No
+// sector uses red, pink or orange: enemy bullets are the only red thing on
+// screen (owner's rule 2026-12-16). Indices 0–4 are used by the campaign.
 const SECTORS = [
-  { name: 'MARE DELLA QUIETE',   base: '#07061a', nebula: ['#1d1846', '#3a1f6a', '#123a5a'], star: '#c9d3ff', planet: ['#7f88c9', '#1d1846'] },
-  { name: 'CRATERE CREMISI',     base: '#0c0514', nebula: ['#4a1240', '#6a1c46', '#24164a'], star: '#ffc9e4', planet: ['#c95a8a', '#2a0a26'] },
+  { name: 'MARE DELLA QUIETE',   base: '#07061a', nebula: ['#1d1846', '#2c1f5e', '#123a5a'], star: '#c9d3ff', planet: ['#7f88c9', '#1d1846'] },
+  { name: 'GHIACCIAI AZZURRI',   base: '#030a18', nebula: ['#0f2e5a', '#1a4272', '#14245a'], star: '#d6f0ff', planet: ['#7ec8ff', '#0b1f3a'] },
   { name: 'GROTTE DI GIADA',     base: '#040c14', nebula: ['#0d3a4a', '#1d4a5a', '#16204a'], star: '#c9fff0', planet: ['#4fe0b0', '#0b2a32'] },
-  { name: 'DUNE DORATE',         base: '#0c0814', nebula: ['#4a3216', '#3a1f4a', '#2a2246'], star: '#fff0c9', planet: ['#f2c14e', '#3a2a0b'] },
-  { name: 'CUORE DELLA VOCE',    base: '#0a0418', nebula: ['#3a0f5a', '#6a0f5a', '#1d1846'], star: '#f0c9ff', planet: ['#ff3fa4', '#2a0a3a'] }
+  { name: 'DUNE DORATE',         base: '#0a0a10', nebula: ['#3a3416', '#2a2a40', '#22263e'], star: '#fff6c9', planet: ['#f2c14e', '#2e2a0b'] },
+  { name: 'CUORE DELLA VOCE',    base: '#05041a', nebula: ['#26145a', '#1d2a6a', '#14124a'], star: '#d9d0ff', planet: ['#9a8aff', '#16124a'] },
+  { name: 'FORESTA DI SPORE',    base: '#030e0a', nebula: ['#0f3a24', '#1d4a2a', '#123a3a'], star: '#d6ffe0', planet: ['#6fe08a', '#0b2a18'] },
+  { name: "NEBBIA D'ARGENTO",    base: '#07080e', nebula: ['#262c3c', '#343c50', '#1b2034'], star: '#ffffff', planet: ['#c9d3ff', '#262c3c'] }
 ];
 
 // WELCOME 2027: the first sector is snowed in while the season runs.
