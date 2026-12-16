@@ -42,7 +42,9 @@ async function apiFetch(path, options = {}) {
 
     return await res.json();
   } catch (e) {
-    return { success: false, error: 'Network error' };
+    // no connection (or the server is unreachable): callers can tell this
+    // apart from a refused request and must never log the player out for it
+    return { success: false, error: 'Connessione assente', offline: true };
   }
 }
 

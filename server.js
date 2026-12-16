@@ -15,6 +15,7 @@ const leaderboardRoutes = require('./routes/leaderboard');
 const authMiddleware = require('./middleware/auth');
 const securityHeaders = require('./middleware/securityHeaders');
 const { purgeInactiveUsers } = require('./lib/inactivity');
+const Assets = require('./lib/assets');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -81,6 +82,28 @@ function sendPublic(res, file) {
   cdnCache(res, filePath);
   res.sendFile(filePath);
 }
+
+// The game page with its scripts and styles joined into two versioned files
+// (lib/assets.js). `?nobundle` serves the plain page, one file per script.
+const ASSET_IMMUTABLE = 'public, max-age=31536000, s-maxage=31536000, immutable';
+function sendGamePage(req, res, next) {
+  if ('nobundle' in req.query) return next();
+  try {
+    res.setHeader('Cache-Control', CDN_CACHE_PAGES);
+    res.type('html').send(Assets.get().page);
+  } catch (err) { next(err); }
+}
+app.get(['/', '/index.html'], staticLimiter, sendGamePage);
+app.get('/v/:version/app.:ext(js|css)', staticLimiter, (req, res, next) => {
+  try {
+    const a = Assets.get();
+    // An old page asking for an old version gets today's files: fine to use,
+    // but never cached for long under the old name.
+    res.setHeader('Cache-Control', req.params.version === Assets.VERSION ? ASSET_IMMUTABLE : CDN_CACHE_PAGES);
+    res.type(req.params.ext === 'js' ? 'application/javascript' : 'text/css');
+    res.send(req.params.ext === 'js' ? a.js : a.css);
+  } catch (err) { next(err); }
+});
 
 app.use(staticLimiter, express.static(path.join(__dirname, 'public'), { setHeaders: cdnCache }));
 
@@ -173,7 +196,7 @@ for (const [route, file] of Object.entries(PUBLIC_PAGES)) {
 }
 
 // SPA fallback
-app.get('*', staticLimiter, (req, res) => {
+app.get('*', staticLimiter, sendGamePage, (req, res) => {
   sendPublic(res, 'index.html');
 });
 

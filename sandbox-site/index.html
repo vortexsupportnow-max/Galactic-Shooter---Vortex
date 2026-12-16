@@ -3716,6 +3716,22 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .quit-box h2 { margin: 18px 0 16px; font-size: 16px; color: #f2c14e; }
 .quit-box p { margin: 0 0 24px; font-size: 9px; line-height: 1.8; color: #c9d3ff; }
 
+/* ── OFFLINE ─────────────────────────────────────────────────────────────── */
+#screen-offline { align-items: center; justify-content: center; padding: 24px 16px; }
+.offline-box {
+  width: 100%; max-width: 440px; padding: 26px 22px; text-align: center;
+  background: #120e30; border: 2px solid #464c8a; box-shadow: 0 0 0 2px #0c0a1f;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.offline-logo { display: flex; justify-content: center; gap: 0; margin-bottom: 4px; }
+.offline-logo .arc-t1, .offline-logo .arc-t2 { font-size: 30px; margin: 0; }
+.offline-logo .arc-t1::after, .offline-logo .arc-t2::after { display: none; }
+.offline-tag { color: #f2c14e; font-size: 12px; }
+.offline-tag .pxi { width: 16px; height: 16px; vertical-align: -3px; }
+.offline-box p { margin: 0; font-size: 8px; line-height: 1.9; color: #c9d3ff; }
+.offline-box .offline-kit { color: #7ef0ff; }
+.offline-box .offline-note { color: #8f97cf; font-size: 7px; }
+
 </style>
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
@@ -4312,6 +4328,19 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
       <div class="cmp-wrap dly-wrap" id="challenge-body"></div>
     </div>
 
+    <!-- OFFLINE: the server can't be reached (offline.js) -->
+    <div id="screen-offline" class="screen">
+      <div class="offline-box">
+        <div class="offline-logo"><span class="arc-t1">LUNA</span><span class="arc-t2">BIT</span></div>
+        <div class="offline-tag">[[warning]] SEI OFFLINE</div>
+        <p>Il gioco non riesce a raggiungere il server. Puoi comunque fare una partita classica: il punteggio non va in classifica e non guadagni monete.</p>
+        <p class="offline-kit" id="offline-kit"></p>
+        <button class="btn btn-primary" id="offline-play">[[play]] GIOCA OFFLINE</button>
+        <button class="btn btn-ghost" id="offline-retry">RIPROVA</button>
+        <p class="offline-note">Quando torna la connessione il gioco si ricollega da solo.</p>
+      </div>
+    </div>
+
     <div id="screen-raid" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="raid-back">‹ INDIETRO</button>
@@ -4852,7 +4881,9 @@ async function apiFetch(path, options = {}) {
 
     return await res.json();
   } catch (e) {
-    return { success: false, error: 'Network error' };
+    // no connection (or the server is unreachable): callers can tell this
+    // apart from a refused request and must never log the player out for it
+    return { success: false, error: 'Connessione assente', offline: true };
   }
 }
 
@@ -6501,14 +6532,17 @@ const FX = (function () {
 })();
 
 // ── Sectors: a new look every 10 waves ───────────────────────────────────────
-// Fauna Selenita: deep indigo nights tinted by La Voce; the colours stay dark
-// and muted so the pixel creatures read on top.
+// Fauna Selenita: deep, muted nights so the pixel creatures read on top. No
+// sector uses red, pink or orange: enemy bullets are the only red thing on
+// screen (owner's rule 2026-12-16). Indices 0–4 are used by the campaign.
 const SECTORS = [
-  { name: 'MARE DELLA QUIETE',   base: '#07061a', nebula: ['#1d1846', '#3a1f6a', '#123a5a'], star: '#c9d3ff', planet: ['#7f88c9', '#1d1846'] },
-  { name: 'CRATERE CREMISI',     base: '#0c0514', nebula: ['#4a1240', '#6a1c46', '#24164a'], star: '#ffc9e4', planet: ['#c95a8a', '#2a0a26'] },
+  { name: 'MARE DELLA QUIETE',   base: '#07061a', nebula: ['#1d1846', '#2c1f5e', '#123a5a'], star: '#c9d3ff', planet: ['#7f88c9', '#1d1846'] },
+  { name: 'GHIACCIAI AZZURRI',   base: '#030a18', nebula: ['#0f2e5a', '#1a4272', '#14245a'], star: '#d6f0ff', planet: ['#7ec8ff', '#0b1f3a'] },
   { name: 'GROTTE DI GIADA',     base: '#040c14', nebula: ['#0d3a4a', '#1d4a5a', '#16204a'], star: '#c9fff0', planet: ['#4fe0b0', '#0b2a32'] },
-  { name: 'DUNE DORATE',         base: '#0c0814', nebula: ['#4a3216', '#3a1f4a', '#2a2246'], star: '#fff0c9', planet: ['#f2c14e', '#3a2a0b'] },
-  { name: 'CUORE DELLA VOCE',    base: '#0a0418', nebula: ['#3a0f5a', '#6a0f5a', '#1d1846'], star: '#f0c9ff', planet: ['#ff3fa4', '#2a0a3a'] }
+  { name: 'DUNE DORATE',         base: '#0a0a10', nebula: ['#3a3416', '#2a2a40', '#22263e'], star: '#fff6c9', planet: ['#f2c14e', '#2e2a0b'] },
+  { name: 'CUORE DELLA VOCE',    base: '#05041a', nebula: ['#26145a', '#1d2a6a', '#14124a'], star: '#d9d0ff', planet: ['#9a8aff', '#16124a'] },
+  { name: 'FORESTA DI SPORE',    base: '#030e0a', nebula: ['#0f3a24', '#1d4a2a', '#123a3a'], star: '#d6ffe0', planet: ['#6fe08a', '#0b2a18'] },
+  { name: "NEBBIA D'ARGENTO",    base: '#07080e', nebula: ['#262c3c', '#343c50', '#1b2034'], star: '#ffffff', planet: ['#c9d3ff', '#262c3c'] }
 ];
 
 // WELCOME 2027: the first sector is snowed in while the season runs.
@@ -14963,12 +14997,14 @@ class GalacticGame {
       partsCollected: 0,
       bossKills: [],
       // "batti il mio record" link: { code, target, nickname } (social.js)
-      challenge: opts.challenge || null
+      challenge: opts.challenge || null,
+      // installed app without a connection: nothing is sent or saved
+      offline: !!opts.offline
     };
 
     this._spawnWave(1);
     // The server times the run from here (anti-cheat); save-score sends the id back
-    this._runIdPromise = getToken() ? this._requestRunId(this.gs) : Promise.resolve(null);
+    this._runIdPromise = getToken() && !this.gs.offline ? this._requestRunId(this.gs) : Promise.resolve(null);
     this.lastTime = performance.now();
     this._loop(this.lastTime);
   }
@@ -16736,7 +16772,8 @@ class GalacticGame {
     gs.player.overdrive = false;
 
     const token = getToken();
-    if (token) {
+    if (gs.offline) gs.saveError = 'OFFLINE: PARTITA NON SALVATA';
+    else if (token) {
       const runId = await this._runIdPromise;
       const res = await apiFetch('/game/save-score', {
         method: 'POST',
@@ -16772,7 +16809,7 @@ class GalacticGame {
     }
 
     // CONDIVIDI / SALVA I PROGRESSI under the canvas GAME OVER (social.js)
-    if (typeof GameOverActions !== 'undefined' && this.gs === gs) GameOverActions.show(gs);
+    if (typeof GameOverActions !== 'undefined' && this.gs === gs && !gs.offline) GameOverActions.show(gs);
     const challenge = gs.challenge;
 
     const returnHandler = () => {
@@ -16782,7 +16819,8 @@ class GalacticGame {
       if (typeof GameOverActions !== 'undefined') GameOverActions.hide();
       this.stop();
       // a run started from a challenge goes back to that challenge
-      if (challenge && typeof ChallengeUI !== 'undefined') ChallengeUI.open(challenge.code);
+      if (gs.offline && typeof OfflineUI !== 'undefined') OfflineUI.open();
+      else if (challenge && typeof ChallengeUI !== 'undefined') ChallengeUI.open(challenge.code);
       else if (window.showMainMenu) window.showMainMenu();
     };
     setTimeout(() => {
@@ -19038,6 +19076,67 @@ document.addEventListener('DOMContentLoaded', () => RaidUI.init());
 
 </script>
   <script>
+// ===== OFFLINE =====
+// When the server can't be reached (no connection, or the API is down) the
+// game no longer logs the player out: it shows this screen instead. From here
+// a classic run can be played with the last loadout seen online; nothing is
+// sent, so the run is not saved, ranked or paid (otherwise it would be an easy
+// way to cheat). The installed app can open this screen with no connection at
+// all, because the service worker keeps the page and its files (sw.js).
+const OfflineUI = (() => {
+  const KIT_KEY = 'gs_offline_kit';
+  let listening = false;
+
+  // Called with /game/profile data on every online classic start.
+  function remember(data) {
+    try {
+      localStorage.setItem(KIT_KEY, JSON.stringify({
+        abilities: data.abilities || [],
+        skin: data.equipped_skin || 'default',
+        best: data.max_score || 0
+      }));
+    } catch (e) { /* storage full or blocked: offline runs start bare */ }
+  }
+
+  function kit() {
+    try { return JSON.parse(localStorage.getItem(KIT_KEY)) || null; } catch (e) { return null; }
+  }
+
+  function open() {
+    if (typeof Music !== 'undefined') Music.play('menu');
+    showScreen('offline');
+    const k = kit();
+    document.getElementById('offline-kit').textContent = k
+      ? 'Userai le abilità e l\'aura della tua ultima partita online.'
+      : 'Giocherai con la nave base, senza abilità.';
+    if (!listening) {
+      listening = true;
+      // back online: reload to sign in again with fresh data
+      window.addEventListener('online', () => {
+        if (document.getElementById('screen-offline').classList.contains('active')) location.reload();
+      });
+    }
+  }
+
+  function play() {
+    const k = kit() || { abilities: [], skin: 'default', best: 0 };
+    const skin = SKINS[k.skin] ? k.skin : 'default';
+    showScreen('game');
+    startGame(buildLoadoutSlots(k.abilities), k.abilities, getEquippedSkinBoosts(skin), SKINS[skin]?.color || null,
+      getEquippedSkinTrail(skin), getEquippedSkinStripes(skin), getSkinVisual(skin), { bestScore: k.best, offline: true });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('offline-play')?.addEventListener('click', play);
+    document.getElementById('offline-retry')?.addEventListener('click', () => location.reload());
+  });
+
+  return { remember, open, play };
+})();
+window.OfflineUI = OfflineUI;
+
+</script>
+  <script>
 // ===== AUTH MODULE =====
 
 function showLoginScreen() {
@@ -19375,7 +19474,8 @@ async function logoutEverywhere() {
 const TERMS_VERSION = '2026-12-12'; // keep in sync with lib/session.js
 async function maybeShowTermsNotice() {
   if (IS_SANDBOX || !getToken()) return;
-  const me = await apiFetch('/auth/me');
+  const fresh = window.lastAuthMe && Date.now() - window.lastAuthMe.at < 30000;
+  const me = fresh ? { success: true, data: window.lastAuthMe.data } : await apiFetch('/auth/me');
   if (!me.success || !me.data || !me.data.termsOutdated) return;
   const dialog = document.getElementById('terms-dialog');
   const error = document.getElementById('terms-dialog-error');
@@ -20258,6 +20358,7 @@ function initModeSelectHandlers() {
   document.getElementById('mode-btn-normal').addEventListener('click', async () => {
     closeModeSelect();
     const res = await apiFetch('/game/profile');
+    if (res.success && typeof OfflineUI !== 'undefined') OfflineUI.remember(res.data);
     const ownedAbilities  = res.success ? (res.data.abilities || []) : [];
     const equippedSkin    = res.success ? (res.data.equipped_skin || 'default') : 'default';
     const skinBoosts      = getEquippedSkinBoosts(equippedSkin);
@@ -22585,17 +22686,23 @@ async function init() {
   if (token) {
     const res = await apiFetch('/auth/me');
     if (res.success) {
+      window.lastAuthMe = { at: Date.now(), data: res.data }; // reused by the terms check
       setNickname(res.data.nickname);
       setGuest(!!res.data.guest);
       // a guest's token is the account: the server renews it on every start
       if (res.data.token) setToken(res.data.token);
       afterSignIn();
       return;
-    } else {
-      clearToken();
+    } else if (getToken() && typeof OfflineUI !== 'undefined') {
+      // no connection or the server is down: keep the account (a guest would
+      // lose it for good) and offer a run that isn't saved. An expired token
+      // was already dropped by apiFetch (401).
+      OfflineUI.open();
+      return;
     }
   }
 
+  if (navigator.onLine === false && typeof OfflineUI !== 'undefined') { OfflineUI.open(); return; }
   showLoginScreen();
 }
 

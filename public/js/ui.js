@@ -850,6 +850,7 @@ function initModeSelectHandlers() {
   document.getElementById('mode-btn-normal').addEventListener('click', async () => {
     closeModeSelect();
     const res = await apiFetch('/game/profile');
+    if (res.success && typeof OfflineUI !== 'undefined') OfflineUI.remember(res.data);
     const ownedAbilities  = res.success ? (res.data.abilities || []) : [];
     const equippedSkin    = res.success ? (res.data.equipped_skin || 'default') : 'default';
     const skinBoosts      = getEquippedSkinBoosts(equippedSkin);

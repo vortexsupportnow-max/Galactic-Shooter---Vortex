@@ -3641,3 +3641,19 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .quit-icon .pxi { width: 48px; height: 48px; }
 .quit-box h2 { margin: 18px 0 16px; font-size: 16px; color: #f2c14e; }
 .quit-box p { margin: 0 0 24px; font-size: 9px; line-height: 1.8; color: #c9d3ff; }
+
+/* ── OFFLINE ─────────────────────────────────────────────────────────────── */
+#screen-offline { align-items: center; justify-content: center; padding: 24px 16px; }
+.offline-box {
+  width: 100%; max-width: 440px; padding: 26px 22px; text-align: center;
+  background: #120e30; border: 2px solid #464c8a; box-shadow: 0 0 0 2px #0c0a1f;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.offline-logo { display: flex; justify-content: center; gap: 0; margin-bottom: 4px; }
+.offline-logo .arc-t1, .offline-logo .arc-t2 { font-size: 30px; margin: 0; }
+.offline-logo .arc-t1::after, .offline-logo .arc-t2::after { display: none; }
+.offline-tag { color: #f2c14e; font-size: 12px; }
+.offline-tag .pxi { width: 16px; height: 16px; vertical-align: -3px; }
+.offline-box p { margin: 0; font-size: 8px; line-height: 1.9; color: #c9d3ff; }
+.offline-box .offline-kit { color: #7ef0ff; }
+.offline-box .offline-note { color: #8f97cf; font-size: 7px; }

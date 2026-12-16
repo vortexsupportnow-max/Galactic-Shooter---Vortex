@@ -601,12 +601,14 @@ class GalacticGame {
       partsCollected: 0,
       bossKills: [],
       // "batti il mio record" link: { code, target, nickname } (social.js)
-      challenge: opts.challenge || null
+      challenge: opts.challenge || null,
+      // installed app without a connection: nothing is sent or saved
+      offline: !!opts.offline
     };
 
     this._spawnWave(1);
     // The server times the run from here (anti-cheat); save-score sends the id back
-    this._runIdPromise = getToken() ? this._requestRunId(this.gs) : Promise.resolve(null);
+    this._runIdPromise = getToken() && !this.gs.offline ? this._requestRunId(this.gs) : Promise.resolve(null);
     this.lastTime = performance.now();
     this._loop(this.lastTime);
   }
@@ -2374,7 +2376,8 @@ class GalacticGame {
     gs.player.overdrive = false;
 
     const token = getToken();
-    if (token) {
+    if (gs.offline) gs.saveError = 'OFFLINE: PARTITA NON SALVATA';
+    else if (token) {
       const runId = await this._runIdPromise;
       const res = await apiFetch('/game/save-score', {
         method: 'POST',
@@ -2410,7 +2413,7 @@ class GalacticGame {
     }
 
     // CONDIVIDI / SALVA I PROGRESSI under the canvas GAME OVER (social.js)
-    if (typeof GameOverActions !== 'undefined' && this.gs === gs) GameOverActions.show(gs);
+    if (typeof GameOverActions !== 'undefined' && this.gs === gs && !gs.offline) GameOverActions.show(gs);
     const challenge = gs.challenge;
 
     const returnHandler = () => {
@@ -2420,7 +2423,8 @@ class GalacticGame {
       if (typeof GameOverActions !== 'undefined') GameOverActions.hide();
       this.stop();
       // a run started from a challenge goes back to that challenge
-      if (challenge && typeof ChallengeUI !== 'undefined') ChallengeUI.open(challenge.code);
+      if (gs.offline && typeof OfflineUI !== 'undefined') OfflineUI.open();
+      else if (challenge && typeof ChallengeUI !== 'undefined') ChallengeUI.open(challenge.code);
       else if (window.showMainMenu) window.showMainMenu();
     };
     setTimeout(() => {

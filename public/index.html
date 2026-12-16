@@ -617,6 +617,19 @@
       <div class="cmp-wrap dly-wrap" id="challenge-body"></div>
     </div>
 
+    <!-- OFFLINE: the server can't be reached (offline.js) -->
+    <div id="screen-offline" class="screen">
+      <div class="offline-box">
+        <div class="offline-logo"><span class="arc-t1">LUNA</span><span class="arc-t2">BIT</span></div>
+        <div class="offline-tag">[[warning]] SEI OFFLINE</div>
+        <p>Il gioco non riesce a raggiungere il server. Puoi comunque fare una partita classica: il punteggio non va in classifica e non guadagni monete.</p>
+        <p class="offline-kit" id="offline-kit"></p>
+        <button class="btn btn-primary" id="offline-play">[[play]] GIOCA OFFLINE</button>
+        <button class="btn btn-ghost" id="offline-retry">RIPROVA</button>
+        <p class="offline-note">Quando torna la connessione il gioco si ricollega da solo.</p>
+      </div>
+    </div>
+
     <div id="screen-raid" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="raid-back">‹ INDIETRO</button>
@@ -1133,6 +1146,7 @@
   <script src="/js/daily.js"></script>
   <script src="/js/social.js"></script>
   <script src="/js/raid.js"></script>
+  <script src="/js/offline.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/season_pass.js"></script>

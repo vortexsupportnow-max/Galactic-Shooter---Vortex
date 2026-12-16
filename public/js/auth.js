@@ -335,7 +335,8 @@ async function logoutEverywhere() {
 const TERMS_VERSION = '2026-12-12'; // keep in sync with lib/session.js
 async function maybeShowTermsNotice() {
   if (IS_SANDBOX || !getToken()) return;
-  const me = await apiFetch('/auth/me');
+  const fresh = window.lastAuthMe && Date.now() - window.lastAuthMe.at < 30000;
+  const me = fresh ? { success: true, data: window.lastAuthMe.data } : await apiFetch('/auth/me');
   if (!me.success || !me.data || !me.data.termsOutdated) return;
   const dialog = document.getElementById('terms-dialog');
   const error = document.getElementById('terms-dialog-error');
