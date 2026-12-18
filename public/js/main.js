@@ -216,6 +216,7 @@ async function init() {
       setGuest(!!res.data.guest);
       // a guest's token is the account: the server renews it on every start
       if (res.data.token) setToken(res.data.token);
+      if (typeof showRenameNotice === 'function') await showRenameNotice(res.data.renamedTo);
       afterSignIn();
       return;
     } else if ((res.offline || res.unavailable) && typeof OfflineUI !== 'undefined') {

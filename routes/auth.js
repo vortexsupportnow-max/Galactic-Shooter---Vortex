@@ -71,6 +71,43 @@ function nicknameProblem(nickname) {
   return null;
 }
 
+// ── Renamed by the admin ─────────────────────────────────────────────────────
+// The admin panel can change a player's nickname, and the player has no way to
+// learn the new one while signed out. So the name before the rename stays a
+// key to the account: users.old_nickname (lower case, reserved for nobody
+// else), and users.rename_pending tells the game to show the new name once.
+
+// Finds an account by its nickname, or by the name it had before an admin rename
+async function findAccount(supabase, nickname, cols) {
+  const { data: user, error } = await supabase.from('users').select(cols).eq('nickname', nickname).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (user) return user;
+  const { data: renamed, error: oldErr } = await supabase.from('users').select(cols)
+    .eq('old_nickname', String(nickname).toLowerCase()).maybeSingle();
+  if (oldErr) throw new Error(oldErr.message);
+  return renamed || null;
+}
+
+// True when `nickname` is still the old name of a renamed account (other than `exceptId`)
+async function nicknameReserved(supabase, nickname, exceptId = null) {
+  const { data, error } = await supabase.from('users').select('id')
+    .eq('old_nickname', String(nickname).toLowerCase()).maybeSingle();
+  if (error) throw new Error(error.message);
+  return !!data && String(data.id) !== String(exceptId);
+}
+
+// The one-time "your nickname was changed" notice: returns the new name and
+// clears the flag (best effort: never blocks a sign-in)
+async function takeRenameNotice(supabase, user) {
+  if (!user || !user.rename_pending) return null;
+  try {
+    await supabase.from('users').update({ rename_pending: false }).eq('id', user.id);
+  } catch (e) {
+    console.warn('[auth] rename notice not cleared:', e && e.message);
+  }
+  return user.nickname;
+}
+
 const TERMS_REQUIRED = 'Conferma di avere almeno 14 anni (o il permesso di un genitore) e di accettare i Termini';
 
 // Shared by /register and /claim-guest. Returns an error message or null.
@@ -105,7 +142,7 @@ router.post('/register', async (req, res) => {
       .eq('nickname', nickname)
       .maybeSingle();
 
-    if (existing) {
+    if (existing || await nicknameReserved(supabase, nickname)) {
       return res.json({ success: false, error: 'Nickname già in uso' });
     }
 
@@ -198,7 +235,7 @@ router.post('/claim-guest', authMiddleware, async (req, res) => {
     if (!user.is_guest) return res.json({ success: false, error: 'Questo account è già registrato.' });
 
     const { data: taken } = await supabase.from('users').select('id').eq('nickname', nickname).maybeSingle();
-    if (taken) return res.json({ success: false, error: 'Nickname già in uso' });
+    if (taken || await nicknameReserved(supabase, nickname)) return res.json({ success: false, error: 'Nickname già in uso' });
 
     const recoveryCode = generateRecoveryCode();
     const tokenVersion = (user.token_version || 0) + 1;
@@ -267,11 +304,9 @@ router.post('/login', async (req, res) => {
 
     const supabase = getDB();
 
-    const { data: user } = await supabase
-      .from('users')
-      .select('id, nickname, password_hash, recovery_hash, token_version, failed_logins, locked_until, banned_at')
-      .eq('nickname', nickname)
-      .maybeSingle();
+    // The current nickname, or the one before an admin rename
+    const user = await findAccount(supabase, nickname,
+      'id, nickname, password_hash, recovery_hash, token_version, failed_logins, locked_until, banned_at, rename_pending');
 
     // Always run a comparison so unknown and known nicknames take the same time.
     const valid = await bcrypt.compare(password, (user && user.password_hash) || DUMMY_HASH);
@@ -327,7 +362,8 @@ router.post('/login', async (req, res) => {
     }
 
     const token = signSession(user);
-    res.json({ success: true, data: { token, nickname: user.nickname, recoveryCode } });
+    const renamedTo = await takeRenameNotice(supabase, user);
+    res.json({ success: true, data: { token, nickname: user.nickname, recoveryCode, renamedTo } });
   } catch (err) {
     return fail(res, err, 'auth/login');
   }
@@ -349,11 +385,7 @@ router.post('/recover', async (req, res) => {
     }
 
     const supabase = getDB();
-    const { data: user } = await supabase
-      .from('users')
-      .select('id, nickname, recovery_hash, token_version, banned_at')
-      .eq('nickname', nickname)
-      .maybeSingle();
+    const user = await findAccount(supabase, nickname, 'id, nickname, recovery_hash, token_version, banned_at');
 
     // Always compare, so an unknown nickname costs the same as a wrong code, and
     // the message never reveals which of the two was wrong.
@@ -400,11 +432,7 @@ router.post('/account/delete-request', deletionLimiter, async (req, res) => {
     }
 
     const supabase = getDB();
-    const { data: user, error } = await supabase.from('users')
-      .select('id, recovery_hash')
-      .eq('nickname', nickname)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
+    const user = await findAccount(supabase, nickname, 'id, recovery_hash');
 
     // Compare against a dummy bcrypt hash even when the nickname is unknown.
     const valid = await verifyRecoveryCode(code, (user && user.recovery_hash) || DUMMY_HASH);
@@ -450,7 +478,7 @@ router.get('/me', async (req, res) => {
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at, token_version, terms_version, is_guest, banned_at')
+      .select('id, nickname, coins, gems, games_played, max_score, max_wave, created_at, token_version, terms_version, is_guest, banned_at, rename_pending')
       .eq('id', decoded.userId)
       .maybeSingle();
 
@@ -460,8 +488,11 @@ router.get('/me', async (req, res) => {
     if (user.banned_at) return res.json({ success: false, error: BANNED_MESSAGE, banned: true });
     await touchLastSeen(supabase, user.id);
 
-    const { token_version: _tv, terms_version: termsVersion, is_guest: isGuest, banned_at: _b, ...profile } = user;
+    const { token_version: _tv, terms_version: termsVersion, is_guest: isGuest, banned_at: _b, rename_pending: _rp, ...profile } = user;
     const data = { ...profile, guest: !!isGuest, termsOutdated: termsVersion !== TERMS_VERSION };
+    // renamed by the admin while signed in: tell the player once
+    const renamedTo = await takeRenameNotice(supabase, user);
+    if (renamedTo) data.renamedTo = renamedTo;
     // only the owner's account (ADMIN_USER_ID) ever sees the admin panel
     if (isAdminId(user.id)) data.admin = true;
     // A guest's token is the only key to the account: renew it on every start
@@ -622,3 +653,4 @@ module.exports = router;
 module.exports.nicknameProblem = nicknameProblem;
 module.exports.isUniqueViolation = isUniqueViolation;
 module.exports.NICKNAME_COPIES = NICKNAME_COPIES;
+module.exports.nicknameReserved = nicknameReserved;

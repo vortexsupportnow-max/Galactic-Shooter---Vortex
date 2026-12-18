@@ -87,6 +87,11 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_style            JSONB NOT NU
 -- Suspended by the admin (routes/admin.js): no login, signed out everywhere
 ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at                TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_reason            TEXT;
+-- Renamed by the admin: the name before (lower case) still signs in and is
+-- reserved for nobody else; rename_pending = show the new name once
+ALTER TABLE users ADD COLUMN IF NOT EXISTS old_nickname             TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS rename_pending           BOOLEAN NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_old_nickname ON users(old_nickname) WHERE old_nickname IS NOT NULL;
 
 -- Every table below hangs off users with ON DELETE CASCADE, so deleting an
 -- account removes all of the player's data in one statement.
