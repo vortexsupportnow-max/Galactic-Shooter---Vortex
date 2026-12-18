@@ -203,6 +203,7 @@ async function handleLogin() {
     setGuest(false);
     // Accounts created before recovery codes existed are issued one here
     if (res.data.recoveryCode) await showRecoveryCode(res.data.recoveryCode);
+    await showRenameNotice(res.data.renamedTo);
     afterSignIn();
   } else {
     errEl.textContent = res.error || 'Accesso non riuscito';
@@ -329,6 +330,13 @@ async function logoutEverywhere() {
   } else if (getToken()) {
     setAccountStatus(res.error || 'Operazione non riuscita. Riprova.');
   }
+}
+
+// The admin changed this player's nickname (the old one still signs in):
+// say the new one once, so the player uses it from now on.
+async function showRenameNotice(newNickname) {
+  if (!newNickname) return;
+  await arcadeAlert(`IL TUO NICKNAME È CAMBIATO\nOra ti chiami ${newNickname}.\nUsa questo nome per accedere, la password è la stessa.`);
 }
 
 // Asks returning players once to accept an updated privacy notice / terms.

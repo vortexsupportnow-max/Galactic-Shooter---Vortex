@@ -17,7 +17,7 @@ const { fail } = require('../lib/respond');
 const A = require('../lib/admin');
 const S = require('../lib/season');
 const R = require('../lib/raid');
-const { nicknameProblem, isUniqueViolation, NICKNAME_COPIES } = require('./auth');
+const { nicknameProblem, isUniqueViolation, NICKNAME_COPIES, nicknameReserved } = require('./auth');
 
 const router = express.Router();
 
@@ -64,7 +64,7 @@ async function log(supabase, adminId, action, targetId, detail) {
 async function target(supabase, id) {
   if (!/^\d+$/.test(String(id || ''))) return null;
   const { data, error } = await supabase.from('users')
-    .select('id, nickname, is_guest, banned_at, token_version').eq('id', id).maybeSingle();
+    .select('id, nickname, is_guest, banned_at, token_version, old_nickname, rename_pending').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
   return data;
 }
@@ -151,7 +151,15 @@ router.post('/rename', needAdminToken, async (req, res) => {
     if (!t) return res.json({ success: false, error: 'Pilota non trovato' });
     const problem = nicknameProblem(nickname);
     if (problem) return res.json({ success: false, error: problem });
-    const { error } = await supabase.from('users').update({ nickname }).eq('id', t.id);
+    if (nickname === t.nickname) return res.json({ success: false, error: 'È già il suo nickname' });
+    if (await nicknameReserved(supabase, nickname, t.id)) return res.json({ success: false, error: 'Nickname già in uso' });
+    // The player may not know the new name: the old one keeps working for login
+    // (findAccount in routes/auth.js) and the game shows the new one once. If the
+    // first notice was never seen, keep the name the player actually knows.
+    let oldNickname = t.rename_pending && t.old_nickname ? t.old_nickname : String(t.nickname).toLowerCase();
+    if (oldNickname === nickname.toLowerCase()) oldNickname = null; // renamed back
+    const patch = t.is_guest ? { nickname } : { nickname, old_nickname: oldNickname, rename_pending: !!oldNickname };
+    const { error } = await supabase.from('users').update(patch).eq('id', t.id);
     if (error) {
       if (isUniqueViolation(error)) return res.json({ success: false, error: 'Nickname già in uso' });
       throw new Error(error.message);
