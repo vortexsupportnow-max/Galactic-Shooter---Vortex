@@ -48,6 +48,7 @@ function showMainMenu() {
   showScreen('menu');
   const nick = getNickname();
   document.getElementById('menu-nickname').textContent = nick || '???';
+  if (typeof GuestUI !== 'undefined') GuestUI.syncMenu();
   updateCurrency();
   refreshWheelStatus();
   updateStreakButton();
@@ -96,7 +97,7 @@ async function loadProfile() {
   const skinObj = SKINS[equippedSkin];
   const skinLabel = skinObj ? `${skinObj.emoji} ${skinObj.name}` : '[[ship]] NESSUNA';
   const skinsOwned = (d.skins || []).length;
-  content.innerHTML = `
+  content.innerHTML = (typeof PilotStyle !== 'undefined' ? PilotStyle.cardHtml(d) : '') + `
     <div class="profile-card">
       <h3>PILOTA</h3>
       <div class="stat-row"><span>NICKNAME</span><span class="val">${escapeHtml(d.nickname)}${badgeHtml(d.badges)}</span></div>
@@ -139,6 +140,8 @@ async function loadProfile() {
 
   const recoveryBtn = document.getElementById('profile-new-recovery');
   if (recoveryBtn) recoveryBtn.addEventListener('click', regenerateRecoveryCode);
+  // a saved style redraws the card (and the BASE avatar next time it shows)
+  if (typeof PilotStyle !== 'undefined') PilotStyle.wire(d, () => showProfile());
 }
 
 // A new code invalidates the old one, so ask for the password first: otherwise
@@ -695,7 +698,7 @@ async function loadLeaderboard() {
     const res = await apiFetch(`${endpoint}?filter=${_lbFilter}`);
     if (!res.success) { list.innerHTML = '<li class="loading">ERRORE</li>'; return; }
     rows = (res.data || []).map(r => ({
-      nickname: r.nickname, badges: r.badges, skin: r.skin, isMe: r.nickname === nick,
+      nickname: r.nickname, badges: r.badges, skin: r.skin, style: r.style, isMe: r.nickname === nick,
       value: _lbType === 'scores' ? r.score : r.wave,
       sub: _lbType === 'scores' ? `WAVE ${r.wave}` : `${formatNumber(r.score)}`
     }));
@@ -711,14 +714,15 @@ async function loadLeaderboard() {
     // podium: 2nd, 1st, 3rd
     const place = (r, n) => r ? `<div class="lb-pod lb-pod--${n}${r.isMe ? ' is-me' : ''}">
         <div class="lb-pod-ship">${daily ? `<span class="lb-pod-medal">[[medal]]</span>` : `<img alt="" src="${lbShip(r.skin)}">`}</div>
-        <div class="lb-pod-name">${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</div>
+        <div class="lb-pod-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</div>
+        ${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}
         <div class="lb-pod-val">${fmt(r.value)}</div>
         <div class="lb-pod-step">${n}</div>
       </div>` : `<div class="lb-pod lb-pod--${n} is-void"><div class="lb-pod-step">${n}</div></div>`;
     podium.innerHTML = place(rows[1], 2) + place(rows[0], 1) + place(rows[2], 3);
     list.innerHTML = rows.slice(3, 50).map((r, i) => `<li class="lb-row${r.isMe ? ' is-me' : ''}">
         <span class="lb-rank">${i + 4}</span>
-        <span class="lb-name">${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</span>
+        <span class="lb-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}${escapeHtml(r.nickname)}${badgeHtml(r.badges)}${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}</span>
         <span class="lb-sub">${r.sub}</span>
         <span class="lb-val">${fmt(r.value)}</span>
       </li>`).join('');
@@ -787,9 +791,12 @@ function initMenuHandlers() {
   document.getElementById('btn-base-daily')?.addEventListener('click', () => document.getElementById('mode-btn-daily').click());
   document.getElementById('btn-wheel').addEventListener('click', openWheelOverlay);
   document.getElementById('shop-fionda-btn')?.addEventListener('click', openWheelOverlay);
-  document.getElementById('btn-logout').addEventListener('click', () => {
+  document.getElementById('btn-logout').addEventListener('click', async () => {
+    // A guest has no password: leaving loses the account on this device
+    if (isGuest() && !(await arcadeConfirm('Stai giocando come ospite: se esci perdi monete, abilità e record. Prima salva i progressi con un nickname e una password.', 'ESCI COMUNQUE', 'ANNULLA'))) return;
     clearToken();
     setNickname('');
+    setGuest(false);
     showLoginScreen();
   });
 
@@ -806,7 +813,7 @@ function initMenuHandlers() {
 
 // ===== PATCH NOTES =====
 // Bump this when the notes in index.html change: it re-arms the "unread" dot.
-const PATCH_NOTES_VERSION = 'v4_1';
+const PATCH_NOTES_VERSION = 'v4_2';
 
 function patchNotesSeenKey() {
   return `gs_patchnotes_seen_${PATCH_NOTES_VERSION}`;
@@ -846,6 +853,7 @@ function initModeSelectHandlers() {
   document.getElementById('mode-btn-normal').addEventListener('click', async () => {
     closeModeSelect();
     const res = await apiFetch('/game/profile');
+    if (res.success && typeof OfflineUI !== 'undefined') OfflineUI.remember(res.data);
     const ownedAbilities  = res.success ? (res.data.abilities || []) : [];
     const equippedSkin    = res.success ? (res.data.equipped_skin || 'default') : 'default';
     const skinBoosts      = getEquippedSkinBoosts(equippedSkin);
@@ -855,8 +863,11 @@ function initModeSelectHandlers() {
     const skinVisual      = getSkinVisual(equippedSkin);
     const bestScore       = res.success ? (res.data.max_score || 0) : 0;
     const partsHunt       = res.success && res.data.parts_hunt === true;
+    // set by the challenge screen (social.js) just before it presses GIOCA
+    const challenge = window.pendingRunChallenge || null;
+    window.pendingRunChallenge = null;
     showScreen('game');
-    startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore, partsHunt });
+    startGame(buildLoadoutSlots(ownedAbilities), ownedAbilities, skinBoosts, skinColor, skinTrail, skinStripes, skinVisual, { bestScore, partsHunt, challenge });
   });
 
   document.getElementById('mode-btn-campaign').addEventListener('click', () => {
@@ -873,6 +884,13 @@ function initModeSelectHandlers() {
 // ===== SETTINGS =====
 function openSettings() {
   document.getElementById('settings-overlay').classList.remove('hidden');
+  if (typeof AdminUI !== 'undefined') AdminUI.sync();
+  // A guest has no password yet: no password buttons, SALVA I PROGRESSI instead
+  if (!window.SANDBOX) {
+    const guest = isGuest();
+    ['btn-change-password', 'btn-logout-all'].forEach(id => { const b = document.getElementById(id); if (b) b.hidden = guest; });
+    document.getElementById('btn-settings-guest-save')?.classList.toggle('hidden', !guest);
+  }
   const vol = Math.round((window.audioVolume ?? 1) * 100);
   document.getElementById('settings-volume').value = vol;
   const valEl = document.getElementById('settings-volume-val');

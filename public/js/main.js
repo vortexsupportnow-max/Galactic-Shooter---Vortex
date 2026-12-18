@@ -211,15 +211,24 @@ async function init() {
   if (token) {
     const res = await apiFetch('/auth/me');
     if (res.success) {
+      window.lastAuthMe = { at: Date.now(), data: res.data }; // reused by the terms check
       setNickname(res.data.nickname);
-      showMainMenu();
-      runWelcomeFlow();
+      setGuest(!!res.data.guest);
+      // a guest's token is the account: the server renews it on every start
+      if (res.data.token) setToken(res.data.token);
+      afterSignIn();
+      return;
+    } else if ((res.offline || res.unavailable) && typeof OfflineUI !== 'undefined') {
+      // no connection or the server is down: keep the account (a guest would
+      // lose it for good) and offer a run that isn't saved
+      OfflineUI.open();
       return;
     } else {
-      clearToken();
+      clearToken(); // invalid session, deleted or suspended account
     }
   }
 
+  if (navigator.onLine === false && typeof OfflineUI !== 'undefined') { OfflineUI.open(); return; }
   showLoginScreen();
 }
 

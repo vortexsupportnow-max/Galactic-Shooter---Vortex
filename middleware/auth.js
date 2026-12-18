@@ -28,7 +28,7 @@ module.exports = async function authMiddleware(req, res, next) {
   try {
     const { data: user, error } = await getDB()
       .from('users')
-      .select('id, token_version')
+      .select('id, token_version, banned_at')
       .eq('id', decoded.userId)
       .maybeSingle();
 
@@ -41,6 +41,9 @@ module.exports = async function authMiddleware(req, res, next) {
     }
     if (!user || !tokenVersionMatches(decoded, user)) {
       return res.status(401).json({ success: false, error: 'Sessione non valida' });
+    }
+    if (user.banned_at) {
+      return res.status(401).json({ success: false, error: 'Account sospeso' });
     }
 
     req.user = decoded;

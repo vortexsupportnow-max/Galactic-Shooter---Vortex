@@ -262,7 +262,9 @@ const DailyUI = (() => {
       return `<div class="dly-kit-item"><img class="ability-icon-img" alt="" style="width:36px;height:36px" src="${GameAssets.abilityIconURL(id, a.rarity)}"><span>${escapeHtml(a.name.toUpperCase())}</span></div>`;
     }).join('');
     let status;
-    if (!me) status = '<div class="dly-status is-ready">IL TUO TENTATIVO DI OGGI È DISPONIBILE<br><span class="arc-dim">Vale solo il primo: dopo puoi allenarti</span></div>';
+    const guest = typeof isGuest === 'function' && isGuest();
+    if (guest && !me) status = '<div class="dly-status">DA OSPITE LA SFIDA È SOLO ALLENAMENTO<br><span class="arc-dim">Salva i progressi per entrare in classifica</span></div>';
+    else if (!me) status = '<div class="dly-status is-ready">IL TUO TENTATIVO DI OGGI È DISPONIBILE<br><span class="arc-dim">Vale solo il primo: dopo puoi allenarti</span></div>';
     else if (me.finished) status = `<div class="dly-status is-done">OGGI: ${formatNumber(me.score)} PUNTI · ${me.rank}° SU ${me.total}</div>`;
     else status = '<div class="dly-status">TENTATIVO DI OGGI USATO (NON CONCLUSO)</div>';
     const board = d.board.length
@@ -280,7 +282,9 @@ const DailyUI = (() => {
       <div class="cmp-label">ARMAMENTO (UGUALE PER TUTTI · LV ${d.loadoutLevel})</div>
       <div class="dly-kit">${kit}</div>
       ${status}
-      <button class="btn btn-primary" id="daily-play">${me ? 'ALLENATI' : 'GIOCA LA SFIDA'}</button>
+      <button class="btn btn-primary" id="daily-play">${me || guest ? 'ALLENATI' : 'GIOCA LA SFIDA'}</button>
+      ${me && me.finished ? `<button class="btn btn-cyan btn-small" id="daily-share">${pxi('share')} CONDIVIDI E SFIDA</button>` : ''}
+      ${guest ? '<button class="btn btn-ghost btn-small" id="daily-guest-save">SALVA I PROGRESSI</button>' : ''}
       <div class="cmp-label">CLASSIFICA DI OGGI</div>
       ${board}
       <div class="dly-rules">
@@ -291,7 +295,11 @@ const DailyUI = (() => {
         <div>Premi di classifica da ritirare qui il giorno dopo (entro 7 giorni).</div>
         <div class="dly-next">NUOVA SFIDA TRA <span id="daily-left">--:--:--</span></div>
       </div>`;
-    $('daily-play').addEventListener('click', () => play(!me));
+    $('daily-play').addEventListener('click', () => play(!me && !guest));
+    const share = $('daily-share');
+    if (share) share.addEventListener('click', () => ShareUI.open({ from: 'daily', day: d.day, score: me.score, wave: me.wave, kills: 0, rank: me.rank, total: me.total }));
+    const save = $('daily-guest-save');
+    if (save) save.addEventListener('click', () => GuestUI.openSave());
     const claim = $('daily-claim');
     if (claim) claim.addEventListener('click', claimPrizes);
     clearInterval(tick);
@@ -350,6 +358,11 @@ const DailyUI = (() => {
     }
     if (r.error) rows.push(`<div class="cmp-error">${escapeHtml(r.error)}</div>`);
     $('dly-res-rows').innerHTML = rows.join('');
+    const share = $('dly-res-share');
+    if (share) {
+      share.classList.toggle('hidden', !r.server);
+      share.onclick = () => ShareUI.open({ from: 'daily', day: data && data.day, score: Math.floor(r.score), wave: r.wave, kills: r.kills, rank: r.server && r.server.rank, total: r.server && r.server.total });
+    }
     $('daily-result').classList.remove('hidden');
     if (r.server && typeof updateCurrency === 'function') updateCurrency();
   }

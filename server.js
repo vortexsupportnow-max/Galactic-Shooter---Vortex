@@ -12,9 +12,11 @@ const {
 const authRoutes = require('./routes/auth');
 const gameRoutes = require('./routes/game');
 const leaderboardRoutes = require('./routes/leaderboard');
+const adminRoutes = require('./routes/admin');
 const authMiddleware = require('./middleware/auth');
 const securityHeaders = require('./middleware/securityHeaders');
 const { purgeInactiveUsers } = require('./lib/inactivity');
+const Assets = require('./lib/assets');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -82,6 +84,33 @@ function sendPublic(res, file) {
   res.sendFile(filePath);
 }
 
+// The game page with its scripts and styles joined into two versioned files
+// (lib/assets.js). `?nobundle` serves the plain page, one file per script.
+const ASSET_IMMUTABLE = 'public, max-age=31536000, s-maxage=31536000, immutable';
+function sendGamePage(req, res, next) {
+  if ('nobundle' in req.query) return next();
+  try {
+    res.setHeader('Cache-Control', CDN_CACHE_PAGES);
+    res.type('html').send(Assets.get().page);
+  } catch (err) {
+    // never leave players without the game: fall back to one file per script
+    console.error('[assets] bundle failed, serving the plain page:', err && err.message);
+    res.removeHeader('Cache-Control');
+    next();
+  }
+}
+app.get(['/', '/index.html'], staticLimiter, sendGamePage);
+app.get('/v/:version/app.:ext(js|css)', staticLimiter, (req, res, next) => {
+  try {
+    const a = Assets.get();
+    // An old page asking for an old version gets today's files: fine to use,
+    // but never cached for long under the old name.
+    res.setHeader('Cache-Control', req.params.version === Assets.VERSION ? ASSET_IMMUTABLE : CDN_CACHE_PAGES);
+    res.type(req.params.ext === 'js' ? 'application/javascript' : 'text/css');
+    res.send(req.params.ext === 'js' ? a.js : a.css);
+  } catch (err) { next(err); }
+});
+
 app.use(staticLimiter, express.static(path.join(__dirname, 'public'), { setHeaders: cdnCache }));
 
 // Public auth routes (stricter authLimiter applied within the router)
@@ -93,9 +122,12 @@ app.use('/api/game', apiLimiter, authMiddleware, gameRoutes);
 // Public leaderboard routes
 app.use('/api/leaderboard', apiLimiter, leaderboardRoutes);
 
+// Owner-only admin panel (routes/admin.js): 404 for everyone else
+app.use('/api/admin', apiLimiter, authMiddleware, adminRoutes);
+
 // The newest columns in db/schema.sql: if selecting them fails, the SQL script
 // has not been re-run on this database yet.
-const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign, last_seen_at';
+const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign, last_seen_at, is_guest, last_run, profile_style, banned_at, banned_reason';
 
 // Deployment diagnostics. Deliberately says whether things work, never why in
 // detail and never a secret — the reasons go to the server logs.
@@ -111,8 +143,13 @@ app.get('/api/health', apiLimiter, async (req, res) => {
     if (!error) {
       status = 'ok';
       const { error: colErr } = await getDB().from('users').select(SCHEMA_PROBE_COLUMNS).limit(1);
-      // and the newest table (Sfida del giorno)
-      const { error: tblErr } = colErr ? { error: colErr } : await getDB().from('daily_runs').select('id').limit(1);
+      // and the newest tables (Sfida del giorno, share links, Raid Lunare, admin log)
+      let tblErr = colErr;
+      const tables = { daily_runs: 'id', challenges: 'code', challenge_entries: 'id', raid_weeks: 'week', raid_hits: 'id', admin_log: 'id' };
+      for (const [t, col] of Object.entries(tables)) {
+        if (tblErr) break;
+        ({ error: tblErr } = await getDB().from(t).select(col).limit(1));
+      }
       schema = colErr || tblErr ? 'outdated' : 'current';
       // Daily cron hits this route: delete accounts unused for 24 months
       // (privacy notice §6). Throttled inside, and a no-op if the schema is old.
@@ -173,7 +210,7 @@ for (const [route, file] of Object.entries(PUBLIC_PAGES)) {
 }
 
 // SPA fallback
-app.get('*', staticLimiter, (req, res) => {
+app.get('*', staticLimiter, sendGamePage, (req, res) => {
   sendPublic(res, 'index.html');
 });
 

@@ -77,6 +77,13 @@
           <div class="title-line3">LUNAR MISSION</div>
         </div>
         <div class="auth-form">
+          <div class="guest-start">
+            <div id="challenge-invite" class="challenge-invite hidden" aria-live="polite"></div>
+            <button class="btn btn-primary guest-btn" id="guest-btn">[[play]] GIOCA SUBITO</button>
+            <p class="guest-note">Senza registrazione: salvi i progressi quando vuoi. Giocando confermi di avere almeno 14 anni (o il permesso di un genitore) e accetti i <a href="/termini" target="_blank" rel="noopener">Termini</a>. <a href="/privacy" target="_blank" rel="noopener">Privacy</a>.</p>
+            <div id="guest-error" class="error-msg"></div>
+          </div>
+          <div class="auth-or"><span>HAI GIÀ UN PILOTA?</span></div>
           <h2 class="form-title">ACCESSO</h2>
           <div class="input-group">
             <input type="text" id="login-nickname" placeholder="NICKNAME" maxlength="20" autocomplete="off">
@@ -107,7 +114,8 @@
           <div class="title-line3">LUNAR MISSION</div>
         </div>
         <div class="auth-form">
-          <h2 class="form-title">NUOVO PILOTA</h2>
+          <h2 class="form-title" id="reg-title">NUOVO PILOTA</h2>
+          <p class="recover-hint hidden" id="reg-claim-hint">Scegli nickname e password: tieni monete, abilità, aure e record di adesso, entri da qualsiasi dispositivo e compari in classifica.</p>
           <div class="input-group">
             <input type="text" id="reg-nickname" placeholder="NICKNAME (3-20)" maxlength="20" autocomplete="off">
           </div>
@@ -164,7 +172,9 @@
         <div class="hub-avatar" id="menu-avatar" aria-hidden="true">[[moon]]</div>
         <div class="hub-who">
           <b class="hub-nick" id="menu-nickname">-</b>
+          <span class="hub-title" id="menu-title"></span>
           <span class="hub-sub">BEST <span id="menu-best">000000</span></span>
+          <button class="hub-guest hidden" id="btn-guest-save" type="button">SALVA I PROGRESSI</button>
         </div>
         <div class="hub-hi"><span class="hub-hi-k">HI-SCORE</span><span id="menu-hiscore">000000</span></div>
         <div class="hub-cur">
@@ -199,6 +209,11 @@
               <span class="base-tile-k">SFIDA DEL GIORNO</span>
               <span class="base-tile-v">12 WAVE</span>
               <span class="base-tile-s" id="base-daily-sub">[[clock]] NUOVA OGNI GIORNO</span>
+            </button>
+            <button class="arc-item base-tile base-tile--raid" id="btn-base-raid">
+              <span class="base-tile-k">RAID LUNARE · BOSS DELLA SETTIMANA</span>
+              <span class="base-tile-v" id="base-raid-boss">TUTTI CONTRO UNO</span>
+              <span class="base-tile-s" id="base-raid-sub">[[skull]] 3 TENTATIVI AL GIORNO</span>
             </button>
           </div>
         </nav>
@@ -236,7 +251,7 @@
         <button class="arc-link" id="btn-topbar-profile">PROFILO</button>
         <button class="arc-link" id="btn-topbar-news">NOVITÀ</button>
         <button class="arc-link" id="btn-topbar-settings">OPZIONI</button>
-        <button class="arc-link" id="btn-logout">ESCI</button>
+        <button class="arc-link" id="btn-logout">DISCONNETTI</button>
         <a class="arc-link" href="/privacy" target="_blank" rel="noopener">PRIVACY</a>
         <a class="arc-link" href="/termini" target="_blank" rel="noopener">TERMINI</a>
         <span class="arc-copy">© 2026 MOONPIXELS</span>
@@ -327,9 +342,45 @@
           <span class="patchnotes-badge">NOVITÀ</span>
           <h3 class="patchnotes-title"><i class="pxi pxi-calendar" aria-hidden="true"></i> NOVITÀ DELLA VERSIONE</h3>
         </div>
-        <div class="patchnotes-version">V4.1 · FAUNA SELENITA</div>
+        <div class="patchnotes-version">V4.2 · TUTTI CONTRO UNO</div>
         <div class="patchnotes-date">dicembre 2026</div>
         <div class="patchnotes-list">
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">RAID LUNARE · IL BOSS DELLA SETTIMANA</div>
+            <ul>
+              <li>Ogni settimana un boss gigante che tutti i piloti combattono insieme: i danni di ognuno riempiono un'unica barra</li>
+              <li>3 tentativi al giorno da 2 minuti, con le tue abilità e la tua aura. Ogni volta che la sua barra si svuota torna più forte</li>
+              <li>La vita del boss cresce con i piloti attivi</li>
+              <li>Se cade entro domenica: badge RAID a chi l'ha colpito, TOP 10 RAID ai primi dieci, MVP RAID al primo</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">BATTI IL MIO RECORD</div>
+            <ul>
+              <li>Dopo una partita o la sfida del giorno: CONDIVIDI E SFIDA crea una card con il tuo punteggio e un link</li>
+              <li>Chi apre il link vede chi lo sfida e gioca subito: partita classica, oppure la stessa sfida del giorno con le stesse ondate</li>
+              <li>Ogni sfida ha la sua classifica di chi ci ha provato</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">GIOCA SUBITO</div>
+            <ul>
+              <li>Si può giocare senza registrarsi, come ospite</li>
+              <li>SALVA I PROGRESSI quando vuoi: scegli nickname e password e tieni tutto quello che hai guadagnato</li>
+              <li>Gli ospiti non compaiono in classifica e la loro sfida del giorno è solo allenamento</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">PICCOLI MIGLIORAMENTI</div>
+            <ul>
+              <li>RISCATTA TUTTO anche nel pass, con un pulsante nuovo (lo stesso delle missioni)</li>
+              <li>Da PC: menu laterale più leggibile e nuovo pulsante ESCI DAL GIOCO</li>
+              <li>SCHEDA PILOTA nel profilo: scegli titolo, cornice e stemma. Alcuni si sbloccano giocando e si vedono anche in classifica</li>
+              <li>Due nuovi settori, FORESTA DI SPORE e NEBBIA D'ARGENTO, e niente più sfondi rossi: i proiettili nemici si vedono sempre</li>
+              <li>Il gioco si carica più in fretta e, se cade la connessione, non ti fa più uscire dall'account</li>
+              <li>MODALITÀ OFFLINE: senza rete puoi comunque fare una partita classica (non viene salvata)</li>
+            </ul>
+          </div>
           <div class="patchnotes-section">
             <div class="patchnotes-section-title">NUOVA GRAFICA · FAUNA SELENITA</div>
             <ul>
@@ -476,6 +527,10 @@
           </div>
         </aside>
         <canvas id="gameCanvas" width="480" height="700"></canvas>
+        <div class="gameover-actions hidden" id="gameover-actions">
+          <button class="btn btn-cyan btn-small" id="go-share" type="button">[[share]] CONDIVIDI E SFIDA</button>
+          <button class="btn btn-primary btn-small hidden" id="go-save" type="button">SALVA I PROGRESSI</button>
+        </div>
         <aside class="hud-side hud-side--right" id="hud-side-right" aria-hidden="true">
           <div class="hs-box">
             <div class="hs-row"><span class="hs-label">SCAFO</span><span id="hs-hp">100/100</span></div>
@@ -556,6 +611,59 @@
         <div class="header-currency"></div>
       </div>
       <div class="cmp-wrap dly-wrap" id="daily-body"></div>
+    </div>
+
+    <div id="screen-challenge" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="challenge-back">‹ INDIETRO</button>
+        <h2 class="screen-title">BATTI IL MIO RECORD</h2>
+        <div class="header-currency"></div>
+      </div>
+      <div class="cmp-wrap dly-wrap" id="challenge-body"></div>
+    </div>
+
+    <!-- ADMIN: owner's account only (admin.js, routes/admin.js) -->
+    <div id="screen-admin" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="admin-back">‹ INDIETRO</button>
+        <h2 class="screen-title">PANNELLO ADMIN</h2>
+      </div>
+      <div class="admin-content">
+        <section class="adm-card">
+          <div class="adm-card-head"><span class="adm-k">SITUAZIONE</span><button class="btn btn-ghost btn-small" id="admin-refresh" type="button">AGGIORNA</button></div>
+          <div id="admin-stats"></div>
+        </section>
+        <section class="adm-card">
+          <div class="adm-k">CERCA UN PILOTA</div>
+          <form class="adm-search" id="admin-search-form">
+            <input class="adm-input" id="admin-q" maxlength="20" placeholder="NICKNAME" autocomplete="off">
+            <button class="btn btn-primary btn-small" type="submit">CERCA</button>
+          </form>
+          <ul class="adm-results" id="admin-results"></ul>
+        </section>
+      </div>
+    </div>
+
+    <!-- OFFLINE: the server can't be reached (offline.js) -->
+    <div id="screen-offline" class="screen">
+      <div class="offline-box">
+        <div class="offline-logo"><span class="arc-t1">LUNA</span><span class="arc-t2">BIT</span></div>
+        <div class="offline-tag">[[warning]] SEI OFFLINE</div>
+        <p>Il gioco non riesce a raggiungere il server. Puoi comunque fare una partita classica: il punteggio non va in classifica e non guadagni monete.</p>
+        <p class="offline-kit" id="offline-kit"></p>
+        <button class="btn btn-primary" id="offline-play">[[play]] GIOCA OFFLINE</button>
+        <button class="btn btn-ghost" id="offline-retry">RIPROVA</button>
+        <p class="offline-note">Quando torna la connessione il gioco si ricollega da solo.</p>
+      </div>
+    </div>
+
+    <div id="screen-raid" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="raid-back">‹ INDIETRO</button>
+        <h2 class="screen-title">RAID LUNARE</h2>
+        <div class="header-currency"></div>
+      </div>
+      <div class="cmp-wrap dly-wrap raid-wrap" id="raid-body"></div>
     </div>
 
     <div id="screen-profile" class="screen">
@@ -750,8 +858,19 @@
         <button class="app-nav-link" data-nav-act="profile">[[medal]] PROFILO</button>
         <button class="app-nav-link" data-nav-act="news">[[calendar]] NOVITÀ</button>
         <button class="app-nav-link" data-nav-act="settings">[[gear]] OPZIONI</button>
+        <button class="app-nav-link app-nav-quit" data-nav-act="quit">[[power]] ESCI DAL GIOCO</button>
       </div>
     </nav>
+
+    <!-- "ESCI DAL GIOCO" (PC rail): a browser tab can't always be closed by the page -->
+    <div id="quit-screen" class="quit-screen hidden" role="dialog" aria-modal="true" aria-labelledby="quit-title">
+      <div class="quit-box">
+        <div class="quit-icon">[[power]]</div>
+        <h2 id="quit-title">A PRESTO, PILOTA!</h2>
+        <p>Il gioco è fermo e i tuoi progressi sono salvati. Ora puoi chiudere questa finestra.</p>
+        <button class="btn btn-primary" id="quit-back">[[play]] TORNA A GIOCARE</button>
+      </div>
+    </div>
 
     <!-- Ability Slot Selection Overlay -->
     <div id="slot-select-overlay" class="overlay hidden">
@@ -789,6 +908,8 @@
         <div class="settings-section-title hidden" id="settings-app-title">APP</div>
         <button class="btn btn-cyan btn-small hidden" id="btn-install-app">[[phone]] INSTALLA L'APP</button>
         <div class="settings-section-title">ACCOUNT</div>
+        <button class="btn btn-primary btn-small hidden" id="btn-settings-guest-save">SALVA I PROGRESSI</button>
+        <button class="btn btn-ghost btn-small hidden" id="btn-settings-admin">[[key]] PANNELLO ADMIN</button>
         <button class="btn btn-ghost btn-small" id="btn-change-password">CAMBIA PASSWORD</button>
         <button class="btn btn-ghost btn-small" id="btn-logout-all">ESCI DA TUTTI I DISPOSITIVI</button>
         <p id="account-security-status" class="settings-hint" role="status" aria-live="polite"></p>
@@ -910,8 +1031,46 @@
         <h3 id="dly-res-title">SFIDA COMPLETATA</h3>
         <div class="cmp-res-level">SFIDA DEL GIORNO</div>
         <div class="cmp-res-rows" id="dly-res-rows"></div>
+        <button class="btn btn-cyan hidden" id="dly-res-share">[[share]] CONDIVIDI E SFIDA</button>
         <button class="btn btn-primary" id="dly-res-continue">CONTINUA</button>
         <button class="btn btn-ghost" id="dly-res-retry">ALLENATI ANCORA</button>
+      </div>
+    </div>
+
+    <div id="challenge-result" class="overlay hidden">
+      <div class="advent-panel cmp-panel cmp-result" role="dialog" aria-labelledby="chl-res-title">
+        <h3 id="chl-res-title">SFIDA COMPLETATA</h3>
+        <div class="cmp-res-level">BATTI IL MIO RECORD</div>
+        <div class="cmp-res-rows" id="chl-res-rows"></div>
+        <button class="btn btn-cyan" id="chl-res-share">[[share]] CONDIVIDI</button>
+        <button class="btn btn-primary" id="chl-res-continue">CONTINUA</button>
+        <button class="btn btn-ghost" id="chl-res-retry">RIPROVA</button>
+      </div>
+    </div>
+
+    <div id="raid-result" class="overlay hidden">
+      <div class="advent-panel cmp-panel cmp-result" role="dialog" aria-labelledby="raid-res-title">
+        <h3 id="raid-res-title">TEMPO SCADUTO</h3>
+        <div class="cmp-res-level">RAID LUNARE</div>
+        <div class="cmp-res-rows" id="raid-res-rows"></div>
+        <button class="btn btn-cyan" id="raid-res-share">[[share]] CONDIVIDI</button>
+        <button class="btn btn-primary" id="raid-res-continue">CONTINUA</button>
+      </div>
+    </div>
+
+    <!-- Share card (social.js) -->
+    <div id="share-overlay" class="overlay hidden">
+      <div class="advent-panel share-panel" role="dialog" aria-labelledby="share-title">
+        <h3 id="share-title">CONDIVIDI</h3>
+        <div class="share-preview" id="share-preview"></div>
+        <div class="share-link" id="share-link"></div>
+        <button class="btn btn-primary" id="share-native">[[share]] CONDIVIDI</button>
+        <div class="share-row">
+          <button class="btn btn-cyan btn-small" id="share-copy">COPIA LINK</button>
+          <button class="btn btn-ghost btn-small" id="share-save">SALVA IMMAGINE</button>
+        </div>
+        <p class="share-status" id="share-status" role="status" aria-live="polite"></p>
+        <button class="btn btn-ghost" id="share-close">CHIUDI</button>
       </div>
     </div>
 
@@ -1013,8 +1172,13 @@
   <script src="/js/game.js"></script>
   <script src="/js/campaign.js"></script>
   <script src="/js/daily.js"></script>
+  <script src="/js/social.js"></script>
+  <script src="/js/raid.js"></script>
+  <script src="/js/offline.js"></script>
+  <script src="/js/admin.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
+  <script src="/js/pilot.js"></script>
   <script src="/js/season_pass.js"></script>
   <script src="/js/arcade_menu.js"></script>
   <script src="/js/main.js"></script>

@@ -22,8 +22,28 @@
   const ACT = {
     profile: () => showProfile(),
     news: () => openPatchNotes(),
-    settings: () => openSettings()
+    settings: () => openSettings(),
+    quit: () => quitGame()
   };
+
+  // A page may close only a window it opened (or an installed app window), so
+  // try that first and otherwise stop everything behind a goodbye screen.
+  function quitGame() {
+    if (window.Fullscreen) Fullscreen.exit();
+    if (typeof Music !== 'undefined') Music.stop();
+    const screen = document.getElementById('quit-screen');
+    try { window.close(); } catch (e) {}
+    setTimeout(() => {
+      if (window.closed || !screen) return;
+      screen.classList.remove('hidden');
+      document.getElementById('quit-back').focus();
+    }, 250);
+  }
+  const quitBack = document.getElementById('quit-back');
+  if (quitBack) quitBack.addEventListener('click', () => {
+    document.getElementById('quit-screen').classList.add('hidden');
+    if (typeof Music !== 'undefined') Music.play('menu');
+  });
 
   nav.querySelectorAll('[data-nav]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -57,17 +77,20 @@
   function paintAvatar() {
     const d = typeof _profileData !== 'undefined' ? _profileData : null;
     const el = document.getElementById('menu-avatar');
+    if (d && typeof PilotStyle !== 'undefined') PilotStyle.paintMenu(d);
     if (!d || !el || typeof ShipRenderer === 'undefined') return;
     const skin = d.equipped_skin || 'default';
     if (skin === avatarSkin) return;
     try {
       el.innerHTML = `<img alt="" src="${ShipRenderer.previewURL(getSkinVisual(skin), 96)}">`;
+      if (typeof PilotStyle !== 'undefined') PilotStyle.paintMenu(d);
       avatarSkin = skin;
     } catch (e) {}
   }
 
   let dailyTimer = 0;
   async function refreshTiles() {
+    if (typeof RaidUI !== 'undefined') RaidUI.refreshTile().catch(() => {});
     const camp = document.getElementById('base-campaign-sub');
     const daily = document.getElementById('base-daily-sub');
     try {

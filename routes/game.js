@@ -9,6 +9,8 @@ const S = require('../lib/season');
 const C = require('../lib/campaign');
 const D = require('../lib/daily');
 const RUN_SESSION = require('../lib/runSession');
+const Social = require('./social');
+const PS = require('../lib/profileStyle');
 
 const router = express.Router();
 
@@ -526,7 +528,7 @@ async function fetchUserProfileData(supabase, userId) {
   const [userResult, abilitiesResult, achievementsResult, skinsResult, passResult, missionsResult] = await Promise.all([
     supabase
       .from('users')
-      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, campaign, ${STREAK_USER_COLUMNS}`)
+      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, campaign, profile_style, ${STREAK_USER_COLUMNS}`)
       .eq('id', userId)
       .maybeSingle(),
     supabase
@@ -566,6 +568,8 @@ async function fetchUserProfileData(supabase, userId) {
     bonus_wheel_spins: userResult.data.bonus_wheel_spins || 0,
     upgrade_tokens: userResult.data.upgrade_tokens || 0,
     badges: userResult.data.badges || [],
+    style: PS.resolve(userResult.data.profile_style, userResult.data),
+    style_options: PS.options(userResult.data),
     // Classic runs drop ship parts once Bullone's tasks are open and unfinished
     parts_hunt: C.taskUnlocked('bullone', (userResult.data.campaign || {}).stars || {})
       && C.taskOf(userResult.data.campaign, 'bullone').i < C.TASKS.bullone.chain.length,
@@ -648,10 +652,17 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
         max_wave: newMaxWave,
         games_played: user.games_played + 1,
         coins: user.coins + coinsEarned,
-        gems: user.gems + gemsEarned
+        gems: user.gems + gemsEarned,
+        // shared later with "batti il mio record" (routes/social.js)
+        last_run: { score, wave, kills: enemiesKilled || 0, at: new Date().toISOString() }
       })
       .eq('id', userId);
     if (updateErr) throw new Error(updateErr.message);
+
+    // A run started from a share link also goes on that challenge's board
+    const challenge = req.body.challenge
+      ? await Social.recordClassicChallenge(supabase, userId, user.nickname, req.body.challenge, score, wave)
+      : null;
 
     const newAchievements = await checkAchievements(supabase, userId, runStats);
 
@@ -691,7 +702,7 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
       }
     }
 
-    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged } });
+    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged, challenge } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
@@ -869,6 +880,27 @@ router.post('/regenerate-recovery-code', userLock('recovery-code'), async (req, 
     if (error) throw new Error(error.message);
 
     res.json({ success: true, data: { recoveryCode } });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// Scheda pilota: title, frame and emblem (cosmetic, lib/profileStyle.js)
+router.post('/profile-style', userLock('profile-style'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: user, error } = await supabase.from('users')
+      .select('badges, max_wave, max_score, games_played, profile_style')
+      .eq('id', userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!user) return res.json({ success: false, error: 'Utente non trovato' });
+    const body = req.body || {};
+    const r = PS.validate({ title: body.title, frame: body.frame, emblem: body.emblem }, user, user.profile_style);
+    if (r.error) return res.json({ success: false, error: r.error });
+    const { error: upErr } = await supabase.from('users').update({ profile_style: r.style }).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+    res.json({ success: true, data: { style: r.style } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
@@ -1586,6 +1618,43 @@ router.post('/claim-pass-tier', userLock('claim-pass-tier'), async (req, res) =>
   }
 });
 
+// Every tier the player has the Pulsar for (and that is open: part 2 waits for
+// its date), claimed in one write. Same checks as /claim-pass-tier.
+router.post('/claim-all-pass-tiers', userLock('claim-pass-tier'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const { data: passRow } = await supabase.from('user_season_pass')
+      .select('pulsar, claimed_tiers')
+      .eq('user_id', userId)
+      .eq('season_id', SEASON_ID)
+      .maybeSingle();
+    if (!passRow) return res.json({ success: false, error: 'Nessun dato del pass' });
+
+    const claimedTiers = passRow.claimed_tiers || [];
+    const part2 = S.isPart2();
+    const ready = PASS_TIERS.filter(t =>
+      !claimedTiers.includes(`tier_${t.tier}`) &&
+      passRow.pulsar >= t.pulsar &&
+      (t.part !== 2 || part2));
+    if (!ready.length) return res.json({ success: false, error: 'Nessun livello del pass da riscattare' });
+
+    const { error: claimErr } = await supabase.from('user_season_pass')
+      .update({ claimed_tiers: [...claimedTiers, ...ready.map(t => `tier_${t.tier}`)] })
+      .eq('user_id', userId)
+      .eq('season_id', SEASON_ID);
+    if (claimErr) throw new Error(claimErr.message);
+
+    const items = await grantRewards(supabase, userId, ready.map(t => t.reward));
+    res.json({
+      success: true,
+      data: { tiers: ready.map(t => t.tier), rewards: items, rewardDescs: items.map(i => i.description) }
+    });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
 // ── Advent calendar ───────────────────────────────────────────────────────────
 // Box n opens on its own day and stays openable for ADVENT_GRACE_DAYS more.
 router.post('/open-advent', userLock('open-advent'), async (req, res) => {
@@ -1929,8 +1998,10 @@ router.post('/daily/start', userLock('daily-start'), async (req, res) => {
       .select('id').eq('user_id', userId).eq('day', day).maybeSingle();
     if (exErr) throw new Error(exErr.message);
     if (existing) return res.json({ success: true, data: { ranked: false, day } });
-    const { data: user, error: userErr } = await supabase.from('users').select('nickname').eq('id', userId).single();
+    const { data: user, error: userErr } = await supabase.from('users').select('nickname, is_guest').eq('id', userId).single();
     if (userErr) throw new Error(userErr.message);
+    // Guests are not on the public boards: their attempts are practice
+    if (user.is_guest) return res.json({ success: true, data: { ranked: false, guest: true, day } });
     const runId = Array.from(require('crypto').randomBytes(16), b => b.toString(16).padStart(2, '0')).join('');
     const { error: insErr } = await supabase.from('daily_runs').insert({
       user_id: userId, day, nickname: user.nickname, run_id: runId, started_at: new Date(S.clock.now()).toISOString()
@@ -2013,6 +2084,9 @@ router.post('/daily/claim', userLock('daily-claim'), async (req, res) => {
     return fail(res, err, `game${req.path}`);
   }
 });
+
+// Share links and the RAID LUNARE (routes/social.js)
+Social.install(router, { toCount, describeReward, grantRewards, MAX_SCORE_PER_WAVE, MAX_ENEMIES_PER_WAVE });
 
 // Returns the ids unlocked by this run that the player did not have before.
 async function checkAchievements(supabase, userId, stats) {
