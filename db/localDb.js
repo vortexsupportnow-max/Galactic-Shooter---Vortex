@@ -28,14 +28,14 @@ const DEFAULTS = {
     terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
     bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
     season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
-    campaign: {}, is_guest: false, last_run: null, profile_style: {}, banned_at: null, banned_reason: null, old_nickname: null, rename_pending: false,
+    campaign: {}, is_guest: false, last_run: null, profile_style: {}, loadouts: [], banned_at: null, banned_reason: null, old_nickname: null, rename_pending: false,
     last_seen_at: new Date().toISOString(),
     created_at: new Date().toISOString()
   }),
-  user_abilities: () => ({ level: 1 }),
+  user_abilities: () => ({ level: 1, stars: null, mastery: null, fragments: 0, mastery_xp: 0 }),
   scores: () => ({ enemies_killed: 0, created_at: new Date().toISOString() }),
   achievements: () => ({ unlocked_at: new Date().toISOString() }),
-  user_skins: () => ({}),
+  user_skins: () => ({ stars: 1, fragments: 0 }),
   user_season_pass: () => ({
     season_id: 'winter_2027', pulsar: 0, claimed_tiers: [], advent_opened: [],
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()
@@ -381,6 +381,19 @@ function createLocalClient(file) {
         runs_day: store.table('scores').filter(s => Date.now() - Date.parse(s.created_at) < day).length,
         daily_day: store.table('daily_runs').filter(d => d.day === p_day).length
       }];
+    },
+    user_try_lock({ p_user_id, p_token, p_ms } = {}) {
+      const u = store.table('users').find(r => String(r.id) === String(p_user_id));
+      if (!u) return false;
+      if (u.op_lock_until && Date.parse(u.op_lock_until) > Date.now()) return false;
+      u.op_lock = p_token;
+      u.op_lock_until = new Date(Date.now() + Number(p_ms || 0)).toISOString();
+      return true;
+    },
+    user_unlock({ p_user_id, p_token } = {}) {
+      const u = store.table('users').find(r => String(r.id) === String(p_user_id));
+      if (u && u.op_lock === p_token) { u.op_lock = null; u.op_lock_until = null; }
+      return null;
     },
     admin_find({ p_query } = {}) {
       const q = String(p_query || '').toLowerCase();

@@ -340,9 +340,36 @@
           <span class="patchnotes-badge">NOVITÀ</span>
           <h3 class="patchnotes-title"><i class="pxi pxi-calendar" aria-hidden="true"></i> NOVITÀ DELLA VERSIONE</h3>
         </div>
-        <div class="patchnotes-version">V4.2 · TUTTI CONTRO UNO</div>
+        <div class="patchnotes-version">V4.3 · STELLE E MAESTRIA</div>
         <div class="patchnotes-date">dicembre 2026</div>
         <div class="patchnotes-list">
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">STELLE E MAESTRIA</div>
+            <ul>
+              <li>Il livello di un'abilità ora è STELLE + MAESTRIA (massimo 10, come prima)</li>
+              <li>Stelle da 1 a 5: arrivano dai doppioni delle casse. Ogni stella chiede qualche copia in più della precedente</li>
+              <li>Maestria da 0 a 5: si riempie usando l'abilità nelle partite di GIOCA (almeno 1 minuto); quando la barra è piena la confermi con le monete (o con un gettone)</li>
+              <li>Anche le aure hanno 5 stelle: più stelle, scia più grande e brillante</li>
+              <li>Un doppione di qualcosa già a 5 stelle diventa gemme (abilità) o monete (aure)</li>
+              <li>Chi aveva abilità al massimo le ritrova con 5 stelle e maestria 4/5 (comuni e rare) o 3/5 (epiche e leggendarie)</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">SET 1 · 2 · 3</div>
+            <ul>
+              <li>Nell'HANGAR salvi fino a 3 set con aura e abilità Q/E/R e li cambi con un tocco</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">TELEFONO</div>
+            <ul>
+              <li>Abilità e Overdrive più grandi e facili da toccare, anche mentre l'altro dito guida la nave</li>
+              <li>Niente più lettere della tastiera sui tasti</li>
+              <li>Tasto PAUSA a schermo, con RIPRENDI e ARRENDITI</li>
+              <li>Tasto indietro: in partita mette in pausa, nelle altre schermate torna alla BASE, dalla BASE chiede se uscire</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section-title" style="margin-top:12px;color:#9aa3c8">DALLA V4.2 · TUTTI CONTRO UNO</div>
           <div class="patchnotes-section">
             <div class="patchnotes-section-title">RAID LUNARE · IL BOSS DELLA SETTIMANA</div>
             <ul>
@@ -500,6 +527,8 @@
     <div id="screen-game" class="screen">
       <div class="game-wrapper">
         <button id="btn-surrender" class="btn btn-red game-surrender-btn" type="button">ARRENDITI</button>
+        <button id="btn-resume" class="btn btn-primary game-resume-btn hidden" type="button">[[play]] RIPRENDI</button>
+        <button id="btn-pause" class="game-pause-btn hidden" type="button" aria-label="Pausa"><i></i><i></i></button>
         <button id="btn-fullscreen" class="fs-btn hidden" type="button" aria-label="Schermo intero" title="Schermo intero"><span class="fs-ico">[[fullscreen]]</span><span class="fs-txt">SCHERMO INTERO</span></button>
         <aside class="hud-side hud-side--left" id="hud-side-left" aria-hidden="true">
           <div class="hs-box">
@@ -681,7 +710,7 @@
         <h2 class="screen-title">HANGAR</h2>
         <div class="header-currency">
           [[coin]] <span id="coll-coins">0</span>
-          <span class="coll-tokens hidden" id="coll-tokens-wrap" title="Gettoni potenziamento: +1 livello a un'abilità a scelta">[[up]] <span id="coll-tokens">0</span></span>
+          <span class="coll-tokens hidden" id="coll-tokens-wrap" title="Gettoni: pagano una maestria pronta al posto delle monete">[[up]] <span id="coll-tokens">0</span></span>
         </div>
       </div>
       <div class="hangar-tabs" role="tablist">
@@ -689,6 +718,7 @@
         <button class="hangar-tab" data-hangar="skins" role="tab">AURE</button>
       </div>
       <div class="hangar-bay" id="hangar-bay"></div>
+      <div class="hangar-sets" id="hangar-sets" aria-label="Set salvati"></div>
       <div class="ability-filters">
         <button class="filter-btn active" data-rarity="all">TUTTE</button>
         <button class="filter-btn common" data-rarity="common">COMUNI</button>
@@ -1183,6 +1213,7 @@
   <script src="/js/arcade_menu.js"></script>
   <script src="/js/main.js"></script>
   <script src="/js/hub.js"></script>
+  <script src="/js/backnav.js"></script>
   <div class="sandbox-badge" title="Tutto sbloccato · dati salvati solo in questo browser · aggiungi ?reset all'indirizzo per ricominciare">SANDBOX</div>
 </body>
 </html>

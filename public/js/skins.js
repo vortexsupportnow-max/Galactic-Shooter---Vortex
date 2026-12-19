@@ -221,9 +221,30 @@ function getEquippedSkinBoosts(skinId) {
   return SKINS[skinId].boost;
 }
 
+// Aura STARS (1-5, from duplicate copies): the trail grows with them —
+// denser, wider and bigger, with a white sparkle at 5 stars. Looks only.
+let SKIN_STARS = {};
+function onProfileLoaded(profile) {
+  if (profile && profile.skin_stars) SKIN_STARS = profile.skin_stars;
+}
+function skinStars(skinId) {
+  return Math.max(1, Math.min(5, Number(SKIN_STARS[skinId]?.stars) || 1));
+}
+
 function getEquippedSkinTrail(skinId) {
   if (!skinId || skinId === 'default' || !SKINS[skinId]) return null;
-  return SKINS[skinId].trail || null;
+  const t = SKINS[skinId].trail;
+  if (!t) return null;
+  const s = skinStars(skinId) - 1;
+  if (!s) return t;
+  return {
+    ...t,
+    count: t.count + (s >= 2 ? 1 : 0) + (s >= 4 ? 1 : 0),
+    size: t.size * (1 + 0.12 * s),
+    spread: t.spread * (1 + 0.15 * s),
+    decay: t.decay * (1 - 0.05 * s),
+    colors: s >= 4 ? [...t.colors, '#ffffff'] : t.colors
+  };
 }
 
 // Flag-style skins paint vertical stripes around the ship instead of a flat tint

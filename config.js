@@ -28,8 +28,11 @@ let JWT_SECRET = process.env.JWT_SECRET;
 // anyone: a secret that is publicly known. A short-but-private secret is weak,
 // not public, so it earns a loud warning — taking the whole site down over a
 // length heuristic is worse than the risk it guards against.
+// Any deployment (Vercel previews included, whatever NODE_ENV says) must
+// never run on the published development secret.
+const isDeployed = isProduction || !!process.env.VERCEL;
 if (!JWT_SECRET) {
-  if (isProduction) {
+  if (isDeployed) {
     throw new Error(
       'JWT_SECRET environment variable is required in production. ' +
       'Generate one with: node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'hex\'))"'
@@ -39,7 +42,7 @@ if (!JWT_SECRET) {
   if (!isTest) {
     console.warn('WARNING: JWT_SECRET not set — using the development secret. Set JWT_SECRET before deploying.');
   }
-} else if (JWT_SECRET === DEV_JWT_SECRET && isProduction) {
+} else if (JWT_SECRET === DEV_JWT_SECRET && isDeployed) {
   throw new Error(
     'JWT_SECRET is set to the development secret, which is published in this repository. ' +
     'Anyone could forge a token for any account — set a private one.'
