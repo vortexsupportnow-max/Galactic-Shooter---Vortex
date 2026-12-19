@@ -63,6 +63,12 @@ class GalacticGame {
     this._setupInput();
     this.surrenderBtn = document.getElementById('btn-surrender');
     if (this.surrenderBtn) this.surrenderBtn.addEventListener('click', this._onSurrenderClick);
+    // Phones have no ESC: an on-screen pause button, and RIPRENDI while paused
+    this.pauseBtn = document.getElementById('btn-pause');
+    this.resumeBtn = document.getElementById('btn-resume');
+    const own = fn => () => { if (this.gs && !this.gs.gameOver) fn(); };
+    if (this.pauseBtn) this.pauseBtn.addEventListener('click', own(() => { if (!this.gs.paused && !this.gs.perkChoice) this._pauseToggle(); }));
+    if (this.resumeBtn) this.resumeBtn.addEventListener('click', own(() => { if (this.gs.paused) this._pauseToggle(); }));
 
     this._resizeCanvas = this._resizeCanvas.bind(this);
     this._resizeCanvas();
@@ -390,15 +396,17 @@ class GalacticGame {
   _setupDrag() {
     const area = document.getElementById('screen-game');
     if (!area) return;
-    let id = null, lx = 0, ly = 0, sx = 0, sy = 0, st = 0;
+    let id = null, lx = 0, ly = 0;
     const isControl = el => el && el.closest && el.closest('button, .touch-ability-btn, #btn-surrender');
     area.addEventListener('touchstart', e => {
-      if (id !== null) return;
       for (const t of e.changedTouches) {
         if (isControl(t.target)) continue;
-        id = t.identifier; lx = sx = t.clientX; ly = sy = t.clientY; st = performance.now();
+        // A finger landing on an ability slot or the Overdrive bar fires it at
+        // once, even while another finger is steering the ship.
+        if (this._hudTap(t.clientX, t.clientY)) { e.preventDefault(); continue; }
+        if (id !== null) continue;
+        id = t.identifier; lx = t.clientX; ly = t.clientY;
         if (this.gs && !this.gs.gameOver && !this.gs.perkChoice) e.preventDefault();
-        break;
       }
     }, { passive: false });
     area.addEventListener('touchmove', e => {
@@ -415,35 +423,43 @@ class GalacticGame {
       }
     }, { passive: false });
     const end = e => {
-      for (const t of e.changedTouches) {
-        if (t.identifier !== id) continue;
-        id = null;
-        // A short tap (not a drag) on an ability slot or the Overdrive bar fires it
-        if (Math.hypot(t.clientX - sx, t.clientY - sy) < 14 && performance.now() - st < 350) this._hudTap(t.clientX, t.clientY);
-      }
+      for (const t of e.changedTouches) if (t.identifier === id) id = null;
     };
     area.addEventListener('touchend', end);
     area.addEventListener('touchcancel', end);
   }
 
-  // Hit-test a tap against the HUD: Q/E/R slots, bonus slot F, Overdrive bar.
-  // Rectangles mirror the layout in hud.js.
+  // Hit-test a touch against the HUD: Q/E/R slots, bonus slot F, Overdrive bar
+  // (layout from hudSlotLayout in hud.js, with a generous margin). Returns
+  // true when the touch belongs to the HUD, so it never steers the ship.
   _hudTap(clientX, clientY) {
     const gs = this.gs;
-    if (!gs || gs.gameOver || gs.paused || gs.perkChoice) return;
+    if (!gs || gs.gameOver || gs.paused || gs.perkChoice) return false;
     const r = this.canvas.getBoundingClientRect();
     const x = (clientX - r.left) / r.width * 480;
     const y = (clientY - r.top) / r.height * 700;
+    const L = hudSlotLayout();
     const pad = 6;
-    const slotW = 56, gap = 8, bonusW = 40, slotY = 700 - 56 - 8;
-    const x0 = (480 - (slotW * 3 + gap * 3 + bonusW)) / 2;
+    // the row reaches down to the bottom edge of the screen
+    const top = L.slotY - pad, bottom = 700 + 40;
     for (let i = 0; i < 3; i++) {
-      const sx = x0 + i * (slotW + gap);
-      if (x >= sx - pad && x <= sx + slotW + pad && y >= slotY - pad && y <= slotY + slotW + pad) { this._useAbility(i); return; }
+      const sx = L.x0 + i * (L.slotW + L.gap);
+      const left = i === 0 ? sx - 24 : sx - L.gap / 2, right = sx + L.slotW + L.gap / 2;
+      if (x >= left && x <= right && y >= top && y <= bottom) {
+        if (gs.abilitySlots[i]) this._useAbility(i);
+        return true;
+      }
     }
-    const bx = x0 + 3 * (slotW + gap);
-    if (x >= bx - pad && x <= bx + bonusW + pad && y >= slotY + slotW - bonusW - pad && y <= slotY + slotW + pad) { this._useAbility(3); return; }
-    if (x >= 130 && x <= 350 && y >= 596 && y <= 630) this._activateOverdrive();
+    const bx = L.x0 + 3 * (L.slotW + L.gap);
+    if (x >= bx - L.gap / 2 && x <= bx + L.bonusW + 24 && y >= L.slotY + L.slotH - L.bonusW - pad && y <= bottom) {
+      if (gs.bonusSlot) this._useAbility(3);
+      return true;
+    }
+    if (x >= 100 && x <= 380 && y >= L.odY - 22 && y < L.slotY - pad) {
+      if (gs.od >= 100 && gs.odTimer <= 0) { this._activateOverdrive(); return true; }
+      return false;
+    }
+    return false;
   }
 
   _setupJoystick() {
@@ -591,6 +607,7 @@ class GalacticGame {
       storm: null,
       snowball: null, garland: null, fireworks: null, toast: null,
       abilitiesUsed: 0,
+      abilityUses: {},      // per ability, for MAESTRIA XP (sent with save-score)
       waveAnnounce: 1800,
       keys: this.keys,
       time: 0,
@@ -610,6 +627,7 @@ class GalacticGame {
     // The server times the run from here (anti-cheat); save-score sends the id back
     this._runIdPromise = getToken() && !this.gs.offline ? this._requestRunId(this.gs) : Promise.resolve(null);
     this.lastTime = performance.now();
+    this._syncPauseButtons();
     this._loop(this.lastTime);
   }
 
@@ -628,7 +646,9 @@ class GalacticGame {
   stop() {
     if (this.animId) cancelAnimationFrame(this.animId);
     this.animId = null;
+    const hadRun = !!this.gs;
     this.gs = null;
+    if (hadRun) this._syncPauseButtons();
     if (this.surrenderBtn) this.surrenderBtn.disabled = true;
   }
 
@@ -656,6 +676,16 @@ class GalacticGame {
     if (!this.gs || this.gs.gameOver) return;
     this.gs.paused = !this.gs.paused;
     if (this.surrenderBtn) this.surrenderBtn.style.display = this.gs.paused ? 'block' : 'none';
+    this._syncPauseButtons();
+  }
+
+  // PAUSA (phones, while playing) / RIPRENDI (while paused) buttons
+  _syncPauseButtons() {
+    const gs = this.gs;
+    const live = !!gs && !gs.gameOver;
+    const touch = typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE;
+    if (this.pauseBtn) this.pauseBtn.classList.toggle('hidden', !(live && touch && !gs.paused));
+    if (this.resumeBtn) this.resumeBtn.classList.toggle('hidden', !(live && gs.paused));
   }
 
   _loop(now) {
@@ -1883,6 +1913,7 @@ class GalacticGame {
       ABILITIES[bonus.id].apply(gs, bonus.level || 1);
       gs.bonusSlot = null;
       gs.abilitiesUsed++;
+      if (gs.abilityUses) gs.abilityUses[bonus.id] = (gs.abilityUses[bonus.id] || 0) + 1;
       gs.floaters.add(gs.player.x, gs.player.y - 46, bonus.name.toUpperCase(), RARITY_COLORS[bonus.rarity] || '#ffffff', 6, 700);
       Sounds.abilityUse();
       return;
@@ -1896,6 +1927,7 @@ class GalacticGame {
     ability.cooldownMax = getAbilityCooldown(ability.id, ability.level || 1) * gs.cooldownMult;
     ability.cooldown = ability.cooldownMax;
     gs.abilitiesUsed++;
+    if (gs.abilityUses) gs.abilityUses[ability.id] = (gs.abilityUses[ability.id] || 0) + 1;
     gs.floaters.add(gs.player.x, gs.player.y - 46, def.name.toUpperCase(), RARITY_COLORS[def.rarity] || '#ffffff', 6, 700);
     Sounds.abilityUse();
   }
@@ -2205,7 +2237,9 @@ class GalacticGame {
       ctx.fillText('PAUSA', 240, 330);
       ctx.font = gameFont(7);
       ctx.fillStyle = '#aab4d8';
-      const lines = ['FRECCE / WASD  muovi', 'SHIFT  precisione', 'Q E R  abilità · F bonus', 'SPAZIO  overdrive', 'ESC  riprendi'];
+      const lines = typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE
+        ? ['trascina per muovere la nave', 'tocca le abilità in basso', 'tocca la barra per l\'overdrive', 'RIPRENDI o tasto indietro per tornare']
+        : ['FRECCE / WASD  muovi', 'SHIFT  precisione', 'Q E R  abilità · F bonus', 'SPAZIO  overdrive', 'ESC  riprendi'];
       lines.forEach((l, i) => ctx.fillText(l, 240, 370 + i * 18));
       ctx.restore();
     }
@@ -2348,6 +2382,11 @@ class GalacticGame {
       ctx.fillStyle = '#4cffb0';
       ctx.fillText('INCARICHI AGGIORNATI · CAMPAGNA', 240, y); y += 18;
     }
+    if (gs.masteryReady && gs.masteryReady.length) {
+      ctx.fillStyle = '#f2c14e';
+      const names = gs.masteryReady.slice(0, 2).join(', ') + (gs.masteryReady.length > 2 ? '...' : '');
+      ctx.fillText(`MAESTRIA PRONTA: ${names}`, 240, y); y += 18;
+    }
     if (gs.newRecord) {
       this._glowText(ctx, 'NUOVO RECORD!', 240, y + 8, 11, '#ffff00', 12);
       y += 26;
@@ -2373,6 +2412,7 @@ class GalacticGame {
       this.surrenderBtn.disabled = true;
       this.surrenderBtn.style.display = 'none';
     }
+    this._syncPauseButtons();
     gs.player.overdrive = false;
 
     const token = getToken();
@@ -2388,6 +2428,7 @@ class GalacticGame {
           enemiesKilled: gs.enemiesKilled,
           gemsCollected: gs.gemsCollected,
           abilitiesUsed: gs.abilitiesUsed || 0,
+          abilityUses: gs.abilityUses || {},
           maxChain: gs.maxChain,
           perfectWaves: gs.perfectWaves,
           grazes: gs.grazes,
@@ -2404,6 +2445,8 @@ class GalacticGame {
         gs.coinsEarned = res.data.coinsEarned;
         gs.gemsEarned  = res.data.gemsEarned;
         gs.tasksChanged = res.data.tasksChanged === true;
+        gs.masteryReady = (res.data.mastery || []).filter(m => m.ready)
+          .map(m => (ABILITIES[m.ability_id]?.name || m.ability_id).toUpperCase());
         gs.challengeResult = res.data.challenge || null;
         gs.newAchievements = (res.data.newAchievements || [])
           .map(id => (typeof ACHIEVEMENT_DEFS !== 'undefined' && ACHIEVEMENT_DEFS.find(a => a.id === id)) || { name: id });

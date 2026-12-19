@@ -19,7 +19,7 @@ describe('joined client files', () => {
       at = i;
     }
     expect(a.scripts[0]).toBe('/js/utils.js');
-    expect(a.scripts[a.scripts.length - 1]).toBe('/js/hub.js');
+    expect(a.scripts[a.scripts.length - 1]).toBe('/js/backnav.js');
   });
 
   it('is valid JavaScript as a whole', () => {

@@ -223,10 +223,30 @@ async function loadCollection() {
   renderAbilityGrid(res.data);
 }
 
+// STELLE (copies) + MAESTRIA (uses in runs, confirmed with coins): the
+// server sends both per owned ability; level = stars + mastery.
+function starsHtml(stars, max = 5) {
+  let out = '';
+  for (let i = 1; i <= max; i++) out += `<i class="st ${i <= stars ? 'on' : ''}"></i>`;
+  return `<span class="stars-row" aria-label="${stars} stelle su ${max}">${out}</span>`;
+}
+
+function masteryHtml(a) {
+  const max = a.mastery >= 5;
+  const pct = max ? 100 : Math.round(100 * Math.min(1, (a.mastery_xp || 0) / (a.mastery_need || 1)));
+  return `<div class="mastery-row"><span class="mastery-lbl">MAESTRIA ${a.mastery}/5</span>
+    <span class="mastery-bar ${max ? 'max' : pct >= 100 ? 'ready' : ''}"><b style="width:${pct}%"></b></span></div>`;
+}
+
+// Stars of an owned aura (1 when the server sent none)
+function skinStarsOf(skinId, profile = _profileData) {
+  return (profile && profile.skin_stars && profile.skin_stars[skinId]?.stars) || 1;
+}
+
 function renderAbilityGrid(profile) {
   const grid = document.getElementById('ability-grid');
   const ownedMap = {};
-  for (const a of (profile.abilities || [])) ownedMap[a.ability_id] = a.level;
+  for (const a of (profile.abilities || [])) ownedMap[a.ability_id] = a;
 
   const abilities = Object.values(ABILITIES).filter(a => {
     return _collFilter === 'all' || a.rarity === _collFilter;
@@ -234,6 +254,7 @@ function renderAbilityGrid(profile) {
 
   const loadout = getLoadout();
   renderHangarBay(profile);
+  renderHangarSets(profile);
 
   grid.innerHTML = '';
   for (const ability of abilities) {
@@ -250,26 +271,32 @@ function renderAbilityGrid(profile) {
       ${slotIdx >= 0 ? `<div class="ability-slot-badge">${SLOT_KEYS[slotIdx]}</div>` : ''}
       <div class="ability-name">${ability.name}</div>
       ${ability.season_exclusive ? `<div class="ability-season-tag">${ability.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${owned ? `<div class="lvl-cells" aria-hidden="true">${'<i class="on"></i>'.repeat(owned)}${'<i></i>'.repeat(10 - owned)}</div><div class="ability-level">LV ${owned}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
+      ${owned ? `${starsHtml(owned.stars)}${masteryHtml(owned)}<div class="ability-level">LV ${owned.level}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
     `;
 
     if (owned) {
-      if (owned < 10) {
-        const cost = getAbilityCost(ability.id, owned);
+      const ready = owned.mastery < 5 && owned.mastery_xp >= owned.mastery_need;
+      if (owned.mastery >= 5) {
+        const maxEl = document.createElement('div');
+        maxEl.className = 'mastery-note max';
+        maxEl.textContent = owned.stars >= 5 ? 'TUTTO AL MAX' : 'MAESTRIA MAX';
+        card.appendChild(maxEl);
+      } else if (ready) {
         const btn = document.createElement('button');
         btn.className = 'upgrade-btn';
-        btn.textContent = `[[up]] ${formatNumber(cost)}[[coin]]`;
+        btn.textContent = `[[up]] ${formatNumber(owned.mastery_cost)}[[coin]]`;
+        btn.title = stripIcons(`Conferma la maestria ${owned.mastery + 1}`);
         btn.addEventListener('click', e => {
           e.stopPropagation();
           upgradeAbility(ability.id, btn, profile);
         });
         card.appendChild(btn);
-        // Season streak tokens: +1 level for free on the ability the player picks
+        // Season streak tokens pay a mastery level instead of coins
         if (profile.upgrade_tokens > 0) {
           const tokenBtn = document.createElement('button');
           tokenBtn.className = 'upgrade-btn token-btn';
           tokenBtn.textContent = '[[up]] GETTONE';
-          tokenBtn.title = 'Usa un gettone potenziamento: +1 livello gratis';
+          tokenBtn.title = 'Usa un gettone al posto delle monete';
           tokenBtn.addEventListener('click', e => {
             e.stopPropagation();
             useUpgradeToken(ability, tokenBtn);
@@ -277,10 +304,10 @@ function renderAbilityGrid(profile) {
           card.appendChild(tokenBtn);
         }
       } else {
-        const maxEl = document.createElement('div');
-        maxEl.style.cssText = 'font-size:0.35rem;color:#ffaa00;padding:0.2rem';
-        maxEl.textContent = 'LIVELLO MAX';
-        card.appendChild(maxEl);
+        const xpEl = document.createElement('div');
+        xpEl.className = 'mastery-note';
+        xpEl.textContent = `USI ${owned.mastery_xp}/${owned.mastery_need}`;
+        card.appendChild(xpEl);
       }
     }
 
@@ -294,9 +321,7 @@ function renderAbilityGrid(profile) {
 async function upgradeAbility(abilityId, btn, profile) {
   const owned = (profile.abilities || []).find(a => a.ability_id === abilityId);
   if (!owned) return;
-  const cost = getAbilityCost(abilityId, owned.level);
-
-  if (profile.coins < cost) {
+  if (profile.coins < owned.mastery_cost) {
     arcadeAlert('Monete insufficienti!');
     return;
   }
@@ -310,7 +335,7 @@ async function upgradeAbility(abilityId, btn, profile) {
   });
 
   if (res.success) {
-    // Reload
+    try { Sounds.levelup(); } catch (e) {}
     loadCollection();
   } else {
     arcadeAlert(res.error || 'Potenziamento non riuscito');
@@ -319,7 +344,7 @@ async function upgradeAbility(abilityId, btn, profile) {
 }
 
 async function useUpgradeToken(ability, btn) {
-  if (!await arcadeConfirm(`Usare 1 gettone per portare ${ability.name} al livello successivo?`, 'USA GETTONE')) return;
+  if (!await arcadeConfirm(`Usare 1 gettone per confermare la maestria di ${ability.name} senza spendere monete?`, 'USA GETTONE')) return;
   btn.disabled = true;
   const res = await apiFetch('/game/use-upgrade-token', {
     method: 'POST',
@@ -371,7 +396,8 @@ function renderHangarBay(profile) {
   const bay = document.getElementById('hangar-bay');
   if (!bay) return;
   const levels = {};
-  for (const a of (profile.abilities || [])) levels[a.ability_id] = a.level;
+  const ownedById = {};
+  for (const a of (profile.abilities || [])) { levels[a.ability_id] = a.level; ownedById[a.ability_id] = a; }
   const skinId = profile.equipped_skin || 'default';
   if (_hangarShipUrl.id !== skinId && typeof ShipRenderer !== 'undefined') {
     try { _hangarShipUrl = { id: skinId, url: ShipRenderer.previewURL(getSkinVisual(skinId), 144) }; } catch (e) {}
@@ -390,12 +416,71 @@ function renderHangarBay(profile) {
     </div>`;
   bay.querySelectorAll('[data-slot-ability]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.slotAbility;
-    openAbilityInfo(ABILITIES[id], levels[id] || null);
+    openAbilityInfo(ABILITIES[id], ownedById[id] || null);
   }));
   bay.querySelectorAll('[data-slot-empty]').forEach(b => b.addEventListener('click', () => {
     arcadeAlert('Tocca un\'abilità che possiedi e scegli EQUIPAGGIA per metterla in questo slot.');
   }));
   bay.querySelector('[data-slot-aura]')?.addEventListener('click', showSkins);
+}
+
+// SET 1/2/3 (like card decks): each saves the aura + Q/E/R. USA puts them on
+// (only what is still owned), SALVA stores what is equipped now. Server-side,
+// so the sets follow the account.
+function renderHangarSets(profile) {
+  const box = document.getElementById('hangar-sets');
+  if (!box) return;
+  const sets = Array.isArray(profile.loadouts) ? profile.loadouts : [null, null, null];
+  const owned = new Set((profile.abilities || []).map(a => a.ability_id));
+  const nowSkin = profile.equipped_skin || 'default';
+  const nowLoadout = getLoadout();
+  const same = set => set && set.skin === nowSkin && set.abilities.every((id, i) => (id || null) === (nowLoadout[i] || null));
+  box.innerHTML = [0, 1, 2].map(i => {
+    const set = sets[i];
+    const icons = set
+      ? set.abilities.map(id => id && ABILITIES[id]
+        ? `<img alt="" src="${GameAssets.abilityIconURL(id, ABILITIES[id].rarity)}" class="${owned.has(id) ? '' : 'gone'}">`
+        : '<span class="hs-empty"></span>').join('')
+      : '<span class="hs-none">VUOTO</span>';
+    return `<div class="hset ${same(set) ? 'is-on' : ''}">
+      <div class="hset-head">SET ${i + 1}${same(set) ? ' [[check]]' : ''}</div>
+      <div class="hset-icons">${icons}</div>
+      <div class="hset-btns">
+        <button class="btn btn-cyan" data-set-use="${i}" ${set ? '' : 'disabled'}>USA</button>
+        <button class="btn btn-ghost" data-set-save="${i}">SALVA</button>
+      </div></div>`;
+  }).join('');
+  box.querySelectorAll('[data-set-use]').forEach(b => b.addEventListener('click', () => useHangarSet(profile, +b.dataset.setUse)));
+  box.querySelectorAll('[data-set-save]').forEach(b => b.addEventListener('click', () => saveHangarSet(profile, +b.dataset.setSave)));
+}
+
+async function saveHangarSet(profile, i) {
+  const sets = [0, 1, 2].map(k => (Array.isArray(profile.loadouts) && profile.loadouts[k]) || null);
+  if (sets[i] && !await arcadeConfirm(`Sovrascrivere il SET ${i + 1} con l'equipaggiamento attuale?`, 'SALVA')) return;
+  sets[i] = { skin: profile.equipped_skin || 'default', abilities: getLoadout() };
+  const res = await apiFetch('/game/loadouts', { method: 'POST', body: JSON.stringify({ sets }) });
+  if (!res.success) { arcadeAlert(res.error || 'Salvataggio non riuscito'); return; }
+  profile.loadouts = res.data.loadouts;
+  renderHangarSets(profile);
+}
+
+async function useHangarSet(profile, i) {
+  const set = profile.loadouts && profile.loadouts[i];
+  if (!set) return;
+  const owned = new Set((profile.abilities || []).map(a => a.ability_id));
+  const missing = set.abilities.filter(id => id && !owned.has(id)).length;
+  setLoadout(set.abilities.map(id => (id && owned.has(id) ? id : null)));
+  const ownsSkin = set.skin === 'default' || (profile.skins || []).includes(set.skin);
+  if (ownsSkin && set.skin !== (profile.equipped_skin || 'default')) {
+    const res = await apiFetch('/game/equip-skin', { method: 'POST', body: JSON.stringify({ skinId: set.skin }) });
+    if (res.success) {
+      profile.equipped_skin = res.data.equipped_skin;
+      if (_profileData) _profileData.equipped_skin = res.data.equipped_skin;
+    }
+  }
+  try { Sounds.ui(); } catch (e) {}
+  renderAbilityGrid(profile);
+  if (missing || !ownsSkin) arcadeAlert('Alcuni pezzi di questo set non sono più tuoi: i loro slot restano liberi.');
 }
 
 function refreshAbilityGrid() {
@@ -633,10 +718,10 @@ async function openCrate() {
   await GeodeOpening.play({
     name: (def.name || 'CASSA').replace('CASSA', 'GEODE'),
     accent: GEODE_ACCENTS[_selectedCrate] || '#c77dff',
-    results: results.map(({ abilityId, rarity, level, alreadyOwned, coinsCompensation }) => {
+    results: results.map(r => {
+      const { abilityId, rarity } = r;
       const ability = ABILITIES[abilityId];
-      const notes = [alreadyOwned ? `POTENZIATA A LV ${level}` : 'NUOVA ABILITA!'];
-      if (coinsCompensation) notes.push(`RIMBORSO: ${formatNumber(coinsCompensation)} MONETE`);
+      const notes = [abilityCopyMeta(r).toUpperCase()];
       if (usedFreeCrate) notes.push('CASSA GRATIS USATA');
       return { rarity, title: (ability ? ability.name : abilityId).toUpperCase(), note: notes.join(' · '), icon: GameAssets.drawAbilityIcon(abilityId, rarity) };
     })
@@ -813,7 +898,7 @@ function initMenuHandlers() {
 
 // ===== PATCH NOTES =====
 // Bump this when the notes in index.html change: it re-arms the "unread" dot.
-const PATCH_NOTES_VERSION = 'v4_2';
+const PATCH_NOTES_VERSION = 'v4_3';
 
 function patchNotesSeenKey() {
   return `gs_patchnotes_seen_${PATCH_NOTES_VERSION}`;
@@ -1254,10 +1339,17 @@ function closeWheelOverlay() {
   document.getElementById('wheel-overlay').classList.add('hidden');
 }
 
+// What one copy of an ability did (crates, Fionda, rewards)
+function abilityCopyMeta(r) {
+  if (r.maxedOut) return `Già a 5 stelle: convertita in ${formatNumber(r.gemsCompensation || 0)} gemme`;
+  if (!r.alreadyOwned) return 'Nuova abilità sbloccata!';
+  if (r.starUp) return `Sale a ${r.stars} stelle!`;
+  return `Frammento stella ${r.fragments || 0}/${r.stars}`;
+}
+
 function wheelRewardMeta(reward) {
   if (reward.kind === 'ability') {
-    return reward.maxedOut ? `Convertita in ${formatNumber(reward.coinsCompensation || 0)} monete`
-      : reward.alreadyOwned ? `Abilità potenziata al LV ${reward.level}` : 'Nuova abilità sbloccata!';
+    return abilityCopyMeta(reward);
   }
   if (reward.kind === 'crate') return `Geode ${reward.crateType.toUpperCase()} gratis nell'inventario`;
   if (reward.amount) return `+${formatNumber(reward.amount)} aggiunte al tuo account`;
@@ -1269,11 +1361,7 @@ function renderWheelRewardResult(reward) {
   let meta = '';
 
   if (reward.kind === 'ability') {
-    meta = reward.maxedOut
-      ? `Convertita in ${formatNumber(reward.coinsCompensation || 0)} monete`
-      : reward.alreadyOwned
-        ? `Abilità potenziata al LV ${reward.level}`
-        : 'Nuova abilità sbloccata!';
+    meta = abilityCopyMeta(reward);
   } else if (reward.kind === 'crate') {
     meta = `Cassa ${reward.crateType.toUpperCase()} gratis aggiunta all'inventario`;
   } else if (reward.amount) {
@@ -1348,8 +1436,11 @@ function initWheelHandlers() {
 
 let _infoAbilityId = null;
 
-function openAbilityInfo(ability, ownedLevel) {
+function openAbilityInfo(ability, owned) {
   _infoAbilityId = ability.id;
+  // (callers pass the owned entry from the profile, or a bare level)
+  const info = owned && typeof owned === 'object' ? owned : null;
+  const ownedLevel = info ? info.level : owned;
   const box = document.getElementById('ability-info-box');
   if (box) {
     box.className = `ability-info-box ${ability.rarity}`;
@@ -1369,6 +1460,16 @@ function openAbilityInfo(ability, ownedLevel) {
   } else {
     levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : (ability.unlock ? `[[lock]] ${ability.unlock.toUpperCase()}` : '[[lock]] BLOCCATA — APRI CASSE PER SBLOCCARE');
     levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#555577';
+    if (info) {
+      const nextStar = info.stars >= 5 ? 'STELLE AL MAX: i doppioni diventano gemme'
+        : `Prossima stella: ancora ${info.copies_next} ${info.copies_next === 1 ? 'copia' : 'copie'} dalle casse`;
+      const nextMastery = info.mastery >= 5 ? 'MAESTRIA AL MAX'
+        : info.mastery_xp >= info.mastery_need ? `Maestria ${info.mastery + 1} pronta: confermala con [[coin]] ${formatNumber(info.mastery_cost)}`
+        : `Maestria ${info.mastery + 1}: usala in partita ancora ${info.mastery_need - info.mastery_xp} volte`;
+      levelEl.innerHTML = `${starsHtml(info.stars)} ${masteryHtml(info)}
+        <span class="ai-level-main">LIVELLO ${info.level} / 10</span>
+        <span class="ai-level-hint">${nextStar}</span><span class="ai-level-hint">${nextMastery}</span>`;
+    }
   }
 
   const iconWrap = document.getElementById('ability-info-icon-wrap');
@@ -1522,6 +1623,7 @@ function renderSkinGrid() {
       <div class="skin-rarity-tag">${rarityLabel(skin.rarity)}</div>
       <div class="skin-emoji">${skinIcon}</div>
       <div class="skin-name">${skin.name}</div>
+      ${isOwned ? starsHtml(skinStarsOf(skin.id)) : ''}
       <div class="skin-desc">${skin.description}</div>
       <div class="skin-boosts">${boostLines.join(' · ')}</div>
       ${skin.season_exclusive ? `<div class="skin-season-tag">${skin.season_tag || 'SEASON PASS'}</div>` : ''}
@@ -1619,7 +1721,7 @@ async function openSkinCrate() {
     return;
   }
 
-  const { skinId, rarity, skinName, alreadyOwned, coinsCompensation, usedFreeCrate } = res.data;
+  const { skinId, rarity, skinName, alreadyOwned, coinsCompensation, usedFreeCrate, stars, fragments, starUp } = res.data;
 
   let icon = null;
   if (typeof ShipRenderer !== 'undefined' && getSkinVisual(skinId)) {
@@ -1627,7 +1729,9 @@ async function openSkinCrate() {
     icon.src = _skinPreview(skinId);
     try { await icon.decode(); } catch (e) { icon = null; }
   }
-  const notes = [alreadyOwned ? `GIA POSSEDUTA: +${formatNumber(coinsCompensation)} MONETE` : 'NUOVA AURA SBLOCCATA!'];
+  const notes = [!alreadyOwned ? 'NUOVA AURA SBLOCCATA!'
+    : coinsCompensation ? `GIA A 5 STELLE: +${formatNumber(coinsCompensation)} MONETE`
+    : starUp ? `SALE A ${stars} STELLE!` : `FRAMMENTO STELLA ${fragments || 0}/${stars}`];
   if (usedFreeCrate) notes.push('CASSA GRATIS USATA');
   await GeodeOpening.play({
     name: (SKIN_CRATE_DEFS?.[_selectedSkinCrate]?.name || 'CASSA AURA').replace('CASSA', 'GEODE'),

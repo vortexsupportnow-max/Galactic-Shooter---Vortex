@@ -1,6 +1,16 @@
 // ===== HUD =====
 const HUD_SLOT_KEYS = ['Q', 'E', 'R'];
 
+// Bottom ability row, shared by the drawing (hud.js) and the touch hit-test
+// (game.js). Phones get bigger slots and no keyboard letters.
+function hudSlotLayout() {
+  const touch = typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE;
+  const slotW = touch ? 66 : 56, gap = touch ? 10 : 8, bonusW = touch ? 48 : 40;
+  const slotY = 700 - slotW - (touch ? 6 : 8);
+  const x0 = (480 - (slotW * 3 + gap * 3 + bonusW)) / 2;
+  return { touch, slotW, slotH: slotW, gap, bonusW, slotY, x0, odY: slotY - 24 };
+}
+
 // Fauna Selenita HUD: square pixel frames (dark ring, coloured inner line,
 // cut corners), segmented crystal bars, moon phases for lives and the pixel
 // icon set (icons.js). Every rect sits on whole logical pixels.
@@ -150,7 +160,8 @@ class HUD {
     ctx.fillText(formatNumber(medalVal), rx - 3, 49);
 
     // ===== OVERDRIVE (above the ability slots) =====
-    const odW = 196, odH = 6, odX = (W - odW) / 2, odY = 616;
+    const L = hudSlotLayout();
+    const odW = L.touch ? 240 : 196, odH = L.touch ? 8 : 6, odX = (W - odW) / 2, odY = L.odY;
     const odFull = gs.od >= 100 && gs.odTimer <= 0;
     this._frame(ctx, odX - 3, odY - 3, odW + 6, odH + 6, odFull || gs.odTimer > 0 ? HUDC.gold : HUDC.line);
     const odRatio = gs.odTimer > 0 ? gs.odTimer / OVERDRIVE_DURATION : gs.od / 100;
@@ -162,11 +173,8 @@ class HUD {
     ctx.fillText(gs.odTimer > 0 ? 'OVERDRIVE x2' : odFull ? (typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE ? 'OVERDRIVE PRONTO · TOCCA QUI' : 'OVERDRIVE PRONTO · SPAZIO') : 'OVERDRIVE', W / 2, odY - 6);
 
     // ===== ABILITY SLOTS (bottom-center) =====
-    const slotW = 56, slotH = 56, gap = 8;
-    const bonusW = 40;
-    const slotY = 700 - slotH - 8;
-    const totalSlotW = slotW * 3 + gap * 3 + bonusW;
-    let slotX = (W - totalSlotW) / 2;
+    const { slotW, slotH, gap, bonusW, slotY } = L;
+    let slotX = L.x0;
 
     for (let i = 0; i < 3; i++) {
       const ability = gs.abilitySlots[i];
@@ -186,7 +194,8 @@ class HUD {
         }
         ctx.globalAlpha = ready ? 1 : 0.5;
         const icon = GameAssets.drawAbilityIcon(ability.id, ability.rarity);
-        ctx.drawImage(icon, slotX + (slotW - 22) / 2, slotY + 8, 22, 22);
+        const isz = L.touch ? 28 : 22;
+        ctx.drawImage(icon, slotX + (slotW - isz) / 2, slotY + 8, isz, isz);
         ctx.globalAlpha = 1;
 
         // Cooldown: the slot drains from the top + seconds
@@ -215,14 +224,16 @@ class HUD {
         ctx.fillText('VUOTO', slotX + slotW / 2, slotY + slotH / 2 + 2);
       }
 
-      ctx.fillStyle = ability ? HUDC.line : 'rgba(70,76,138,0.35)';
-      ctx.fillRect(Math.round(slotX) + 1, slotY + 1, 11, 10);
-      ctx.font = gameFont(6);
-      ctx.fillStyle = ability ? '#ffffff' : '#6a6a8c';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(HUD_SLOT_KEYS[i], slotX + 3, slotY + 6.5);
-      ctx.textBaseline = 'alphabetic';
+      if (!L.touch) {
+        ctx.fillStyle = ability ? HUDC.line : 'rgba(70,76,138,0.35)';
+        ctx.fillRect(Math.round(slotX) + 1, slotY + 1, 11, 10);
+        ctx.font = gameFont(6);
+        ctx.fillStyle = ability ? '#ffffff' : '#6a6a8c';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(HUD_SLOT_KEYS[i], slotX + 3, slotY + 6.5);
+        ctx.textBaseline = 'alphabetic';
+      }
 
       slotX += slotW + gap;
     }
@@ -235,7 +246,8 @@ class HUD {
         const col = RARITY_COLORS[b.rarity] || HUDC.gold;
         FX.glow(ctx, bx + bonusW / 2, by + bonusW / 2, 22 + (b.flash > 0 ? 8 : 0), col, 0.3 + Math.sin(now * 0.008) * 0.12);
         this._frame(ctx, bx, by, bonusW, bonusW, HUDC.gold, 'rgba(12,10,31,0.9)');
-        ctx.drawImage(GameAssets.drawAbilityIcon(b.id, b.rarity), bx + 9, by + 7, 22, 22);
+        const bsz = L.touch ? 28 : 22;
+        ctx.drawImage(GameAssets.drawAbilityIcon(b.id, b.rarity), bx + (bonusW - bsz) / 2, by + 7, bsz, bsz);
         ctx.textAlign = 'center';
         ctx.font = gameFont(4);
         ctx.fillStyle = HUDC.gold;
@@ -247,14 +259,16 @@ class HUD {
         ctx.fillStyle = 'rgba(242,193,78,0.5)';
         ctx.fillText('BONUS', bx + bonusW / 2, by + bonusW / 2 + 2);
       }
-      ctx.fillStyle = b ? 'rgba(242,193,78,0.35)' : 'rgba(242,193,78,0.12)';
-      ctx.fillRect(Math.round(bx) + 1, by + 1, 10, 9);
-      ctx.font = gameFont(5);
-      ctx.fillStyle = b ? '#ffffff' : '#8a7a4a';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('F', bx + 3, by + 5.5);
-      ctx.textBaseline = 'alphabetic';
+      if (!L.touch) {
+        ctx.fillStyle = b ? 'rgba(242,193,78,0.35)' : 'rgba(242,193,78,0.12)';
+        ctx.fillRect(Math.round(bx) + 1, by + 1, 10, 9);
+        ctx.font = gameFont(5);
+        ctx.fillStyle = b ? '#ffffff' : '#8a7a4a';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('F', bx + 3, by + 5.5);
+        ctx.textBaseline = 'alphabetic';
+      }
     }
 
     // ===== Active effects (left, under the hull panel) =====
