@@ -396,16 +396,19 @@ class GalacticGame {
   _setupDrag() {
     const area = document.getElementById('screen-game');
     if (!area) return;
-    let id = null, lx = 0, ly = 0;
+    let id = null, lx = 0, ly = 0, sx = 0, sy = 0, st = 0;
     const isControl = el => el && el.closest && el.closest('button, .touch-ability-btn, #btn-surrender');
     area.addEventListener('touchstart', e => {
       for (const t of e.changedTouches) {
         if (isControl(t.target)) continue;
-        // A finger landing on an ability slot or the Overdrive bar fires it at
-        // once, even while another finger is steering the ship.
-        if (this._hudTap(t.clientX, t.clientY)) { e.preventDefault(); continue; }
-        if (id !== null) continue;
-        id = t.identifier; lx = t.clientX; ly = t.clientY;
+        // While one finger steers, a second one on a ready ability slot or the
+        // full Overdrive bar fires it at once.
+        if (id !== null) {
+          const act = this._hudTarget(t.clientX, t.clientY);
+          if (act) { act(); e.preventDefault(); }
+          continue;
+        }
+        id = t.identifier; lx = sx = t.clientX; ly = sy = t.clientY; st = performance.now();
         if (this.gs && !this.gs.gameOver && !this.gs.perkChoice) e.preventDefault();
       }
     }, { passive: false });
@@ -423,43 +426,48 @@ class GalacticGame {
       }
     }, { passive: false });
     const end = e => {
-      for (const t of e.changedTouches) if (t.identifier === id) id = null;
+      for (const t of e.changedTouches) {
+        if (t.identifier !== id) continue;
+        id = null;
+        // A single finger: a short tap (not a drag) on a slot / the bar fires it
+        if (Math.hypot(t.clientX - sx, t.clientY - sy) < 14 && performance.now() - st < 350) {
+          const act = this._hudTarget(t.clientX, t.clientY);
+          if (act) act();
+        }
+      }
     };
     area.addEventListener('touchend', end);
     area.addEventListener('touchcancel', end);
   }
 
-  // Hit-test a touch against the HUD: Q/E/R slots, bonus slot F, Overdrive bar
-  // (layout from hudSlotLayout in hud.js, with a generous margin). Returns
-  // true when the touch belongs to the HUD, so it never steers the ship.
-  _hudTap(clientX, clientY) {
+  // What a touch on the HUD would do: a ready Q/E/R slot, a filled bonus slot
+  // F, or the full Overdrive bar (layout from hudSlotLayout in hud.js, with a
+  // margin). Returns null anywhere else, so that touch steers the ship.
+  _hudTarget(clientX, clientY) {
     const gs = this.gs;
-    if (!gs || gs.gameOver || gs.paused || gs.perkChoice) return false;
+    if (!gs || gs.gameOver || gs.paused || gs.perkChoice) return null;
     const r = this.canvas.getBoundingClientRect();
     const x = (clientX - r.left) / r.width * 480;
     const y = (clientY - r.top) / r.height * 700;
     const L = hudSlotLayout();
     const pad = 6;
-    // the row reaches down to the bottom edge of the screen
-    const top = L.slotY - pad, bottom = 700 + 40;
+    const top = L.slotY - pad, bottom = 700;
     for (let i = 0; i < 3; i++) {
       const sx = L.x0 + i * (L.slotW + L.gap);
-      const left = i === 0 ? sx - 24 : sx - L.gap / 2, right = sx + L.slotW + L.gap / 2;
+      const left = i === 0 ? sx - 16 : sx - L.gap / 2, right = sx + L.slotW + L.gap / 2;
       if (x >= left && x <= right && y >= top && y <= bottom) {
-        if (gs.abilitySlots[i]) this._useAbility(i);
-        return true;
+        const a = gs.abilitySlots[i];
+        return a && !(a.cooldown > 0) ? () => this._useAbility(i) : null;
       }
     }
     const bx = L.x0 + 3 * (L.slotW + L.gap);
-    if (x >= bx - L.gap / 2 && x <= bx + L.bonusW + 24 && y >= L.slotY + L.slotH - L.bonusW - pad && y <= bottom) {
-      if (gs.bonusSlot) this._useAbility(3);
-      return true;
+    if (x >= bx - L.gap / 2 && x <= bx + L.bonusW + 16 && y >= L.slotY + L.slotH - L.bonusW - pad && y <= bottom) {
+      return gs.bonusSlot ? () => this._useAbility(3) : null;
     }
-    if (x >= 100 && x <= 380 && y >= L.odY - 22 && y < L.slotY - pad) {
-      if (gs.od >= 100 && gs.odTimer <= 0) { this._activateOverdrive(); return true; }
-      return false;
+    if (x >= 100 && x <= 380 && y >= L.odY - 22 && y < top && gs.od >= 100 && gs.odTimer <= 0) {
+      return () => this._activateOverdrive();
     }
-    return false;
+    return null;
   }
 
   _setupJoystick() {
@@ -695,6 +703,10 @@ class GalacticGame {
     this.lastTime = now;
 
     if (!this.gs) return;
+    if (this.gs.gameOver !== this._pbOver || this.gs.paused !== this._pbPaused) {
+      this._pbOver = this.gs.gameOver; this._pbPaused = this.gs.paused;
+      this._syncPauseButtons();
+    }
     this._pollGamepad();
     this._syncMusic();
     this._adaptQuality(now - (this._prevFrameAt || now));

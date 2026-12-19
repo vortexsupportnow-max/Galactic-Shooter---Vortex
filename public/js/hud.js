@@ -212,7 +212,10 @@ class HUD {
         ctx.textAlign = 'center';
         ctx.font = gameFont(4);
         ctx.fillStyle = HUDC.silver;
-        const name = ability.name.length > 10 ? ability.name.slice(0, 10) : ability.name;
+        // cut at a word, never mid-word (wider slots on phones fit 12)
+        const maxCh = L.touch ? 12 : 10;
+        const name = ability.name.length <= maxCh ? ability.name
+          : (ability.name.split(' ').reduce((acc, w) => ((acc ? acc + ' ' + w : w).length <= maxCh ? (acc ? acc + ' ' + w : w) : acc), '') || ability.name.slice(0, maxCh));
         ctx.fillText(name.toUpperCase(), slotX + slotW / 2, slotY + slotH - 14);
         ctx.fillStyle = HUDC.gold;
         ctx.fillText(`LV${ability.level || 1}`, slotX + slotW / 2, slotY + slotH - 6);

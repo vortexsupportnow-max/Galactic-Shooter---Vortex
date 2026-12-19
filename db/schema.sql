@@ -89,6 +89,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at                TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_reason            TEXT;
 -- Renamed by the admin: the name before (lower case) still signs in and is
 -- reserved for nobody else; rename_pending = show the new name once
+-- per-user operation lock (user_try_lock / user_unlock)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS op_lock                  TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS op_lock_until            TIMESTAMPTZ;
 -- 3 saved sets (aura + Q/E/R), POST /game/loadouts
 ALTER TABLE users ADD COLUMN IF NOT EXISTS loadouts                 JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS old_nickname             TEXT;
@@ -451,6 +454,25 @@ LANGUAGE sql STABLE AS $$
   LIMIT 20;
 $$;
 
+-- Per-user lock shared by every server instance (middleware/userLock.js):
+-- every route that spends or grants currency takes it, so two requests of
+-- the same player never read-modify-write the balance at the same time.
+-- A random token marks the holder; it expires by itself after p_ms.
+CREATE OR REPLACE FUNCTION user_try_lock(p_user_id BIGINT, p_token TEXT, p_ms INTEGER)
+RETURNS BOOLEAN LANGUAGE sql AS $$
+  WITH got AS (
+    UPDATE users SET op_lock = p_token, op_lock_until = now() + make_interval(secs => p_ms / 1000.0)
+    WHERE id = p_user_id AND (op_lock_until IS NULL OR op_lock_until < now())
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM got);
+$$;
+
+CREATE OR REPLACE FUNCTION user_unlock(p_user_id BIGINT, p_token TEXT)
+RETURNS VOID LANGUAGE sql AS $$
+  UPDATE users SET op_lock = NULL, op_lock_until = NULL WHERE id = p_user_id AND op_lock = p_token;
+$$;
+
 CREATE OR REPLACE FUNCTION set_user_role(p_user_id BIGINT, p_role TEXT)
 RETURNS VOID LANGUAGE plpgsql AS $$
 BEGIN
@@ -559,6 +581,8 @@ GRANT EXECUTE ON FUNCTION raid_active_players(TIMESTAMPTZ)   TO service_role;
 GRANT EXECUTE ON FUNCTION raid_board(TEXT)                   TO service_role;
 GRANT EXECUTE ON FUNCTION admin_stats(TEXT)                  TO service_role;
 GRANT EXECUTE ON FUNCTION admin_find(TEXT)                   TO service_role;
+GRANT EXECUTE ON FUNCTION user_try_lock(BIGINT, TEXT, INTEGER) TO service_role;
+GRANT EXECUTE ON FUNCTION user_unlock(BIGINT, TEXT)            TO service_role;
 
 
 -- ── 5. Check (run separately after the script) ──────────────

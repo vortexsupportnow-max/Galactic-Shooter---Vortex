@@ -326,6 +326,7 @@ async function upgradeAbility(abilityId, btn, profile) {
     return;
   }
 
+  const label = btn.textContent;
   btn.textContent = '...';
   btn.disabled = true;
 
@@ -339,6 +340,7 @@ async function upgradeAbility(abilityId, btn, profile) {
     loadCollection();
   } else {
     arcadeAlert(res.error || 'Potenziamento non riuscito');
+    btn.textContent = label;
     btn.disabled = false;
   }
 }
@@ -1105,7 +1107,7 @@ const TUTORIAL_SLIDES = [
   {
     emoji: '[[bolt]]',
     title: 'ABILITÀ',
-    body: "Equipaggia 3 abilità da ABILITÀ: si usano con Q / E / R\n(o toccando gli slot) e si ricaricano col tempo.\nLe abilità extra raccolte vanno nello slot F: un solo uso."
+    body: "Equipaggia 3 abilità dall'HANGAR: si usano con Q / E / R\n(o toccando gli slot) e si ricaricano col tempo.\nLe abilità extra raccolte vanno nello slot F: un solo uso."
   },
   {
     emoji: '[[up]]',
@@ -1462,10 +1464,10 @@ function openAbilityInfo(ability, owned) {
     levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#555577';
     if (info) {
       const nextStar = info.stars >= 5 ? 'STELLE AL MAX: i doppioni diventano gemme'
-        : `Prossima stella: ancora ${info.copies_next} ${info.copies_next === 1 ? 'copia' : 'copie'} dalle casse`;
+        : `Prossima stella: ancora ${info.copies_next} ${info.copies_next === 1 ? 'copia' : 'copie'} (casse, Fionda, pass)`;
       const nextMastery = info.mastery >= 5 ? 'MAESTRIA AL MAX'
         : info.mastery_xp >= info.mastery_need ? `Maestria ${info.mastery + 1} pronta: confermala con [[coin]] ${formatNumber(info.mastery_cost)}`
-        : `Maestria ${info.mastery + 1}: usala in partita ancora ${info.mastery_need - info.mastery_xp} volte`;
+        : `Maestria ${info.mastery + 1}: usala ancora ${info.mastery_need - info.mastery_xp} volte nelle partite di GIOCA`;
       levelEl.innerHTML = `${starsHtml(info.stars)} ${masteryHtml(info)}
         <span class="ai-level-main">LIVELLO ${info.level} / 10</span>
         <span class="ai-level-hint">${nextStar}</span><span class="ai-level-hint">${nextMastery}</span>`;

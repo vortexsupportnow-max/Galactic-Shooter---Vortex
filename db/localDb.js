@@ -382,6 +382,19 @@ function createLocalClient(file) {
         daily_day: store.table('daily_runs').filter(d => d.day === p_day).length
       }];
     },
+    user_try_lock({ p_user_id, p_token, p_ms } = {}) {
+      const u = store.table('users').find(r => String(r.id) === String(p_user_id));
+      if (!u) return false;
+      if (u.op_lock_until && Date.parse(u.op_lock_until) > Date.now()) return false;
+      u.op_lock = p_token;
+      u.op_lock_until = new Date(Date.now() + Number(p_ms || 0)).toISOString();
+      return true;
+    },
+    user_unlock({ p_user_id, p_token } = {}) {
+      const u = store.table('users').find(r => String(r.id) === String(p_user_id));
+      if (u && u.op_lock === p_token) { u.op_lock = null; u.op_lock_until = null; }
+      return null;
+    },
     admin_find({ p_query } = {}) {
       const q = String(p_query || '').toLowerCase();
       return store.table('users')

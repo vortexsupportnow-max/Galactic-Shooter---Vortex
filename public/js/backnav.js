@@ -45,7 +45,7 @@
     const open = [...document.querySelectorAll('.overlay:not(.hidden)')]
       .filter(el => getComputedStyle(el).display !== 'none');
     if (open.length) {
-      const btn = open[open.length - 1].querySelector('[id$="-close"], [id$="-cancel"], [id$="-back"]');
+      const btn = open[open.length - 1].querySelector('[id$="-close"], [id$="-cancel"], [id$="-back"], [id$="-continue"]');
       if (btn && !btn.disabled) btn.click();
       return true; // a popup without a close button swallows the press
     }
@@ -54,9 +54,11 @@
     return false;
   }
 
+  // Called with our guard entry already used up by this back press, so a
+  // further back leaves the page. The guard is put back only on ANNULLA.
   async function askToLeave() {
     const ok = await arcadeConfirm('Vuoi uscire dal gioco?', 'ESCI');
-    if (!ok) return;
+    if (!ok) { arm(); return; }
     leaving = true;
     // Back past our entry: an installed app closes, a browser tab goes back.
     try { history.back(); } catch (e) {}
@@ -74,7 +76,12 @@
     const run = liveRun();
     if (run && activeScreen() === 'game') {
       const gs = run.gs;
-      if (gs.gameOver) { run.canvas && run.canvas.dispatchEvent(new MouseEvent('click')); return; }
+      if (gs.gameOver) {
+        // campaign / daily / raid / challenge show their own result popup
+        if (closePopup()) return;
+        if (run.canvas) run.canvas.dispatchEvent(new MouseEvent('click'));
+        return;
+      }
       if (closePopup()) return;
       if (!gs.perkChoice) run._pauseToggle();
       return;
@@ -84,7 +91,7 @@
     const screen = activeScreen();
     if (screen === 'menu' || screen === 'login' || screen === 'intro' || screen === 'offline') {
       askToLeave();
-      return;
+      return 'asking';
     }
     // screens with their own INDIETRO know where they come from
     const back = document.querySelector('.screen.active .btn-back, .screen.active [id$="-back"]');
@@ -95,14 +102,14 @@
 
   window.addEventListener('popstate', () => {
     if (leaving) return;
-    try { handleBack(); } finally { arm(); }
+    let outcome;
+    try { outcome = handleBack(); } finally { if (outcome !== 'asking') arm(); }
   });
 
-  // Chrome only honours a history entry pushed after the user touched the
-  // page, so arm on the first interaction (and right away, for other browsers).
-  arm();
+  // Chrome skips history entries pushed before the user touched the page
+  // (its back button would jump over them), so arm on the first interaction.
   const firstTouch = () => {
-    arm();
+    if (!(history.state && history.state.lunabitGuard)) arm();
     window.removeEventListener('pointerdown', firstTouch, true);
     window.removeEventListener('keydown', firstTouch, true);
   };

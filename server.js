@@ -7,7 +7,7 @@ const rateLimit = require('express-rate-limit');
 const { initDB, getDB } = require('./db/database');
 const {
   ALLOWED_ORIGINS, isProduction, isTest, NODE_ENV,
-  USING_SERVICE_ROLE_KEY, JWT_SECRET_IS_WEAK, LOCAL_DB
+  USING_SERVICE_ROLE_KEY, LOCAL_DB
 } = require('./config');
 const authRoutes = require('./routes/auth');
 const gameRoutes = require('./routes/game');
@@ -180,8 +180,9 @@ app.get('/api/health', apiLimiter, async (req, res) => {
         key: LOCAL_DB ? 'local' : USING_SERVICE_ROLE_KEY ? 'service_role' : 'anon',
         schema,
         hint
-      },
-      jwt: { weak: JWT_SECRET_IS_WEAK }
+      }
+      // (a weak JWT secret is only logged at boot: saying so publicly would
+      // invite an offline brute force of the signing key)
     }
   });
 });

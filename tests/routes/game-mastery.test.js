@@ -155,3 +155,50 @@ describe('loadout sets', () => {
     expect(profile.body.data.loadouts[0].skin).toBe('aurora');
   });
 });
+
+describe('save-score payouts (anti-farm)', () => {
+  const { consumeRun } = require('../../lib/runSession');
+  const fake = { runId: '0'.repeat(32), wave: 1, score: 2000000, enemiesKilled: 190, gemsCollected: 240,
+    abilitiesUsed: 500, abilityUses: { laser: 999 } };
+
+  it('pays nothing and gives no XP for a run shorter than 15 s', async () => {
+    await db.from('user_abilities').insert({ user_id: userId, ability_id: 'laser', level: 1, stars: 1, mastery: 0 });
+    consumeRun.mockResolvedValueOnce({ ok: true, elapsed: 2000 });
+    const before = await me();
+    const res = await post('/save-score', fake);
+    expect(res.body.data).toMatchObject({ coinsEarned: 0, gemsEarned: 0, mastery: [] });
+    const after = await me();
+    expect([after.coins, after.gems]).toEqual([before.coins, before.gems]);
+  });
+
+  it('caps coins and gems by real time on a fake wave-1 run', async () => {
+    consumeRun.mockResolvedValueOnce({ ok: true, elapsed: 20000 });
+    const res = await post('/save-score', fake);
+    expect(res.body.data.coinsEarned).toBeLessThanOrEqual(60 + 20 * 3);
+    expect(res.body.data.gemsEarned).toBeLessThanOrEqual(4);
+  });
+});
+
+describe('per-user lock shared by instances', () => {
+  it('lets one holder at a time and frees on unlock', async () => {
+    const a = await db.rpc('user_try_lock', { p_user_id: userId, p_token: 'a', p_ms: 5000 });
+    const b = await db.rpc('user_try_lock', { p_user_id: userId, p_token: 'b', p_ms: 5000 });
+    expect([a.data, b.data]).toEqual([true, false]);
+    await db.rpc('user_unlock', { p_user_id: userId, p_token: 'b' }); // not the holder: no effect
+    expect((await db.rpc('user_try_lock', { p_user_id: userId, p_token: 'c', p_ms: 5000 })).data).toBe(false);
+    await db.rpc('user_unlock', { p_user_id: userId, p_token: 'a' });
+    expect((await db.rpc('user_try_lock', { p_user_id: userId, p_token: 'c', p_ms: 5000 })).data).toBe(true);
+  });
+
+  it('serialises two different spending routes of the same player', async () => {
+    const before = (await me()).gems;
+    const [a, b] = await Promise.all([
+      post('/open-crate', { crateType: 'mystery' }),
+      post('/open-skin-crate', { crateType: 'stellar' })
+    ]);
+    expect(a.body.success && b.body.success).toBe(true);
+    const spent = 10 + 5;
+    const comp = (a.body.data.results[0].gemsCompensation || 0);
+    expect((await me()).gems).toBe(before - spent + comp);
+  });
+});

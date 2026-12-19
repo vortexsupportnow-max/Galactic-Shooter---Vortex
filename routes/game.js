@@ -500,7 +500,7 @@ async function grantRewards(supabase, userId, rewards) {
       if (copy.gemsCompensation) {
         item.gemsCompensation = copy.gemsCompensation;
         add('gems', copy.gemsCompensation);
-        item.description += ` già al MAX · [[gem]] +${copy.gemsCompensation}`;
+        item.description += ` già a 5 stelle · [[gem]] +${copy.gemsCompensation}`;
       } else if (copy.alreadyOwned) {
         item.description += copy.starUp ? ` · ${copy.stars} stelle` : ` · frammento stella`;
       }
@@ -614,12 +614,18 @@ router.post('/start-run', userLock('start-run'), async (req, res) => {
 // at most one use every MASTERY_MIN_MS of real run time each, and never more
 // than the run's total ability count. Returns the abilities whose XP changed.
 const MASTERY_MIN_MS = 4000;
-async function applyMasteryXp(supabase, userId, rawUses, totalUsed, elapsedMs) {
+const MASTERY_MIN_RUN_MS = 60000;   // shorter runs give no MAESTRIA XP
+const MASTERY_MAX_IDS = 4;          // Q/E/R + the bonus slot F
+const MIN_PAID_RUN_MS = 15000;      // shorter runs pay no coins/gems
+const MAX_PAID_KILLS_PER_SEC = 4;
+const MAX_PAID_COINS_PER_SEC = 3;
+async function applyMasteryXp(supabase, userId, rawUses, totalUsed, elapsedMs, wave) {
   if (!rawUses || typeof rawUses !== 'object' || Array.isArray(rawUses)) return [];
-  const perAbilityCap = Math.max(1, Math.floor((elapsedMs || 0) / MASTERY_MIN_MS));
-  let budget = Math.max(0, Math.floor(totalUsed));
+  if (elapsedMs != null && elapsedMs < MASTERY_MIN_RUN_MS) return [];
+  const perAbilityCap = Math.floor((elapsedMs == null ? 600000 : elapsedMs) / MASTERY_MIN_MS);
+  let budget = Math.max(0, Math.min(Math.floor(totalUsed), wave * 6));
   const uses = {};
-  for (const [id, n] of Object.entries(rawUses).slice(0, 12)) {
+  for (const [id, n] of Object.entries(rawUses).slice(0, MASTERY_MAX_IDS)) {
     if (!KNOWN_ABILITY_IDS.has(id)) continue;
     const k = Math.min(toCount(n), perAbilityCap, budget);
     if (k > 0) { uses[id] = k; budget -= k; }
@@ -683,17 +689,32 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
     // Coins follow progress (waves, kills) more than raw score: the chain
     // multiplier and medals make score swing by 10× between runs, and paying
     // coins on score alone would flood the upgrade economy.
-    const coinsEarned = Math.floor((wave * 40 + (enemiesKilled || 0) * 2 + score / 500) * coinsMult);
+    // Payouts only trust what the server can bound: a run shorter than
+    // MIN_PAID_RUN_MS pays nothing (start-run + save-score in a loop used to
+    // mint currency), kills are capped by real time, the score part is capped
+    // per wave and gems by the kills that could have dropped them.
+    const runSecs = run.elapsed == null ? Infinity : run.elapsed / 1000;
+    const paid = runSecs * 1000 >= MIN_PAID_RUN_MS;
+    const killsPaid = Math.min(enemiesKilled || 0, Math.floor(runSecs * MAX_PAID_KILLS_PER_SEC) + 20);
+    // and the total never outruns real play time (an idle start-run/save loop
+    // earns no more per minute than honest play)
+    const coinsEarned = paid
+      ? Math.floor(Math.min(wave * 40 + killsPaid * 2 + Math.min(score / 500, wave * 40), 60 + runSecs * MAX_PAID_COINS_PER_SEC) * coinsMult)
+      : 0;
 
-    let gemsEarned = Math.max(0, Math.floor(gemsCollected));
-    gemsEarned += Math.floor(wave / 5);
-    const milestoneWaves = [3, 5, 10, 20];
-    for (const mw of milestoneWaves) {
-      if (wave >= mw && user.max_wave < mw) {
-        gemsEarned += 5;
+    let gemsEarned = 0;
+    if (paid) {
+      const gemsCap = Math.min(Math.floor(killsPaid * 0.2) + Math.floor(wave / 5) + 3, 3 + Math.floor(runSecs / 20));
+      gemsEarned = Math.min(Math.max(0, Math.floor(gemsCollected)), gemsCap);
+      gemsEarned += Math.floor(wave / 5);
+      const milestoneWaves = [3, 5, 10, 20];
+      for (const mw of milestoneWaves) {
+        if (wave >= mw && user.max_wave < mw) {
+          gemsEarned += 5;
+        }
       }
+      gemsEarned = Math.floor(gemsEarned * gemsMult);
     }
-    gemsEarned = Math.floor(gemsEarned * gemsMult);
 
     const { error: updateErr } = await supabase
       .from('users')
@@ -732,7 +753,7 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
     // MAESTRIA: each use of an owned ability in the run is 1 XP (non-fatal)
     let mastery = null;
     try {
-      mastery = await applyMasteryXp(supabase, userId, req.body.abilityUses, abilitiesUsed || 0, run.elapsed);
+      mastery = await applyMasteryXp(supabase, userId, req.body.abilityUses, abilitiesUsed || 0, run.elapsed, wave);
     } catch (e) {
       console.warn('mastery xp update failed (non-fatal):', e.message);
     }
@@ -1473,7 +1494,7 @@ async function maybeGrantAllMissionsReward(supabase, userId) {
   return item;
 }
 
-router.post('/claim-mission-reward', async (req, res) => {
+router.post('/claim-mission-reward', userLock('missions'), async (req, res) => {
   const userId = req.user.userId;
   const { missionId } = req.body;
   const lockKey = `${userId}:${missionId}`;
@@ -1549,7 +1570,7 @@ router.post('/claim-mission-reward', async (req, res) => {
   }
 });
 
-router.post('/claim-all-mission-rewards', async (req, res) => {
+router.post('/claim-all-mission-rewards', userLock('missions'), async (req, res) => {
   const userId = req.user.userId;
   if (CLAIM_ALL_MISSIONS_LOCKS.has(userId)) {
     return res.json({ success: false, error: 'Riscatto già in corso' });
