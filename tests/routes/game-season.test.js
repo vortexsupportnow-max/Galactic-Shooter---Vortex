@@ -223,15 +223,16 @@ describe('pass tiers', () => {
 });
 
 describe('upgrade tokens', () => {
-  it('raise an owned ability by one level and stop at max', async () => {
+  it('pay for a mastery level instead of coins, once its XP is full', async () => {
     setDay('2026-12-20');
     expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.success).toBe(false); // no tokens
-    await db.from('users').update({ upgrade_tokens: 2 }).eq('id', userId);
+    await db.from('users').update({ upgrade_tokens: 2, coins: 0 }).eq('id', userId);
     expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Abilità non sbloccata');
-    await db.from('user_abilities').insert({ user_id: userId, ability_id: 'laser', level: 9 });
+    await db.from('user_abilities').insert({ user_id: userId, ability_id: 'laser', level: 3, stars: 2, mastery: 1, mastery_xp: 0 });
+    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toMatch(/Usa ancora/);
+    await db.from('user_abilities').update({ mastery_xp: 25 }).eq('user_id', userId);
     const res = await post('/use-upgrade-token', { abilityId: 'laser' });
-    expect(res.body.data).toEqual({ abilityId: 'laser', newLevel: 10, tokensLeft: 1 });
-    expect((await post('/use-upgrade-token', { abilityId: 'laser' })).body.error).toBe('Livello massimo già raggiunto');
+    expect(res.body.data).toMatchObject({ abilityId: 'laser', newLevel: 4, mastery: 2, tokensLeft: 1, coinsSpent: 0 });
     expect((await post('/use-upgrade-token', { abilityId: 'not_real' })).body.error).toBe('Abilità sconosciuta');
   });
 });

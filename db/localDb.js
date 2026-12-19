@@ -28,14 +28,14 @@ const DEFAULTS = {
     terms_version: null, terms_accepted_at: null, run_id: null, run_started_at: null,
     bonus_wheel_spins: 0, upgrade_tokens: 0, badges: [], event_claims: [],
     season_streak: 0, season_streak_last: null, season_streak_life_used: false, season_streak_cycles: 0,
-    campaign: {}, is_guest: false, last_run: null, profile_style: {}, banned_at: null, banned_reason: null, old_nickname: null, rename_pending: false,
+    campaign: {}, is_guest: false, last_run: null, profile_style: {}, loadouts: [], banned_at: null, banned_reason: null, old_nickname: null, rename_pending: false,
     last_seen_at: new Date().toISOString(),
     created_at: new Date().toISOString()
   }),
-  user_abilities: () => ({ level: 1 }),
+  user_abilities: () => ({ level: 1, stars: null, mastery: null, fragments: 0, mastery_xp: 0 }),
   scores: () => ({ enemies_killed: 0, created_at: new Date().toISOString() }),
   achievements: () => ({ unlocked_at: new Date().toISOString() }),
-  user_skins: () => ({}),
+  user_skins: () => ({ stars: 1, fragments: 0 }),
   user_season_pass: () => ({
     season_id: 'winter_2027', pulsar: 0, claimed_tiers: [], advent_opened: [],
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()

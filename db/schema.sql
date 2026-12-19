@@ -89,6 +89,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at                TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_reason            TEXT;
 -- Renamed by the admin: the name before (lower case) still signs in and is
 -- reserved for nobody else; rename_pending = show the new name once
+-- 3 saved sets (aura + Q/E/R), POST /game/loadouts
+ALTER TABLE users ADD COLUMN IF NOT EXISTS loadouts                 JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS old_nickname             TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS rename_pending           BOOLEAN NOT NULL DEFAULT false;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_old_nickname ON users(old_nickname) WHERE old_nickname IS NOT NULL;
@@ -128,6 +130,17 @@ CREATE TABLE IF NOT EXISTS user_skins (
   skin_id    TEXT NOT NULL,
   UNIQUE(user_id, skin_id)
 );
+
+-- STELLE + MAESTRIA (lib/mastery.js). level = stars + mastery (what the game
+-- reads). stars/mastery stay NULL on rows saved before the update: the server
+-- splits the old level on the next read/write (the cap depends on rarity,
+-- which only the code knows), so re-running this script never touches them.
+ALTER TABLE user_abilities ADD COLUMN IF NOT EXISTS stars       INTEGER;
+ALTER TABLE user_abilities ADD COLUMN IF NOT EXISTS mastery     INTEGER;
+ALTER TABLE user_abilities ADD COLUMN IF NOT EXISTS fragments   INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE user_abilities ADD COLUMN IF NOT EXISTS mastery_xp  INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE user_skins     ADD COLUMN IF NOT EXISTS stars       INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE user_skins     ADD COLUMN IF NOT EXISTS fragments   INTEGER NOT NULL DEFAULT 0;
 
 -- Season pass progress (pulsar earned, tiers claimed)
 CREATE TABLE IF NOT EXISTS user_season_pass (
