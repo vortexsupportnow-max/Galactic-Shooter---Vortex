@@ -18,12 +18,12 @@ const MINUTES_PER_HOUR = 60;
 const WHEEL_COOLDOWN_MS = 12 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
 // Geode colours by crate type (lunarfx.js)
-const GEODE_ACCENTS = { mystery: '#7ef0ff', galactic: '#c77dff', void: '#ff3fa4', stellar: '#f2c14e', nova: '#ff9a3c' };
+const GEODE_ACCENTS = { mystery: '#a9cdd3', galactic: '#b79ad0', void: '#c98a78', stellar: '#d8bb7c', nova: '#d98a3c' };
 
 const _geodeUrls = {};
 function geodeImg(type, cls = 'geode-img') {
   if (typeof LunarArt === 'undefined') return pxi('geode');
-  if (!_geodeUrls[type]) _geodeUrls[type] = LunarArt.geode(GEODE_ACCENTS[type] || '#c77dff').toDataURL();
+  if (!_geodeUrls[type]) _geodeUrls[type] = LunarArt.geode(GEODE_ACCENTS[type] || '#b79ad0').toDataURL();
   return `<img class="${cls}" alt="" src="${_geodeUrls[type]}">`;
 }
 function paintGeodeCards() {
@@ -34,14 +34,14 @@ function paintGeodeCards() {
 }
 
 const WHEEL_SEGMENTS = [
-  { id: 'coins', label: '[[coin]]<br>MONETE', short: 'MONETE', color: '#f2c14e', icon: 'coin' },
-  { id: 'gems', label: '[[gem]]<br>GEMME', short: 'GEMME', color: '#7ef0ff', icon: 'gem' },
+  { id: 'coins', label: '[[coin]]<br>MONETE', short: 'MONETE', color: '#d8bb7c', icon: 'coin' },
+  { id: 'gems', label: '[[gem]]<br>GEMME', short: 'GEMME', color: '#a9cdd3', icon: 'gem' },
   { id: 'ability_common', label: 'ABILITÀ<br>COMUNE', cssClass: 'common', short: 'COMUNE', color: '#aaaaaa', icon: 'spark' },
   { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare', short: 'RARA', color: '#6fa3b8', icon: 'spark' },
   { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#a98bc9', icon: 'spark' },
   { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#a98bc9', icon: 'spark' },
-  { id: 'crate_mystery', label: 'CASSA<br>MYSTERY', short: 'MYSTERY', color: '#c9d3ff', icon: 'geode' },
-  { id: 'crate_void', label: 'CASSA<br>VOID', short: 'VOID', color: '#ff3fa4', icon: 'geode' }
+  { id: 'crate_mystery', label: 'CASSA<br>MYSTERY', short: 'MYSTERY', color: '#dbd2c1', icon: 'geode' },
+  { id: 'crate_void', label: 'CASSA<br>VOID', short: 'VOID', color: '#c98a78', icon: 'geode' }
 ];
 
 function showMainMenu() {
@@ -122,10 +122,10 @@ async function loadProfile() {
     </div>
     <div class="profile-card">
       <h3>[[aura]] AURA EQUIPAGGIATA</h3>
-      <div class="stat-row"><span>AURA</span><span class="val" style="color:#ff66cc">${skinLabel}</span></div>
+      <div class="stat-row"><span>AURA</span><span class="val" style="color:#f3ecdf">${skinLabel}</span></div>
       ${skinObj ? `<div class="stat-row"><span>BOOST</span><span class="val" style="font-size:0.38rem;color:var(--yellow)">${skinObj.description}</span></div>` : ''}
-      ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#ff4400">[[star]] ESCLUSIVA STAGIONE</span><span class="val" style="color:#ff4400">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
-      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ff6600">[[fire]] ESCLUSIVA STREAK</span><span class="val" style="color:#ff6600">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
+      ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#d8bb7c">[[star]] ESCLUSIVA STAGIONE</span><span class="val" style="color:#d8bb7c">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
+      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#d8bb7c">[[fire]] ESCLUSIVA STREAK</span><span class="val" style="color:#d8bb7c">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
     </div>
     <div class="profile-card">
       <h3>[[key]] CODICE DI RECUPERO</h3>
@@ -191,7 +191,7 @@ function renderAchievements(unlocked) {
   const unlockedIds = unlocked.map(a => a.achievement_id);
   return all.map(a => {
     const done = unlockedIds.includes(a.id);
-    return `<div class="stat-row" style="color:${done?'#ffff00':'#555577'}">
+    return `<div class="stat-row" style="color:${done?'#d8bb7c':'#6d6961'}">
       <span>${done?'[[star]]':'[[starOff]]'} ${a.name}</span><span class="val" style="font-size:0.4rem">${a.desc}</span>
     </div>`;
   }).join('');
@@ -271,7 +271,7 @@ function renderAbilityGrid(profile) {
       ${slotIdx >= 0 ? `<div class="ability-slot-badge">${SLOT_KEYS[slotIdx]}</div>` : ''}
       <div class="ability-name">${ability.name}</div>
       ${ability.season_exclusive ? `<div class="ability-season-tag">${ability.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${owned ? `${starsHtml(owned.stars)}${masteryHtml(owned)}<div class="ability-level">LV ${owned.level}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
+      ${owned ? `${starsHtml(owned.stars)}${masteryHtml(owned)}<div class="ability-level">LV ${owned.level}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#d8bb7c">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#8a847a">BLOCCATA</div>'}
     `;
 
     if (owned) {
@@ -719,7 +719,7 @@ async function openCrate() {
   const def = CRATE_DEFS[_selectedCrate] || {};
   await GeodeOpening.play({
     name: (def.name || 'CASSA').replace('CASSA', 'GEODE'),
-    accent: GEODE_ACCENTS[_selectedCrate] || '#c77dff',
+    accent: GEODE_ACCENTS[_selectedCrate] || '#b79ad0',
     results: results.map(r => {
       const { abilityId, rarity } = r;
       const ability = ABILITIES[abilityId];
@@ -1458,10 +1458,10 @@ function openAbilityInfo(ability, owned) {
   const levelEl = document.getElementById('ability-info-level');
   if (ability.season_exclusive && !ownedLevel) {
     levelEl.textContent = `${ability.season_tag || 'SEASON PASS'} — Esclusiva: ${ability.unlock_hint || 'riscatta dal PASS'}`;
-    levelEl.style.color = '#ff4400';
+    levelEl.style.color = '#d8bb7c';
   } else {
     levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : (ability.unlock ? `[[lock]] ${ability.unlock.toUpperCase()}` : '[[lock]] BLOCCATA — APRI CASSE PER SBLOCCARE');
-    levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#555577';
+    levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#6d6961';
     if (info) {
       const nextStar = info.stars >= 5 ? 'STELLE AL MAX: i doppioni diventano gemme'
         : `Prossima stella: ancora ${info.copies_next} ${info.copies_next === 1 ? 'copia' : 'copie'} (casse, Fionda, pass)`;
@@ -1577,7 +1577,7 @@ function renderSkinGrid() {
       <div class="skin-rarity-tag">BASE</div>
       <div class="skin-emoji"><img class="skin-ship-preview" alt="" src="${_skinPreview('default')}"></div>
       <div class="skin-name">NESSUNA AURA</div>
-      <div class="skin-desc" style="color:#555">Nessun bonus</div>
+      <div class="skin-desc" style="color:#8a847a">Nessun bonus</div>
       ${equipped === 'default'
         ? '<div class="skin-equipped-label">[[check]] EQUIPAGGIATA</div>'
         : '<button class="skin-equip-btn" data-skin="default">EQUIPAGGIA</button>'}
@@ -1629,7 +1629,7 @@ function renderSkinGrid() {
       <div class="skin-desc">${skin.description}</div>
       <div class="skin-boosts">${boostLines.join(' · ')}</div>
       ${skin.season_exclusive ? `<div class="skin-season-tag">${skin.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">${skin.streak_tag ? '[[snow]] STREAK INVERNALE' : '[[fire]] ESCLUSIVA STREAK'}</div>` : ''}
+      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#d8bb7c;border-color:#d8bb7c">${skin.streak_tag ? '[[snow]] STREAK INVERNALE' : '[[fire]] ESCLUSIVA STREAK'}</div>` : ''}
       ${skin.campaign_exclusive ? '<div class="skin-season-tag skin-br-tag">[[diamond]] CAMPAGNA</div>' : ''}
       ${isOwned
         ? isEquipped
@@ -1737,7 +1737,7 @@ async function openSkinCrate() {
   if (usedFreeCrate) notes.push('CASSA GRATIS USATA');
   await GeodeOpening.play({
     name: (SKIN_CRATE_DEFS?.[_selectedSkinCrate]?.name || 'CASSA AURA').replace('CASSA', 'GEODE'),
-    accent: GEODE_ACCENTS[_selectedSkinCrate] || '#f2c14e',
+    accent: GEODE_ACCENTS[_selectedSkinCrate] || '#d8bb7c',
     results: [{ rarity, title: String(skinName || skinId).toUpperCase(), note: notes.join(' · '), icon }]
   });
 
@@ -1920,7 +1920,7 @@ function updateStreakButton() {
   if (!statusEl) return;
   if (_profileData && _profileData.streak && _profileData.streak.canClaim) {
     statusEl.textContent = '[[dot]] DISPONIBILE';
-    statusEl.style.color = '#00ff88';
+    statusEl.style.color = '#7fb8a4';
   } else {
     statusEl.textContent = '';
   }

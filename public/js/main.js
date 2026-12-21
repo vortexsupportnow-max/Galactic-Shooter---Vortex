@@ -180,6 +180,16 @@ function showIntro() {
   });
 }
 
+// The section screens are laid out for a small window: on a big monitor their
+// content grows with it (css/orbita.css reads --z)
+function fitScreens() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const z = w < 900 ? 1 : Math.max(1, Math.min(2.6, w / 1180, h / 640));
+  document.documentElement.style.setProperty('--z', z.toFixed(3));
+}
+fitScreens();
+window.addEventListener('resize', fitScreens);
+
 async function init() {
   // Init all handlers
   initAuthHandlers();

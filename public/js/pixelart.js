@@ -8,8 +8,8 @@ const PixelArt = (function () {
   const BAKE = 8; // backing pixels per grid pixel
 
   const BASE = {
-    o: '#0c0a1f', D: '#1d1846', s: '#c9d3ff', S: '#7f88c9', d: '#464c8a',
-    m: '#ff3fa4', M: '#8a1460', w: '#ffffff', g: '#f2c14e', G: '#9a6a1a'
+    o: '#07080b', D: '#2a2723', s: '#dbd2c1', S: '#8d8475', d: '#4b463e',
+    m: '#c98a78', M: '#6e3f35', w: '#ffffff', g: '#d8bb7c', G: '#8a6a37'
   };
 
   function mix(hex, to, t) {
@@ -22,7 +22,7 @@ const PixelArt = (function () {
 
   function palette(accent, extra) {
     return Object.assign({}, BASE, {
-      a: mix(accent, '#ffffff', 0.35), A: accent, B: mix(accent, '#0c0a1f', 0.5)
+      a: mix(accent, '#ffffff', 0.35), A: accent, B: mix(accent, '#07080b', 0.5)
     }, extra || {});
   }
 
@@ -137,7 +137,7 @@ const PixelArt = (function () {
   function bossSprite(w, h, gw, gh, accent, draw) {
     const grid = shade(pixelize(gw, gh, draw));
     const pal = palette(accent);
-    const lit = Object.assign({}, pal, { m: mix(pal.m, '#ffffff', 0.45), M: mix(pal.M, '#ff3fa4', 0.6) });
+    const lit = Object.assign({}, pal, { m: mix(pal.m, '#ffffff', 0.45), M: mix(pal.M, '#c98a78', 0.6) });
     const f0 = bake(grid, pal), f1 = bake(grid, lit);
     for (const f of [f0, f1]) { f.logicalW = w; f.logicalH = h; }
     f0.frames = [f0, f1];

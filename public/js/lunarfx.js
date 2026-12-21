@@ -16,8 +16,8 @@
 // jumps straight to the result.
 
 const LunarStage = (function () {
-  const FONT = px => `${px}px 'Press Start 2P', monospace`;
-  const INK = '#0c0a1f';
+  const FONT = px => gameFont(px);
+  const INK = '#07080b';
 
   function open(title) {
     const el = document.createElement('div');
@@ -80,7 +80,7 @@ const LunarStage = (function () {
     ctx.restore();
   }
 
-  function arrowUp(ctx, x, y, a, col = '#c9d3ff') {
+  function arrowUp(ctx, x, y, a, col = '#dbd2c1') {
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col;
     const P = 5;
     [[2, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [2, 3], [2, 4], [2, 5]]
@@ -118,7 +118,7 @@ const LunarArt = (function () {
   }
   function moon() {
     if (cache.moon) return cache.moon;
-    cache.moon = PixelArt.bossSprite(120, 120, 30, 30, '#7ef0ff', (p) => {
+    cache.moon = PixelArt.bossSprite(120, 120, 30, 30, '#a9cdd3', (p) => {
       p.ell(15, 15, 14, 14, 'S');
       [[9, 9, 3], [19, 7, 2], [20, 18, 3.6], [10, 20, 2.2], [15, 13, 1.4]].forEach(([x, y, r]) => p.ell(x, y, r, r, 'D'));
       p.line(5, 15, 11, 14, 0.7, 'M');
@@ -127,7 +127,7 @@ const LunarArt = (function () {
   }
   function meteor() {
     if (cache.meteor) return cache.meteor;
-    cache.meteor = PixelArt.bossSprite(36, 36, 12, 12, '#f2c14e', (p) => {
+    cache.meteor = PixelArt.bossSprite(36, 36, 12, 12, '#d8bb7c', (p) => {
       p.ell(6, 6, 5.4, 5, 'S');
       p.ell(4.5, 5, 1.4, 1.2, 'D'); p.ell(7.5, 8, 1.2, 1, 'D');
       p.poly([[7, 2], [9.5, 0], [9, 4]], 'A');
@@ -141,9 +141,9 @@ const LunarArt = (function () {
 const GeodeOpening = (function () {
   const S = LunarStage;
   const LADDER = ['common', 'rare', 'epic', 'legendary'];
-  const COL = r => (typeof RARITY_COLORS !== 'undefined' && RARITY_COLORS[r]) || '#c9d3ff';
+  const COL = r => (typeof RARITY_COLORS !== 'undefined' && RARITY_COLORS[r]) || '#dbd2c1';
 
-  function play({ name = 'GEODE', accent = '#c77dff', results = [] }) {
+  function play({ name = 'GEODE', accent = '#b79ad0', results = [] }) {
     return new Promise(resolve => {
       const st = S.open(name);
       const { ctx } = st;
@@ -156,7 +156,7 @@ const GeodeOpening = (function () {
       const crystals = Array.from({ length: 16 }, (_, i) => ({ side: i % 2 ? 1 : -1, fx: rnd(), fy: rnd(), h: 40 + rnd() * 90, w: 10 + rnd() * 20, a: 0.3 + rnd() * 0.6, d: 0.3 + rnd() * 0.7 }));
       const stal = Array.from({ length: 16 }, (_, i) => ({ fx: i / 15, h: 30 + rnd() * 100, w: 16 + rnd() * 26 }));
       const dust = Array.from({ length: 60 }, () => ({ fx: rnd(), fy: rnd(), s: rnd() < 0.2 ? 2 : 1, v: 0.2 + rnd() * 0.6, p: rnd() * 6 }));
-      const shards = Array.from({ length: lowfx ? 30 : 70 }, () => ({ a: rnd() * 6.283, sp: 0.6 + rnd() * 1.6, vz: 0.15 + rnd() * 0.85, rot: rnd() * 6, vr: (rnd() - 0.5) * 8, s: 4 + rnd() * 9, c: ['#c9d3ff', '#7f88c9', '#464c8a', accent, '#ffffff'][Math.floor(rnd() * 5)] }));
+      const shards = Array.from({ length: lowfx ? 30 : 70 }, () => ({ a: rnd() * 6.283, sp: 0.6 + rnd() * 1.6, vz: 0.15 + rnd() * 0.85, rot: rnd() * 6, vr: (rnd() - 0.5) * 8, s: 4 + rnd() * 9, c: ['#dbd2c1', '#8d8475', '#4b463e', accent, '#ffffff'][Math.floor(rnd() * 5)] }));
 
       let state = 'idle', t = 0, last = performance.now(), charge = 0, holding = false;
       let burstAt = 0, cardAt = 0, card = 0, downY = null, raf = 0, done = false;
@@ -211,7 +211,7 @@ const GeodeOpening = (function () {
 
       function cave(W, H, GX, GY, glowA, col) {
         const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#05040f'); g.addColorStop(0.5, '#110c2a'); g.addColorStop(1, '#07061a');
+        g.addColorStop(0, '#050609'); g.addColorStop(0.5, '#14161b'); g.addColorStop(1, '#07080b');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
         const r = ctx.createRadialGradient(GX, GY, 0, GX, GY, Math.max(W, H) * 0.55);
         r.addColorStop(0, col + Math.round(40 + glowA * 120).toString(16).padStart(2, '0'));
@@ -221,23 +221,23 @@ const GeodeOpening = (function () {
           const x = c.side < 0 ? c.fx * W * 0.28 : W - c.fx * W * 0.28, y = H * 0.25 + c.fy * H * 0.55;
           ctx.save(); ctx.translate(x, y); ctx.rotate(c.side < 0 ? c.a : -c.a);
           const lit = S.cl(glowA * 1.3 - c.d * 0.4);
-          ctx.fillStyle = '#1a1440';
+          ctx.fillStyle = '#1b1e24';
           ctx.beginPath(); ctx.moveTo(-c.w / 2, 0); ctx.lineTo(0, -c.h); ctx.lineTo(c.w / 2, 0); ctx.closePath(); ctx.fill();
           ctx.globalAlpha = lit; ctx.fillStyle = col;
           ctx.beginPath(); ctx.moveTo(-c.w / 2 + 3, 0); ctx.lineTo(0, -c.h + 6); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
           ctx.globalAlpha = lit * 0.8; ctx.fillStyle = '#fff'; ctx.fillRect(-1, -c.h + 8, 2, c.h * 0.4);
           ctx.restore();
         }
-        ctx.fillStyle = '#0a0820';
+        ctx.fillStyle = '#0b0d11';
         for (const s of stal) { const x = s.fx * W; ctx.beginPath(); ctx.moveTo(x - s.w / 2, 0); ctx.lineTo(x, s.h); ctx.lineTo(x + s.w / 2, 0); ctx.fill(); }
         ctx.beginPath(); ctx.moveTo(0, H * 0.8); ctx.quadraticCurveTo(W / 2, H * 0.72, W, H * 0.8); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
         // pedestal
-        ctx.fillStyle = '#1d1846'; ctx.fillRect(GX - 70, GY + 66, 140, 16);
-        ctx.fillStyle = '#15123a'; ctx.fillRect(GX - 56, GY + 82, 112, 60);
+        ctx.fillStyle = '#2a2723'; ctx.fillRect(GX - 70, GY + 66, 140, 16);
+        ctx.fillStyle = '#1f1d1a'; ctx.fillRect(GX - 56, GY + 82, 112, 60);
         ctx.fillStyle = col; ctx.globalAlpha = 0.25 + glowA * 0.5; ctx.fillRect(GX - 70, GY + 66, 140, 3); ctx.globalAlpha = 1;
         for (const d of dust) {
           ctx.globalAlpha = 0.2 + 0.4 * Math.abs(Math.sin(d.p + t));
-          ctx.fillStyle = '#c9d3ff';
+          ctx.fillStyle = '#dbd2c1';
           ctx.fillRect(Math.round(d.fx * W + Math.sin(t * d.v + d.p) * 8), Math.round(((d.fy * H - t * 12 * d.v) % H + H) % H), d.s, d.s);
         }
         ctx.globalAlpha = 1;
@@ -262,15 +262,15 @@ const GeodeOpening = (function () {
         const col = COL(item.rarity);
         ctx.save(); ctx.translate(cx, cy); ctx.scale(Math.max(0.02, flip), 1); ctx.globalAlpha = a;
         if (!lowfx) { ctx.shadowColor = col; ctx.shadowBlur = 40; }
-        ctx.fillStyle = '#120e30'; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.shadowBlur = 0;
-        const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#2a1a5a'); g.addColorStop(1, '#0c0a1f');
+        ctx.fillStyle = '#14161b'; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.shadowBlur = 0;
+        const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#23262d'); g.addColorStop(1, '#07080b');
         ctx.fillStyle = g; ctx.fillRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12);
         ctx.fillStyle = col;
         ctx.fillRect(-w / 2, -h / 2, w, 4); ctx.fillRect(-w / 2, h / 2 - 4, w, 4); ctx.fillRect(-w / 2, -h / 2, 4, h); ctx.fillRect(w / 2 - 4, -h / 2, 4, h);
-        ctx.fillStyle = '#c9d3ff';
+        ctx.fillStyle = '#dbd2c1';
         ctx.fillRect(-w / 2 + 8, -h / 2 + 8, w - 16, 1); ctx.fillRect(-w / 2 + 8, h / 2 - 9, w - 16, 1);
         // gold crystal corners
-        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillStyle = '#f2c14e'; ctx.fillRect(sx * w / 2 - 6, sy * h / 2 - 6, 12, 12); ctx.fillStyle = INK2; ctx.fillRect(sx * w / 2 - 2, sy * h / 2 - 2, 4, 4); }
+        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillStyle = '#d8bb7c'; ctx.fillRect(sx * w / 2 - 6, sy * h / 2 - 6, 12, 12); ctx.fillStyle = INK2; ctx.fillRect(sx * w / 2 - 2, sy * h / 2 - 2, 4, 4); }
         // halo + icon
         const iy = -h / 2 + 96;
         const halo = ctx.createRadialGradient(0, iy, 0, 0, iy, 90); halo.addColorStop(0, col + '88'); halo.addColorStop(1, 'rgba(0,0,0,0)');
@@ -288,7 +288,7 @@ const GeodeOpening = (function () {
         ctx.fillStyle = col; ctx.fillRect(-tw / 2, 28, tw, 20);
         ctx.font = S.FONT(9); ctx.textAlign = 'center'; ctx.fillStyle = INK2; ctx.fillText(tag, 0, 43);
         let y = S.wrap(ctx, item.title || '', 0, 78, 13, '#ffffff', w - 30, 20);
-        if (item.note) S.wrap(ctx, item.note, 0, Math.max(y + 4, 120), 7, '#c9d3ff', w - 30, 13);
+        if (item.note) S.wrap(ctx, item.note, 0, Math.max(y + 4, 120), 7, '#dbd2c1', w - 30, 13);
         // sheen
         if (!lowfx) {
           const sx = ((t * 160) % 700) - 350;
@@ -298,7 +298,7 @@ const GeodeOpening = (function () {
         }
         ctx.restore();
       }
-      const INK2 = '#0c0a1f';
+      const INK2 = '#07080b';
 
       function frame(now) {
         raf = requestAnimationFrame(frame);
@@ -345,7 +345,7 @@ const GeodeOpening = (function () {
             const R = 112, segs = 32, on = Math.floor(hold * segs);
             for (let i = 0; i < segs; i++) {
               const a = -Math.PI / 2 + i / segs * Math.PI * 2;
-              ctx.fillStyle = i < on ? col : '#2a2550';
+              ctx.fillStyle = i < on ? col : '#2b2e36';
               ctx.fillRect(Math.round(GX + Math.cos(a) * R) - 3, Math.round(GY + Math.sin(a) * R) - 3, 6, 6);
             }
           }
@@ -383,12 +383,12 @@ const GeodeOpening = (function () {
           const rv = t - cardAt;
           const flip = rv < 0.5 ? Math.abs(Math.cos(rv * Math.PI * 2)) : 1;
           drawCard(results[card], GX, GY - 30 + (1 - S.ease(rv / 0.6)) * 30, flip, S.cl(rv * 3), W);
-          if (results.length > 1) S.text(ctx, `${card + 1} / ${results.length}`, W / 2, GY + 160, 8, '#8f97cf');
-          if (rv > 0.8) S.text(ctx, card < results.length - 1 ? 'TOCCA PER LA PROSSIMA' : 'TOCCA PER CONTINUARE', W / 2, H - 50, 8, '#c9d3ff', 0.55 + 0.4 * Math.sin(t * 4));
+          if (results.length > 1) S.text(ctx, `${card + 1} / ${results.length}`, W / 2, GY + 160, 8, '#a39c90');
+          if (rv > 0.8) S.text(ctx, card < results.length - 1 ? 'TOCCA PER LA PROSSIMA' : 'TOCCA PER CONTINUARE', W / 2, H - 50, 8, '#dbd2c1', 0.55 + 0.4 * Math.sin(t * 4));
         }
 
         // prompts
-        S.text(ctx, st.title, W / 2, 54, 10, '#c9d3ff', state === 'card' ? 0.6 : 1);
+        S.text(ctx, st.title, W / 2, 54, 10, '#dbd2c1', state === 'card' ? 0.6 : 1);
         const py = Math.min(H - 70, GY + 170);
         if (state === 'idle') {
           if (charge === 0) {
@@ -428,7 +428,7 @@ const SlingshotLaunch = (function () {
       const moon = LunarArt.moon(), met = LunarArt.meteor();
       let seed = 21;
       const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      const stars = Array.from({ length: 200 }, () => ({ fx: rnd(), fy: rnd(), s: rnd() < 0.1 ? 2 : 1, a: 0.2 + rnd() * 0.7, c: rnd() < 0.15 ? '#7ef0ff' : '#c9d3ff', p: rnd() * 6 }));
+      const stars = Array.from({ length: 200 }, () => ({ fx: rnd(), fy: rnd(), s: rnd() < 0.1 ? 2 : 1, a: 0.2 + rnd() * 0.7, c: rnd() < 0.15 ? '#a9cdd3' : '#dbd2c1', p: rnd() * 6 }));
       let state = 'aim', t = 0, last = performance.now(), raf = 0, done = false;
       let pull = null, drag = null, flyAt = 0, landAt = 0, trail = [];
       const n = craters.length || 8;
@@ -517,7 +517,7 @@ const SlingshotLaunch = (function () {
         const g = geom(), W = g.W, H = g.H, D = st.D * LunarStage.zoom(st);
         ctx.setTransform(D, 0, 0, D, 0, 0);
         ctx.imageSmoothingEnabled = false;
-        const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#07051a'); bg.addColorStop(1, '#1a1340');
+        const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#050609'); bg.addColorStop(1, '#101216');
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
         for (const s of stars) { ctx.globalAlpha = s.a * (0.7 + 0.3 * Math.sin(t * 2 + s.p)); ctx.fillStyle = s.c; ctx.fillRect(Math.round(s.fx * W), Math.round(s.fy * H), s.s, s.s); }
         ctx.globalAlpha = 1;
@@ -534,9 +534,9 @@ const SlingshotLaunch = (function () {
         // craters (prizes): pixel rims around the orbit
         const landed = state === 'result';
         for (let i = 0; i < n; i++) {
-          const c = craters[i] || { label: '?', color: '#c9d3ff' }, p = craterPos(i, g);
+          const c = craters[i] || { label: '?', color: '#dbd2c1' }, p = craterPos(i, g);
           const hit = landed && i === landOn, blink = hit && Math.sin(t * 10) > 0;
-          ctx.fillStyle = '#0c0a1f'; ctx.fillRect(Math.round(p.x - 20), Math.round(p.y - 9), 40, 18);
+          ctx.fillStyle = '#07080b'; ctx.fillRect(Math.round(p.x - 20), Math.round(p.y - 9), 40, 18);
           ctx.fillStyle = hit ? (blink ? '#ffffff' : c.color) : c.color;
           ctx.fillRect(Math.round(p.x - 20), Math.round(p.y - 9), 40, 2); ctx.fillRect(Math.round(p.x - 20), Math.round(p.y + 7), 40, 2);
           ctx.fillRect(Math.round(p.x - 20), Math.round(p.y - 9), 2, 18); ctx.fillRect(Math.round(p.x + 18), Math.round(p.y - 9), 2, 18);
@@ -548,13 +548,13 @@ const SlingshotLaunch = (function () {
         // slingshot
         const L = { x: g.rest.x - 64, y: g.rest.y - 6 }, Rr = { x: g.rest.x + 64, y: g.rest.y - 6 };
         for (const post of [L, Rr]) {
-          ctx.fillStyle = '#464c8a'; ctx.fillRect(Math.round(post.x - 5), Math.round(post.y), 10, 70);
-          ctx.fillStyle = '#7ef0ff'; ctx.fillRect(Math.round(post.x - 7), Math.round(post.y - 12), 14, 14);
-          ctx.fillStyle = '#c9f8ff'; ctx.fillRect(Math.round(post.x - 7), Math.round(post.y - 12), 14, 3);
+          ctx.fillStyle = '#4b463e'; ctx.fillRect(Math.round(post.x - 5), Math.round(post.y), 10, 70);
+          ctx.fillStyle = '#a9cdd3'; ctx.fillRect(Math.round(post.x - 7), Math.round(post.y - 12), 14, 14);
+          ctx.fillStyle = '#e3efef'; ctx.fillRect(Math.round(post.x - 7), Math.round(post.y - 12), 14, 3);
         }
         const mp = state === 'aim' ? { x: g.rest.x + (pull ? pull.x : 0), y: g.rest.y + (pull ? pull.y : 0) } : null;
-        ctx.strokeStyle = '#ff3fa4'; ctx.lineWidth = 3;
-        if (!lowfx) { ctx.shadowColor = '#ff3fa4'; ctx.shadowBlur = 10; }
+        ctx.strokeStyle = '#c98a78'; ctx.lineWidth = 3;
+        if (!lowfx) { ctx.shadowColor = '#c98a78'; ctx.shadowBlur = 10; }
         ctx.beginPath(); ctx.moveTo(L.x, L.y);
         if (mp) ctx.lineTo(mp.x, mp.y + 8); else ctx.lineTo(g.rest.x, g.rest.y - 4);
         ctx.lineTo(Rr.x, Rr.y); ctx.stroke(); ctx.shadowBlur = 0;
@@ -570,7 +570,7 @@ const SlingshotLaunch = (function () {
         } else if (state === 'result') {
           mpos = craterPos(landOn, g); mscale = 0.8;
         }
-        trail.forEach((p, i) => { ctx.globalAlpha = i / trail.length * 0.7; ctx.fillStyle = i % 2 ? '#f2c14e' : '#ffe9a8'; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); });
+        trail.forEach((p, i) => { ctx.globalAlpha = i / trail.length * 0.7; ctx.fillStyle = i % 2 ? '#d8bb7c' : '#fff3d2'; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); });
         ctx.globalAlpha = 1;
         if (mpos) {
           const sz = 34 * mscale;
@@ -591,25 +591,25 @@ const SlingshotLaunch = (function () {
         }
 
         // texts
-        S.text(ctx, title, W / 2, 54, 11, '#f2c14e');
+        S.text(ctx, title, W / 2, 54, 11, '#d8bb7c');
         if (state === 'aim') {
           S.text(ctx, 'TIRA INDIETRO E LASCIA', W / 2, H - 70, 9, '#ffffff', 0.6 + 0.4 * Math.sin(t * 5));
-          S.text(ctx, 'IL METEORITE SCEGLIE IL CRATERE', W / 2, H - 48, 6, '#c9d3ff');
+          S.text(ctx, 'IL METEORITE SCEGLIE IL CRATERE', W / 2, H - 48, 6, '#dbd2c1');
           if (!pull) S.finger(ctx, g.rest.x, g.rest.y + 40 + Math.sin(t * 3) * 12, 0.6, false);
         } else if (state === 'result' && result) {
           const k = S.ease((t - landAt) / 0.5);
           const bw = Math.min(W - 40, 320), bx = W / 2 - bw / 2, by = H * 0.62;
           ctx.globalAlpha = k;
           ctx.fillStyle = 'rgba(18,14,48,0.94)'; ctx.fillRect(bx, by, bw, 110);
-          ctx.fillStyle = result.color || '#f2c14e';
+          ctx.fillStyle = result.color || '#d8bb7c';
           ctx.fillRect(bx, by, bw, 3); ctx.fillRect(bx, by + 107, bw, 3); ctx.fillRect(bx, by, 3, 110); ctx.fillRect(bx + bw - 3, by, 3, 110);
           ctx.globalAlpha = 1;
           if (k > 0.5) {
-            S.text(ctx, result.title || '', W / 2, by + 32, 11, result.color || '#f2c14e');
+            S.text(ctx, result.title || '', W / 2, by + 32, 11, result.color || '#d8bb7c');
             S.wrap(ctx, result.body || '', W / 2, by + 58, 7, '#ffffff', bw - 24, 14);
-            if (result.meta) S.text(ctx, result.meta, W / 2, by + 96, 6, '#c9d3ff');
+            if (result.meta) S.text(ctx, result.meta, W / 2, by + 96, 6, '#dbd2c1');
           }
-          if (t - landAt > 0.9) S.text(ctx, 'TOCCA PER CONTINUARE', W / 2, H - 40, 8, '#c9d3ff', 0.55 + 0.4 * Math.sin(t * 4));
+          if (t - landAt > 0.9) S.text(ctx, 'TOCCA PER CONTINUARE', W / 2, H - 40, 8, '#dbd2c1', 0.55 + 0.4 * Math.sin(t * 4));
         }
       }
       raf = requestAnimationFrame(frame);

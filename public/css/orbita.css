@@ -275,3 +275,164 @@ body.hud-wide .hud-side {
 /* narrow windows: no room for it beside the score (full screen starts by itself) */
 body:not(.hud-wide) .fs-btn { display: none; }
 body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
+
+/* ── Sections: size on big monitors ───────────────────────────────────── */
+.screen:not(#screen-game):not(#screen-menu):not(#screen-intro) > *:not(.screen-header):not(canvas):not(.stars-bg),
+.overlay > *, .arcade-alert-box, dialog.account-delete-dialog { zoom: var(--z, 1); }
+.shop-scroll-list { max-height: none; }
+.overlay-box, .tutorial-box, .share-panel, .patchnotes-box, .wheel-box, .streak-box, .ability-info-box { max-height: calc(92vh / var(--z, 1)); }
+@media (min-width: 900px) {
+  .screen-header { min-height: calc(var(--u) * 4); font-size: var(--u); }
+  .screen-title { font-size: calc(var(--u) * 2.6); }
+  .header-currency { font-size: var(--u) !important; }
+}
+
+/* ── Cards: ink plates, the rarity is only a word and a thin foot ─────── */
+.ability-card, .skin-card {
+  background-color: var(--ink2) !important; border: 0; outline: 0 !important; cursor: pointer; transition: background-color 0.12s;
+  box-shadow: inset 0 -3px 0 var(--rc, var(--ash)) !important; animation: none !important;
+}
+.ability-card.rare, .skin-card.rare { --rc: var(--rare); }
+.ability-card.epic, .skin-card.epic { --rc: var(--epic); }
+.ability-card.legendary, .skin-card.legendary { --rc: var(--legendary); }
+.ability-card:hover, .skin-card:hover { transform: none; background-color: var(--ink3) !important; }
+.ability-name, .skin-name, #screen-collection .ability-card .ability-name { font: 800 19px/0.95 var(--title); letter-spacing: 0; color: var(--bone); text-transform: none; }
+.skin-name { text-transform: lowercase; }
+.skin-name::first-letter { text-transform: uppercase; }
+.ability-icon-img { width: 44px !important; height: 44px !important; }
+#screen-collection .ability-card .ability-rarity-tag, #screen-collection .ability-card .ability-level, .ability-rarity-tag, .skin-rarity-tag, .ability-level, .mastery-lbl, .mastery-note, .skin-desc, .skin-boosts, .skin-equipped-label, .skin-locked-label, .ability-season-tag, .skin-season-tag {
+  font: 400 10px/1.4 var(--text); letter-spacing: 0; text-transform: lowercase;
+}
+.ability-level { color: var(--ash); }
+.ability-level[style], .skin-desc[style] { color: var(--ash) !important; }
+.mastery-note { color: var(--dust); }
+.stars-row .st.on { filter: none; }
+.ability-slot-badge { background: var(--bone); color: var(--ink); font: 700 11px/1 var(--text); padding: 4px 6px; border: 0; box-shadow: none; top: 0; right: 0; }
+.skin-card.equipped { background-color: var(--bone) !important; }
+.skin-card.equipped .skin-name, .skin-card.equipped .skin-rarity-tag, .skin-card.equipped .skin-desc, .skin-card.equipped .skin-boosts, .skin-card.equipped .skin-equipped-label { color: var(--ink) !important; }
+.skin-equip-btn, .upgrade-btn { background: var(--ink3); color: var(--bone); border: 0; box-shadow: none; font: 400 11px/1.2 var(--text); text-transform: lowercase; padding: 8px 6px; cursor: pointer; }
+.skin-equip-btn:hover, .upgrade-btn:hover { background: var(--bone); color: var(--ink); }
+
+/* ── Hangar ───────────────────────────────────────────────────────────── */
+.hangar-tab { border: 0; box-shadow: none; background: var(--ink2); color: var(--ash); font: 800 20px/0.9 var(--title); text-transform: lowercase; padding: 11px 0 9px; }
+.hangar-tab::first-letter { text-transform: uppercase; }
+.hangar-tab.active { background: var(--bone); color: var(--ink); border: 0; box-shadow: none; }
+.hangar-bay { background: none; }
+.bay-ship { background: none; height: 150px; align-items: center; }
+.bay-ship img { width: 150px; height: 150px; margin: 0; animation: none; }
+.bay-pad { display: none; }
+.bay-slot, .bay-slot.common, .bay-slot.rare, .bay-slot.epic, .bay-slot.legendary, .bay-slot.is-empty { border: 0; box-shadow: none; background: var(--ink2); color: var(--bone); padding: 12px 4px 9px; gap: 5px; }
+.bay-slot:hover { background: var(--ink3); }
+.bay-slot img { width: 38px; height: 38px; }
+.bay-aura img { width: 46px; height: 46px; margin: -4px 0; }
+.bay-key, .bay-aura .bay-key { background: none; color: var(--ash); font: 400 10px/1 var(--text); padding: 5px 6px; text-transform: none; }
+.bay-aura .bay-key { text-transform: lowercase; }
+.bay-name { font: 800 15px/1 var(--title); text-transform: none; }
+.bay-lv { font: 400 10px/1.2 var(--text); color: var(--ash); }
+.hset, .hset.is-on { background: var(--ink2); box-shadow: none; padding: 9px 8px; }
+.hset.is-on { background: var(--ink3); }
+.hset-head { font: 800 17px/1 var(--title); color: var(--bone); letter-spacing: 0; text-transform: none; }
+.hset-icons { font: 400 10px/1.3 var(--text) !important; color: var(--ash); }
+.hset-icons * { font-size: 10px !important; }
+.hset-btns .btn { font: 400 10px/1.2 var(--text); padding: 7px 2px; text-transform: lowercase; background: var(--ink3) !important; }
+.hset-btns .btn:hover:not(:disabled) { background: var(--bone) !important; color: var(--ink); }
+.filter-btn, .skin-filter-btn { font: 400 11px/1.2 var(--text); text-transform: lowercase; padding: 8px 11px; }
+@media (min-width: 900px) {
+  #screen-collection.active {
+    display: grid !important; grid-template-columns: calc(330px * var(--z)) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr;
+    align-items: start; align-content: start; justify-items: stretch; column-gap: calc(8px * var(--z));
+  }
+  #screen-collection > .screen-header { grid-column: 1 / -1; }
+  #screen-collection > .hangar-tabs { grid-column: 2; grid-row: 2; max-width: none; padding: 14px 18px 0 6px; }
+  #screen-collection > .ability-filters { grid-column: 2; grid-row: 3; max-width: none; padding: 10px 18px 4px 6px; justify-content: flex-start; }
+  #screen-collection > .ability-grid { grid-column: 2; grid-row: 4 / span 2; max-width: none; padding: 6px 18px 20px 6px; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  #screen-collection > .hangar-bay { grid-column: 1; grid-row: 2 / span 3; position: sticky; top: 0; max-width: none; padding: 10px 0 0 18px; }
+  #screen-collection > .hangar-sets { grid-column: 1; grid-row: 5; max-width: none; margin: 8px 0; padding: 0 0 0 18px; gap: 6px; }
+  #screen-collection .bay-ship { height: 210px; }
+  #screen-collection .bay-ship img { width: 208px; height: 208px; }
+  #screen-collection .bay-slots { grid-template-columns: 1fr; max-width: none; gap: 5px; }
+  #screen-collection .bay-slot { display: grid; grid-template-columns: 34px 44px 1fr auto; align-items: center; justify-items: start; padding: 6px 12px 6px 0; min-height: 50px; text-align: left; }
+  #screen-collection .bay-key { position: static; justify-self: center; font-size: 11px; padding: 0; }
+  #screen-collection .bay-name { font-size: 21px; }
+  #screen-skins > .hangar-tabs, #screen-skins > .skin-filters, #screen-skins > .skin-grid { max-width: 860px; }
+  #screen-skins .skin-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+
+/* ── Shop ─────────────────────────────────────────────────────────────── */
+.crate-tab { font: 800 20px/0.9 var(--title); text-transform: lowercase; padding: 11px 0 9px; }
+.crate-tab::first-letter { text-transform: uppercase; }
+.crate-card, .skin-crate-card { box-shadow: none !important; transform: none !important; max-width: none; padding: 12px 6px 10px; }
+.crate-card.active, .skin-crate-card.active { background-color: var(--bone) !important; }
+.crate-card-label, .skin-crate-label { font: 800 18px/1 var(--title); color: var(--bone) !important; text-transform: capitalize; letter-spacing: 0; }
+.crate-card-cost, .skin-crate-cost { font: 400 11px/1.3 var(--text); color: var(--ash); }
+.crate-card.active .crate-card-label, .skin-crate-card.active .skin-crate-label, .crate-card.active .crate-card-cost, .skin-crate-card.active .skin-crate-cost { color: var(--ink) !important; }
+.crate-box, .skin-crate-box { background: none !important; animation: none; width: 100%; max-width: none; padding: 8px 0; align-items: center; }
+.crate-icon .geode-img, .skin-crate-box-icon .geode-img { width: 200px; height: 183px; }
+.crate-label, .skin-crate-box-label { font: 800 34px/0.9 var(--title) !important; color: var(--bone) !important; letter-spacing: 0; text-transform: none; }
+.crate-cost, .skin-crate-box-cost { font: 400 13px/1.3 var(--text) !important; color: var(--ash) !important; }
+#open-crate-btn, #open-skin-crate-btn { background: var(--bone) !important; color: var(--ink); font: 800 28px/0.9 var(--title); letter-spacing: 0; text-transform: none; padding: 17px 10px 14px; margin: 0; }
+#open-crate-btn:hover, #open-skin-crate-btn:hover { background: #fff !important; }
+.rarity-chance { font: 400 11px/1.9 var(--text); text-transform: lowercase; }
+.shop-fionda, .shop-fionda.is-ready { border: 0; box-shadow: none; background: var(--ink2); }
+.shop-fionda-k { font: 800 20px/0.9 var(--title); text-transform: lowercase; }
+.shop-fionda-k::first-letter { text-transform: uppercase; }
+.shop-fionda-s, .shop-fionda-s.is-ready { font: 400 11px/1.3 var(--text); color: var(--ash); text-transform: lowercase; }
+.shop-fionda .btn { font: 400 12px/1.2 var(--text); background: var(--ink3) !important; color: var(--bone); padding: 11px 16px; text-transform: none; }
+.shop-fionda .btn:hover { background: var(--bone) !important; color: var(--ink); }
+@media (min-width: 900px) {
+  .crates-content { max-width: 940px; padding: 14px 18px 20px; }
+  #crate-tab-abilities:not(.hidden), #crate-tab-skins .skins-shop-content {
+    display: grid; max-width: none; padding: 0; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 26px; row-gap: 12px; align-items: start; justify-items: stretch;
+  }
+  .crate-box, .skin-crate-box { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
+  .crate-icon .geode-img, .skin-crate-box-icon .geode-img { width: 320px; height: 293px; }
+  .crate-selector, .skin-crate-selector, #open-crate-btn, #open-skin-crate-btn, .crate-info, .crate-result, .skin-crate-result { grid-column: 2; }
+}
+
+/* ── Lists: campaign, tasks, pass, missions, boards, daily, raid ──────── */
+.cmp-node, .cmp-task, .lb-row, .dly-mod, .raid-boss, .raid-me > div, .pilot-card, .pilot-editor, .adm-card { background: var(--ink2); }
+.cmp-node:hover:not(:disabled):not(.is-next), .advent-cell.is-open { background: var(--ink3); }
+.cmp-node.is-next, .lb-row.is-me { background: var(--bone); color: var(--ink); animation: none; }
+.cmp-node.is-next *, .lb-row.is-me * { color: var(--ink) !important; }
+.cmp-node.is-next .cmp-num { background: var(--ink); color: var(--bone) !important; }
+.cmp-num, .cmp-node.is-finale .cmp-num { background: var(--ink3); color: var(--bone); font: 800 17px/1 var(--title); }
+.cmp-title, .mission-title, .mission-name, .pass-tier-reward, .cmp-task-title, .lb-name, .lb-pod-name, .claim-all-text b, .pass-season-name, .dly-mod b, .dly-mod-name, .pilot-card-nick, .cmp-chapter, .raid-name, .raid-boss-name {
+  font: 800 19px/1 var(--title) !important; letter-spacing: 0; color: var(--bone);
+}
+.pass-season-name, .cmp-chapter, .pilot-card-nick { font-size: 27px !important; }
+.lb-score, .lb-pod-val, .lb-rank { font: 800 18px/1 var(--title); font-variant-numeric: tabular-nums; }
+.cmp-tab { font: 800 20px/0.9 var(--title); text-transform: lowercase; background: var(--ink2); }
+.cmp-tab::first-letter { text-transform: uppercase; }
+#screen-leaderboard .lb-tab { font: 800 20px/0.9 var(--title); padding: 11px 0 9px; text-transform: lowercase; }
+#screen-leaderboard .lb-tab::first-letter { text-transform: uppercase; }
+.pass-header-card { background: var(--ink2) !important; border: 0 !important; box-shadow: none !important; }
+.pass-header-card *, .pass-tier-num, .pass-tier-locked { text-shadow: none !important; }
+.pass-tier-num, .pass-tier-locked { color: var(--ash) !important; }
+.pass-tier-card, .mission-card { opacity: 1; }
+.claim-all { background: var(--brass); }
+.claim-all:disabled { background: var(--ink2); }
+.claim-all:not(:disabled) b, .claim-all:not(:disabled) small { color: var(--ink); }
+.cmp-giver, .cmp-task-name { color: var(--ash) !important; }
+.lb-row .lb-rank, .lb-pod-step { color: var(--ash); }
+.lb-pod-step { background: var(--ink2) !important; border: 0; }
+.pass-header-card [class*="days"], .pass-days-left, .pass-season-sub { color: var(--ash) !important; }
+.pass-progress-bar, .mission-progress-bar { border: 0 !important; background: var(--ink3) !important; }
+@media (min-width: 900px) {
+  /* Lists use the room of a wide screen: two columns of plates. */
+  .screen-header { max-width: none !important; width: 100%; }
+}
+@media (min-width: 900px) {
+  .pass-content, .missions-content { max-width: 900px !important; }
+  .pass-tiers { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .missions-list { display: grid !important; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .pass-tiers > *, .missions-list > * { margin: 0 !important; }
+}
+.pass-header-card *, .missions-all-reward, .missions-all-reward * { border-color: transparent; }
+.pass-season-info, .pass-season-info * { color: var(--ash) !important; }
+.missions-all-reward { background: var(--ink2) !important; border: 0 !important; color: var(--bone) !important; }
+.missions-all-reward * { color: inherit !important; }
+.mission-difficulty { border: 0 !important; background: var(--ink3) !important; color: var(--ash) !important; }
+/* Tall overlay boxes scroll; their buttons never get squashed. */
+.overlay-box > *, .settings-box > *, .patchnotes-box > *, .ability-info-box > * { flex-shrink: 0; }
+.skin-boosts, .skin-desc { color: var(--ash) !important; }
+.overlay-box { overflow-y: auto; max-height: calc(92vh / var(--z, 1)); }

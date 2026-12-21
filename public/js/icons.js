@@ -1,4 +1,4 @@
-// ===== PIXEL ICONS (Fauna Selenita) =====
+// ===== PIXEL ICONS =====
 // The game's own icon set: no emoji or font symbols anywhere (owner's rule,
 // 2026-12-13). Each icon is a 10×10 pixel drawing; a dark 1px outline is added
 // around it (12×12 in all). At load every icon becomes a data URL behind a CSS
@@ -6,16 +6,16 @@
 // code uses PixelIcons.draw(ctx, 'coin', x, y, size).
 const PixelIcons = (function () {
   const PAL = {
-    k: '#0c0a1f', w: '#ffffff',
-    y: '#f2c14e', Y: '#9a6a1a', l: '#ffe9a8',
-    c: '#7ef0ff', C: '#2a8aa8',
-    m: '#ff3fa4', M: '#8a1460',
-    v: '#c77dff', V: '#5a2a8a',
-    s: '#c9d3ff', S: '#7f88c9', d: '#464c8a',
-    r: '#ff4d6d', R: '#8a1a2a',
-    g: '#4fe08a', G: '#1a7a4a',
-    o: '#ff9a3c', O: '#9a4a12',
-    b: '#5aa8ff', B: '#1d3a8a'
+    k: '#07080b', w: '#ffffff',
+    y: '#d8bb7c', Y: '#8a6a37', l: '#fff3d2',
+    c: '#a9cdd3', C: '#4f7683',
+    m: '#c98a78', M: '#6e3f35',
+    v: '#b79ad0', V: '#5f4a78',
+    s: '#dbd2c1', S: '#8d8475', d: '#4b463e',
+    r: '#d98a78', R: '#7a3a30',
+    g: '#8fcf86', G: '#3c6e40',
+    o: '#d9a066', O: '#7d5128',
+    b: '#7fa9b3', B: '#2f4a55'
   };
 
   const ICONS = {
