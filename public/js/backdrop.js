@@ -1,130 +1,117 @@
-// ===== MENU BACKDROP =====
-// The same GPU space scene as the game (nebulae, lit planets, distant suns),
-// full-window behind every menu screen. It pauses while a run is on screen or
-// the tab is hidden, cycles through the sectors slowly, and is skipped without
-// WebGL or with "reduced effects" (the menus then keep their CSS starfield).
+// ===== BACKDROP =====
+// One canvas behind the whole page. On BASE it shows the Moon globe the menu is
+// pinned to, with the pilot's own ship flying by; on the other screens, open
+// lunar orbit; during a run on a PC, the very same space as the playfield, so
+// the game has no visible edges. Drawn on the art's pixel grid.
 
 const MenuBackdrop = (function () {
-  let canvas, renderer, bg, raf = null, last = 0, sectorTimer = 0, started = false;
-  let starCanvas = null, starCtx = null, wasGame = false;
-  const LOG_H = 700;
+  let canvas, ctx, bg, game = null, last = 0, started = false;
+  let W = 0, H = 0, S = 1, K = 1;       // logical size, CSS px per logical px, backing zoom
+  const isTouch = () => typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE;
+  const portrait = () => window.innerWidth / window.innerHeight < 0.9;
+  const screenOn = id => { const el = document.getElementById(id); return !!el && el.classList.contains('active'); };
 
-  // Logical size follows the window's real aspect ratio (no minimum width:
-  // clamping it is what squeezed planets into ellipses on phones).
-  function logicalWidth() {
-    return Math.max(200, Math.round(LOG_H * window.innerWidth / Math.max(1, window.innerHeight)));
+  function setScale(s) {
+    const zoom = window.gameSettings && window.gameSettings.lowfx ? 1 : Math.min(3, Math.max(1, Math.ceil(s * Math.min(2, window.devicePixelRatio || 1) - 0.15)));
+    const w = Math.ceil(window.innerWidth / s), h = Math.ceil(window.innerHeight / s);
+    if (w === W && h === H && zoom === K && s === S) return;
+    W = w; H = h; S = s; K = zoom;
+    canvas.width = W * K; canvas.height = H * K;
+    canvas.style.width = `${W * S}px`; canvas.style.height = `${H * S}px`;
+    ctx = canvas.getContext('2d');
   }
 
-  function activeGame() {
-    try {
-      if (typeof campaignInstance !== 'undefined' && campaignInstance && campaignInstance.gs) return campaignInstance;
-      if (typeof dailyInstance !== 'undefined' && dailyInstance && dailyInstance.gs) return dailyInstance;
-      if (typeof gameInstance !== 'undefined' && gameInstance && gameInstance.gs) return gameInstance;
-    } catch (e) { /* not loaded */ }
-    return null;
+  // Where the globe sits, in CSS pixels (arcade_menu.js pins the modes to it)
+  function globe() {
+    const s = portrait() ? window.innerWidth / 400 : window.innerHeight / 710;
+    return portrait()
+      ? { s, x: window.innerWidth * 0.66, y: window.innerHeight * 0.60, r: 380 * s }
+      : { s, x: window.innerWidth * 0.70, y: window.innerHeight * 0.53, r: 380 * s };
   }
 
-  function sizeCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
-    const cap = 2.2e6; // keep the full-screen pass affordable on big monitors
-    if (w * h > cap) { const k = Math.sqrt(cap / (w * h)); w = Math.round(w * k); h = Math.round(h * k); }
-    canvas.width = w; canvas.height = h;
-    const lw = logicalWidth();
-    if (bg) {
-      bg.W = lw;
-      for (const st of bg.stars) if (st.x > lw) st.x = Math.random() * lw;
-    }
-    renderer.resize(lw, LOG_H);
-    // the same twinkling near-star layer the game draws, as a 1× scene
-    if (!starCanvas) { starCanvas = document.createElement('canvas'); starCtx = starCanvas.getContext('2d'); }
-    starCanvas.width = lw; starCanvas.height = LOG_H;
+  const STARS = Array.from({ length: 170 }, (_, i) => [(i * 7919 % 9973) / 9973, (i * 6007 % 9949) / 9949, i % 9 === 0]);
+  let shipVisual = null;
+  function drawMenu(now) {
+    const g = globe();
+    setScale(g.s);
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#050609'; ctx.fillRect(0, 0, W, H);
+    for (const [a, b, c] of STARS) { ctx.fillStyle = c ? '#a39c90' : '#45433f'; ctx.fillRect(Math.floor(a * W), Math.floor(b * H), 1, 1); }
+    const gx = Math.round(g.x / S), gy = Math.round(g.y / S);
+    SpriteBook.draw(ctx, 'globe', 0, gx, gy);
+    const t = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : now / 1000, p = portrait();
+    const sx = gx - (p ? 188 : 235) + Math.sin(t * 0.35) * 5, sy = gy + (p ? -20 : 112) + Math.sin(t * 0.6) * 3;
+    const hull = ShipRenderer.sprite(shipVisual);
+    ctx.globalAlpha = 0.58;                       // its shadow on the ground
+    ctx.drawImage(darkOf(hull), Math.round(sx + 20 - hull.logicalW / 2), Math.round(sy + 17 - hull.logicalH / 2), hull.logicalW, hull.logicalH);
+    ctx.globalAlpha = 1;
+    ShipRenderer.draw(ctx, Math.round(sx), Math.round(sy), shipVisual, { time: now });
+    if (typeof MenuShow !== 'undefined') MenuShow.draw(ctx, W, H, now);   // snow and fireworks
+  }
+  let darkSrc = null, dark = null;
+  function darkOf(s) {
+    if (darkSrc === s) return dark;
+    dark = document.createElement('canvas'); dark.width = s.width; dark.height = s.height;
+    const x = dark.getContext('2d');
+    x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#050609'; x.fillRect(0, 0, s.width, s.height);
+    if (SpriteBook.loaded) darkSrc = s;
+    return dark;
   }
 
-  function seedScene() {
-    // Open on the big pixel crescent and a few crystal shards (Fauna Selenita)
-    bg.planets = [];
-    bg.bodies = [];
-    bg._spawnBody(true);
-    const moon = bg.bodies[0];
-    if (moon) {
-      const k = Math.min(1.5, bg.W * 0.55 / moon.spr.logicalW);
-      moon.w = moon.spr.logicalW * k; moon.h = moon.spr.logicalH * k;
-      moon.x = bg.W * 0.74; moon.y = 470; moon.speed = 0.012; moon.alpha = 0.95;
-    }
-    for (let i = 0; i < 3; i++) bg._spawnBody(true, 'shard');
+  function drawSpace(space, s, x0, y0) {
+    setScale(s);
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    ctx.translate(x0, y0);
+    SPACE.paint(ctx, { x0: -x0, y0: -y0, x1: W - x0, y1: H - y0 }, space.travel, space.sector, space.warp, space.phone);
   }
 
   const frameDue = createFrameLimiter(60);
   function frame(now) {
-    raf = requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
     if (!frameDue(now)) return;
-    const gameOn = document.getElementById('screen-game')?.classList.contains('active');
-    document.body.classList.toggle('in-game', !!gameOn);
-    if (wasGame && !gameOn) seedScene();     // back to the menu: restore its planets
-    wasGame = !!gameOn;
+    const gameOn = screenOn('screen-game');
+    document.body.classList.toggle('in-game', gameOn);
     const dt = Math.min(50, now - (last || now));
     last = now;
     if (document.hidden) return;
     if (gameOn) {
-      // Around the playfield on wide screens: continue the game's own space
-      // (same sector, same scroll), dimmed and blurred by CSS. Phones are
-      // nearly all playfield, so they skip this to save battery.
-      const g = activeGame();
-      const touch = typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE;
-      if (touch || !g || !g.background) return;
-      const gb = g.background;
-      if (gb.sectorIndex !== bg.sectorIndex) bg.setSector(gb.sectorIndex);
-      bg.travel = gb.travel;
-      bg.fade = gb.fade;
-      bg.planets = [];
-      bg.bodies = [];
-      bg.warp = gb.warp;
-      for (const st of bg.stars) { st.y += st.speed * (dt / 16.667) * (1 + gb.warp * 9); if (st.y > LOG_H) { st.y = -5; st.x = Math.random() * bg.W; } }
-    } else {
-      sectorTimer += dt;
-      if (sectorTimer > 45000) {
-        sectorTimer = 0;
-        bg.setSector((bg.sectorIndex + 1) % SECTORS.length);
+      // phones are all playfield: nothing to paint around it
+      const g = game;
+      if (!g || !g.background || !g.canvas || isTouch()) return;
+      const r = g.canvas.getBoundingClientRect();
+      if (r.width < 10) return;
+      const s = r.width / 480;
+      drawSpace(g.background, s, r.left / s, r.top / s + (g.padT || 0));
+      // pause, upgrade choice and GAME OVER dim the whole screen, not only the field
+      const gs = g.gs;
+      if (gs && (gs.paused || gs.perkChoice || gs.gameOver)) {
+        ctx.setTransform(K, 0, 0, K, 0, 0);
+        ctx.fillStyle = `rgba(7,8,11,${gs.gameOver ? 0.88 : 0.8})`;
+        ctx.fillRect(0, 0, W, H);
       }
-      bg.update(dt * 0.6);
+    } else if (screenOn('screen-menu') || screenOn('screen-login') || screenOn('screen-register') || screenOn('screen-intro')) {
+      drawMenu(now);
+    } else {
+      bg.update(dt * 0.5);
+      const s = globe().s;
+      drawSpace(bg, s, (window.innerWidth / s - 480) / 2, 0);
     }
-    starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
-    bg._drawStars(starCtx);
-    bg._drawBodies(starCtx);
-    renderer.present(starCanvas, bg, dt, now);
   }
 
   function start() {
     if (started) return;
     started = true;
-    try {
-      if (window.gameSettings && window.gameSettings.lowfx) return;
-      if (typeof createSpaceRenderer !== 'function') return;
-      canvas = document.createElement('canvas');
-      canvas.id = 'space-backdrop';
-      canvas.setAttribute('aria-hidden', 'true');
-      document.body.prepend(canvas);
-      renderer = createSpaceRenderer({ width: logicalWidth(), height: LOG_H });
-      if (!renderer.init(canvas)) { canvas.remove(); return; }
-      const prevGpu = SpaceBackground.gpu;
-      SpaceBackground.gpu = true;
-      bg = new SpaceBackground(logicalWidth(), LOG_H);
-      SpaceBackground.gpu = prevGpu;
-      bg.planetTimer = 20000;
-      seedScene();
-      sizeCanvas();
-      window.addEventListener('resize', sizeCanvas);
-      document.body.classList.add('has-backdrop');
-      raf = requestAnimationFrame(frame);
-    } catch (e) {
-      console.warn('[backdrop] disabled:', e && e.message);
-      if (canvas) canvas.remove();
-      document.body.classList.remove('has-backdrop');
-    }
+    canvas = document.createElement('canvas');
+    canvas.id = 'space-backdrop';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas);
+    bg = new SpaceBackground();
+    document.body.classList.add('has-backdrop');
+    requestAnimationFrame(frame);
   }
 
-  return { start };
+  return { start, globe, portrait, setShip(v) { shipVisual = v; }, follow(g) { game = g; } };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => MenuBackdrop.start());

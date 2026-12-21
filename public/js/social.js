@@ -366,7 +366,7 @@ class ChallengeGame extends DailyGame {
   }
   _renderObjective(ctx, gs, now) {
     super._renderObjective(ctx, gs, now);
-    drawChallengeTarget(ctx, gs, this.challengeData.nickname, this.challengeData.score, gs.boss ? 76 : 68);
+    drawChallengeTarget(ctx, gs, this.challengeData.nickname, this.challengeData.score, 1);
   }
   async _onGameOver() {
     const gs = this.gs;
@@ -393,18 +393,10 @@ class ChallengeGame extends DailyGame {
 let challengeInstance = null;
 
 // Small "DA BATTERE" line under the HUD while a challenge run is on
-function drawChallengeTarget(ctx, gs, nickname, target, y = 54) {
+function drawChallengeTarget(ctx, gs, nickname, target, row = 0) {
   const beaten = gs.score > target;
-  const label = beaten ? `SFIDA DI ${nickname} SUPERATA!` : `DA BATTERE ${formatNumber(target)} · ${nickname}`;
-  ctx.save();
-  ctx.font = gameFont(6);
-  ctx.textAlign = 'center';
-  const w = ctx.measureText(label).width + 22;
-  ctx.fillStyle = 'rgba(3,4,16,0.75)';
-  ctx.fillRect(240 - w / 2, y - 9, w, 13);
-  ctx.fillStyle = beaten ? '#4cffb0' : '#7ef0ff';
-  ctx.fillText(label, 240, y);
-  ctx.restore();
+  const label = beaten ? `Record di ${nickname} battuto!` : `Da battere: ${formatNumber(target)} di ${nickname}`;
+  drawObjective(ctx, gs, label, beaten ? HUDC.green : HUDC.silver, row);
 }
 
 const ChallengeUI = (() => {

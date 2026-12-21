@@ -37,9 +37,9 @@ const WHEEL_SEGMENTS = [
   { id: 'coins', label: '[[coin]]<br>MONETE', short: 'MONETE', color: '#f2c14e', icon: 'coin' },
   { id: 'gems', label: '[[gem]]<br>GEMME', short: 'GEMME', color: '#7ef0ff', icon: 'gem' },
   { id: 'ability_common', label: 'ABILITÀ<br>COMUNE', cssClass: 'common', short: 'COMUNE', color: '#aaaaaa', icon: 'spark' },
-  { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare', short: 'RARA', color: '#4488ff', icon: 'spark' },
-  { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#aa44ff', icon: 'spark' },
-  { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#aa44ff', icon: 'spark' },
+  { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare', short: 'RARA', color: '#6fa3b8', icon: 'spark' },
+  { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#a98bc9', icon: 'spark' },
+  { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#a98bc9', icon: 'spark' },
   { id: 'crate_mystery', label: 'CASSA<br>MYSTERY', short: 'MYSTERY', color: '#c9d3ff', icon: 'geode' },
   { id: 'crate_void', label: 'CASSA<br>VOID', short: 'VOID', color: '#ff3fa4', icon: 'geode' }
 ];
@@ -1284,7 +1284,7 @@ function refreshWheelStatus() {
       : extra ? `${bonus} ${bonus === 1 ? 'LANCIO EXTRA' : 'LANCI EXTRA'}` : `PROSSIMO LANCIO TRA ${formatWheelCountdown(availability.remainingMs)}`;
     shopStatus.classList.toggle('is-ready', availability.canSpin || extra);
   }
-  document.getElementById('nav-dot-shop')?.classList.toggle('hidden', !(availability.canSpin || extra));
+  ['nav-dot-shop', 'home-dot-shop'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !(availability.canSpin || extra)));
 
   if (status) {
     status.innerHTML = availability.canSpin

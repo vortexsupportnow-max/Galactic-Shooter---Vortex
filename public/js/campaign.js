@@ -494,22 +494,12 @@ class CampaignGame extends GalacticGame {
     else if (obj.type === 'boss') text = gs.boss ? 'ABBATTI IL BOSS' : 'RAGGIUNGI IL BOSS';
     else text = 'SUPERA TUTTE LE FASI';
     // the race clock turns red in the last 30 s and pulses in the last 10
-    let col = '#ffd23f';
+    let col = HUDC.silver;
     if (obj.type === 'race' && !c.done) {
       const left = (obj.ms - gs.time) / 1000;
-      if (left <= 30) col = left <= 10 && Math.floor(now / 250) % 2 ? '#ffffff' : '#ff4a4a';
+      if (left <= 30) col = left <= 10 && Math.floor(now / 250) % 2 ? HUDC.gold : '#ffffff';
     }
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = gameFont(6);
-    const y = gs.boss ? 62 : 54;
-    const w = ctx.measureText(text).width + 22;
-    ctx.fillStyle = 'rgba(3,4,16,0.75)';
-    ctx.fillRect(240 - w / 2, y - 9, w, 13);
-    ctx.fillStyle = col;
-    ctx.fillText(text, 240, y);
-    PixelIcons.draw(ctx, 'diamond', 240 - ctx.measureText(text).width / 2 - 8, y - 3, 9);
-    ctx.restore();
+    drawObjective(ctx, gs, text, col);
 
     if (c.done) {
       const total = c.failed ? 2200 : 2800;
@@ -520,12 +510,12 @@ class CampaignGame extends GalacticGame {
       ctx.fillRect(0, 280, 480, 110);
       ctx.textAlign = 'center';
       if (c.failed) {
-        this._glowText(ctx, 'MISSIONE FALLITA', 240, 330, 16, '#ff4a4a', 24);
+        this._title(ctx, 'MISSIONE FALLITA', 240, 330, 30);
         ctx.font = gameFont(7);
         ctx.fillStyle = '#ffb0b0';
         ctx.fillText(c.failed, 240, 360);
       } else {
-        this._glowText(ctx, 'MISSIONE COMPIUTA', 240, 330, 16, '#ffd23f', 24);
+        this._title(ctx, 'MISSIONE COMPIUTA', 240, 330, 30);
         ctx.font = gameFont(7);
         ctx.fillStyle = '#9af6ff';
         ctx.fillText(this.level.title, 240, 360);
@@ -536,9 +526,7 @@ class CampaignGame extends GalacticGame {
 
   _renderGameOver(ctx, gs) {
     ctx.save();
-    ctx.globalAlpha = 0.7;
-    ctx.fillStyle = '#000011';
-    ctx.fillRect(0, 0, 480, 700);
+    this._veil(ctx, 0.75);
     ctx.restore();
   }
 

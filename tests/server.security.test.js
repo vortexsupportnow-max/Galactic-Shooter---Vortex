@@ -78,7 +78,7 @@ describe('security headers', () => {
   });
 
   it('lets the CDN cache static files and pages, but never the service worker', async () => {
-    const font = await request(app).get('/fonts/press-start-2p-latin.woff2');
+    const font = await request(app).get('/fonts/b612-regular-latin.woff2');
     expect(font.headers['cache-control']).toMatch(/s-maxage=86400/);
     for (const page of ['/', '/privacy', '/termini', '/some/spa/route']) {
       const res = await request(app).get(page);

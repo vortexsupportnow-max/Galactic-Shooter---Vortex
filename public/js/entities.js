@@ -1,23 +1,6 @@
 // ===== GAME ENTITIES =====
 
 // ===== BULLET =====
-// Player bolt core, cached per colour (a gradient per bullet per frame is slow)
-const _boltCache = new Map();
-function boltSprite(color) {
-  let c = _boltCache.get(color);
-  if (c) return c;
-  c = document.createElement('canvas');
-  c.width = 8; c.height = 32;
-  const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 32);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.6, color);
-  g.addColorStop(1, FX.rgba(color, 0));
-  x.fillStyle = g;
-  x.fillRect(0, 0, 8, 32);
-  _boltCache.set(color, c);
-  return c;
-}
 // Bullet colours are fixed by owner, whatever colour the shooter asked for,
 // so friend and foe never look alike: yours are green and long, enemy ones
 // red, round and ringed in black (the shape tells them apart for colour-blind
@@ -27,24 +10,24 @@ const PLAYER_SHOT_OD = '#b8ff3a';
 const ENEMY_SHOT = '#ff2440';
 const ENEMY_SHOT_DARK = '#2a0006';
 const _enemyOrbCache = new Map();
-// red orb: black ring, red body, white-hot centre; drawn once per radius
+// red orb as pixels (1 art pixel = 1 logical pixel): black ring, red body,
+// white-hot centre; drawn once per radius
 function enemyOrbSprite(r) {
-  const key = Math.round(r * 2);
+  const key = Math.round(r);
   let c = _enemyOrbCache.get(key);
   if (c) return c;
-  const R = r + 2.5, S = Math.ceil(R * 2 * 4);
+  const n = key * 2 + 5, o = n / 2, z = 4;
   c = document.createElement('canvas');
-  c.width = c.height = S;
+  c.width = c.height = n * z;
   const x = c.getContext('2d');
-  x.scale(4, 4);
-  x.translate(R, R);
-  x.fillStyle = ENEMY_SHOT_DARK;
-  x.beginPath(); x.arc(0, 0, r + 1.6, 0, Math.PI * 2); x.fill();
-  const g = x.createRadialGradient(-r * 0.25, -r * 0.25, 0, 0, 0, r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#ffb0b8'); g.addColorStop(0.6, ENEMY_SHOT); g.addColorStop(1, '#c0001c');
-  x.fillStyle = g;
-  x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
-  c.logical = R * 2;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const dx = i + 0.5 - o, dy = j + 0.5 - o, d = Math.hypot(dx, dy);
+    if (d > key + 1.9) continue;
+    const lit = Math.hypot(dx + key * 0.18, dy + key * 0.18);
+    x.fillStyle = d > key + 0.7 ? ENEMY_SHOT_DARK : lit < key * 0.5 ? '#ffffff' : lit < key * 0.8 ? '#ff9a9c' : d > key - 0.4 ? '#c4102a' : ENEMY_SHOT;
+    x.fillRect(i * z, j * z, z, z);
+  }
+  c.logical = n;
   _enemyOrbCache.set(key, c);
   return c;
 }
@@ -110,43 +93,34 @@ class Bullet {
     if (this.owner === 'player') {
       if (s === 'missile') {
         // a small green dart along its heading
-        const a = Math.atan2(this.vy, this.vx);
-        FX.glow(ctx, this.x, this.y, 8, PLAYER_SHOT, 0.7);
         ctx.save();
         ctx.translate(this.x, this.y);
-        ctx.rotate(a);
-        ctx.fillStyle = PLAYER_SHOT;
-        ctx.fillRect(-4, -1.5, 8, 3);
-        ctx.fillStyle = '#eaffef';
-        ctx.fillRect(1, -1, 3, 2);
+        ctx.rotate(Math.atan2(this.vy, this.vx));
+        ctx.fillStyle = '#0f7a34'; ctx.fillRect(-6, -2, 6, 4);
+        ctx.fillStyle = PLAYER_SHOT; ctx.fillRect(-3, -1.5, 8, 3);
+        ctx.fillStyle = '#eaffef'; ctx.fillRect(2, -0.5, 4, 1);
         ctx.restore();
         return;
       }
-      const col = this.color === '#ffe14a' ? PLAYER_SHOT_OD : PLAYER_SHOT;
-      FX.glow(ctx, this.x, this.y, 9, col, 0.55);
-      ctx.drawImage(boltSprite(col), this.x - 1.6, this.y - 8, 3.2, 16);
+      const od = this.color === '#ffe14a';
+      const x = Math.round(this.x * 2) / 2 - 1.5, y = Math.round(this.y * 2) / 2;
+      ctx.fillStyle = '#0f7a34'; ctx.fillRect(x, y + 4, 3, 6);
+      ctx.fillStyle = od ? PLAYER_SHOT_OD : PLAYER_SHOT; ctx.fillRect(x, y - 8, 3, 13);
+      ctx.fillStyle = od ? '#fff6c8' : '#eaffef'; ctx.fillRect(x + 1, y - 9, 1, 10);
       return;
     }
     if (s === 'needle') {
-      const a = Math.atan2(this.vy, this.vx);
       ctx.save();
       ctx.translate(this.x, this.y);
-      ctx.rotate(a);
-      FX.glow(ctx, 0, 0, 12, ENEMY_SHOT, 0.8);
-      ctx.fillStyle = ENEMY_SHOT_DARK;
-      ctx.fillRect(-10.5, -2.6, 21, 5.2);
-      ctx.fillStyle = ENEMY_SHOT;
-      ctx.fillRect(-9, -1.6, 18, 3.2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-6, -0.7, 12, 1.4);
+      ctx.rotate(Math.atan2(this.vy, this.vx));
+      ctx.fillStyle = ENEMY_SHOT_DARK; ctx.fillRect(-10.5, -3, 21, 6);
+      ctx.fillStyle = ENEMY_SHOT; ctx.fillRect(-9, -2, 18, 4);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-6, -1, 13, 2);
       ctx.restore();
       return;
     }
-    const r = Math.max(3.5, this.radius);
-    FX.glow(ctx, this.x, this.y, r * 3.2, ENEMY_SHOT, 0.7);
-    const spr = enemyOrbSprite(r);
-    const d = spr.logical;
-    ctx.drawImage(spr, this.x - d / 2, this.y - d / 2, d, d);
+    const spr = enemyOrbSprite(Math.max(4, this.radius)), d = spr.logical;
+    ctx.drawImage(spr, Math.round((this.x - d / 2) * 2) / 2, Math.round((this.y - d / 2) * 2) / 2, d, d);
   }
 }
 
@@ -203,6 +177,24 @@ class PowerUp {
 // 'core'  — weapon power. Collect enough and the main gun levels up.
 // 'medal' — score. Each medal caught in a row is worth more; dropping one
 //           breaks the medal chain.
+// Pickups, one character per art pixel: k ink outline, then dark to light.
+// Medals spin (four frames), cores glint, campaign parts are a bolted plate.
+const PICKUP_ART = {
+  medal: [[
+    ['...kkkkk...', '..kccdddk..', '.kcdddddek.', 'kcddabbddek', 'kcddabbddek', 'kcddabbddek', 'kcddabbddek', 'kbcdabbdddk', '.kbcddddck.', '..kbbccck..', '...kkkkk...'],
+    ['...kkkkk...', '...kcddk...', '..kcdddek..', '..kcdabek..', '..kcdabek..', '..kcdabek..', '..kcdabek..', '..kbdabdk..', '..kbcddck..', '...kbcck...', '...kkkkk...'],
+    ['....kkk....', '....kek....', '....kek....', '....kdk....', '....kdk....', '....kdk....', '....kdk....', '....kck....', '....kck....', '....kbk....', '....kkk....'],
+    ['...kkkkk...', '...kddck...', '..kedddck..', '..kebadck..', '..kebadck..', '..kebadck..', '..kebadck..', '..kdbadbk..', '..kcddcbk..', '...kccbk...', '...kkkkk...']
+  ], { k: '#07080b', a: '#5c4424', b: '#8a6a37', c: '#b8924f', d: '#d8bb7c', e: '#fff3d2' }],
+  core: [[
+    ['.....k.....', '....kek....', '...keedk...', '..keeddck..', '.keeedccbk.', 'keeeddccbbk', '.kdddccbbk.', '..kdccbbk..', '...kcbbk...', '....kbk....', '.....k.....'],
+    ['.....k.....', '....kdk....', '...kdeek...', '..kdeedck..', '.kdeeddcbk.', 'kdeedddccbk', '.kddddccbk.', '..kdccbbk..', '...kcbbk...', '....kbk....', '.....k.....']
+  ], { k: '#07080b', b: '#1f7a3c', c: '#35b04a', d: '#7dff6a', e: '#f4ffe8' }, 'P'],
+  part: [[
+    ['..kkkkkkkkk..', '.keeddddddck.', 'kedddddddddbk', 'kddkddddddcbk', 'kddddkkkddcbk', 'kdddkbbckdcbk', 'kdddkbekkdcbk', 'kdddkcckkdcbk', 'kddddkkkddcbk', 'kddddddddkcbk', 'kcccccccccbbk', '.kbbbbbbbbbk.', '..kkkkkkkkk..']
+  ], { k: '#07080b', b: '#2f4a55', c: '#4f7683', d: '#7fa9b3', e: '#d6e6e4' }, 'pezzo']
+};
+
 class Pickup {
   constructor(kind, x, y) {
     this.kind = kind;
@@ -239,63 +231,25 @@ class Pickup {
   }
 
   draw(ctx) {
-    const t = this.age;
-    if (this.kind === 'part') {
-      // Campaign ship part: a spinning cyan hull plate with a bolt in the middle
-      const pulse = 0.75 + Math.sin(t * 0.01) * 0.25;
-      FX.glow(ctx, this.x, this.y, 20, '#46f0ff', 0.9 * pulse);
-      ctx.save();
-      ctx.translate(this.x, this.y);
-      ctx.rotate(t * 0.003);
-      ctx.fillStyle = '#0d3a4a';
-      ctx.strokeStyle = '#9af6ff';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = i * Math.PI / 3;
-        ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 8, Math.sin(a) * 8);
+    const x = Math.round(this.x), y = Math.round(this.y);
+    const [frames, colors, label] = PICKUP_ART[this.kind] || PICKUP_ART.medal;
+    const rows = frames[Math.floor(this.age / 110) % frames.length];
+    const w = rows[0].length, h = rows.length;
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        const c = colors[rows[j][i]];
+        if (!c) continue;
+        ctx.fillStyle = c;
+        ctx.fillRect(x - (w >> 1) + i, y - (h >> 1) + j, 1, 1);
       }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e8fdff';
-      ctx.fillRect(-2, -2, 4, 4);
-      ctx.fillStyle = '#46f0ff';
-      ctx.fillRect(-6, -0.75, 3, 1.5); ctx.fillRect(3, -0.75, 3, 1.5);
-      ctx.restore();
-      ctx.font = gameFont(5);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#9af6ff';
-      ctx.fillText('PEZZO', this.x, this.y + 17);
-      return;
     }
-    if (this.kind === 'core') {
-      FX.glow(ctx, this.x, this.y, 14, '#ff7a1a', 0.85);
-      ctx.save();
-      ctx.translate(this.x, this.y);
-      ctx.rotate(t * 0.004);
-      ctx.fillStyle = '#ffd08a';
-      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(5, 0); ctx.lineTo(0, 6); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-1.2, -3, 2.4, 2.4);
-      ctx.restore();
-      ctx.font = gameFont(5);
+    if (label) {
+      ctx.font = gameFont(6);
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('P', this.x, this.y + 13);
-    } else {
-      // Spinning gold medal (fake 3D via horizontal squash)
-      const sq = Math.abs(Math.cos(t * 0.006));
-      FX.glow(ctx, this.x, this.y, 13, '#ffd23a', 0.7);
-      ctx.save();
-      ctx.translate(this.x, this.y);
-      ctx.scale(0.25 + sq * 0.75, 1);
-      const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, 7);
-      g.addColorStop(0, '#fff6c8'); g.addColorStop(0.6, '#ffc21a'); g.addColorStop(1, '#a36a00');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#7a4a00'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#a36a00';
-      ctx.fillRect(-1, -4, 2, 8);
-      ctx.restore();
+      ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#07080b';
+      ctx.strokeText(label, x, y + 18);
+      ctx.fillStyle = '#f3ecdf';
+      ctx.fillText(label, x, y + 18);
     }
   }
 }
@@ -554,7 +508,7 @@ class Player {
 
     if (this.shielded) {
       const r = 30 + Math.sin(now * 0.008) * 1.5;
-      FX.glow(ctx, this.x, this.y, r + 6, '#00e5ff', 0.35);
+      FX.glow(ctx, this.x, this.y, r + 6, '#9ec7cf', 0.35);
       ctx.save();
       ctx.strokeStyle = 'rgba(140,250,255,0.75)';
       ctx.lineWidth = 1.5;
@@ -684,20 +638,17 @@ function enemyThreatMult(wave) { return 1 + Math.max(0, wave - 8) * 0.03; }
 // Formation fire picks up on later waves (capped at twice the base rate)
 function enemyAggroMult(wave) { return Math.min(2, 1 + Math.max(0, wave - 10) * 0.025); }
 
-// Santa-style hat drawn once and reused by every festive enemy
+// Woolly hat drawn once and reused by every festive enemy. Petrol, not red:
+// red on the playfield always means an enemy bullet.
 let _festiveHat = null;
 function festiveHatSprite() {
   if (_festiveHat) return _festiveHat;
+  const rows = ['........kkkk', '.....kkkkeek', '....kddcckek', '...kddccbkk.', '..kddcccbk..', '..kdcccbbk..', '.kddccccbbk.', '.kdcccccbbk.', 'kkkkkkkkkkkk', 'keeeeeeefffk', 'kffffffffffk', '.kkkkkkkkkk.'];
+  const col = { k: '#07080b', b: '#1f4650', c: '#2f6672', d: '#5b98a3', e: '#f3ecdf', f: '#b8ae9c' };
   const c = document.createElement('canvas');
-  c.width = c.height = 48;
+  c.width = c.height = 12;
   const g = c.getContext('2d');
-  g.fillStyle = '#d8202a';
-  g.beginPath(); g.moveTo(8, 36); g.quadraticCurveTo(20, 4, 40, 10); g.quadraticCurveTo(30, 20, 40, 36); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.18)';
-  g.beginPath(); g.moveTo(12, 34); g.quadraticCurveTo(20, 12, 34, 12); g.quadraticCurveTo(24, 20, 22, 34); g.closePath(); g.fill();
-  g.fillStyle = '#f4f6ff';
-  g.fillRect(5, 34, 38, 8);
-  g.beginPath(); g.arc(41, 10, 5, 0, Math.PI * 2); g.fill();
+  rows.forEach((r, j) => [...r].forEach((k, i) => { if (col[k]) { g.fillStyle = col[k]; g.fillRect(i, j, 1, 1); } }));
   _festiveHat = c;
   return c;
 }
@@ -1258,11 +1209,11 @@ class Enemy {
         const a = Math.atan2(this.aimY - this.y, this.aimX - this.x);
         const sp = 8.5;
         bullets.push(new Bullet(this.x, this.y + 8, Math.cos(a) * sp, Math.sin(a) * sp, this.damage, 'enemy',
-          { style: 'needle', color: '#00e5ff' }));
+          { style: 'needle', color: '#9ec7cf' }));
         if (this.elite) {
           for (const off of [-0.12, 0.12]) {
             bullets.push(new Bullet(this.x, this.y + 8, Math.cos(a + off) * sp, Math.sin(a + off) * sp, this.damage, 'enemy',
-              { style: 'needle', color: '#00e5ff' }));
+              { style: 'needle', color: '#9ec7cf' }));
           }
         }
         this.sState = 'cool';
@@ -1349,7 +1300,7 @@ class Enemy {
       const locked = this.sTimer <= 280;
       ctx.save();
       ctx.globalAlpha = locked ? 0.85 : 0.25 + (1 - this.sTimer / 1000) * 0.3;
-      ctx.strokeStyle = locked ? '#ffffff' : '#00e5ff';
+      ctx.strokeStyle = locked ? '#ffffff' : '#9ec7cf';
       ctx.lineWidth = locked ? 1.6 : 1;
       ctx.setLineDash(locked ? [] : [4, 5]);
       const a = Math.atan2(this.aimY - this.y, this.aimX - this.x);
@@ -1363,11 +1314,11 @@ class Enemy {
     // Dasher charge streak / warning
     if (this.type === 'dasher') {
       if (this.charging) {
-        FX.glow(ctx, this.x, this.y - this.height * 0.6, 16, '#ff5a1f', 0.6);
+        FX.glow(ctx, this.x, this.y - this.height * 0.6, 16, '#e6b25a', 0.6);
       } else if (this.chargeTimer < 350) {
         ctx.save();
         ctx.globalAlpha = 0.4 + Math.sin(now * 0.02) * 0.3;
-        ctx.strokeStyle = '#ff5a1f';
+        ctx.strokeStyle = '#e6b25a';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(this.x, this.y, this.width * 0.75, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
@@ -1434,7 +1385,7 @@ class Enemy {
     }
 
     ctx.save();
-    ctx.translate(this.x, this.y);
+    ctx.translate(Math.round(this.x * 2) / 2, Math.round(this.y * 2) / 2);
     if (alpha < 1) ctx.globalAlpha = alpha;
     if (this.rotation) ctx.rotate(this.rotation);
     // Divers tilt toward where they are heading
@@ -1457,7 +1408,7 @@ class Enemy {
         const k = o.hp / o.max;
         FX.glow(ctx, ox, oy, 11 + o.flash * 6, '#ffc84a', 0.5 + o.flash * 0.4);
         const orb = EnemySprites.wardenOrb;
-        ctx.drawImage(orb, ox - 8, oy - 8, 16, 16);
+        ctx.drawImage(orb, Math.round(ox - 8), Math.round(oy - 8), 16, 16);
         if (o.flash > 0) {
           ctx.save(); ctx.globalAlpha = o.flash * 0.8;
           ctx.drawImage(FX.whiteOf(orb), ox - 8, oy - 8, 16, 16);
@@ -1474,12 +1425,7 @@ class Enemy {
 
     if (this.festive && alpha >= 0.6) {
       const hat = festiveHatSprite();
-      const hw = Math.max(15, w * 0.62);
-      ctx.save();
-      ctx.translate(this.x + w * 0.12, this.y - h * 0.42);
-      ctx.rotate(-0.35);
-      ctx.drawImage(hat, -hw / 2, -hw * 0.85, hw, hw);
-      ctx.restore();
+      ctx.drawImage(hat, Math.round(this.x + w * 0.04) - 5, Math.round(this.y - h * 0.36) - 9, 12, 12);
     }
 
     if (this.type === 'mine') {
@@ -1515,7 +1461,7 @@ class Enemy {
       const barY = this.y - this.height / 2 - 6;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(barX - 1, barY - 1, barW + 2, 4);
-      ctx.fillStyle = this.elite ? '#ffcc33' : '#ff3355';
+      ctx.fillStyle = '#f3ecdf';
       ctx.fillRect(barX, barY, barW * Math.max(0, this.hp / this.maxHp), 2);
     }
   }
@@ -1648,7 +1594,6 @@ class Boss {
 
     if (this.frozen) FX.glow(ctx, this.x, this.y, 60, '#66bbff', 0.7);
     if (this.isPhase2) FX.glow(ctx, this.x, this.y, 58 + Math.sin(now * 0.008) * 6, '#ff0044', 0.55);
-    else FX.glow(ctx, this.x, this.y, 52, '#ff44cc', 0.3);
 
     if (this.slowTimer > 0) {
       ctx.save();
@@ -1659,9 +1604,6 @@ class Boss {
       ctx.fill();
       ctx.restore();
     }
-
-    // Engines
-    for (const ex of [-22, 22]) FX.glow(ctx, this.x + ex, this.y - 30, 12 + Math.random() * 3, '#ff66dd', 0.7);
 
     const sp = PixelArt.frameOf(EnemySprites.boss, performance.now());
     const d = sp.logicalW, dh = sp.logicalH || d;
@@ -1895,13 +1837,12 @@ class CosmicBoss {
 
   _bossName() { return 'COSMIC BOSS'; }
 
-  // Forged shell (bosses.js BossArt) at the boss position, with the hit flash
+  // Boss sprite (bosses.js BossArt) at the boss position, with the hit flash
   _art(ctx, sprite, rot = 0, scale = 1, x = this.x, y = this.y) {
     sprite = PixelArt.frameOf(sprite, performance.now());
     const w = sprite.logicalW * scale, h = sprite.logicalH * scale;
     ctx.save();
-    ctx.translate(x, y);
-    if (rot) ctx.rotate(rot);
+    if (rot) { ctx.translate(x, y); ctx.rotate(rot); } else ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2);
     ctx.drawImage(sprite, -w / 2, -h / 2, w, h);
     if (this.flash > 0) { ctx.globalAlpha = this.flash * 0.6; ctx.drawImage(FX.whiteOf(sprite), -w / 2, -h / 2, w, h); }
     ctx.restore();
@@ -1961,23 +1902,7 @@ class BossNebulox extends CosmicBoss {
 
   draw(ctx) {
     this.drawBase(ctx);
-    const t = Date.now() * 0.002;
-    // glow behind the bell, tentacles under it
-    FX.glow(ctx, this.x, this.y, 70, '#aa33ff', 0.35 + Math.sin(t * 2) * 0.1);
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + t * 0.5;
-      const wob = Math.sin(t * 3 + i) * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 30, Math.sin(a) * 30);
-      ctx.quadraticCurveTo(Math.cos(a + 0.5 + wob) * 48, Math.sin(a + 0.5 + wob) * 48, Math.cos(a + wob * 0.6) * 62, Math.sin(a + wob * 0.6) * 62);
-      ctx.strokeStyle = '#5a1a8a'; ctx.lineWidth = 5; ctx.stroke();
-      ctx.strokeStyle = 'rgba(220,140,255,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
-    }
-    ctx.restore();
-    this._art(ctx, BossArt.nebulox(), Math.sin(t * 0.7) * 0.15, 1 + Math.sin(t * 2.4) * 0.03);
+    this._art(ctx, BossArt.nebulox());
     this.drawHealthBar(ctx);
   }
 }
@@ -2041,9 +1966,7 @@ class BossVoidTyrant extends CosmicBoss {
   draw(ctx) {
     this.drawBase(ctx);
     const t = Date.now() * 0.003;
-    // the void pulls light in: a dark halo, then the shell, then the blades
-    FX.glow(ctx, this.x, this.y, 64, '#2a2aff', 0.3 + Math.sin(t) * 0.08);
-    this._art(ctx, BossArt.voidTyrant(), t * 0.15);
+    this._art(ctx, BossArt.voidTyrant());
     ctx.save();
     ctx.translate(this.x, this.y);
     for (let i = 0; i < 3; i++) {
@@ -2052,13 +1975,10 @@ class BossVoidTyrant extends CosmicBoss {
       ctx.translate(Math.cos(a) * 54, Math.sin(a) * 54);
       ctx.rotate(a + Math.PI / 2);
       ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7, 6); ctx.lineTo(0, 3); ctx.lineTo(-7, 6); ctx.closePath();
-      ctx.fillStyle = '#1a1e6a'; ctx.fill();
-      ctx.strokeStyle = '#8a9aff'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#c8a967'; ctx.fill();
+      ctx.strokeStyle = '#110c08'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.restore();
     }
-    // the eye in the core
-    const pulse = 0.6 + Math.sin(t * 2.5) * 0.4;
-    FX.glow(ctx, 0, 0, 16, '#6a7aff', 0.5 * pulse);
     ctx.restore();
     this.drawHealthBar(ctx);
   }
@@ -2119,10 +2039,7 @@ class BossStarCrusher extends CosmicBoss {
   draw(ctx) {
     this.drawBase(ctx);
     const t = Date.now() * 0.004;
-    FX.glow(ctx, this.x, this.y, 62, '#ff7a1a', 0.25 + Math.sin(t) * 0.08);
-    this._art(ctx, BossArt.starCrusher(), this.spinAngle);
-    // molten core breathes
-    FX.glow(ctx, this.x, this.y, 18, '#ffcc55', 0.45 + Math.sin(t * 1.7) * 0.25);
+    this._art(ctx, BossArt.starCrusher());   // the frames turn by themselves
     this.drawHealthBar(ctx);
   }
 }
@@ -2193,9 +2110,7 @@ class BossChronosRex extends CosmicBoss {
   draw(ctx) {
     this.drawBase(ctx);
     const t = Date.now() * 0.002;
-    FX.glow(ctx, this.x, this.y, 64, '#ffaa22', 0.22 + Math.sin(t * 2) * 0.06);
-    // the gear turns slowly the other way to the hands
-    this._art(ctx, BossArt.chronosRex(), -this.clockAngle * 0.25);
+    this._art(ctx, BossArt.chronosRex());
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.lineCap = 'round';
@@ -2269,8 +2184,7 @@ class BossAstralSentinel extends CosmicBoss {
   draw(ctx) {
     this.drawBase(ctx);
     const t = Date.now() * 0.003;
-    FX.glow(ctx, this.x, this.y, 60, '#33e8ff', 0.25 + Math.sin(t) * 0.08);
-    this._art(ctx, BossArt.sentinel(), this.shieldAngle * 0.3);
+    this._art(ctx, BossArt.sentinel());
     if (this.shieldActive) {
       const plate = BossArt.sentinelPlate();
       for (let i = 0; i < 4; i++) {
@@ -2280,11 +2194,10 @@ class BossAstralSentinel extends CosmicBoss {
       // the shield ring
       ctx.save();
       ctx.globalAlpha = 0.25 + Math.sin(t * 2) * 0.1;
-      ctx.strokeStyle = '#66eaff'; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#dbd2c1'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(this.x, this.y, 54, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
-    FX.glow(ctx, this.x, this.y, 14, '#ffffff', 0.4 + Math.sin(t * 2.2) * 0.2);
     this.drawHealthBar(ctx);
   }
 }
@@ -2300,16 +2213,15 @@ function createCosmicBoss(typeIndex) {
 
 // ===== EXPLOSION EFFECT =====
 // Flash + fireball + expanding shockwave, all additive.
+// A burst of lit dust and shards (baked frames), played once
 class Explosion {
-  constructor(x, y, size = 1, color = '#ff8a2a') {
+  constructor(x, y, size = 1) {
     this.x = x; this.y = y;
     this.size = size;
-    this.color = color;
     this.age = 0;
-    this.duration = 420 + size * 160;
+    this.big = size >= 1.6;
+    this.duration = this.big ? 900 : 380 + size * 140;
     this.dead = false;
-    // Big blasts bend the screen (WebGL renderer only)
-    if (size >= 1.3 && typeof PostFX !== 'undefined' && PostFX.active) PostFX.shock(x, y, size);
   }
 
   update(dt) {
@@ -2319,22 +2231,9 @@ class Explosion {
 
   draw(ctx) {
     if (this.dead) return;
-    const k = this.age / this.duration;          // 0 → 1
-    const ease = 1 - Math.pow(1 - k, 3);
-    const s = this.size;
-    // Fireball
-    FX.glow(ctx, this.x, this.y, (14 + 30 * ease) * s, this.color, (1 - k) * 1.1);
-    // White-hot core, shrinking fast
-    if (k < 0.35) FX.glow(ctx, this.x, this.y, (18 * s) * (1 - k / 0.35), '#ffffff', 1);
-    // Shockwave ring
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = Math.max(0, 1 - k) * 0.8;
-    ctx.strokeStyle = this.color;
-    ctx.lineWidth = Math.max(0.5, 4 * s * (1 - k));
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, (8 + 46 * ease) * s, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    const name = this.big ? 'blastL' : 'blast', n = SPRITE_SHEETS[name][2];
+    // small blasts keep the pixel size: only whole or half steps of scale
+    const k = this.big ? Math.max(0.5, Math.min(1.5, Math.round(this.size) / 2)) : this.size < 0.7 ? 0.5 : this.size > 1.25 ? 1.5 : 1;
+    SpriteBook.draw(ctx, name, Math.min(n - 1, this.age / this.duration * n), this.x, this.y, k);
   }
 }

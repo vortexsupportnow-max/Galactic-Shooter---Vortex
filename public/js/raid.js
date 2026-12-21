@@ -81,7 +81,7 @@ class RaidGame extends GalacticGame {
     gs.floaters.add(boss.x, boss.y, `FASE ${gs.raid.phase - 1} SUPERATA`, '#ff66dd', 10, 1600);
     for (let i = 0; i < 3; i++) gs.explosions.push(new Explosion(boss.x + (Math.random() - 0.5) * 80, boss.y + (Math.random() - 0.5) * 50, 1.6, i % 2 ? '#ff66dd' : '#ffaa33'));
     gs.explosions.push(new Explosion(boss.x, boss.y, 3.5, '#ff66dd'));
-    gs.particles.emit(boss.x, boss.y, 90, '#ff88dd', { speed: 8, decay: 0.014 });
+    gs.particles.emit(boss.x, boss.y, 90, '#dbd2c1', { speed: 8, decay: 0.014 });
     gs.screenFlash = 0.6;
     Sounds.explosion(true);
     this._shake(12, 600);
@@ -137,16 +137,7 @@ class RaidGame extends GalacticGame {
     const t = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     const dmg = r.final != null ? r.final : this.raidDamage();
     const text = `RAID · ${t} · DANNI ${formatNumber(dmg)}`;
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = gameFont(6);
-    const y = gs.boss ? 62 : 54;
-    const w = ctx.measureText(text).width + 22;
-    ctx.fillStyle = 'rgba(3,4,16,0.75)';
-    ctx.fillRect(240 - w / 2, y - 9, w, 13);
-    ctx.fillStyle = secs <= 10 ? '#ff6688' : '#ff3fa4';
-    ctx.fillText(text, 240, y);
-    ctx.restore();
+    drawObjective(ctx, gs, text, secs <= 10 ? HUDC.gold : HUDC.silver);
 
     if (r.done) {
       const k = Math.min(1, (2600 - r.endTimer) / 300);
@@ -155,7 +146,7 @@ class RaidGame extends GalacticGame {
       ctx.fillStyle = 'rgba(0,0,20,0.55)';
       ctx.fillRect(0, 280, 480, 110);
       ctx.textAlign = 'center';
-      this._glowText(ctx, 'TEMPO SCADUTO', 240, 330, 16, '#ff3fa4', 24);
+      this._title(ctx, 'TEMPO SCADUTO', 240, 330, 30);
       ctx.font = gameFont(7);
       ctx.fillStyle = '#9af6ff';
       ctx.fillText(`DANNI INFLITTI ${formatNumber(r.final)}`, 240, 360);
@@ -165,9 +156,7 @@ class RaidGame extends GalacticGame {
 
   _renderGameOver(ctx) {
     ctx.save();
-    ctx.globalAlpha = 0.7;
-    ctx.fillStyle = '#000011';
-    ctx.fillRect(0, 0, 480, 700);
+    this._veil(ctx, 0.75);
     ctx.restore();
   }
 
@@ -362,7 +351,7 @@ const RaidUI = (() => {
     const d = await fetchData();
     if (!d) return;
     const pct = d.hp ? Math.min(100, (d.damage / d.hp) * 100) : 0;
-    sub.innerHTML = d.defeated ? `${pxi('check')} ABBATTUTO` : `${pct.toFixed(0)}% · ${d.attemptsLeft}/${d.attemptsPerDay} OGGI`;
+    sub.textContent = d.defeated ? ' abbattuto' : ` al ${(100 - pct).toFixed(0)}%, ${d.attemptsLeft} tentativi oggi`;
     $('btn-base-raid')?.classList.toggle('is-ready', d.attemptsLeft > 0 && !d.defeated);
     const name = $('base-raid-boss');
     if (name) name.textContent = d.boss.name;

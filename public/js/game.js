@@ -28,32 +28,14 @@ class GalacticGame {
     const SR = this.sceneRes = this._baseRes = (typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE) ? 1.5 : RES;
     this.canvas.width = 480 * SR;
     this.canvas.height = 700 * SR;
-    // With WebGL the 2D scene goes to an offscreen canvas and postfx.js builds
-    // the final frame (shader background, bloom, shockwaves). Otherwise the
-    // 2D renderer draws straight to the visible canvas.
-    this.useGL = typeof PostFX !== 'undefined' && PostFX.init(this.canvas);
-    if (this.useGL) {
-      this.sceneCanvas = document.createElement('canvas');
-      this.sceneCanvas.width = 480 * SR;
-      this.sceneCanvas.height = 700 * SR;
-      this.ctx = this.sceneCanvas.getContext('2d');
-    } else {
-      this.ctx = this.canvas.getContext('2d');
-    }
-    SpaceBackground.gpu = this.useGL;
-    this.ctx.scale(SR, SR);
-    this._lastPresent = performance.now();
+    this.ctx = this.canvas.getContext('2d');
+    this.padT = this.padB = 0;   // HUD bands above/below the playfield (phones)
     this.hud = new HUD();
     this.animId = null;
     this.lastTime = 0;
     this.gs = null;
 
     this.background = new SpaceBackground();
-    // Legacy starfield — Boss Rush still draws it
-    this.stars = this._initStars();
-
-    this.scanlines = this._makeScanlines();
-    this.vignette = this._makeVignette();
 
     this._boundLoop = this._loop.bind(this);
     this._frameDue = createFrameLimiter(60);
@@ -114,10 +96,21 @@ class GalacticGame {
   _setSceneRes(sr) {
     if (sr === this.sceneRes) return;
     this.sceneRes = sr;
-    const w = Math.round(480 * sr), h = Math.round(700 * sr);
-    this.canvas.width = w; this.canvas.height = h;
-    if (this.sceneCanvas) { this.sceneCanvas.width = w; this.sceneCanvas.height = h; }
-    this.ctx.setTransform(sr, 0, 0, sr, 0, 0);
+    this._sizeStore();
+  }
+
+  // Backing store = playfield + HUD bands; (0, 0) stays the playfield's corner
+  _sizeStore() {
+    const sr = this.sceneRes;
+    this.canvas.width = Math.round(480 * sr);
+    this.canvas.height = Math.round((700 + this.padT + this.padB) * sr);
+    this.ctx.setTransform(sr, 0, 0, sr, 0, Math.round(this.padT * sr));
+  }
+
+  // Page position → playfield coordinates
+  _toField(clientX, clientY) {
+    const r = this.canvas.getBoundingClientRect();
+    return { x: (clientX - r.left) / r.width * 480, y: (clientY - r.top) / r.height * (700 + this.padT + this.padB) - this.padT };
   }
 
   // ── Gamepad ────────────────────────────────────────────────────────────────
@@ -179,12 +172,23 @@ class GalacticGame {
     const availH = wrapper ? wrapper.clientHeight || window.innerHeight : window.innerHeight;
     const scale  = Math.min(availW / 480, availH / 700);
     const cw = Math.floor(480 * scale);
-    this.canvas.style.width  = `${cw}px`;
-    this.canvas.style.height = `${Math.floor(700 * scale)}px`;
     // PC with room on both sides: the HUD moves into side panels (hud.js SideHud)
     const side = (availW - cw) / 2;
     const wide = !(typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE) && side >= 230;
     document.body.classList.toggle('hud-wide', wide);
+    // Tall screens (phones): what the playfield leaves free becomes two ink
+    // bands for the HUD, the lower one bigger for the thumbs
+    const spare = wide ? 0 : Math.floor(availH / scale - 700);
+    const padB = spare >= 100 ? Math.min(196, Math.max(66, Math.round(spare * 0.58))) : 0;
+    const padT = padB ? spare - padB : 0;
+    this.canvas.style.width  = `${cw}px`;
+    this.canvas.style.height = `${Math.floor((700 + padT + padB) * scale)}px`;
+    if (padT !== this.padT || padB !== this.padB || !this._sized) {
+      this._sized = true;
+      this.padT = padT; this.padB = padB;
+      this._sizeStore();
+    }
+    document.body.classList.toggle('hud-bands', padT > 0);
     if (wrapper) wrapper.style.setProperty('--cw', `${cw}px`);
     if (wide && wrapper) {
       // bigger monitors: the panels grow with the screen height
@@ -195,27 +199,6 @@ class GalacticGame {
     }
   }
 
-  _makeScanlines() {
-    const c = document.createElement('canvas');
-    c.width = 480; c.height = 700;
-    const x = c.getContext('2d');
-    x.fillStyle = 'rgba(0,0,0,0.10)';
-    for (let y = 0; y < 700; y += 3) x.fillRect(0, y, 480, 1);
-    return c;
-  }
-
-  _makeVignette() {
-    const c = document.createElement('canvas');
-    c.width = 480; c.height = 700;
-    const x = c.getContext('2d');
-    const g = x.createRadialGradient(240, 350, 230, 240, 350, 480);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,12,0.6)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, 480, 700);
-    return c;
-  }
-
   // Kick a brief screen shake. A weaker shake never cuts a stronger one short.
   _shake(mag, dur) {
     const gs = this.gs;
@@ -223,27 +206,6 @@ class GalacticGame {
     if (window.gameSettings && window.gameSettings.shake === false) return;
     if (mag * dur < gs.shakeMag * gs.shakeTime) return;
     gs.shakeMag = mag; gs.shakeTime = dur; gs.shakeDur = dur;
-  }
-
-  _initStars() {
-    const layers = [
-      { count: 50,  speed: 0.5, minSize: 1, maxSize: 1.5, alpha: 0.4 },
-      { count: 100, speed: 1.5, minSize: 1, maxSize: 2,   alpha: 0.7 },
-      { count: 30,  speed: 3,   minSize: 2, maxSize: 3,   alpha: 1.0 }
-    ];
-    const stars = [];
-    for (const layer of layers) {
-      for (let i = 0; i < layer.count; i++) {
-        stars.push({
-          x: Math.random() * 480,
-          y: Math.random() * 700,
-          speed: layer.speed,
-          size: layer.minSize + Math.random() * (layer.maxSize - layer.minSize),
-          alpha: layer.alpha * (0.6 + Math.random() * 0.4)
-        });
-      }
-    }
-    return stars;
   }
 
   _setupInput() {
@@ -281,9 +243,7 @@ class GalacticGame {
       const gs = this.gs;
       if (!gs || !gs.perkChoice) return;
       const t = e.changedTouches ? e.changedTouches[0] : e;
-      const r = this.canvas.getBoundingClientRect();
-      const x = (t.clientX - r.left) / r.width * 480;
-      const y = (t.clientY - r.top) / r.height * 700;
+      const { x, y } = this._toField(t.clientX, t.clientY);
       const i = this._perkCardAt(x, y);
       if (i !== -1) { e.preventDefault(); this._choosePerk(i); }
     };
@@ -297,7 +257,7 @@ class GalacticGame {
   // ── Perk choice ────────────────────────────────────────────────────────────
 
   _perkCardRect(i) {
-    const w = 134, h = 196, gap = 10;
+    const w = 146, h = 216, gap = 8;
     const x0 = (480 - (w * 3 + gap * 2)) / 2;
     return { x: x0 + i * (w + gap), y: 250, w, h };
   }
@@ -338,42 +298,37 @@ class GalacticGame {
   _renderPerkChoice(ctx, gs, now) {
     const pc = gs.perkChoice;
     ctx.save();
-    ctx.globalAlpha = 0.78;
-    ctx.fillStyle = '#02030d';
-    ctx.fillRect(0, 0, 480, 700);
-    ctx.globalAlpha = 1;
+    this._veil(ctx, 0.84);
     ctx.textAlign = 'center';
-    this._glowText(ctx, 'SCEGLI UN UPGRADE', 240, 205, 11, '#ffdd33', 18);
-    ctx.font = gameFont(5);
-    ctx.fillStyle = '#9aa3c8';
-    ctx.fillText('Dura per tutta la partita · 1 2 3 / frecce + INVIO / tocca', 240, 226);
+    this._title(ctx, 'SCEGLI UN UPGRADE', 240, 206, 21);
+    ctx.font = gameFont(7);
+    ctx.fillStyle = HUDC.dim;
+    ctx.fillText('Dura per tutta la partita', 240, 230);
 
     pc.options.forEach((id, i) => {
       const def = PERKS[id];
       const r = this._perkCardRect(i);
-      const hot = pc.hover === i;
-      const lift = hot ? -6 : 0;
-      if (hot) FX.glow(ctx, r.x + r.w / 2, r.y + r.h / 2 + lift, 110, def.color, 0.35 + Math.sin(now * 0.008) * 0.1);
-      ctx.fillStyle = 'rgba(8,12,32,0.95)';
-      ctx.fillRect(r.x, r.y + lift, r.w, r.h);
-      ctx.strokeStyle = def.color;
-      ctx.lineWidth = hot ? 2.5 : 1.2;
-      ctx.strokeRect(r.x + 0.5, r.y + lift + 0.5, r.w - 1, r.h - 1);
-
-      ctx.font = gameFont(5);
-      ctx.fillStyle = '#6f7aa8';
-      ctx.fillText(String(i + 1), r.x + 10, r.y + lift + 12);
-      const stacks = gs.perks[id] || 0;
-      if (def.max > 1) ctx.fillText(`${stacks}/${def.max}`, r.x + r.w - 16, r.y + lift + 12);
-
-      PixelIcons.draw(ctx, def.icon, r.x + r.w / 2, r.y + lift + 60, 30);
-
+      const hot = pc.hover === i, cx = r.x + r.w / 2, y = r.y;
+      // a bone slab when selected, ink otherwise; the colour stays in the icon
+      ctx.fillStyle = hot ? HUDC.silver : '#1b1e25';
+      ctx.fillRect(r.x, y, r.w, r.h);
       ctx.font = gameFont(6);
-      ctx.fillStyle = def.color;
-      this._wrapText(ctx, def.name, r.x + r.w / 2, r.y + lift + 96, r.w - 16, 10);
-      ctx.font = gameFont(5);
-      ctx.fillStyle = '#dfe6ff';
-      this._wrapText(ctx, def.desc, r.x + r.w / 2, r.y + lift + 128, r.w - 16, 10);
+      ctx.fillStyle = hot ? '#5f584d' : HUDC.dim;
+      ctx.textAlign = 'left';
+      ctx.fillText(String(i + 1), r.x + 10, y + 18);
+      const stacks = gs.perks[id] || 0;
+      ctx.textAlign = 'right';
+      if (def.max > 1) ctx.fillText(`${stacks}/${def.max}`, r.x + r.w - 10, y + 18);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = HUDC.ink;
+      ctx.beginPath(); ctx.arc(cx, y + 58, 27, 0, Math.PI * 2); ctx.fill();
+      PixelIcons.draw(ctx, def.icon, cx, y + 58, 30);
+      ctx.font = gameFont(10);
+      ctx.fillStyle = hot ? HUDC.ink : HUDC.silver;
+      const ny = this._wrapText(ctx, def.name, cx, y + 110, r.w - 14, 18);
+      ctx.font = gameFont(6);
+      ctx.fillStyle = hot ? '#37322b' : HUDC.dim;
+      this._wrapText(ctx, def.desc, cx, ny + 20, r.w - 16, 14);
     });
     ctx.restore();
   }
@@ -388,6 +343,7 @@ class GalacticGame {
       } else line = test;
     }
     if (line) ctx.fillText(line, cx, y);
+    return y;
   }
 
   // Touch: drag anywhere on the play area and the ship follows the finger's
@@ -441,33 +397,19 @@ class GalacticGame {
   }
 
   // What a touch on the HUD would do: a ready Q/E/R slot, a filled bonus slot
-  // F, or the full Overdrive bar (layout from hudSlotLayout in hud.js, with a
-  // margin). Returns null anywhere else, so that touch steers the ship.
+  // F, or a full Overdrive (layout from hudSlotLayout in hud.js). Returns null
+  // anywhere else, so that touch steers the ship.
   _hudTarget(clientX, clientY) {
     const gs = this.gs;
     if (!gs || gs.gameOver || gs.paused || gs.perkChoice) return null;
-    const r = this.canvas.getBoundingClientRect();
-    const x = (clientX - r.left) / r.width * 480;
-    const y = (clientY - r.top) / r.height * 700;
-    const L = hudSlotLayout();
-    const pad = 6;
-    const top = L.slotY - pad, bottom = 700;
-    for (let i = 0; i < 3; i++) {
-      const sx = L.x0 + i * (L.slotW + L.gap);
-      const left = i === 0 ? sx - 16 : sx - L.gap / 2, right = sx + L.slotW + L.gap / 2;
-      if (x >= left && x <= right && y >= top && y <= bottom) {
-        const a = gs.abilitySlots[i];
-        return a && !(a.cooldown > 0) ? () => this._useAbility(i) : null;
-      }
-    }
-    const bx = L.x0 + 3 * (L.slotW + L.gap);
-    if (x >= bx - L.gap / 2 && x <= bx + L.bonusW + 16 && y >= L.slotY + L.slotH - L.bonusW - pad && y <= bottom) {
-      return gs.bonusSlot ? () => this._useAbility(3) : null;
-    }
-    if (x >= 100 && x <= 380 && y >= L.odY - 22 && y < top && gs.od >= 100 && gs.odTimer <= 0) {
-      return () => this._activateOverdrive();
-    }
-    return null;
+    const { x, y } = this._toField(clientX, clientY);
+    const L = hudSlotLayout(this.padB);
+    if (y < L.top + 4 || x < 0 || x > 480) return null;
+    const i = Math.min(4, Math.floor(x / L.colW));
+    if (i === 4) return gs.od >= 100 && gs.odTimer <= 0 ? () => this._activateOverdrive() : null;
+    if (i === 3) return gs.bonusSlot ? () => this._useAbility(3) : null;
+    const a = gs.abilitySlots[i];
+    return a && !(a.cooldown > 0) ? () => this._useAbility(i) : null;
   }
 
   _setupJoystick() {
@@ -1162,7 +1104,7 @@ class GalacticGame {
           const dealt = boss.damagePart ? boss.damagePart(part, b.damage, b) : (boss.hp -= b.damage, b.damage);
           if (dealt > 0) {
             gs.chainTimer = Math.max(0, gs.chainTimer - 400);
-            gs.particles.emit(b.x, b.y, 3, '#ff66cc', { speed: 3, decay: 0.07 });
+            gs.particles.emit(b.x, b.y, 3, '#dbd2c1', { speed: 3, decay: 0.07 });
             Sounds.hit();
           } else {
             gs.particles.emit(b.x, b.y, 3, '#bfe8ff', { speed: 2.5, decay: 0.09 }); // blocked
@@ -1235,7 +1177,6 @@ class GalacticGame {
     this._shake(6, 220);
     gs.hitFlash = 1;
     gs.waveHit = true;
-    if (typeof PostFX !== 'undefined') PostFX.kick(1);
     if (gs.chain > 0) {
       this._cutChain(0.5);
       gs.floaters.add(gs.player.x, gs.player.y - 34, 'CHAIN ½', '#ff6688', 7);
@@ -1296,7 +1237,7 @@ class GalacticGame {
 
     const big = enemy.type === 'heavy' || enemy.type === 'minelayer' || enemy.type === 'carrier' || enemy.elite;
     gs.explosions.push(new Explosion(enemy.x, enemy.y, big ? 1.4 : 0.9, enemy.elite ? '#ffcc33' : '#ff8a2a'));
-    gs.particles.emit(enemy.x, enemy.y, big ? 22 : 12, '#ffb366', { speed: big ? 5 : 4, decay: 0.03 });
+    gs.particles.emit(enemy.x, enemy.y, big ? 22 : 12, '#dbd2c1', { speed: big ? 5 : 4, decay: 0.03 });
     Sounds.explosion(false);
     if (big) this._shake(3, 120);
 
@@ -1349,7 +1290,7 @@ class GalacticGame {
       }, i * 120);
     }
     gs.explosions.push(new Explosion(boss.x, boss.y, 4, '#ff66dd'));
-    gs.particles.emit(boss.x, boss.y, 120, '#ff88dd', { speed: 9, decay: 0.012 });
+    gs.particles.emit(boss.x, boss.y, 120, '#dbd2c1', { speed: 9, decay: 0.012 });
     gs.screenFlash = 0.8;
     Sounds.explosion(true);
     this._shake(14, 700);
@@ -2151,9 +2092,9 @@ class GalacticGame {
   _render(now) {
     const ctx = this.ctx;
     const gs = this.gs;
-    ctx.clearRect(0, 0, 480, 700);
+    if (typeof MenuBackdrop !== 'undefined') MenuBackdrop.follow(this);
 
-    this.background.draw(ctx);
+    this.background.draw(ctx, { x0: 0, y0: -this.padT, x1: 480, y1: 700 + this.padB });
     if (!gs) return;
 
     let shaking = false;
@@ -2199,31 +2140,13 @@ class GalacticGame {
 
     if (shaking) ctx.restore();
 
-    // Overdrive frame
-    if (gs.odTimer > 0) {
-      const a = 0.25 + Math.sin(now * 0.012) * 0.1;
-      ctx.save();
-      const g = ctx.createRadialGradient(240, 350, 220, 240, 350, 470);
-      g.addColorStop(0, 'rgba(255,200,50,0)');
-      g.addColorStop(1, `rgba(255,190,40,${a})`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 480, 700);
-      ctx.restore();
-    }
-
-    if (gs.hitFlash > 0) {
-      ctx.save();
-      const fg = ctx.createRadialGradient(240, 350, 170, 240, 350, 470);
-      fg.addColorStop(0, 'rgba(255,0,40,0)');
-      fg.addColorStop(1, `rgba(255,0,40,${gs.hitFlash * 0.7})`);
-      ctx.fillStyle = fg;
-      ctx.fillRect(0, 0, 480, 700);
-      ctx.restore();
-    }
+    // Overdrive and hits light the edges of the playfield, in hard steps
+    if (gs.odTimer > 0) this._edge(ctx, HUDC.gold, 0.5 + Math.sin(now * 0.012) * 0.2);
+    if (gs.hitFlash > 0) this._edge(ctx, '#ffffff', gs.hitFlash);
     if (gs.screenFlash > 0) {
       ctx.save();
-      ctx.globalAlpha = gs.screenFlash * 0.8;
-      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = gs.screenFlash * 0.45;
+      ctx.fillStyle = '#f3ecdf';
       ctx.fillRect(0, 0, 480, 700);
       ctx.restore();
     }
@@ -2231,7 +2154,7 @@ class GalacticGame {
     if (!gs.gameOver) this.hud.draw(ctx, gs, this);
     if (gs.campaign || gs.daily || gs.raid) this._renderObjective(ctx, gs, now);
     else if (gs.challenge && !gs.gameOver && typeof drawChallengeTarget === 'function') {
-      drawChallengeTarget(ctx, gs, gs.challenge.nickname, gs.challenge.target, gs.boss ? 62 : 54);
+      drawChallengeTarget(ctx, gs, gs.challenge.nickname, gs.challenge.target);
     }
 
     if (gs.perkChoice && !gs.gameOver) this._renderPerkChoice(ctx, gs, now);
@@ -2239,182 +2162,149 @@ class GalacticGame {
 
     if (gs.paused) {
       ctx.save();
-      ctx.globalAlpha = 0.7;
-      ctx.fillStyle = '#000022';
-      ctx.fillRect(0, 0, 480, 700);
-      ctx.globalAlpha = 1;
+      this._veil(ctx, 0.82);
       ctx.textAlign = 'center';
-      ctx.font = gameFont(20);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('PAUSA', 240, 330);
-      ctx.font = gameFont(7);
-      ctx.fillStyle = '#aab4d8';
+      this._title(ctx, 'PAUSA', 240, 320, 34);
+      ctx.font = gameFont(8);
+      ctx.fillStyle = HUDC.dim;
       const lines = typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE
-        ? ['trascina per muovere la nave', 'tocca le abilità in basso', 'tocca la barra per l\'overdrive', 'RIPRENDI o tasto indietro per tornare']
-        : ['FRECCE / WASD  muovi', 'SHIFT  precisione', 'Q E R  abilità · F bonus', 'SPAZIO  overdrive', 'ESC  riprendi'];
-      lines.forEach((l, i) => ctx.fillText(l, 240, 370 + i * 18));
+        ? ['Trascina ovunque per muovere la nave', 'Tocca i tondi in basso per le abilità', 'x2 dorato: overdrive pronto']
+        : ['Frecce o WASD: muovi     Shift: precisione', 'Q E R: abilità     F: bonus', 'Spazio: overdrive     Esc: riprendi'];
+      lines.forEach((l, i) => ctx.fillText(l, 240, 360 + i * 24));
       ctx.restore();
     }
 
     if (gs.gameOver) this._renderGameOver(ctx, gs);
 
-    if (this.useGL) { this._present(); return; }
-    ctx.drawImage(this.vignette, 0, 0);
-    if (!(window.gameSettings && window.gameSettings.lowfx)) {
-      ctx.save();
-      ctx.globalAlpha = 0.35;
-      ctx.drawImage(this.scanlines, 0, 0);
-      ctx.restore();
-    }
   }
 
-  // Hand the finished 2D scene to the WebGL compositor
-  _present() {
-    if (!this.useGL) return;
-    const now = performance.now();
-    const dt = Math.min(50, now - this._lastPresent);
-    this._lastPresent = now;
-    PostFX.present(this.sceneCanvas, this.background, dt, now);
+  // Dark ink over the playfield and the HUD bands
+  _veil(ctx, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = HUDC.ink;
+    ctx.fillRect(0, -this.padT, 480, 700 + this.padT + this.padB + 1);
+    ctx.restore();
   }
 
-  _glowText(ctx, text, x, y, size, color, blur = 16) {
-    ctx.font = gameFont(size);
+  _edge(ctx, color, alpha) {
+    ctx.save();
     ctx.fillStyle = color;
-    ctx.shadowColor = color; ctx.shadowBlur = blur;
+    for (let i = 0; i < 3; i++) {
+      ctx.globalAlpha = Math.max(0, alpha) * [0.5, 0.25, 0.12][i];
+      const o = i * 5;
+      ctx.fillRect(o, o, 5, 700 - o * 2); ctx.fillRect(475 - o, o, 5, 700 - o * 2);
+      ctx.fillRect(o + 5, o, 470 - o * 2, 5); ctx.fillRect(o + 5, 695 - o, 470 - o * 2, 5);
+    }
+    ctx.restore();
+  }
+
+  // Big line of type with a hard ink edge: readable over any sky, no glow
+  _title(ctx, text, x, y, size, color = HUDC.silver) {
+    ctx.font = gameFont(size);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(4, size * 0.4);
+    ctx.strokeStyle = HUDC.ink;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color;
     ctx.fillText(text, x, y);
-    ctx.shadowBlur = 0;
   }
 
   _renderAnnouncements(ctx, gs, now) {
-    if (gs.gameOver) return;
+    if (gs.gameOver || gs.paused || gs.perkChoice) return;
     ctx.save();
     ctx.textAlign = 'center';
 
     if (gs.waveAnnounce > 0 && !gs.waveComplete) {
       const t = gs.waveAnnounce;
-      ctx.globalAlpha = Math.min(1, t / 500);
-      const slide = Math.max(0, (t - 1500) / 300) * 40;
-      this._glowText(ctx, gs.waveName || `WAVE ${gs.wave}`, 240 - slide, 320, 22, '#ffffff', 30);
-      let y = 352;
-      if (gs.sectorLabel) {
-        this._glowText(ctx, gs.sectorLabel, 240, y, 7, SECTORS[this.background.sectorIndex].star, 12);
-        y += 22;
-      }
-      if (gs.bossWave || (!gs.campaign && gs.wave % 5 === 0)) {
-        this._glowText(ctx, 'BOSS IN ARRIVO', 240, y, 10, '#ff3388', 18);
-      } else if (gs.waveLabel) {
-        this._glowText(ctx, gs.waveLabel, 240, y, 9, '#00e0c0', 15);
-      }
+      ctx.globalAlpha = Math.min(1, t / 300);
+      this._title(ctx, gs.waveName || `WAVE ${gs.wave}`, 240, 318, 38);
+      let y = 346;
+      const line = (text, color) => { this._title(ctx, text, 240, y, 8, color); y += 24; };
+      if (gs.bossWave || (!gs.campaign && gs.wave % 5 === 0)) line('Boss in arrivo', HUDC.gold);
+      else if (gs.waveLabel) line(gs.waveLabel, HUDC.gold);
+      if (gs.sectorLabel) line(gs.sectorLabel, HUDC.dim);
     }
 
     if (gs.waveComplete) {
-      const pulse = 0.5 + Math.sin(now * 0.005) * 0.15;
-      ctx.globalAlpha = pulse;
-      ctx.fillStyle = '#000022';
-      ctx.fillRect(0, 262, 480, 170);
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = '#00ffff';
-      ctx.lineWidth = 1.5;
-      ctx.shadowColor = '#00ffff'; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.moveTo(40, 268); ctx.lineTo(440, 268); ctx.moveTo(40, 426); ctx.lineTo(440, 426); ctx.stroke();
-      ctx.shadowBlur = 0;
-      const scale = 1 + Math.sin(now * 0.008) * 0.05;
-      this._glowText(ctx, gs.lastWaveBonus > 0 ? 'PERFETTO!' : 'WAVE CLEAR!', 240, 310, Math.round(18 * scale), gs.lastWaveBonus > 0 ? '#ffdd33' : '#00ffff', 25);
-      ctx.font = gameFont(8);
-      ctx.fillStyle = '#ffff66';
-      if (!gs.campaign) ctx.fillText(`+${gs.wave * 10} MONETE`, 240, 342);
-      let y = 362;
-      if (gs.lastWaveBonus > 0) {
-        ctx.fillStyle = '#ffdd33';
-        ctx.fillText(`NESSUN DANNO +${formatNumber(gs.lastWaveBonus)}`, 240, y); y += 18;
-      }
-      if (gs.chain > 0) {
-        ctx.fillStyle = '#ff9944';
-        ctx.fillText(`CHAIN ${gs.chain}  x${gs.mult.toFixed(2)}`, 240, y); y += 18;
-      }
-      ctx.font = gameFont(6);
-      ctx.fillStyle = '#9aa3c8';
-      ctx.fillText(`${gs.nextWaveName || `WAVE ${gs.wave + 1}`} TRA ${(gs.waveCountdown / 1000).toFixed(1)}s`, 240, 414);
+      this._title(ctx, gs.lastWaveBonus > 0 ? 'PERFETTO!' : 'WAVE CLEAR!', 240, 308, 34, gs.lastWaveBonus > 0 ? HUDC.gold : HUDC.silver);
+      let y = 338;
+      const line = (text, color = HUDC.silver) => { this._title(ctx, text, 240, y, 8, color); y += 23; };
+      if (gs.lastWaveBonus > 0) line(`Nessun danno: +${formatNumber(gs.lastWaveBonus)}`, HUDC.gold);
+      if (!gs.campaign) line(`+${gs.wave * 10} monete`);
+      if (gs.chain > 0) line(`Chain ${gs.chain}, x${gs.mult.toFixed(2)}`);
+      line(`${gs.nextWaveName || `Wave ${gs.wave + 1}`} tra ${Math.ceil(gs.waveCountdown / 1000)}`, HUDC.dim);
     }
     ctx.restore();
   }
 
   _renderGameOver(ctx, gs) {
     ctx.save();
-    ctx.globalAlpha = 0.85;
-    ctx.fillStyle = '#000011';
-    ctx.fillRect(0, 0, 480, 700);
-    ctx.globalAlpha = 1;
+    this._veil(ctx, 0.88);
     ctx.textAlign = 'center';
-    this._glowText(ctx, 'GAME OVER', 240, 200, 22, '#ff2244', 22);
-
-    ctx.font = gameFont(12);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(formatNumber(gs.score), 240, 245);
-    ctx.font = gameFont(5);
-    ctx.fillStyle = '#6f7aa8';
-    ctx.fillText('PUNTEGGIO', 240, 258);
+    this._title(ctx, 'GAME OVER', 240, 150, 24, HUDC.dim);
+    this._title(ctx, Math.floor(gs.score).toLocaleString('it-IT', { useGrouping: 'always' }), 240, 228, 46);
 
     const rows = [
-      ['WAVE', gs.wave],
-      ['UCCISIONI', gs.enemiesKilled],
-      ['CHAIN MAX', gs.maxChain],
-      ['GRAZE', gs.grazes],
-      ['MEDAGLIE', gs.medalsCollected],
-      ['WAVE PERFETTE', gs.perfectWaves],
-      ['UPGRADE', Object.values(gs.perks).reduce((a, b) => a + b, 0)]
+      ['Wave', gs.wave],
+      ['Uccisioni', gs.enemiesKilled],
+      ['Chain massima', gs.maxChain],
+      ['Graze', gs.grazes],
+      ['Medaglie', gs.medalsCollected],
+      ['Wave perfette', gs.perfectWaves],
+      ['Upgrade', Object.values(gs.perks).reduce((a, b) => a + b, 0)]
     ];
-    if (gs.partsHunt) rows.push(['PEZZI', gs.partsCollected]);
-    ctx.font = gameFont(7);
+    if (gs.partsHunt) rows.push(['Pezzi', gs.partsCollected]);
+    ctx.font = gameFont(8);
     rows.forEach(([k, v], i) => {
-      const y = 290 + i * 18;
-      ctx.textAlign = 'left'; ctx.fillStyle = '#9aa3c8'; ctx.fillText(k, 120, y);
-      ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.fillText(String(v), 360, y);
+      const y = 268 + i * 21;
+      ctx.textAlign = 'left'; ctx.fillStyle = HUDC.dim; ctx.fillText(k, 120, y);
+      ctx.textAlign = 'right'; ctx.fillStyle = HUDC.silver; ctx.fillText(String(v), 360, y);
     });
     ctx.textAlign = 'center';
     let y = 430;
     if (gs.coinsEarned !== undefined) {
-      ctx.fillStyle = '#ffff00';
+      ctx.fillStyle = HUDC.gold;
       ctx.fillText(`+${formatNumber(gs.coinsEarned)} MONETE`, 240, y); y += 18;
     }
     if (gs.gemsEarned !== undefined && gs.gemsEarned > 0) {
-      ctx.fillStyle = '#00ffff';
+      ctx.fillStyle = HUDC.cyan;
       ctx.fillText(`+${gs.gemsEarned} GEMME`, 240, y); y += 18;
     }
     if (gs.saveError) {
-      ctx.fillStyle = '#ff6688';
+      ctx.fillStyle = '#d98a78';
       ctx.fillText(gs.saveError, 240, y); y += 18;
     }
     if (gs.challengeResult) {
       const c = gs.challengeResult;
-      ctx.fillStyle = c.beaten ? '#4cffb0' : '#7ef0ff';
+      ctx.fillStyle = c.beaten ? HUDC.green : HUDC.silver;
       ctx.fillText(c.beaten ? `SFIDA VINTA · ${c.rank}° SU ${c.total}` : `SFIDA: ${c.rank}° SU ${c.total} · DA BATTERE ${formatNumber(c.target)}`, 240, y); y += 18;
     }
     if (gs.tasksChanged) {
-      ctx.fillStyle = '#4cffb0';
+      ctx.fillStyle = HUDC.green;
       ctx.fillText('INCARICHI AGGIORNATI · CAMPAGNA', 240, y); y += 18;
     }
     if (gs.masteryReady && gs.masteryReady.length) {
-      ctx.fillStyle = '#f2c14e';
+      ctx.fillStyle = HUDC.gold;
       const names = gs.masteryReady.slice(0, 2).join(', ') + (gs.masteryReady.length > 2 ? '...' : '');
       ctx.fillText(`MAESTRIA PRONTA: ${names}`, 240, y); y += 18;
     }
     if (gs.newRecord) {
-      this._glowText(ctx, 'NUOVO RECORD!', 240, y + 8, 11, '#ffff00', 12);
+      this._title(ctx, 'NUOVO RECORD!', 240, y + 10, 16, HUDC.gold); ctx.font = gameFont(8);
       y += 26;
     }
     if (gs.newAchievements && gs.newAchievements.length) {
       ctx.font = gameFont(6);
-      ctx.fillStyle = '#ffcc33';
+      ctx.fillStyle = '#d98a78';
       gs.newAchievements.slice(0, 3).forEach((a, i) => ctx.fillText(`TROFEO: ${a.name.toUpperCase()}`, 240, y + 6 + i * 13));
       if (gs.newAchievements.length > 3) {
-        ctx.fillStyle = '#9aa3c8';
+        ctx.fillStyle = HUDC.dim;
         ctx.fillText(`+${gs.newAchievements.length - 3} ALTRI TROFEI (PROFILO)`, 240, y + 6 + 3 * 13);
       }
     }
     ctx.font = gameFont(7);
-    ctx.fillStyle = '#00ffff';
-    ctx.fillText('TOCCA / PREMI UN TASTO', 240, 560);
+    ctx.fillStyle = HUDC.silver;
+    ctx.fillText('Tocca o premi un tasto', 240, 560);
     ctx.restore();
   }
 

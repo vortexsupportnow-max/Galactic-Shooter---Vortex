@@ -169,17 +169,7 @@ class DailyGame extends GalacticGame {
     const d = gs.daily;
     if (!d) return;
     const text = `SFIDA · WAVE ${Math.min(gs.wave, this.daily.waves)}/${this.daily.waves}${this.ranked && !gs.practice ? '' : ' · PROVA'}`;
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = gameFont(6);
-    const y = gs.boss ? 62 : 54;
-    const w = ctx.measureText(text).width + 22;
-    ctx.fillStyle = 'rgba(3,4,16,0.75)';
-    ctx.fillRect(240 - w / 2, y - 9, w, 13);
-    ctx.fillStyle = '#ffd23f';
-    ctx.fillText(text, 240, y);
-    PixelIcons.draw(ctx, 'diamond', 240 - ctx.measureText(text).width / 2 - 8, y - 3, 9);
-    ctx.restore();
+    drawObjective(ctx, gs, text);
 
     if (d.done) {
       const k = Math.min(1, (2600 - d.endTimer) / 300);
@@ -188,7 +178,7 @@ class DailyGame extends GalacticGame {
       ctx.fillStyle = 'rgba(0,0,20,0.55)';
       ctx.fillRect(0, 280, 480, 110);
       ctx.textAlign = 'center';
-      this._glowText(ctx, 'SFIDA COMPLETATA', 240, 330, 16, '#ffd23f', 24);
+      this._title(ctx, 'SFIDA COMPLETATA', 240, 330, 30);
       ctx.font = gameFont(7);
       ctx.fillStyle = '#9af6ff';
       ctx.fillText(`VITE RIMASTE +${formatNumber(d.bonus)}`, 240, 360);
@@ -198,9 +188,7 @@ class DailyGame extends GalacticGame {
 
   _renderGameOver(ctx, gs) {
     ctx.save();
-    ctx.globalAlpha = 0.7;
-    ctx.fillStyle = '#000011';
-    ctx.fillRect(0, 0, 480, 700);
+    this._veil(ctx, 0.75);
     ctx.restore();
   }
 

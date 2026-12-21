@@ -10,9 +10,9 @@
 // On install the page and the files it needs are cached right away, so the
 // app works offline from the second start even if the first visit was short.
 // Bump VERSION to drop old caches.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `lunar-mission-${VERSION}`;
-const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/fonts/press-start-2p-latin.woff2'];
+const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/fonts/sofia-sans-xc-latin.woff2', '/fonts/b612-regular-latin.woff2'];
 const VERSIONED = /^\/v\/([\w-]+)\//;
 
 async function precache() {

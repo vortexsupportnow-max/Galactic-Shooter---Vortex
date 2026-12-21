@@ -203,6 +203,12 @@ async function init() {
   // Init login starfield
   initStarField('loginStars');
 
+  // Sprites are unpacked and the canvas fonts loaded before anything is drawn
+  await Promise.race([
+    Promise.all([SpriteBook.ready, ...['800 20px "Sofia Sans Extra Condensed"', '400 12px B612', '700 12px B612'].map(f => document.fonts.load(f))]).catch(() => {}),
+    new Promise(r => setTimeout(r, 4000))
+  ]);
+
   // Show intro animation first
   await showIntro();
 

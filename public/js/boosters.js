@@ -58,18 +58,13 @@ class Booster {
 
   draw(ctx) {
     const bob = Math.sin(this.age * 0.004) * 2.5;
-    const x = this.x, y = this.y + bob;
-    const col = this.def.color;
-    FX.glow(ctx, x, y, 20, col, 0.6 + Math.sin(this.age * 0.008) * 0.15);
+    const x = Math.round(this.x), y = Math.round(this.y + bob);
+    // solid capsule: bone ring, ink inside, the icon carries the colour
     ctx.save();
-    ctx.fillStyle = 'rgba(6,10,28,0.9)';
-    ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([4, 3]);
-    ctx.lineDashOffset = -this.age * 0.02;
-    ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.fillStyle = '#07080b';
+    ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = Math.floor(this.age / 260) % 2 ? '#f3ecdf' : this.def.color;
+    ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.arc(x, y, 10.5, 0, Math.PI * 2, true); ctx.fill();
     PixelIcons.draw(ctx, this.def.icon, x, y, 13);
     ctx.restore();
   }
