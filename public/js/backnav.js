@@ -22,7 +22,8 @@
       typeof campaignInstance !== 'undefined' ? campaignInstance : null,
       typeof dailyInstance !== 'undefined' ? dailyInstance : null,
       typeof raidInstance !== 'undefined' ? raidInstance : null,
-      typeof challengeInstance !== 'undefined' ? challengeInstance : null
+      typeof challengeInstance !== 'undefined' ? challengeInstance : null,
+      typeof tutorialInstance !== 'undefined' ? tutorialInstance : null
     ];
     return list.find(g => g && g.gs) || null;
   }
@@ -86,6 +87,7 @@
       if (!gs.perkChoice) run._pauseToggle();
       return;
     }
+    if (typeof Tour !== 'undefined' && Tour.active()) { Tour.cancel(); return; } // ends the guided tour
     if (closePopup()) return;
 
     const screen = activeScreen();

@@ -2052,54 +2052,53 @@ html, body {
   .menu-topbar-left { font-size: 0.9rem; gap: 2.5rem; }
 }
 
-/* ===== TUTORIAL OVERLAY ===== */
-.tutorial-box {
-  background: var(--dark);
-  border: 2px solid var(--cyan);
-  box-shadow: 0 0 30px rgba(0,255,255,0.25);
-  padding: 1.5rem 1.2rem 1.2rem;
-  display: flex; flex-direction: column; gap: 1rem;
-  align-items: center;
-  max-width: 360px; width: 92%;
-  max-height: 90vh;
-  overflow: hidden;
+/* ===== TUTORIAL (tutorial.js) ===== */
+.tutorial-box { background: #0c0a1f; border: 2px solid #464c8a; padding: 22px 20px 18px; display: flex; flex-direction: column; gap: 14px; width: min(420px, 92vw); max-height: 90vh; overflow-y: auto; }
+.tutorial-head { display: flex; align-items: center; gap: 14px; }
+.tutorial-head .cmp-face { width: 72px; height: 72px; flex: none; }
+.tutorial-head h3 { margin: 0; font-size: 15px; line-height: 1.5; color: #fff; text-align: left; }
+.tutorial-body { font-size: 10px; line-height: 2; color: #dfe6ff; text-align: left; }
+.tutorial-gift { margin: 10px 0; padding: 10px 14px; background: rgba(242, 193, 78, 0.12); color: #ffe9a8; font-size: 12px; line-height: 2.1; }
+
+.tutor-panel { position: absolute; z-index: 9; display: flex; gap: 0.8em; align-items: flex-start; box-sizing: border-box; padding: 0.7em 0.8em; background: rgba(12, 10, 31, 0.92); color: #fff; pointer-events: none; transition: background-color 0.2s; }
+.tutor-panel.hidden { display: none; }
+.tutor-panel .cmp-face { width: 3.8em; height: 3.8em; flex: none; }
+.tutor-words { flex: 1; min-width: 0; font-size: 0.62em; line-height: 1.75; }
+.tutor-head { display: flex; align-items: baseline; gap: 0.8em; }
+.tutor-head b { font-size: 1.3em; color: #ffe9a8; font-weight: 400; }
+.tutor-head span { color: #9aa3c8; margin-left: auto; white-space: nowrap; }
+#tutor-skip { pointer-events: auto; border: 0; background: #2a2d5a; color: #fff; font: inherit; padding: 0.5em 0.9em; margin: -0.2em 0 0; cursor: pointer; }
+#tutor-text { margin: 0.4em 0 0.6em; color: #dfe6ff; }
+.tutor-goal { display: flex; gap: 0.6em; align-items: center; color: #7ef0ff; }
+.tutor-goal b { font-weight: 400; margin-left: auto; }
+.tutor-check { display: none; }
+.tutor-panel.is-done { background: rgba(18, 58, 44, 0.95); }
+.tutor-panel.is-done .tutor-check { display: inline; }
+.tutor-panel.is-done .tutor-goal { color: #8dffc0; }
+body.tut-ability .hs-slot[data-slot="0"], body.tut-od #hs-od-box { animation: tut-pulse 0.8s steps(4) infinite alternate; }
+@keyframes tut-pulse { from { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2); } to { box-shadow: 0 0 0 5px #fff; } }
+
+.tour { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
+.tour.hidden { display: none; }
+.tour > i { position: absolute; background: rgba(3, 4, 14, 0.78); pointer-events: auto; }
+#tour-hole { position: absolute; box-sizing: border-box; border: 3px solid #fff; pointer-events: auto; }
+.tour.is-press #tour-hole { pointer-events: none; animation: tut-pulse 0.7s steps(4) infinite alternate; }
+#tour-box { position: absolute; display: flex; gap: 14px; align-items: flex-start; box-sizing: border-box; width: min(440px, calc(100vw - 20px)); padding: 14px; background: #0c0a1f; border: 2px solid #464c8a; pointer-events: auto; color: #fff; }
+#tour-box .cmp-face { width: 60px; height: 60px; flex: none; }
+.tour-words { flex: 1; min-width: 0; }
+#tour-box h3 { margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: #ffe9a8; text-align: left; }
+#tour-text { margin: 0; font-size: 9px; line-height: 2; color: #dfe6ff; }
+#tour-text b { color: #7ef0ff; font-weight: 400; }
+.tour-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.tour-btns .btn { width: auto; min-width: 0; margin: 0; }
+
+@media (min-width: 900px) {
+  .tutorial-box { width: 520px; padding: 28px 26px 22px; }
+  .tutorial-body { font-size: 12px; }
+  #tour-box { width: 540px; padding: 18px; }
+  #tour-box h3 { font-size: 14px; }
+  #tour-text { font-size: 11px; }
 }
-.tutorial-slide-area {
-  width: 100%;
-  text-align: center;
-  min-height: 220px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem;
-}
-.tutorial-slide-emoji { font-size: 3rem; }
-.tutorial-slide-title { font-size: 0.75rem; color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
-.tutorial-slide-body {
-  font-size: 0.47rem; color: var(--white); line-height: 1.8;
-  max-width: 300px;
-}
-.tutorial-slide-reward {
-  font-size: 0.55rem; color: var(--yellow);
-  background: rgba(255,255,0,0.08);
-  border: 1px solid var(--yellow);
-  padding: 0.6rem 1rem;
-  text-align: center;
-  line-height: 2;
-}
-.tutorial-dots {
-  display: flex; gap: 0.4rem;
-}
-.tutorial-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: var(--gray);
-  transition: background 0.2s;
-}
-.tutorial-dot.active { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
-.tutorial-nav {
-  display: flex; gap: 0.6rem; width: 100%;
-}
-.tutorial-nav-btn { flex: 1; font-size: 0.55rem; padding: 0.6rem; }
-.tutorial-skip { font-size: 0.4rem; padding: 0.3rem; opacity: 0.6; }
-.tutorial-skip:hover { opacity: 1; }
 
 /* ===== ABILITY INFO OVERLAY ===== */
 .ability-info-box {
@@ -4204,6 +4203,12 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
             </ul>
           </div>
           <div class="patchnotes-section">
+            <div class="patchnotes-section-title">TUTORIAL</div>
+            <ul>
+              <li>Chi inizia fa un volo di prova con la comandante Irina, poi apre la prima cassa e monta la prima abilità. Lo rivedi quando vuoi dalle impostazioni</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
             <div class="patchnotes-section-title">SET 1 · 2 · 3</div>
             <ul>
               <li>Nell'HANGAR salvi fino a 3 set con aura e abilità Q/E/R e li cambi con un tocco</li>
@@ -4403,6 +4408,14 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
           </div>
         </aside>
         <canvas id="gameCanvas" width="480" height="700"></canvas>
+        <div class="tutor-panel hidden" id="tutor-panel" aria-live="polite">
+          <canvas class="cmp-face" id="tutor-face" aria-hidden="true"></canvas>
+          <div class="tutor-words">
+            <div class="tutor-head"><b id="tutor-title"></b><span id="tutor-step"></span><button id="tutor-skip" type="button">SALTA</button></div>
+            <p id="tutor-text"></p>
+            <div class="tutor-goal"><i class="tutor-check">[[check]]</i><span id="tutor-goal-text"></span><b id="tutor-count"></b></div>
+          </div>
+        </div>
         <div class="gameover-actions hidden" id="gameover-actions">
           <button class="btn btn-cyan btn-small" id="go-share" type="button">[[share]] CONDIVIDI E SFIDA</button>
           <button class="btn btn-primary btn-small hidden" id="go-save" type="button">SALVA I PROGRESSI</button>
@@ -4752,11 +4765,11 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
     <!-- Ability Slot Selection Overlay -->
     <div id="slot-select-overlay" class="overlay hidden">
       <div class="overlay-box">
-        <h3>ASSIGN TO SLOT</h3>
+        <h3>SCEGLI LO SLOT</h3>
         <div class="slot-buttons">
           <button class="btn btn-cyan" data-slot="0">SLOT Q</button>
-          <button class="btn btn-purple" data-slot="1">SLOT W</button>
-          <button class="btn btn-yellow" data-slot="2">SLOT E</button>
+          <button class="btn btn-purple" data-slot="1">SLOT E</button>
+          <button class="btn btn-yellow" data-slot="2">SLOT R</button>
         </div>
         <button class="btn btn-ghost" id="slot-cancel">ANNULLA</button>
       </div>
@@ -4782,6 +4795,7 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
         <label class="settings-check"><input type="checkbox" id="settings-hitbox"> Mostra sempre il punto d'impatto</label>
         <label class="settings-check" id="settings-fullscreen-row"><input type="checkbox" id="settings-fullscreen"> Schermo intero quando inizi una partita (PC)</label>
         <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
+        <button class="btn btn-ghost btn-small" id="btn-tutorial">RIVEDI IL TUTORIAL</button>
         <div class="settings-section-title hidden" id="settings-app-title">APP</div>
         <button class="btn btn-cyan btn-small hidden" id="btn-install-app">[[phone]] INSTALLA L'APP</button>
         <div class="settings-section-title">ACCOUNT</div>
@@ -4815,18 +4829,31 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
       </div>
     </div>
 
-    <!-- Tutorial Overlay -->
+    <!-- Tutorial (tutorial.js): Irina's cards, and the spotlight of the guided tour -->
     <div id="tutorial-overlay" class="overlay hidden">
-      <div class="tutorial-box">
-        <div class="tutorial-slide-area" id="tutorial-slide-area">
-          <!-- slides injected by JS -->
+      <div class="tutorial-box" role="dialog" aria-labelledby="tutorial-title">
+        <div class="tutorial-head">
+          <canvas class="cmp-face" id="tutorial-face" aria-hidden="true"></canvas>
+          <h3 id="tutorial-title"></h3>
         </div>
-        <div class="tutorial-dots" id="tutorial-dots"></div>
-        <div class="tutorial-nav">
-          <button class="btn btn-ghost tutorial-nav-btn" id="tutorial-prev">[[back]] INDIETRO</button>
-          <button class="btn btn-cyan tutorial-nav-btn" id="tutorial-next">AVANTI [[play]]</button>
+        <div class="tutorial-body" id="tutorial-body"></div>
+        <button class="btn btn-primary" id="tutorial-yes" type="button"></button>
+        <button class="btn btn-ghost btn-small" id="tutorial-no" type="button"></button>
+      </div>
+    </div>
+    <div id="tour" class="tour hidden">
+      <i id="tour-t"></i><i id="tour-b"></i><i id="tour-l"></i><i id="tour-r"></i>
+      <div id="tour-hole"></div>
+      <div id="tour-box" role="dialog" aria-labelledby="tour-title">
+        <canvas class="cmp-face" id="tour-face" aria-hidden="true"></canvas>
+        <div class="tour-words">
+          <h3 id="tour-title"></h3>
+          <p id="tour-text"></p>
+          <div class="tour-btns">
+            <button class="btn btn-ghost btn-small" id="tour-skip" type="button">SALTA</button>
+            <button class="btn btn-primary btn-small" id="tour-next" type="button">AVANTI</button>
+          </div>
         </div>
-        <button class="btn btn-ghost tutorial-skip" id="tutorial-skip">SALTA</button>
       </div>
     </div>
 
@@ -21035,143 +21062,12 @@ function initStarField(containerId) {
 
 window.showMainMenu = showMainMenu;
 
-// ===== TUTORIAL =====
-
-const TUTORIAL_SLIDES = [
-  {
-    emoji: '[[ship]]',
-    title: 'BENVENUTO, PILOTA!',
-    body: "La Base Lunare Selene ha bisogno di piloti.\nSopravvivi alle ondate, abbatti i boss,\nsegui la CAMPAGNA e scala la classifica!"
-  },
-  {
-    emoji: '[[gamepad]]',
-    title: 'COMANDI',
-    body: 'PC: WASD o frecce per muoverti, SHIFT per la precisione.\nTELEFONO: trascina il dito ovunque, la nave lo segue.\nSi spara da soli. Ti colpiscono solo al centro della nave.'
-  },
-  {
-    emoji: '[[bolt]]',
-    title: 'ABILITÀ',
-    body: "Equipaggia 3 abilità dall'HANGAR: si usano con Q / E / R\n(o toccando gli slot) e si ricaricano col tempo.\nLe abilità extra raccolte vanno nello slot F: un solo uso."
-  },
-  {
-    emoji: '[[up]]',
-    title: 'POTENZIAMENTI',
-    body: 'Raccogli i nuclei P per potenziare l\'arma (livelli 1-6).\nI potenziamenti caduti si attivano subito.\nDopo ogni boss scegli 1 UPGRADE su 3 per tutta la partita.'
-  },
-  {
-    emoji: '[[trophy]]',
-    title: 'PUNTEGGIO',
-    body: 'Uccidi in fretta per far salire la CATENA (fino a x10).\nSfiora i proiettili (GRAZE) e raccogli le medaglie di fila.\nBarra piena: SPAZIO o tocca la barra per l\'OVERDRIVE x2!'
-  },
-  {
-    emoji: '[[gift]]',
-    title: 'REGALO DI BENVENUTO!',
-    body: 'Sei pronto a combattere!\nEcco il tuo pacchetto iniziale:',
-    reward: '[[coin]] 1.000 MONETE\n[[gem]] 10 GEMME'
-  }
-];
-
-let _tutorialSlide = 0;
-
-function initTutorialHandlers() {
-  document.getElementById('tutorial-next').addEventListener('click', () => {
-    if (_tutorialSlide < TUTORIAL_SLIDES.length - 1) {
-      _tutorialSlide++;
-      renderTutorialSlide();
-    } else {
-      completeTutorial();
-    }
-  });
-
-  document.getElementById('tutorial-prev').addEventListener('click', () => {
-    if (_tutorialSlide > 0) {
-      _tutorialSlide--;
-      renderTutorialSlide();
-    }
-  });
-
-  document.getElementById('tutorial-skip').addEventListener('click', completeTutorial);
-}
-
-function renderTutorialSlide() {
-  const slide = TUTORIAL_SLIDES[_tutorialSlide];
-  const area = document.getElementById('tutorial-slide-area');
-  const isLast = _tutorialSlide === TUTORIAL_SLIDES.length - 1;
-
-  area.innerHTML = `
-    <div class="tutorial-slide-emoji">${slide.emoji}</div>
-    <div class="tutorial-slide-title">${slide.title}</div>
-    <div class="tutorial-slide-body">${slide.body.replace(/\n/g, '<br>')}</div>
-    ${slide.reward ? `<div class="tutorial-slide-reward">${slide.reward.replace(/\n/g, '<br>')}</div>` : ''}
-  `;
-
-  // Update dots
-  const dotsEl = document.getElementById('tutorial-dots');
-  dotsEl.innerHTML = TUTORIAL_SLIDES.map((_, i) =>
-    `<div class="tutorial-dot ${i === _tutorialSlide ? 'active' : ''}"></div>`
-  ).join('');
-
-  // Update buttons
-  document.getElementById('tutorial-prev').style.visibility = _tutorialSlide === 0 ? 'hidden' : '';
-  const nextBtn = document.getElementById('tutorial-next');
-  nextBtn.textContent = isLast ? 'RISCATTA [[star]]' : 'AVANTI [[play]]';
-  nextBtn.className = isLast ? 'btn btn-yellow tutorial-nav-btn' : 'btn btn-cyan tutorial-nav-btn';
-}
-
-async function completeTutorial() {
-  document.getElementById('tutorial-overlay').classList.add('hidden');
-
-  const key = `gs_tutorial_done_${getNickname()}`;
-  localStorage.setItem(key, '1');
-
-  const res = await apiFetch('/game/claim-tutorial-reward', { method: 'POST', body: '{}' });
-  if (res.success) {
-    if (_profileData) {
-      _profileData.achievements = _profileData.achievements || [];
-      if (!_profileData.achievements.some(a => a.achievement_id === 'tutorial_done')) {
-        _profileData.achievements.push({ achievement_id: 'tutorial_done', unlocked_at: new Date().toISOString() });
-      }
-    }
-    updateCurrency();
-    await arcadeAlert('[[burst]] PACCHETTO INIZIALE RICEVUTO!\n[[coin]] +1.000 MONETE\n[[gem]] +10 GEMME\n\nBuon volo, pilota!');
-  }
-
-  if (window.maybeShowSeasonIntro) await window.maybeShowSeasonIntro();
-}
-
-// Returns true when the tutorial was shown.
-async function maybeShowTutorial() {
-  const key = `gs_tutorial_done_${getNickname()}`;
-  if (localStorage.getItem(key)) return false;
-
-  let profile = _profileData;
-  if (!profile || !Array.isArray(profile.achievements)) {
-    const res = await apiFetch('/game/profile');
-    if (res.success) {
-      profile = res.data;
-      _profileData = res.data;
-    }
-  }
-
-  const alreadyCompleted = (profile?.achievements || []).some(a => a.achievement_id === 'tutorial_done');
-  if (alreadyCompleted) {
-    localStorage.setItem(key, '1');
-    return false;
-  }
-
-  _tutorialSlide = 0;
-  renderTutorialSlide();
-  document.getElementById('tutorial-overlay').classList.remove('hidden');
-  return true;
-}
-
 // Everything that greets a player right after they reach the menu. The two
-// overlays must not stack: a brand-new pilot does the tutorial first and meets
-// the season straight after claiming the welcome gift.
+// overlays must not stack: a brand-new pilot does the tutorial first (tutorial.js)
+// and meets the season when it is over.
 async function runWelcomeFlow() {
   await maybeShowTermsNotice();
-  const tutorialShown = await maybeShowTutorial();
-  if (tutorialShown) return;
+  await Tutorial.maybeRun();
   const introShown = window.maybeShowSeasonIntro ? await window.maybeShowSeasonIntro() : false;
   // A waiting gift pops when the intro is closed (or right away without it)
   if (!introShown && window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
@@ -22722,6 +22618,571 @@ window.showSeasonIntro       = showSeasonIntro;
 
 </script>
   <script>
+// ===== TUTORIAL =====
+// What a brand-new pilot meets on the very first sign-in, in three parts:
+//   1. a training flight (TutorialGame): move, shoot, dodge, four creatures,
+//      weapon cores, abilities, Overdrive. Nobody dies, nothing is saved;
+//   2. the welcome gift (POST /game/claim-tutorial-reward, once per account);
+//   3. a guided tour on the real screens (Tour): open the first crate with the
+//      gems of the gift, equip the ability, how stars and mastery raise it.
+// Every part can be skipped; Settings → RIVEDI IL TUTORIAL starts it again
+// (no second gift: the server decides).
+
+const TUT_TOUCH = () => typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE;
+const TUT_ABILITY = 'missile_salvo';     // lent for the ability lesson
+
+// One lesson: text (touch / PC), goal, enter() sets it up, update() says when
+// it is done; t.count of t.total is shown next to the goal (`kills`: by kills).
+const TUTORIAL_LESSONS = [
+  {
+    title: 'MUOVI LA NAVE',
+    touch: 'Trascina il dito dove vuoi sullo schermo: la nave lo segue.',
+    pc: 'Usa WASD o le frecce. Con SHIFT vai piano e sei più preciso.',
+    goal: 'Raggiungi i tre segnali',
+    enter(g, t) { t.beacons = [{ x: 110, y: 430 }, { x: 370, y: 370 }, { x: 240, y: 560 }]; t.total = 3; },
+    update(g, t) {
+      const p = g.gs.player, b = t.beacons[0];
+      if (b && Math.hypot(b.x - p.x, b.y - p.y) < 34) {
+        t.beacons.shift(); t.count++;
+        g.gs.particles.emit(b.x, b.y, 18, '#ffffff', { speed: 4, decay: 0.04 });
+        Sounds.powerup();
+      }
+      return !t.beacons.length;
+    }
+  },
+  {
+    title: 'SPARI DA SOLO',
+    text: 'I tuoi colpi verdi partono sempre da soli. Tu pensa a stare sotto il bersaglio.',
+    goal: 'Abbatti cinque creature', kills: true,
+    enter(g, t) {
+      t.total = 5;
+      [[90, 310], [165, 275], [240, 260], [315, 275], [390, 310]].forEach(([x, y], i) =>
+        g.gs.enemies.push(new Enemy('basic', x, -30 - i * 22, 1, { slot: { x, y }, entryDelay: 900 + i * 140 })));
+    },
+    update(g, t) { return t.count >= 5; }
+  },
+  {
+    title: 'SCHIVA I COLPI',
+    text: 'I colpi rossi fanno male, ma conta solo il punto al centro della nave. Passa nei buchi con piccoli movimenti. Qui le tue armi sono spente.',
+    goal: 'Schiva tre raffiche',
+    enter(g, t) {
+      t.total = 3; t.wait = 3200; t.volley = 0; t.holdFire = true; t.hitbox = true;
+      const e = new Enemy('medium', 240, -30, 1, { slot: { x: 240, y: 280 }, entryDelay: 600 });
+      g.gs.enemies.push(e); t.target = e;
+    },
+    update(g, t, dt) {
+      const gs = g.gs, p = gs.player, e = t.target;
+      t.wait -= dt;
+      if (t.wait > 0) return false;
+      if (t.volley && !t.hit) { t.count++; Sounds.powerup(); }
+      t.hit = false;
+      if (t.count >= 3 || t.volley >= 8) { gs.enemies = []; return true; }   // nobody gets stuck here
+      t.volley++; t.wait = 3000;
+      const a = Math.atan2(p.y - e.y, p.x - e.x);
+      for (const off of [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6]) {
+        gs.bullets.push(new Bullet(e.x, e.y + 12, Math.cos(a + off) * 3, Math.sin(a + off) * 3, 10, 'enemy', {}));
+      }
+      return false;
+    }
+  },
+  {
+    title: 'KAMIKAZE', creature: 'kamikaze',
+    text: 'Si ferma, gira su se stesso e poi si lancia contro di te. Aspetta lo scatto e spostati di lato.',
+    goal: 'Evitane o abbattine due', kills: true,
+    enter(g, t) { t.total = 2; [130, 350].forEach((x, i) => g.later(2400 + i * 2600, () => g.creature('kamikaze', x, 270))); },
+    update: (g, t) => g.lessonOver(t)
+  },
+  {
+    title: 'CECCHINO', creature: 'sniper',
+    text: 'La linea che ti segue è la sua mira. Quando smette di seguirti sta per sparare: esci dalla linea, poi colpiscilo.',
+    goal: 'Abbatti il cecchino', kills: true,
+    enter(g, t) { t.total = 1; g.later(2400, () => g.creature('sniper', 240, 275)); },
+    update: (g, t) => g.lessonOver(t)
+  },
+  {
+    title: 'DIVISORE', creature: 'splitter',
+    text: 'Quando lo distruggi si spezza in due pezzi più veloci. Resta sotto e finisci anche quelli.',
+    goal: 'Abbatti lui e i suoi pezzi', kills: true,
+    enter(g, t) { t.total = 3; g.later(2200, () => g.creature('splitter', 240)); },
+    update: (g, t) => g.lessonOver(t)
+  },
+  {
+    title: 'POTENZIA L\'ARMA',
+    text: 'Le creature lasciano cadere i nuclei P. Raccogline abbastanza e l\'arma sale di livello, fino al 6. Se perdi una vita scende di uno.',
+    goal: 'Raccogli il nucleo P',
+    enter(g, t) { t.total = 1; t.core = 1600; },
+    update(g, t, dt) {
+      const gs = g.gs, p = gs.player;
+      if (p.weaponLevel > t.weapon) { t.count = 1; return true; }
+      t.core -= dt;
+      if (t.core <= 0 && !gs.pickups.some(k => k.kind === 'core')) {
+        p.cores = p.coresForNext - 1;                       // this one levels it up
+        gs.pickups.push(new Pickup('core', Math.max(60, Math.min(420, 480 - p.x)), 230));
+        t.core = 1200;
+      }
+      return false;
+    }
+  },
+  {
+    title: 'USA UN\'ABILITÀ', mark: 'ability',
+    touch: 'Ti presto Missile Salvo. Tocca il primo slot in basso: poi si ricarica e la puoi riusare. In partita ne porti tre.',
+    pc: 'Ti presto Missile Salvo. Premi Q: poi si ricarica e la puoi riusare. In partita ne porti tre, su Q, E e R.',
+    goal: 'Lancia Missile Salvo',
+    enter(g, t) {
+      t.total = 1;
+      g.gs.abilitySlots[0] = g._makeSlot({ ...ABILITIES[TUT_ABILITY], level: 5 });
+      g.squad(1400);
+      t.used = g.gs.abilitiesUsed;
+    },
+    update(g, t, dt) {
+      if (!t.count && g.gs.abilitiesUsed > t.used) { t.count = 1; t.after = 2600; }
+      if (!t.count) { if (!g.gs.enemies.length) g.squad(0); return false; }
+      return (t.after -= dt) <= 0;
+    }
+  },
+  {
+    title: 'OVERDRIVE', mark: 'od',
+    touch: 'Abbattere creature e sfiorare i colpi riempie la barra. Quando è piena toccala: sei secondi di fuoco potenziato e punti doppi.',
+    pc: 'Abbattere creature e sfiorare i colpi riempie la barra. Quando è piena premi SPAZIO: sei secondi di fuoco potenziato e punti doppi.',
+    goal: 'Attiva l\'Overdrive',
+    enter(g, t) { t.total = 1; g.gs.od = 100; g.squad(600); },
+    update(g, t, dt) {
+      if (!t.count && g.gs.odTimer > 0) { t.count = 1; t.after = 4200; g.squad(0); }
+      if (!t.count) { g.gs.od = 100; if (!g.gs.enemies.length) g.squad(0); return false; }
+      return (t.after -= dt) <= 0;
+    }
+  }
+];
+
+class TutorialGame extends GalacticGame {
+  // Resolves 'done' (all lessons), 'skip' or 'left' (another screen opened)
+  play(look) {
+    const lo = look || {};
+    return new Promise(resolve => {
+      this._resolve = resolve;
+      // offline: no run id is asked and nothing is ever sent
+      this.start([null, null, null], [], null, lo.color || null, lo.trail || null, lo.stripes || null, lo.visual || null, { offline: true });
+    });
+  }
+
+  _end(outcome) {
+    const r = this._resolve;
+    this._resolve = null;
+    this._mark(null);
+    TutorialPanel.hide();
+    super.stop();
+    if (r) r(outcome);
+  }
+  stop() { if (this._resolve) this._end('left'); else super.stop(); }
+
+  // The base engine calls this once, from start()
+  _spawnWave() {
+    const gs = this.gs;
+    gs.halted = true;                    // no wave flow: the lessons drive the run
+    gs.waveAnnounce = 0;
+    gs.waveName = 'ADDESTRAMENTO';
+    gs.powerScale = gs.threatScale = 1;
+    gs.coreChance = 0;
+    this.lesson = -1;
+    this._nextLesson();
+  }
+
+  _nextLesson() {
+    const gs = this.gs, p = gs.player;
+    this.lesson++;
+    const L = TUTORIAL_LESSONS[this.lesson];
+    if (!L) { this._end('done'); return; }
+    gs.enemies = []; gs.spawnQueue = []; gs.boosters = [];
+    for (const b of gs.bullets) if (b.owner === 'enemy') b.dead = true;
+    p.hp = p.maxHp;
+    this.t = { count: 0, total: 1, spawned: 0, weapon: p.weaponLevel, doneIn: 0 };
+    L.enter(this, this.t);
+    this._mark(L.mark);
+    TutorialPanel.lesson(L, this.lesson, TUTORIAL_LESSONS.length);
+  }
+
+  later(ms, make) {
+    this.t.pending = (this.t.pending || 0) + 1;
+    this.gs.spawnQueue.push({ t: ms, make: () => { this.t.pending--; return make(); } });
+  }
+  creature(type, x, holdY) {
+    const e = new Enemy(type, x, -30, 1);
+    if (holdY) e.targetY = holdY;        // below the instruction panel
+    return e;
+  }
+  squad(delay) {
+    [[80, 330], [144, 292], [208, 270], [272, 270], [336, 292], [400, 330]].forEach(([x, y], i) =>
+      this.gs.enemies.push(new Enemy('basic', x, -30 - i * 16, 1, { slot: { x, y }, entryDelay: delay + i * 90 })));
+  }
+  lessonOver(t) { return !t.pending && !this.gs.enemies.length; }
+
+  _killEnemy(enemy, index) {
+    super._killEnemy(enemy, index);
+    if (TUTORIAL_LESSONS[this.lesson].kills) this.t.count++;
+    this.gs.boosters = [];               // no surprises while learning
+  }
+
+  _onPlayerHit(x, y) {
+    super._onPlayerHit(x, y);
+    this.t.hit = true;
+  }
+
+  // Training: the hull is refilled, no life is ever lost
+  _playerDeath() {
+    const gs = this.gs, p = gs.player;
+    p.hp = p.maxHp;
+    p.invulnTimer = 2000;
+    for (const b of gs.bullets) if (b.owner === 'enemy') b.dead = true;
+    gs.floaters.add(240, 420, 'IN PARTITA QUI PERDI UNA VITA', '#ffffff', 7, 1800);
+    Sounds.die();
+  }
+  _onGameOver() {}
+  _scheduleDives() {}
+
+  async _onSurrenderClick() {
+    const gs = this.gs;
+    if (!gs) return;
+    if (await arcadeConfirm('Vuoi saltare l\'addestramento? Lo ritrovi nelle impostazioni.', 'SALTA') && this.gs === gs) this._end('skip');
+  }
+
+  _update(dt, now) {
+    const gs = this.gs, t = this.t;
+    const p = gs.player;
+    if (t.holdFire) p.lastShot = now;     // the gun stays quiet while dodging
+    super._update(dt, now);
+    if (this.gs !== gs) return;
+    if (t.doneIn > 0) {
+      t.doneIn -= dt;
+      if (t.doneIn <= 0) this._nextLesson();
+      return;
+    }
+    const L = TUTORIAL_LESSONS[this.lesson];
+    if (L.update(this, t, dt)) {
+      t.count = Math.max(t.count, L.creature ? t.total : 0);
+      t.doneIn = 1100;
+      t.beacons = null;
+      this._mark(null);
+      Sounds.levelup();
+    }
+    TutorialPanel.status(Math.min(t.count, t.total), t.total, t.doneIn > 0);
+  }
+
+  // Which control the lesson is about: it pulses on the canvas HUD or, on wide
+  // PC screens, in the side panel (CSS)
+  _mark(what) {
+    this._marked = what || null;
+    document.body.classList.toggle('tut-ability', what === 'ability');
+    document.body.classList.toggle('tut-od', what === 'od');
+  }
+
+  _drawWorldExtras(ctx, now) {
+    const t = this.t;
+    if (!t) return;
+    if (t.hitbox) this.gs.player.showHitbox = true;
+    const b = t.beacons && t.beacons[0];
+    if (!b) return;
+    const r = 24 + Math.sin(now * 0.006) * 4;
+    ctx.save();
+    ctx.translate(Math.round(b.x), Math.round(b.y));
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.fillRect(r - 10, -r, 10, 3); ctx.fillRect(r - 3, -r, 3, 10); }
+    ctx.fillRect(-3, -3, 6, 6);
+    ctx.restore();
+  }
+
+  _renderAnnouncements(ctx, gs, now) {
+    super._renderAnnouncements(ctx, gs, now);
+    if (!this._marked || document.body.classList.contains('hud-wide')) return;
+    const H = hudSlotLayout(), a = 0.5 + Math.sin(now * 0.008) * 0.5;
+    const box = this._marked === 'ability' ? [H.x0, H.slotY, H.slotW, H.slotH] : [115, H.odY - 6, 250, 20];
+    const g = 4 + a * 4;
+    ctx.save();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.4 + a * 0.6;
+    ctx.strokeRect(box[0] - g, box[1] - g, box[2] + g * 2, box[3] + g * 2);
+    // an arrow dropping onto it
+    ctx.fillStyle = '#ffffff';
+    const ax = box[0] + box[2] / 2, ay = box[1] - 30 + a * 8;
+    for (let i = 0; i < 7; i++) ctx.fillRect(ax - (7 - i) * 2, ay + i * 2, (7 - i) * 4, 2);
+    ctx.restore();
+  }
+}
+let tutorialInstance = null;
+
+// ── Instruction panel over the training flight ───────────────────────────────
+const TutorialPanel = (() => {
+  const $ = id => document.getElementById(id);
+  let shown = '';
+
+  function place() {
+    const box = $('tutor-panel'), cv = $('gameCanvas');
+    if (!box || box.classList.contains('hidden')) return;
+    const r = cv.getBoundingClientRect(), w = box.parentElement.getBoundingClientRect();
+    // on tall phones there is free room above the playfield: use it
+    const free = r.top - w.top;
+    const width = Math.min(r.width - 12, 620);
+    box.style.width = `${width}px`;
+    box.style.left = `${r.left - w.left + (r.width - width) / 2}px`;
+    box.style.fontSize = `${Math.max(13, Math.min(22, width / 28))}px`;
+    box.style.top = `${Math.max(free + r.height * 0.09, 0)}px`;
+  }
+
+  function lesson(L, i, n) {
+    const box = $('tutor-panel');
+    box.classList.remove('hidden', 'is-done');
+    $('tutor-step').textContent = `${i + 1} di ${n}`;
+    $('tutor-title').textContent = L.title;
+    $('tutor-text').textContent = L.text || (TUT_TOUCH() ? L.touch : L.pc);
+    $('tutor-goal-text').textContent = L.goal;
+    const face = $('tutor-face');
+    if (L.creature) {
+      const e = new Enemy(L.creature, 24, 24, 1);
+      e.festive = false;
+      face.width = face.height = 48;
+      const c = face.getContext('2d');
+      c.clearRect(0, 0, 48, 48);
+      try { e.draw(c); } catch (err) {}
+    } else drawPortrait(face, 'irina');
+    shown = '';
+    place();
+  }
+  function status(count, total, done) {
+    const key = `${count}/${total}/${done}`;
+    if (key === shown) return;
+    shown = key;
+    $('tutor-count').textContent = total > 1 ? `${count}/${total}` : '';
+    $('tutor-panel').classList.toggle('is-done', done);
+  }
+  function hide() { const b = $('tutor-panel'); if (b) b.classList.add('hidden'); }
+  window.addEventListener('resize', () => setTimeout(place, 60));
+  return { lesson, status, hide, place };
+})();
+
+// ── Guided tour: a spotlight on the real controls ────────────────────────────
+const Tour = (() => {
+  const $ = id => document.getElementById(id);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let active = null;      // cancels the running step
+
+  async function find(target, ms = 6000) {
+    const until = Date.now() + ms;
+    for (;;) {
+      const el = typeof target === 'function' ? target() : document.querySelector(target);
+      if (el && el.getBoundingClientRect().width > 0) return el;
+      if (Date.now() > until) return null;
+      await wait(100);
+    }
+  }
+
+  // Lights up `target`. `press` = the player has to press it (or something in
+  // it); otherwise AVANTI goes on. Resolves false when the tour is skipped.
+  async function step(target, title, html, press, last) {
+    const el = await find(target);
+    if (!el) return true;                 // the screen changed shape: carry on
+    el.scrollIntoView({ block: 'center' });
+    const layer = $('tour');
+    $('tour-title').textContent = title;
+    $('tour-text').innerHTML = html;
+    $('tour-next').classList.toggle('hidden', !!press);
+    $('tour-next').textContent = last ? 'FATTO' : 'AVANTI';
+    $('tour-skip').classList.toggle('hidden', !!last);
+    drawPortrait($('tour-face'), 'irina');
+    layer.classList.remove('hidden');
+    layer.classList.toggle('is-press', !!press);
+    return new Promise(resolve => {
+      let raf = 0, over = false;
+      const end = ok => {
+        if (over) return; over = true;
+        cancelAnimationFrame(raf);
+        el.removeEventListener('click', onEl, true);
+        $('tour-next').onclick = $('tour-skip').onclick = null;
+        layer.classList.add('hidden');
+        active = null;
+        resolve(ok);
+      };
+      const onEl = () => setTimeout(() => end(true), 0);
+      const follow = () => {
+        raf = requestAnimationFrame(follow);
+        if (!el.isConnected) { end(true); return; }
+        const r = el.getBoundingClientRect(), pad = 6, W = innerWidth, H = innerHeight;
+        const x0 = Math.max(0, r.left - pad), y0 = Math.max(0, r.top - pad);
+        const x1 = Math.min(W, r.right + pad), y1 = Math.min(H, r.bottom + pad);
+        const put = (id, l, t, w, h) => { const s = $(id).style; s.left = `${l}px`; s.top = `${t}px`; s.width = `${Math.max(0, w)}px`; s.height = `${Math.max(0, h)}px`; };
+        put('tour-t', 0, 0, W, y0); put('tour-b', 0, y1, W, H - y1);
+        put('tour-l', 0, y0, x0, y1 - y0); put('tour-r', x1, y0, W - x1, y1 - y0);
+        put('tour-hole', x0, y0, x1 - x0, y1 - y0);
+        // the words go where there is more room
+        const box = $('tour-box'), bh = box.offsetHeight, bw = box.offsetWidth;
+        const below = H - y1, top = below > bh + 18 || below >= y0 ? Math.min(y1 + 14, H - bh - 10) : Math.max(10, y0 - bh - 14);
+        box.style.top = `${top}px`;
+        box.style.left = `${Math.max(10, Math.min(W - bw - 10, (x0 + x1) / 2 - bw / 2))}px`;
+      };
+      if (press) el.addEventListener('click', onEl, true);
+      $('tour-next').onclick = () => end(true);
+      $('tour-skip').onclick = () => end(false);
+      active = () => end(false);
+      follow();
+    });
+  }
+
+  const profile = async () => {
+    const res = await apiFetch('/game/profile');
+    if (res.success) _profileData = res.data;
+    return _profileData || {};
+  };
+  const closePopups = () => ['ability-info-overlay', 'slot-select-overlay'].forEach(id => $(id).classList.add('hidden'));
+
+  async function firstCrate(p) {
+    showCrateShop();
+    document.querySelector('.crate-card[data-crate="mystery"]').click();
+    await wait(400);
+    const free = Number(p.free_mystery_crates || 0) > 0;
+    if (!await step('#open-crate-btn', 'La tua prima cassa',
+      free ? 'Le abilità si trovano nelle casse. Questa è gratis: aprila.' : 'Le abilità si trovano nelle casse. Aprine una con le 10 [[gem]] che hai appena ricevuto.', true)) return false;
+    // the button is off while the crate opens and its scene plays
+    await wait(300);
+    const until = Date.now() + 120000;
+    while (Date.now() < until && ($('open-crate-btn').disabled || document.querySelector('.lunar-stage'))) await wait(150);
+    return true;
+  }
+
+  async function equip(p) {
+    const id = p.abilities[0].ability_id, a = ABILITIES[id];
+    const card = () => [...document.querySelectorAll('#ability-grid .ability-card:not(.locked)')]
+      .find(c => c.querySelector('.ability-name')?.textContent === a.name);
+    showCollection();
+    await find(card);
+    if (!getLoadout().includes(id)) {
+      if (!await step(card, 'Monta l\'abilità', `Questo è l'Hangar. ${escapeHtml(a.name)} è tua: toccala.`, true)) return false;
+      if (!await step('#ability-info-equip', 'Monta l\'abilità', 'Qui leggi cosa fa e quanto ci mette a ricaricarsi. Premi EQUIPAGGIA.', true)) return false;
+      if (!await step('#slot-select-overlay .slot-buttons', 'Scegli lo slot',
+        TUT_TOUCH() ? 'Sono i tre tasti che tocchi in partita. Per ora va bene il primo.' : 'Sono i tre tasti che premi in partita: Q, E e R. Per ora va bene il primo.', true)) return false;
+    }
+    if (!await step('#hangar-bay', 'Pronta al decollo', 'Qui vedi cosa porti in partita: tre abilità e l\'aura della nave.', false)) return false;
+    return step(card, 'Potenziala',
+      '<b>Stelle:</b> trova altre copie nelle casse.<br><b>Maestria:</b> usala in partita. Quando la barra è piena, confermi il livello con le monete [[coin]] da questa carta.<br>Stelle e maestria insieme fanno il livello, fino a 10.', false);
+  }
+
+  async function run() {
+    let p = await profile(), ok = true;
+    if (!(p.abilities || []).length && (Number(p.free_mystery_crates || 0) > 0 || (p.gems || 0) >= 10)) {
+      ok = await firstCrate(p);
+      if (ok) p = await profile();
+    }
+    if (ok && (p.abilities || []).length) ok = await equip(p);
+    closePopups();
+    showMainMenu();
+    if (ok) await step('#btn-play', 'Tocca a te', 'Ogni 5 wave arriva un boss. Battilo e scegli 1 upgrade su 3, che dura per tutta la partita. Buon volo, pilota!', false, true);
+  }
+
+  return { run, active: () => !!active, cancel: () => active && active() };
+})();
+
+// ── The whole flow ───────────────────────────────────────────────────────────
+const Tutorial = (() => {
+  const $ = id => document.getElementById(id);
+  const doneKey = () => `gs_tutorial_done_${getNickname()}`;
+  const tourKey = () => `gs_tour_${getNickname()}`;      // training done, tour still to do
+  const store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+  const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  let running = false;
+
+  // Resolves true on the main button, false on the other
+  function card({ title, html, yes, no }) {
+    $('tutorial-title').textContent = title;
+    $('tutorial-body').innerHTML = html;
+    $('tutorial-yes').textContent = yes;
+    $('tutorial-no').textContent = no || '';
+    $('tutorial-no').classList.toggle('hidden', !no);
+    drawPortrait($('tutorial-face'), 'irina');
+    $('tutorial-overlay').classList.remove('hidden');
+    return new Promise(resolve => {
+      const end = v => { $('tutorial-overlay').classList.add('hidden'); resolve(v); };
+      $('tutorial-yes').onclick = () => end(true);
+      $('tutorial-no').onclick = () => end(false);
+    });
+  }
+
+  async function claimGift() {
+    const res = await apiFetch('/game/claim-tutorial-reward', { method: 'POST', body: '{}' });
+    if (!res.success) return false;
+    if (_profileData) {
+      _profileData.achievements = _profileData.achievements || [];
+      if (!_profileData.achievements.some(a => a.achievement_id === 'tutorial_done')) {
+        _profileData.achievements.push({ achievement_id: 'tutorial_done', unlocked_at: new Date().toISOString() });
+      }
+    }
+    updateCurrency();
+    return true;
+  }
+  const GIFT = '<div class="tutorial-gift">[[coin]] 1.000 monete<br>[[gem]] 10 gemme</div>';
+
+  async function tour() {
+    await Tour.run();
+    store(tourKey(), null);
+  }
+
+  async function run() {
+    if (running) return;
+    running = true;
+    try {
+      const start = await card({
+        title: 'Benvenuto, pilota!',
+        html: 'Sono la comandante Irina Sol, Base Lunare Selene. Prima di mandarti là fuori facciamo un volo di prova: due minuti e sai fare tutto.',
+        yes: 'INIZIA', no: 'SALTA IL TUTORIAL'
+      });
+      let outcome = 'skip';
+      if (start) {
+        const skin = _profileData?.equipped_skin || 'default';
+        if (!tutorialInstance) tutorialInstance = new TutorialGame();
+        showScreen('game');
+        tutorialInstance._resizeCanvas();
+        outcome = await tutorialInstance.play({
+          color: SKINS[skin]?.color || null, trail: getEquippedSkinTrail(skin),
+          stripes: getEquippedSkinStripes(skin), visual: getSkinVisual(skin)
+        });
+        if (outcome === 'left') return;   // e.g. signed out: it starts over next time
+      }
+      showMainMenu();
+      store(doneKey(), '1');
+      const gift = await claimGift();
+      if (!start) {
+        if (gift) await card({ title: 'Come vuoi tu', html: `Se cambi idea trovi il tutorial nelle impostazioni. Questo è il tuo pacchetto iniziale:${GIFT}`, yes: 'GRAZIE' });
+        return;
+      }
+      store(tourKey(), '1');
+      const more = await card({
+        title: outcome === 'done' ? 'Ottimo volo!' : 'Va bene così',
+        html: (gift ? `Questo è il tuo pacchetto iniziale:${GIFT}` : '') + 'Adesso ti mostro come montare le abilità sulla nave e come potenziarle.',
+        yes: 'ANDIAMO', no: 'FACCIO DA SOLO'
+      });
+      if (more) await tour(); else store(tourKey(), null);
+    } finally { running = false; }
+  }
+
+  // First sign-in ever of this account? Returns true when something was shown.
+  async function maybeRun() {
+    if (read(tourKey())) { await tour(); return true; }    // left halfway
+    if (read(doneKey())) return false;
+    let p = _profileData;
+    if (!p || !Array.isArray(p.achievements)) {
+      const res = await apiFetch('/game/profile');
+      if (!res.success) return false;                       // don't guess: ask again next time
+      p = _profileData = res.data;
+    }
+    if (p.achievements.some(a => a.achievement_id === 'tutorial_done')) { store(doneKey(), '1'); return false; }
+    await run();
+    return true;
+  }
+
+  function init() {
+    $('btn-tutorial')?.addEventListener('click', () => { $('settings-overlay').classList.add('hidden'); run(); });
+    $('tutor-skip')?.addEventListener('click', () => { if (tutorialInstance) tutorialInstance._onSurrenderClick(); });
+  }
+  return { init, run, maybeRun, running: () => running };
+})();
+
+</script>
+  <script>
 // Arcade main menu: attract-mode loop behind the menu, keyboard/gamepad-style
 // navigation with a blinking cursor, and the HI-SCORE / top-5 table.
 // Only runs while #screen-menu is the active screen.
@@ -23150,6 +23611,7 @@ function showScreen(name) {
     if (gameInstance) gameInstance.stop();
     if (typeof campaignInstance !== 'undefined' && campaignInstance) campaignInstance.stop();
     if (typeof dailyInstance !== 'undefined' && dailyInstance) dailyInstance.stop();
+    if (typeof tutorialInstance !== 'undefined' && tutorialInstance) tutorialInstance.stop();
   }
 }
 
@@ -23323,7 +23785,7 @@ async function init() {
   initSkinHandlers();
   initSkinFilterHandlers();
   initSettingsHandlers();
-  initTutorialHandlers();
+  Tutorial.init();
   initWheelHandlers();
   initAbilityInfoHandlers();
   initPassHandlers();
@@ -23552,7 +24014,8 @@ if (document.readyState === 'loading') {
       typeof campaignInstance !== 'undefined' ? campaignInstance : null,
       typeof dailyInstance !== 'undefined' ? dailyInstance : null,
       typeof raidInstance !== 'undefined' ? raidInstance : null,
-      typeof challengeInstance !== 'undefined' ? challengeInstance : null
+      typeof challengeInstance !== 'undefined' ? challengeInstance : null,
+      typeof tutorialInstance !== 'undefined' ? tutorialInstance : null
     ];
     return list.find(g => g && g.gs) || null;
   }
@@ -23616,6 +24079,7 @@ if (document.readyState === 'loading') {
       if (!gs.perkChoice) run._pauseToggle();
       return;
     }
+    if (typeof Tour !== 'undefined' && Tour.active()) { Tour.cancel(); return; } // ends the guided tour
     if (closePopup()) return;
 
     const screen = activeScreen();
