@@ -320,6 +320,12 @@
             </ul>
           </div>
           <div class="patchnotes-section">
+            <div class="patchnotes-section-title">TUTORIAL</div>
+            <ul>
+              <li>Chi inizia fa un volo di prova con la comandante Irina, poi apre la prima cassa e monta la prima abilità. Lo rivedi quando vuoi dalle impostazioni</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
             <div class="patchnotes-section-title">SET 1 · 2 · 3</div>
             <ul>
               <li>Nell'HANGAR salvi fino a 3 set con aura e abilità Q/E/R e li cambi con un tocco</li>
@@ -512,6 +518,14 @@
           </div>
         </aside>
         <canvas id="gameCanvas" width="480" height="700"></canvas>
+        <div class="tutor-panel hidden" id="tutor-panel" aria-live="polite">
+          <canvas class="cmp-face" id="tutor-face" aria-hidden="true"></canvas>
+          <div class="tutor-words">
+            <div class="tutor-head"><b id="tutor-title"></b><span id="tutor-step"></span><button id="tutor-skip" type="button">SALTA</button></div>
+            <p id="tutor-text"></p>
+            <div class="tutor-goal"><i class="tutor-check">[[check]]</i><span id="tutor-goal-text"></span><b id="tutor-count"></b></div>
+          </div>
+        </div>
         <div class="gameover-actions hidden" id="gameover-actions">
           <button class="btn btn-cyan btn-small" id="go-share" type="button">[[share]] CONDIVIDI E SFIDA</button>
           <button class="btn btn-primary btn-small hidden" id="go-save" type="button">SALVA I PROGRESSI</button>
@@ -861,11 +875,11 @@
     <!-- Ability Slot Selection Overlay -->
     <div id="slot-select-overlay" class="overlay hidden">
       <div class="overlay-box">
-        <h3>ASSIGN TO SLOT</h3>
+        <h3>SCEGLI LO SLOT</h3>
         <div class="slot-buttons">
           <button class="btn btn-cyan" data-slot="0">SLOT Q</button>
-          <button class="btn btn-purple" data-slot="1">SLOT W</button>
-          <button class="btn btn-yellow" data-slot="2">SLOT E</button>
+          <button class="btn btn-purple" data-slot="1">SLOT E</button>
+          <button class="btn btn-yellow" data-slot="2">SLOT R</button>
         </div>
         <button class="btn btn-ghost" id="slot-cancel">ANNULLA</button>
       </div>
@@ -891,6 +905,7 @@
         <label class="settings-check"><input type="checkbox" id="settings-hitbox"> Mostra sempre il punto d'impatto</label>
         <label class="settings-check" id="settings-fullscreen-row"><input type="checkbox" id="settings-fullscreen"> Schermo intero quando inizi una partita (PC)</label>
         <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
+        <button class="btn btn-ghost btn-small" id="btn-tutorial">RIVEDI IL TUTORIAL</button>
         <div class="settings-section-title hidden" id="settings-app-title">APP</div>
         <button class="btn btn-cyan btn-small hidden" id="btn-install-app">[[phone]] INSTALLA L'APP</button>
         <div class="settings-section-title">ACCOUNT</div>
@@ -924,18 +939,31 @@
       </div>
     </div>
 
-    <!-- Tutorial Overlay -->
+    <!-- Tutorial (tutorial.js): Irina's cards, and the spotlight of the guided tour -->
     <div id="tutorial-overlay" class="overlay hidden">
-      <div class="tutorial-box">
-        <div class="tutorial-slide-area" id="tutorial-slide-area">
-          <!-- slides injected by JS -->
+      <div class="tutorial-box" role="dialog" aria-labelledby="tutorial-title">
+        <div class="tutorial-head">
+          <canvas class="cmp-face" id="tutorial-face" aria-hidden="true"></canvas>
+          <h3 id="tutorial-title"></h3>
         </div>
-        <div class="tutorial-dots" id="tutorial-dots"></div>
-        <div class="tutorial-nav">
-          <button class="btn btn-ghost tutorial-nav-btn" id="tutorial-prev">[[back]] INDIETRO</button>
-          <button class="btn btn-cyan tutorial-nav-btn" id="tutorial-next">AVANTI [[play]]</button>
+        <div class="tutorial-body" id="tutorial-body"></div>
+        <button class="btn btn-primary" id="tutorial-yes" type="button"></button>
+        <button class="btn btn-ghost btn-small" id="tutorial-no" type="button"></button>
+      </div>
+    </div>
+    <div id="tour" class="tour hidden">
+      <i id="tour-t"></i><i id="tour-b"></i><i id="tour-l"></i><i id="tour-r"></i>
+      <div id="tour-hole"></div>
+      <div id="tour-box" role="dialog" aria-labelledby="tour-title">
+        <canvas class="cmp-face" id="tour-face" aria-hidden="true"></canvas>
+        <div class="tour-words">
+          <h3 id="tour-title"></h3>
+          <p id="tour-text"></p>
+          <div class="tour-btns">
+            <button class="btn btn-ghost btn-small" id="tour-skip" type="button">SALTA</button>
+            <button class="btn btn-primary btn-small" id="tour-next" type="button">AVANTI</button>
+          </div>
         </div>
-        <button class="btn btn-ghost tutorial-skip" id="tutorial-skip">SALTA</button>
       </div>
     </div>
 
@@ -1187,6 +1215,7 @@
   <script src="/js/pilot.js"></script>
   <script src="/js/season_show.js"></script>
   <script src="/js/season_pass.js"></script>
+  <script src="/js/tutorial.js"></script>
   <script src="/js/arcade_menu.js"></script>
   <script src="/js/main.js"></script>
   <script src="/js/hub.js"></script>

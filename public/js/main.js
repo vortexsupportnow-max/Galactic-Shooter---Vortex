@@ -19,6 +19,7 @@ function showScreen(name) {
     if (gameInstance) gameInstance.stop();
     if (typeof campaignInstance !== 'undefined' && campaignInstance) campaignInstance.stop();
     if (typeof dailyInstance !== 'undefined' && dailyInstance) dailyInstance.stop();
+    if (typeof tutorialInstance !== 'undefined' && tutorialInstance) tutorialInstance.stop();
   }
 }
 
@@ -169,7 +170,7 @@ async function init() {
   initSkinHandlers();
   initSkinFilterHandlers();
   initSettingsHandlers();
-  initTutorialHandlers();
+  Tutorial.init();
   initWheelHandlers();
   initAbilityInfoHandlers();
   initPassHandlers();
