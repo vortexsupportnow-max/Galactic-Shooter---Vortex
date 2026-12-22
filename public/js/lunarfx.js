@@ -7,14 +7,13 @@
 //     the geode falls on the Moon; three blows break it, and the light leaking
 //     from the cracks climbs the rarity ladder; it splits and the prizes fly out
 //   SlingshotLaunch.play({ craters, landOn })       the daily spin
-//     pull the meteorite back and let go: it orbits the moon and lands in the
-//     prize crater the server picked
+//     pull the meteorite back and let go: it swings behind the Moon and hops
+//     from crater to crater into the one the server picked
 //
 // Both resolve their promise when the player closes the scene. A SALTA button
 // jumps straight to the result.
 
 const LunarStage = (function () {
-  const FONT = px => gameFont(px);
   const INK = '#07080b';
 
   function open(title) {
@@ -40,38 +39,46 @@ const LunarStage = (function () {
     return st;
   }
 
-  function text(ctx, s, x, y, px, col, a = 1, glow = null, align = 'center') {
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.font = FONT(px);
-    ctx.textAlign = align;
-    ctx.fillStyle = INK;
-    ctx.fillText(s, x + 2, y + 2);
-    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 14; }
-    ctx.fillStyle = col;
-    ctx.fillText(s, x, y);
-    ctx.restore();
-  }
-
-  // word-wrapped centred text, returns the y after the last line
-  function wrap(ctx, s, x, y, px, col, maxW, lh) {
-    ctx.font = FONT(px);
-    const words = String(s).split(' ');
-    let line = '';
-    for (const w of words) {
-      const t = line ? line + ' ' + w : w;
-      if (ctx.measureText(t).width > maxW && line) { text(ctx, line, x, y, px, col); y += lh; line = w; } else line = t;
+  // type is set in screen pixels, over the art; both return the y of the next line
+  function lines(ctx, text, maxW) {
+    const out = [''];
+    for (const w of String(text).split(' ')) {
+      const n = out.length - 1, next = out[n] ? `${out[n]} ${w}` : w;
+      if (maxW && out[n] && ctx.measureText(next).width > maxW) out.push(w); else out[n] = next;
     }
-    if (line) { text(ctx, line, x, y, px, col); y += lh; }
-    return y;
+    return out;
+  }
+  function type(ctx, font, text, x, y, step, edge, col, a, maxW) {
+    ctx.save();
+    ctx.globalAlpha = cl(a); ctx.font = font; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.lineWidth = edge; ctx.strokeStyle = INK; ctx.fillStyle = col;
+    const all = lines(ctx, text, maxW);
+    all.forEach((l, i) => { ctx.strokeText(l, x, y + i * step); ctx.fillText(l, x, y + i * step); });
+    ctx.restore();
+    return y + all.length * step;
+  }
+  const label = (ctx, text, x, y, px, col, a = 1, maxW = 0) =>
+    type(ctx, `800 ${px}px "Sofia Sans Extra Condensed", Impact, sans-serif`, text, x, y, px * 0.95, px * 0.3, col, a, maxW);
+  const small = (ctx, text, x, y, px, col, a = 1, maxW = 0) =>
+    type(ctx, `400 ${px}px B612, Verdana, sans-serif`, text, x, y, px * 1.45, 4, col, a, maxW);
+  const sentence = str => { const x = String(str || '').toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+
+  // hard-edged rays out of (x, y), drawn behind or in front of the rock
+  function rays(ctx, t, x, y, n, len, w, col, a) {
+    if (a <= 0) return;
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = col;
+    for (let i = 0; i < n; i++) {
+      const an = i / n * 6.283 + t * (i % 2 ? 0.16 : -0.11) + i * 1.7, l = len * (0.65 + 0.35 * Math.sin(t * 2.3 + i * 2.1)), d = w * (0.6 + 0.4 * Math.sin(i * 5.3));
+      ctx.globalAlpha = a * (0.10 + 0.08 * (i % 3));
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an - d) * l, Math.sin(an - d) * l); ctx.lineTo(Math.cos(an + d) * l, Math.sin(an + d) * l); ctx.fill();
+    }
+    ctx.restore();
   }
 
   const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ease = t => 1 - Math.pow(1 - cl(t), 3);
   const lerp = (a, b, t) => a + (b - a) * t;
-  // big screens draw the scene larger (it is laid out for a phone)
-  const zoom = st => Math.max(1, Math.min(3, Math.min(st.W / 420, st.H / 640)));
-  return { open, text, wrap, cl, ease, lerp, zoom, FONT, INK };
+  return { open, label, small, sentence, rays, cl, ease, lerp };
 })();
 
 // ── Props (baked strips, see art/props.py) ──────────────────────────────────
@@ -96,7 +103,16 @@ const LunarArt = (function () {
       return c;
     });
   }
-  return { geode: accent => geodeFrames(accent)[0], geodeFrames, halves, moon: () => body('globe', 152, 1), meteor: () => body('meteor0', 42, 1) };
+  return { geode: accent => geodeFrames(accent)[0], geodeFrames, halves, moon: () => body('globe', 152, 1), meteor: () => body('meteor0', 42, 1),
+    // the loaded sling, for the dialog
+    sling: () => keep('sling', () => {
+      const c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = 120; c.height = 92;
+      SpriteBook.draw(x, 'sling', 0, 60, 46);
+      for (let i = -39; i <= 39; i++) { x.fillStyle = i < 0 ? '#e6d3a0' : '#c8a967'; x.fillRect(60 + i, Math.round(10 + 21 * (1 - (i / 39) ** 2)), 1, 2); }
+      SpriteBook.draw(x, 'tumble', 0, 60, 17, 0.8);
+      return c;
+    }) };
 })();
 
 // ── Crate opening ───────────────────────────────────────────────────────────
@@ -178,17 +194,10 @@ const GeodeOpening = (function () {
       st.skip.textContent = 'Salta';
       st.skip.addEventListener('click', skip);
 
-      // hard-edged rays out of (x, y), drawn behind or in front of the rock
-      function rays(x, y, n, len, w, col, a) {
-        if (a <= 0) return;
-        ctx.save(); ctx.translate(x, y); ctx.fillStyle = col;
-        for (let i = 0; i < n; i++) {
-          const an = i / n * 6.283 + t * (i % 2 ? 0.16 : -0.11) + i * 1.7, l = len * (0.65 + 0.35 * Math.sin(t * 2.3 + i * 2.1)), d = w * (0.6 + 0.4 * Math.sin(i * 5.3));
-          ctx.globalAlpha = a * (0.10 + 0.08 * (i % 3));
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an - d) * l, Math.sin(an - d) * l); ctx.lineTo(Math.cos(an + d) * l, Math.sin(an + d) * l); ctx.fill();
-        }
-        ctx.restore();
-      }
+      const rays = (...a) => S.rays(ctx, t, ...a);
+      const label = (...a) => S.label(ctx, ...a);
+      const small = (...a) => S.small(ctx, ...a);
+      const sentence = S.sentence;
 
       function put(im, x, y, sx = 1, sy = 1, rot = 0) {
         ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (rot) ctx.rotate(rot); ctx.scale(sx, sy);
@@ -201,30 +210,6 @@ const GeodeOpening = (function () {
         const ground = Math.round(H * 0.70);
         return { s, W, H, ground, x: Math.round(W / 2), y: ground - 36 };
       }
-
-      // type is set in screen pixels, over the art
-      function label(text, x, y, px, col, a = 1, maxW = 0) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, a));
-        ctx.font = `800 ${px}px "Sofia Sans Extra Condensed", Impact, sans-serif`;
-        ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-        const lines = [''];
-        for (const w of String(text).split(' ')) {
-          const n = lines.length - 1, next = lines[n] ? `${lines[n]} ${w}` : w;
-          if (maxW && lines[n] && ctx.measureText(next).width > maxW) lines.push(w); else lines[n] = next;
-        }
-        lines.forEach((l, i) => {
-          ctx.lineWidth = px * 0.3; ctx.strokeStyle = '#07080b'; ctx.strokeText(l, x, y + i * px * 0.95);
-          ctx.fillStyle = col; ctx.fillText(l, x, y + i * px * 0.95);
-        });
-        ctx.restore();
-        return y + lines.length * px * 0.95;
-      }
-      const small = (text, x, y, px, col, a = 1) => {
-        ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.font = `400 ${px}px B612, Verdana, sans-serif`; ctx.textAlign = 'center';
-        ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = '#07080b'; ctx.strokeText(text, x, y); ctx.fillStyle = col; ctx.fillText(text, x, y); ctx.restore();
-      };
-      const sentence = str => { const x = String(str || '').toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
 
       function frame(now) {
         raf = requestAnimationFrame(frame);
@@ -345,204 +330,307 @@ const GeodeOpening = (function () {
   return { play };
 })();
 
-// ── Fionda lunare (replaces the wheel) ──────────────────────────────────────
+// ── Fionda lunare: the daily spin ───────────────────────────────────────────
+// One continuous shot around the Moon: the sling on the ground, the climb with
+// the camera pulling back, the swing behind the globe, then low-gravity hops
+// from crater to crater until the one the server picked.
 const SlingshotLaunch = (function () {
   const S = LunarStage;
+  const R = 380;                                   // radius of the globe strip = world unit
+  const GROUND = -366, SLING = GROUND - 38;        // the sling stands on the north pole
+  const REST = SLING - 30, PULL = 36;              // cradle height and how far it can be drawn
+  const tip = k => ({ x: 41 - 10 * k, y: SLING - 36 + 15 * k });   // same formula as art/props.py
+  const CLIMB = 0.62, SWING = 1.95, TURN = 3.5 * Math.PI;           // one lap and three quarters
+  const TEETER = 0.42;                             // the pause on the edge before the last hop
+  const smooth = v => { v = S.cl(v); return v * v * (3 - 2 * v); };
+  const rnd = (a, b) => a + Math.random() * (b - a);
 
-  const title1 = x => { const v = String(x || '').toLowerCase(); return v.charAt(0).toUpperCase() + v.slice(1); };
-
-  // craters: [{ label, color, icon }] around the moon (8); landOn: index
+  // craters: [{ label, color, icon }], clockwise from the top; landOn: index;
+  // result: { title, body, meta, color, art } (art = canvas, else the crater's icon)
   function play({ title = 'FIONDA LUNARE', craters = [], landOn = 0, result = null }) {
     return new Promise(resolve => {
-      const st = S.open(title);
-      const { ctx } = st;
-      const lowfx = !!(window.gameSettings && window.gameSettings.lowfx);
-      const moon = LunarArt.moon(), met = LunarArt.meteor();
-      let seed = 21;
-      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      const stars = Array.from({ length: 200 }, () => ({ fx: rnd(), fy: rnd(), s: rnd() < 0.1 ? 2 : 1, a: 0.2 + rnd() * 0.7, c: rnd() < 0.15 ? '#a9cdd3' : '#dbd2c1', p: rnd() * 6 }));
-      let state = 'aim', t = 0, last = performance.now(), raf = 0, done = false;
-      let pull = null, drag = null, flyAt = 0, landAt = 0, trail = [];
-      const n = craters.length || 8;
+      const st = S.open(title), { ctx } = st;
+      const calm = matchMedia('(prefers-reduced-motion:reduce)').matches || !!(window.gameSettings && window.gameSettings.lowfx);
+      const n = craters.length, win = craters[landOn] || {}, col = (result && result.color) || win.color || '#d8bb7c';
+      const spots = craters.map((c, i) => {        // a ring on the near side, not too regular
+        const a = i / n * Math.PI * 2 - Math.PI / 2 + Math.sin(i * 2.7) * 0.07, r = R * (0.63 + Math.sin(i * 4.1) * 0.035);
+        return { x: Math.cos(a) * r, y: Math.sin(a) * r, lit: -9 };
+      });
+      const stars = Array.from({ length: 170 }, (_, i) => [Math.random(), Math.random(), i % 9 === 0]);
 
-      const geom = () => {
-        const k = LunarStage.zoom(st), W = st.W / k, H = st.H / k;
-        const cx = W / 2, cy = H * 0.35, R = Math.min(W * 0.39, 190);
-        const rest = { x: cx, y: H * 0.72 };
-        return { W, H, cx, cy, R, ry: R * 0.72, rest };
-      };
-      const craterPos = (i, g) => {
-        const a = i / n * Math.PI * 2 - Math.PI / 2;
-        return { x: g.cx + Math.cos(a) * g.R, y: g.cy + Math.sin(a) * g.ry, a };
-      };
+      let state = 'aim', at = 0, t = 0, last = performance.now(), raf = 0, done = false;
+      let drag = null, pull = { x: 0, y: 0 }, key = false, power = 0, from = null, notch = 0;
+      let path = [], hop = 0, trail = [], bits = [], shake = 0, flash = 0, freeze = 0;
+      let cam = null, met = { x: 0, y: REST, z: 1, lift: 0 };
+      const sound = fn => { try { fn(); } catch (e) {} };
+      const buzz = ms => { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } };
+      const to = s => { state = s; at = t; };
 
-      const launch = power => {
-        if (state !== 'aim') return;
-        state = 'fly'; flyAt = t; st.power = S.cl(power, 0.35, 1);
-        if (window.Sounds && Sounds.abilityUse) Sounds.abilityUse();
+      // ── Camera: centre in world units, z = screen pixels per unit ──
+      const near = () => { const z = Math.max(1, Math.min(st.W / 190, st.H / 330)); return { x: 0, y: GROUND - st.H * 0.2 / z, z }; };
+      const whole = () => { const z = Math.min(st.W * 0.88, st.H * 0.66) / (R * 2); return { x: 0, y: st.W < st.H ? st.H * 0.02 / z : 0, z }; };
+      const close = p => { const z = whole().z * 2; return { x: p.x, y: p.y - st.H * 0.2 / z, z }; };
+      const blend = (a, b, u) => {                 // zoom moves by ratio, so the pull-back feels even
+        const z = a.z * Math.pow(b.z / a.z, u), v = Math.abs(a.z - b.z) < 1e-6 ? u : (1 / z - 1 / a.z) / (1 / b.z - 1 / a.z);
+        return { x: S.lerp(a.x, b.x, v), y: S.lerp(a.y, b.y, v), z };
       };
+      const sx = x => st.W / 2 + (x - cam.x) * cam.z, sy = y => st.H / 2 + (y - cam.y) * cam.z;
+
+      // ── Input ──
+      const drawn = () => S.cl(Math.hypot(pull.x, pull.y) / PULL);
+      function launch() {
+        power = drawn(); from = { x: pull.x, y: REST + pull.y };
+        const hops = 4 + Math.round(power * 2);    // a stronger pull bounces longer
+        path = Array.from({ length: hops + 1 }, (_, i) => (((landOn - hops + i) % n) + n) % n);
+        to('fly'); shake = 5 + power * 5; key = false; drag = null;
+        puff(16, 0, GROUND, near().z, 90);
+        buzz(35);
+        sound(() => { Sounds.explosion(false); playTone(180, 'sawtooth', 0.25, 0.08); playTone(520, 'triangle', 0.5, 0.07); });
+      }
+      const ended = () => state === 'result' && t - at > 1.3;
       const finish = () => {
         if (done) return; done = true;
         cancelAnimationFrame(raf);
-        document.removeEventListener('keydown', onKey);
-        window.removeEventListener('pointerup', onUp);
+        document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp);
+        window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
         st.close(); resolve();
       };
       const onDown = e => {
         e.preventDefault();
-        if (state === 'result') { if (t - landAt > 0.9) finish(); return; }
-        if (state !== 'aim') return;
-        drag = { x0: e.clientX, y0: e.clientY };
-        pull = { x: 0, y: 0 };
+        if (ended()) finish(); else if (state === 'aim') drag = { x: e.clientX, y: e.clientY };
       };
       const onMove = e => {
         if (!drag || state !== 'aim') return;
-        const z = LunarStage.zoom(st);
-        let dx = (e.clientX - drag.x0) / z, dy = (e.clientY - drag.y0) / z;
-        const len = Math.hypot(dx, dy), max = 110;
-        if (len > max) { dx *= max / len; dy *= max / len; }
-        pull = { x: dx, y: Math.max(-20, dy) };
+        const k = 1 / Math.min(near().z, 3.2);
+        let x = (e.clientX - drag.x) * k * 0.7, y = Math.max(0, (e.clientY - drag.y) * k);
+        const l = Math.hypot(x, y); if (l > PULL) { x *= PULL / l; y *= PULL / l; }
+        pull = { x: S.cl(x, -14, 14), y };
       };
-      const onUp = () => {
-        if (!drag) return;
-        const p = pull ? Math.hypot(pull.x, pull.y) / 110 : 0;
-        drag = null;
-        if (p > 0.25) launch(p); else pull = null;
-      };
-      let keyPull = 0;
+      const onUp = () => { if (drag && state === 'aim' && drawn() > 0.3) launch(); drag = null; };
+      const DRAW = ['Space', 'Enter', 'ArrowDown', 'KeyS'];
       const onKey = e => {
-        if (state === 'result') { if (t - landAt > 0.9 && !e.repeat) finish(); e.preventDefault(); return; }
-        if (state !== 'aim') return;
-        if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space' || e.code === 'Enter') {
-          keyPull = Math.min(1, keyPull + 0.2); pull = { x: 0, y: keyPull * 110 }; e.preventDefault();
-          if (keyPull >= 1 || e.code === 'Space' || e.code === 'Enter') { if (keyPull >= 0.4) launch(keyPull); }
-        }
+        if (e.code === 'Escape') { skip(); return; }
+        if (!DRAW.includes(e.code)) return;
+        e.preventDefault();
+        if (ended()) { if (!e.repeat) finish(); } else if (state === 'aim') key = true;
       };
+      const onKeyUp = e => { if (key && DRAW.includes(e.code) && state === 'aim') { key = false; if (drawn() > 0.3) launch(); } };
+      function skip() {
+        if (state === 'result') { finish(); return; }
+        trail = []; bits = []; shake = flash = freeze = 0; state = 'result'; at = t - 9; cam = close(spots[landOn]);
+      }
       st.cv.addEventListener('pointerdown', onDown);
       st.cv.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      document.addEventListener('keydown', onKey);
-      st.skip.addEventListener('click', () => { if (state === 'result') finish(); else { state = 'result'; landAt = t; } });
+      window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
+      document.addEventListener('keydown', onKey); document.addEventListener('keyup', onKeyUp);
+      st.skip.addEventListener('click', skip);
 
-      // flight: rise from the sling, spiral around the moon (1.5 turns,
-      // shrinking ellipse), settle into the chosen crater
-      function flightPos(k, g) {
-        const end = craterPos(landOn, g);
-        const turns = 1.5 + (st.power || 0.6) * 0.5;
-        const a0 = Math.PI / 2;                       // start below the moon
-        const a1 = end.a + Math.PI * 2 * Math.round(turns); // end angle
-        if (k < 0.18) {
-          const u = S.ease(k / 0.18);
-          const top = { x: g.cx + Math.cos(a0) * g.R * 1.25, y: g.cy + Math.sin(a0) * g.ry * 1.25 };
-          return { x: S.lerp(g.rest.x, top.x, u), y: S.lerp(g.rest.y, top.y, u), s: 1 };
+      // ── Dust and chips; v and s in screen pixels at zoom z ──
+      function puff(count, x, y, z, v, tint) {
+        for (let i = 0; i < (calm ? count / 3 : count); i++) {
+          const a = rnd(0, 6.283), q = rnd(0.3, 1) * v / z;
+          bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q * 0.6 - q * 0.25, g: v * 0.5 / z, life: rnd(0.35, 0.95), s: rnd(2, 6) / z, c: tint && i % 3 === 0 ? tint : ['#6d6961', '#a39c90', '#dbd2c1'][i % 3] });
         }
-        const u = (k - 0.18) / 0.82;
-        const e2 = 1 - Math.pow(1 - u, 2.2);
-        const a = S.lerp(a0, a1, e2);
-        const rr = S.lerp(1.25, 1, S.ease(u));
-        return { x: g.cx + Math.cos(a) * g.R * rr, y: g.cy + Math.sin(a) * g.ry * rr, s: 1 - 0.25 * Math.sin(a) };
+      }
+      function touch(i, final) {
+        const p = spots[path[i]], z = whole().z;
+        p.lit = t;
+        if (final) {
+          to('result'); freeze = 0.09; shake = 13; flash = 0.9;
+          puff(70, p.x, p.y, z, 210, col); buzz(60);
+          sound(() => { Sounds.explosion(true); setTimeout(() => Sounds.levelup(), 380); });
+        } else {
+          shake = Math.max(shake, 2.5); puff(12, p.x, p.y, z, 70); buzz(12);
+          sound(() => { playTone(300 + i * 55, 'triangle', 0.16, 0.1); playTone(95, 'square', 0.07, 0.07); });
+        }
+      }
+
+      // ── Where the meteorite is ──
+      const hopTime = i => 0.25 + 0.55 * Math.pow(i / (path.length - 1), 2.2);
+      function fly(e) {
+        const top = -R * 1.42;
+        if (e < CLIMB) return { x: from.x * (1 - S.ease(e / CLIMB)), y: S.lerp(from.y, top, S.ease(e / CLIMB)), z: 1, lift: 0 };
+        const v = S.cl((e - CLIMB) / SWING), a = TURN * Math.pow(v, 1.4), r = S.lerp(1.42, 1.17, v) * R;
+        return { x: Math.sin(a) * 0.66 * r, y: (-Math.cos(a) - Math.sin(a) * 0.18) * r, z: -Math.sin(a), lift: 0 };
+      }
+      function step(dt) {
+        const e = t - at;
+        if (state === 'aim') {
+          if (key) pull = { x: 0, y: Math.min(PULL, pull.y + dt * 44) };
+          else if (!drag) { const k = Math.exp(-dt * 14); pull = { x: pull.x * k, y: pull.y * k }; }
+          const m = Math.floor(drawn() * 5);
+          if (m > notch) { sound(() => playTone(150 + m * 45, 'square', 0.05, 0.05)); buzz(6); }
+          notch = m;
+          const idle = !drag && !key && !calm ? Math.max(0, Math.sin(t * 2.4)) ** 3 * 9 : 0;   // shows the gesture
+          met = { x: pull.x, y: REST + pull.y + idle, z: 1, lift: 0 };
+        } else if (state === 'fly') {
+          if (e >= CLIMB + SWING) { from = fly(e); hop = 0; to('hop'); } else met = fly(e);
+        }
+        if (state === 'hop') {
+          const a = hop ? spots[path[hop - 1]] : from, b = spots[path[hop]], final = hop === path.length - 1;
+          const wait = final && hop ? TEETER : 0, u = S.cl((t - at - wait) / hopTime(hop));
+          if (t - at < wait) { const w = (t - at) / wait; met = { x: a.x + Math.sin(w * 19) * 9 * w, y: a.y + Math.cos(w * 23) * 4 * w, z: 1, lift: 0 }; }
+          else met = { x: S.lerp(a.x, b.x, u), y: S.lerp(a.y, b.y, u), z: 1, lift: Math.sin(u * Math.PI) * (hop ? 0.16 + 0.3 * hop / path.length : 0.08) };
+          if (u >= 1) { touch(hop, final); if (!final) { hop++; at = t; } }
+        }
+        if (state === 'fly' || state === 'hop') {
+          const p = { x: met.x, y: met.y - met.lift * R, back: met.z < 0, t }, o = trail[trail.length - 1];
+          if (o) for (const k of [0.33, 0.67]) trail.push({ x: S.lerp(o.x, p.x, k), y: S.lerp(o.y, p.y, k), back: p.back, t: S.lerp(o.t, t, k) });
+          trail.push(p);
+        }
+        while (trail.length && t - trail[0].t > 0.5) trail.shift();
+      }
+
+      function aimCamera(dt) {
+        const e = t - at, A = near(), B = whole();
+        if (state === 'aim') { const k = 1 + drawn() * 0.07; cam = { x: 0, y: A.y + drawn() * 5, z: A.z * k }; }
+        else if (state === 'fly') {
+          cam = blend({ ...A, z: A.z * (1 + power * 0.07) }, B, smooth((e - 0.1) / 1.25));
+          cam.y = Math.min(cam.y, met.y + st.H * 0.32 / cam.z);       // never lose it on the way up
+        } else {
+          const g = hop / Math.max(1, path.length - 1), want = state === 'result' ? close(spots[landOn]) : { x: met.x * 0.45 * g, y: B.y + met.y * 0.45 * g, z: B.z * (1 + 0.45 * g * g) };
+          const k = 1 - Math.exp(-dt * (state === 'result' ? 4.2 : 3));
+          cam = blend(cam, want, k);
+        }
+      }
+
+      // ── Drawing ──
+      const world = q => ctx.setTransform(st.D * cam.z, 0, 0, st.D * cam.z, Math.round(st.D * (st.W / 2 - cam.x * cam.z + q[0])), Math.round(st.D * (st.H / 2 - cam.y * cam.z + q[1])));
+      const screen = q => ctx.setTransform(st.D, 0, 0, st.D, Math.round(st.D * q[0]), Math.round(st.D * q[1]));
+      function band(x0, y0, x1, y1, c) {
+        const k = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); ctx.fillStyle = c;
+        for (let i = 0; i <= k; i++) ctx.fillRect(Math.round(S.lerp(x0, x1, i / k)) - 1, Math.round(S.lerp(y0, y1, i / k)) - 1, 2, 2);
+      }
+      function sling(front) {
+        const e = t - at;
+        let k = 0;
+        if (state === 'aim') k = S.cl((met.y - REST) / PULL); else if (state === 'fly') k = power * Math.exp(-e * 6) * Math.cos(e * 34);
+        const p = tip(Math.max(-0.3, k)), held = state === 'aim';
+        const mx = held ? met.x : 0, my = held ? met.y + 7 : p.y + 6 + k * 26;
+        if (!front) {
+          ctx.fillStyle = 'rgba(5,6,9,0.55)'; ctx.beginPath(); ctx.ellipse(10, GROUND + 4, 58, 7, 0, 0, 7); ctx.fill();
+          SpriteBook.draw(ctx, 'sling', k < -0.1 ? 6 : Math.round(S.cl(k) * 5), 0, SLING);
+          band(-p.x, p.y, mx - 12, my, '#74562c'); band(p.x, p.y, mx + 12, my, '#74562c');
+          return;
+        }
+        band(-p.x, p.y + 2, mx - 13, my + 2, '#e6d3a0'); band(p.x, p.y + 2, mx + 13, my + 2, '#c8a967');
+        for (let i = -13; i <= 13; i++) { const q = held ? Math.round(9 * (1 - (i / 14) ** 2)) : 2; ctx.fillStyle = i < 0 ? '#c8a967' : '#8a6a38'; ctx.fillRect(Math.round(mx) + i, Math.round(my) + q, 1, 4); }
+      }
+      function drawTrail(back) {
+        for (const p of trail) {
+          if (p.back !== back) continue;
+          const k = 1 - (t - p.t) / 0.5, s = Math.max(2, size() * 0.34 * k);
+          ctx.globalAlpha = k * 0.85; ctx.fillStyle = k > 0.75 ? '#fff6e2' : k > 0.45 ? '#e6d3a0' : k > 0.2 ? '#a27f45' : '#4b361c';
+          ctx.fillRect(Math.round(sx(p.x) - s / 2), Math.round(sy(p.y) - s / 2), Math.ceil(s), Math.ceil(s));
+        }
+        ctx.globalAlpha = 1;
+      }
+      const size = () => {                         // the meteorite stays readable at every distance
+        const a = near().z, b = whole().z, far = Math.max(38, b * R * 0.16), q = Math.log(cam.z / b) / Math.log(a / b);
+        return S.lerp(far, a * 42, S.cl(q)) * (1 + (state === 'fly' && t - at > CLIMB ? met.z * 0.3 : 0) + met.lift * 1.3);
+      };
+      function meteor() {
+        const s = size(), spin = state === 'aim' ? 0 : state === 'fly' ? (t - at) * 20 : t * 13;
+        const q = state === 'aim' && !calm ? drawn() ** 3 * 1.6 : 0;
+        if (state === 'hop') {
+          ctx.fillStyle = 'rgba(5,6,9,0.6)'; ctx.beginPath(); ctx.ellipse(sx(met.x) + s * 0.16 + met.lift * s * 2, sy(met.y) + s * 0.3 + met.lift * s, s * 0.36 * (1 - met.lift * 0.6), s * 0.18 * (1 - met.lift * 0.6), 0, 0, 7); ctx.fill();
+        }
+        SpriteBook.draw(ctx, 'tumble', spin, sx(met.x) + rnd(-q, q), sy(met.y - met.lift * R) + rnd(-q, q), s / 42);
+      }
+      function pits(show) {
+        const d = whole().z * R * 2, px = S.cl(d * 0.15, 46, 96), k = px / 48 / whole().z, u = S.cl(px * 0.27, 13, 24);
+        spots.forEach((p, i) => {
+          const c = craters[i], a = S.cl(show * 9 - i * 0.9), won = state === 'result' && i === landOn, glow = won ? 1 : S.cl(1 - (t - p.lit) / 0.5);
+          if (a <= 0) return;
+          const fade = state === 'result' && !won ? Math.max(0.25, 1 - (t - at) * 2) : 1, x = sx(p.x), y = sy(p.y), w = px * cam.z / whole().z;
+          ctx.globalAlpha = a * fade;
+          SpriteBook.draw(ctx, 'crater', 0, x, y, k * cam.z);
+          ctx.fillStyle = glow > 0 ? c.color : '#0d0f13'; ctx.globalAlpha = a * fade * (glow > 0 ? 0.45 + glow * 0.55 : 0.82);
+          ctx.beginPath(); ctx.arc(x, y, w * 0.29, 0, 7); ctx.fill(); ctx.globalAlpha = a * fade;
+          if (won) { ctx.globalAlpha = 0.55; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, w * (0.15 + 0.02 * Math.sin(t * 5)), 0, 7); ctx.fill(); ctx.globalAlpha = 1; return; }
+          PixelIcons.draw(ctx, c.icon, Math.round(x), Math.round(y), Math.round(w * 0.42 * (0.6 + 0.4 * a) * (1 + glow * 0.25)));
+          S.label(ctx, S.sentence(c.label), x, y + w * 0.5 + u * 0.72, u, glow > 0 ? '#ffffff' : '#f3ecdf', a * fade);
+          ctx.globalAlpha = 1;
+        });
+      }
+
+      function prize(e) {
+        const p = spots[landOn], u = Math.max(14, Math.min(st.W / 27, st.H / 46)), v = S.cl((e - 0.12) / 0.6), z0 = Math.min(st.W * 0.3, st.H * 0.17);
+        if (v <= 0) return;
+        const cx = sx(p.x), cy = sy(p.y), x = S.lerp(cx, st.W / 2, S.ease(v)), y = S.lerp(cy, st.H * 0.23, S.ease(v)) + (v >= 1 && !calm ? Math.sin(t * 2) * 4 : 0);
+        ctx.fillStyle = col;                       // a shaft of light from the crater to the prize
+        for (let i = 0; i < 3; i++) { const w = z0 * (0.62 - i * 0.17); ctx.globalAlpha = 0.09 * v; ctx.beginPath(); ctx.moveTo(cx - w * 0.6, cy); ctx.lineTo(x - w, y); ctx.lineTo(x + w, y); ctx.lineTo(cx + w * 0.6, cy); ctx.fill(); }
+        ctx.globalAlpha = 1;
+        S.rays(ctx, t, x, y, calm ? 7 : 12, z0 * 1.5, 0.12, col, v * 1.7);
+        const s = z0 * (0.3 + 0.7 * S.ease(v)) * (1 + Math.max(0, 0.2 - Math.abs(e - 0.75)) * 0.9);
+        ctx.fillStyle = '#07080b'; ctx.beginPath(); ctx.arc(x, y, s * 0.62, 0, 7); ctx.fill();
+        ctx.lineWidth = Math.max(3, s * 0.035); ctx.strokeStyle = col; ctx.stroke();
+        const art = result && result.art;
+        if (art) { const k = s * (art.logicalW ? 1.02 : 0.74) / art.width, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = k < 1; ctx.drawImage(art, x - art.width * k / 2, y - art.height * k / 2, art.width * k, art.height * k); ctx.imageSmoothingEnabled = sm; }
+        else PixelIcons.draw(ctx, win.icon, Math.round(x), Math.round(y), Math.round(s * 0.8));
+        const a = (e - 0.6) * 4;
+        if (!result || a <= 0) return;
+        let ly = st.H * 0.23 + z0 * 0.62 + u * 3.6;
+        ly = S.label(ctx, result.title, st.W / 2, ly, u * 3, '#f3ecdf', a, st.W * 0.9);
+        for (const line of [result.body, result.meta].filter((x, i, l) => x && l.indexOf(x) === i)) ly = S.small(ctx, line, st.W / 2, ly + u * 0.2, u * 0.95, '#dbd2c1', a, Math.min(st.W * 0.86, u * 30));
       }
 
       function frame(now) {
         raf = requestAnimationFrame(frame);
-        const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
-        const g = geom(), W = g.W, H = g.H, D = st.D * LunarStage.zoom(st);
-        ctx.setTransform(D, 0, 0, D, 0, 0);
+        let dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (freeze > 0) { freeze -= dt; dt = 0; }
+        t += dt;
+        step(dt); aimCamera(dt);
+        shake = Math.max(0, shake - dt * 24); flash = Math.max(0, flash - dt * 2.4);
+        const j = calm ? 0 : shake, q = [rnd(-j, j), rnd(-j, j)], e = t - at, W = st.W, H = st.H;
+        const A = near(), B = whole(), far = S.cl(Math.log(A.z / cam.z) / Math.log(A.z / B.z));     // 0 on the ground … 1 whole Moon
+        const rig = state === 'result' ? S.cl(1 - e * 4) : 1;      // the sling would stand behind the prize
         ctx.imageSmoothingEnabled = false;
-        const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#050609'); bg.addColorStop(1, '#101216');
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-        for (const s of stars) { ctx.globalAlpha = s.a * (0.7 + 0.3 * Math.sin(t * 2 + s.p)); ctx.fillStyle = s.c; ctx.fillRect(Math.round(s.fx * W), Math.round(s.fy * H), s.s, s.s); }
+
+        screen([0, 0]);
+        ctx.fillStyle = '#050609'; ctx.fillRect(0, 0, W, H);
+        const px = Math.max(1, Math.round(A.z)), drift = (cam.y - A.y) * 0.05;
+        const rush = state === 'fly' && !calm ? S.cl(1 - Math.abs(e - 0.3) / 0.32) : 0;               // stars stretch on the way up
+        for (const [a, b, c] of stars) { ctx.fillStyle = c ? '#a39c90' : '#45433f'; ctx.fillRect(Math.floor(a * W), Math.floor((((b * H - drift) % H) + H) % H), px, px + rush * H * 0.12); }
+        SpriteBook.draw(ctx, 'earth', 0, W * S.lerp(0.82, W > H ? 0.86 : 0.88, far), H * S.lerp(0.24, 0.15, far), A.z * S.lerp(1, 0.55, far));
+
+        if (state === 'result') S.rays(ctx, t, sx(spots[landOn].x), sy(spots[landOn].y), calm ? 7 : 13, Math.max(W, H) * 0.7, 0.08, col, S.cl(1.2 - e * 0.5, 0.3));
+        screen(q); drawTrail(true); if (met.z < 0) meteor();
+        world(q); SpriteBook.draw(ctx, 'globe', 0, 0, 0, 1, cam.z * st.D < 1.3);
+        ctx.globalAlpha = rig; if (rig > 0) sling(false); ctx.globalAlpha = 1;
+        screen(q);
+        if (state === 'result') { ctx.fillStyle = '#050609'; ctx.globalAlpha = 0.5 * smooth(e / 0.8); ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }   // the rest steps back
+        if (state !== 'aim') pits(state === 'fly' ? (e - 0.9) / 1.1 : 1);
+        drawTrail(false);
+        if (state !== 'result' && met.z >= 0) meteor();
+        world(q); ctx.globalAlpha = rig; if (rig > 0) sling(true); ctx.globalAlpha = 1;
+
+        for (let i = bits.length - 1; i >= 0; i--) {
+          const b = bits[i];
+          b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+          if ((b.life -= dt) <= 0) { bits.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.min(0.9, b.life * 2); ctx.fillStyle = b.c; ctx.fillRect(b.x, b.y, b.s, b.s);
+        }
         ctx.globalAlpha = 1;
 
-        // orbit guide
-        ctx.fillStyle = 'rgba(243,236,223,0.22)';
-        for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; ctx.fillRect(Math.round(g.cx + Math.cos(a) * g.R) - 1, Math.round(g.cy + Math.sin(a) * g.ry) - 1, 2, 2); }
-        // moon
-        const halo = ctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, g.R * 0.8); halo.addColorStop(0, 'rgba(243,236,223,0.10)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = halo; ctx.fillRect(g.cx - g.R, g.cy - g.R, g.R * 2, g.R * 2);
-        const ms = g.R / 176;
-        ctx.drawImage(PixelArt.frameOf(moon, now), g.cx - moon.logicalW * ms / 2, g.cy - moon.logicalH * ms / 2, moon.logicalW * ms, moon.logicalH * ms);
-
-        // craters (prizes): pixel rims around the orbit
-        const landed = state === 'result';
-        for (let i = 0; i < n; i++) {
-          const c = craters[i] || { label: '?', color: '#dbd2c1' }, p = craterPos(i, g);
-          const hit = landed && i === landOn, x = Math.round(p.x), y = Math.round(p.y);
-          ctx.fillStyle = hit ? (Math.sin(t * 10) > 0 ? '#ffffff' : c.color) : '#14161b'; ctx.fillRect(x - 19, y - 15, 38, 28);
-          ctx.fillStyle = c.color; ctx.fillRect(x - 19, y + 13, 38, 2);
-          if (c.icon) PixelIcons.draw(ctx, c.icon, p.x, p.y - 1, 18);
-          S.text(ctx, title1(c.label), p.x, y + 31, 9, hit ? '#ffffff' : '#a39c90');
-        }
-
-        // slingshot
-        const L = { x: g.rest.x - 64, y: g.rest.y - 6 }, Rr = { x: g.rest.x + 64, y: g.rest.y - 6 };
-        for (const post of [L, Rr]) {
-          const x = Math.round(post.x), y = Math.round(post.y);   // lit from the upper left like everything else
-          ctx.fillStyle = '#23262d'; ctx.fillRect(x - 6, y - 8, 12, 84);
-          ctx.fillStyle = '#a39c90'; ctx.fillRect(x - 6, y - 8, 4, 84);
-          ctx.fillStyle = '#f3ecdf'; ctx.fillRect(x - 6, y - 12, 12, 5);
-          ctx.fillStyle = '#45433f'; ctx.fillRect(x - 11, y + 70, 22, 8);
-        }
-        const mp = state === 'aim' ? { x: g.rest.x + (pull ? pull.x : 0), y: g.rest.y + (pull ? pull.y : 0) } : null;
-        ctx.strokeStyle = '#d8bb7c'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(L.x, L.y);
-        if (mp) ctx.lineTo(mp.x, mp.y + 8); else ctx.lineTo(g.rest.x, g.rest.y - 4);
-        ctx.lineTo(Rr.x, Rr.y); ctx.stroke();
-
-        // meteorite
-        let mpos = mp, mscale = 1;
-        if (state === 'fly') {
-          const dur = 2.6 + (1 - (st.power || 0.6)) * 0.6;
-          const k = S.cl((t - flyAt) / dur);
-          const fp = flightPos(k, g); mpos = fp; mscale = fp.s;
-          trail.push({ x: fp.x, y: fp.y }); if (trail.length > 26) trail.shift();
-          if (k >= 1) { state = 'result'; landAt = t; trail = []; if (window.Sounds) { Sounds.explosion && Sounds.explosion(false); Sounds.levelup && setTimeout(() => Sounds.levelup(), 250); } }
-        } else if (state === 'result') {
-          mpos = null;                 // the prize takes its place
-        }
-        trail.forEach((p, i) => { ctx.globalAlpha = i / trail.length * 0.7; ctx.fillStyle = i % 2 ? '#d8bb7c' : '#fff3d2'; ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4); });
-        ctx.globalAlpha = 1;
-        if (mpos) {
-          const sz = 34 * mscale;
-          ctx.drawImage(PixelArt.frameOf(met, now), mpos.x - sz / 2, mpos.y - sz / 2, sz, sz);
-        }
-        // aim preview dots while pulling
-        if (state === 'aim' && pull && Math.hypot(pull.x, pull.y) > 10) {
-          const p = Math.hypot(pull.x, pull.y) / 110;
-          ctx.fillStyle = '#ffffff';
-          for (let i = 1; i < 10; i++) { const k = i / 10; ctx.globalAlpha = (1 - k) * 0.8; ctx.fillRect(Math.round(g.rest.x - pull.x * k * 1.4), Math.round(g.rest.y - (g.rest.y - g.cy - g.ry) * k * p * 1.3), 3, 3); }
-          ctx.globalAlpha = 1;
-        }
-
-        // impact ring
+        screen([0, 0]);
         if (state === 'result') {
-          const k = t - landAt, p = craterPos(landOn, g);
-          if (k < 0.8) { ctx.strokeStyle = `rgba(255,233,168,${1 - k / 0.8})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(p.x, p.y, 10 + k * 120, 6 + k * 70, 0, 0, 7); ctx.stroke(); }
-        }
-
-        // texts
-        S.text(ctx, title1(title), W / 2, 46, 20, '#f3ecdf');
-        if (state === 'aim') {
-          S.text(ctx, 'Tira indietro e lascia', W / 2, H - 48, 16, '#f3ecdf', 0.8 + 0.2 * Math.sin(t * 4));
-          S.text(ctx, 'Il meteorite sceglie il cratere', W / 2, H - 26, 9, '#a39c90');
-          if (!pull) for (let i = 0; i < 3; i++) {            // chevrons running down: pull this way
-            ctx.globalAlpha = 0.25 + 0.75 * Math.max(0, Math.sin(t * 5 - i)); ctx.fillStyle = '#f3ecdf';
-            for (let q = -4; q <= 4; q++) ctx.fillRect(Math.round(g.rest.x + q * 3 - 1), Math.round(g.rest.y + 34 + i * 12 - Math.abs(q) * 2), 3, 4);
-            ctx.globalAlpha = 1;
-          }
-        } else if (state === 'result' && result) {
-          const k = S.ease((t - landAt) / 0.4), bw = Math.min(W - 32, 330), bx = W / 2 - bw / 2, by = H * 0.63 + (1 - k) * 24;
-          ctx.globalAlpha = k;
-          ctx.fillStyle = '#14161b'; ctx.fillRect(bx, by, bw, 104);
-          ctx.fillStyle = result.color || '#d8bb7c'; ctx.fillRect(bx, by, bw, 4);
+          const p = spots[landOn];
+          for (let i = 0; i < 2; i++) { const k = e / 0.7 - i * 0.18; if (k > 0 && k < 1) { ctx.globalAlpha = 1 - k; ctx.strokeStyle = i ? col : '#ffffff'; ctx.lineWidth = 6 * (1 - k) + 1; ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 20 + S.ease(k) * Math.min(W, H) * 0.5, 0, 7); ctx.stroke(); } }
           ctx.globalAlpha = 1;
-          if (k > 0.5) {
-            S.text(ctx, title1(result.title), W / 2, by + 36, 19, '#f3ecdf');
-            S.wrap(ctx, title1(result.body), W / 2, by + 60, 10, '#a39c90', bw - 24, 15);
-            if (result.meta) S.text(ctx, title1(result.meta), W / 2, by + 91, 9, result.color || '#d8bb7c');
-          }
-          if (t - landAt > 0.9) S.text(ctx, 'Tocca per continuare', W / 2, H - 28, 12, '#f3ecdf', 0.85 + 0.15 * Math.sin(t * 3));
+          prize(e);
         }
+        if (flash > 0) { ctx.globalAlpha = flash * (calm ? 0.3 : 0.8); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+
+        const u = Math.max(14, Math.min(W / 27, H / 46));
+        const head = state === 'aim' ? 1 : state === 'fly' ? 1 - e * 4 : 0;
+        if (head > 0) S.label(ctx, S.sentence(st.title), W / 2, u * 4.4, u * 2.4, '#f3ecdf', head);
+        if (state === 'aim') {
+          const by = Math.min(H - u * 4.6, H * 0.7 + 36 * A.z), k = drawn();
+          S.label(ctx, k > 0.3 ? 'Lascia' : 'Tira indietro e lascia', W / 2, by, u * 2, '#f3ecdf', t * 3);
+          for (let i = 0; i < 5; i++) { ctx.fillStyle = k * 5 > i + 0.1 ? '#d8bb7c' : 'rgba(243,236,223,0.28)'; ctx.fillRect(W / 2 + (i - 2) * u * 1.3 - u * 0.45, by + u, u * 0.9, u * 0.3); }
+          S.small(ctx, 'Più tiri, più rimbalza', W / 2, by + u * 2.9, u * 0.95, '#dbd2c1', t * 3);
+        } else if (ended()) S.label(ctx, 'Tocca per continuare', W / 2, H - u * 2, u * 1.5, '#f3ecdf', 0.85 + 0.15 * Math.sin(t * 3));
       }
       raf = requestAnimationFrame(frame);
     });

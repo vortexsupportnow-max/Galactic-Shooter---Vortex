@@ -40,6 +40,29 @@ def meta(sg):                # one half, turned so its crystal cave faces us
             if c[0] * sg > .12: q = V(*c) * V(27, 25, 26); crystal(m, p, q * 1.02, q * (1 - .52 * l), 2.4 + 1.8 * l)
         return m
     return S
+# ── Fionda lunare (daily spin): the sling, its tumbling meteorite, a prize crater ──
+def sling_tip(k): return 41 - 10 * k, -36 + 15 * k      # where the band is tied, from the frame centre (also in lunarfx.js)
+def sling(i):                # 0 at rest … 5 fully drawn, 6 whipped forward
+    k = (0, .2, .4, .6, .8, 1., -.3)[i]; tx, ty = sling_tip(k); a, c, b = V(15, 29, 0), V(33 + 5 * k, 6 + 3 * k, 0), V(tx, ty, 0)
+    pts = [(1 - u) ** 2 * a + 2 * u * (1 - u) * c + u * u * b for u in np.linspace(0, 1, 9)]
+    def S(P):
+        m = M(len(P)); q = mir(P)
+        for j in range(8): m.add(cap(q, pts[j], pts[j + 1], 4.6 - .3 * j, 4.3 - .3 * j), .95, k=.6, t=2)
+        for j in (2, 4, 6): d = pts[j + 1] - pts[j - 1]; d = d / np.linalg.norm(d); m.add(cap(q, pts[j] - d * 1.3, pts[j] + d * 1.3, 5.6 - .3 * j), 1., t=1)
+        m.add(np.hypot(np.hypot(q[:, 0] - tx, q[:, 1] - ty) - 3.6, q[:, 2]) - 1.7, 1., t=1)                 # ring of the band
+        m.add(cap(q, (31, 39, 2), (22, 13, 0), 1.8), .9, t=0); m.add(cap(q, (12, 38, 7), (18, 22, 3), 1.6), .9, t=0)
+        m.add(box(P, (0, 35, 0), (25, 4.4, 11), 1.2), .85, t=0); m.add(box(q, (31, 40, 0), (7, 2.2, 9), .8), .9, t=2)
+        for x in (6, 13, 20): m.add(box(q, (x, 35, 11), (1.1, 2.6, .8), .3), .8, t=1)
+        r = np.hypot(P[:, 1] - 27, P[:, 2] - 4); m.add(np.maximum(r - 5.6 - .5 * np.sign(np.sin(P[:, 0] * 2.4)), np.abs(P[:, 0]) - 8), 1., t=1)   # winch
+        m.add(np.maximum(r - 7.2, np.abs(q[:, 0] - 9.4) - 1.3), .9, t=2); return m
+    return S
+def tumble(i):
+    s = meteora(0); a = i / 12 * 2 * pi
+    return lambda P: s(rot(rot(rot(P, 'z', .5), 'x', a), 'z', -.5))
+def crater(P):               # seen from above, on the near side of the globe
+    m = M(len(P)); an = np.arctan2(P[:, 1], P[:, 0]); r = np.hypot(P[:, 0], P[:, 1]) - .8 * np.sin(an * 5 + 1) - .5 * np.sin(an * 9)
+    m.add(np.hypot((r - 17.5) * .8, P[:, 2]) - 4.2 + .25 * np.sin(an * 23), .95, k=0, t=2)
+    m.add(np.maximum(np.maximum(-(ln(P - V(0, 0, 19)) - 26), r - 17.5), -P[:, 2] - 12) * .8, .6, t=2); return m
 # ── Section icons ──
 def i_ship(P): m = ship(.3)(P * 1.62 + V(0, -4, 0)); m.d = m.d / 1.62; m.t = np.where(m.a < .3, 0, 2).astype(np.int8); m.a = np.where(m.a < .3, .6, m.a); return m
 def i_geode(P): m = geode(2)(P * 2.95); m.d = m.d / 2.95; m.a = m.a * np.where(m.t == 0, .8, 1); m.t = np.where(m.t == 0, 2, 0).astype(np.int8); m.e = m.e * .75; return m

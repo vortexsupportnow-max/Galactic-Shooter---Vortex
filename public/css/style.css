@@ -2735,7 +2735,7 @@ body.has-backdrop .overlay { background: rgba(8, 9, 12, 0.8); }
 .lunar-skip { position: absolute !important; top: 14px; right: 14px; width: auto !important; min-width: 0 !important; z-index: 2; opacity: 0.75; }
 .lunar-skip:hover { opacity: 1; }
 .fionda-preview { display: flex; justify-content: center; gap: 18px; padding: 12px 0 4px; }
-.fionda-preview .pxi { width: 64px; height: 64px; }
+.fionda-preview img { width: 240px; height: 184px; image-rendering: pixelated; }
 .fionda-hint { font-size: 7px; line-height: 2; color: var(--arc-dim); text-align: center; max-width: 300px; margin: 0 auto 8px; }
 .geode-img { width: 64px; height: 64px; image-rendering: pixelated; display: block; margin: 0 auto; }
 .crate-icon .geode-img, .skin-crate-box-icon .geode-img { width: 120px; height: 120px; animation: geode-bob 2.4s steps(8) infinite; }

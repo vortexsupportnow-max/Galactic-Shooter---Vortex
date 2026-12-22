@@ -43,12 +43,12 @@ const SpriteBook = (function () {
   }
 
   // one frame straight from the strip, centred on (x, y)
-  function draw(ctx, name, frame, x, y, scale = 1) {
+  function draw(ctx, name, frame, x, y, scale = 1, soft = false) {
     const im = imgs[name];
     if (!im) return;
     const [w, h, n] = SPRITE_SHEETS[name];
     const f = ((Math.floor(frame) % n) + n) % n, sm = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = soft;      // soft: a big strip shown smaller than it is
     ctx.drawImage(im, f * w, 0, w, h, Math.round(x - w * scale / 2), Math.round(y - h * scale / 2), w * scale, h * scale);
     ctx.imageSmoothingEnabled = sm;
   }

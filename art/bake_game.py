@@ -8,6 +8,7 @@ import bg
 HERE=os.path.dirname(os.path.abspath(__file__))
 E3=[PETROL,BRASS,BONE]
 ROCK=hexs('07080b 10131a 1c2028 2c3039 434750 636363 8a867c b5ad9d')
+REGO=hexs('101216 1d1f24 33343a 4e4c4a 706b63 9a9387 c4bcac ece4d5')
 #        model, frames, w, h, scale
 S=dict(basic=(spora,16,36,36,1.05),medium=(coleottero,8,46,48,1),heavy=(trilobite,8,50,60,1.12),shooter=(falena,10,54,42,1.08),weaver=(manta,10,40,40,1.15),splitter=(gemina,8,44,38,1.05),
  fragment=(scheggia,12,24,24,1.05),dasher=(freccia,8,34,46,1.08),kamikaze=(bomba,8,34,34,1.05),sniper=(lampreda,8,36,46,1.05),shielder=(granchio,8,46,42,1.1),minelayer=(ammonite,8,40,44,1.12),
@@ -16,10 +17,13 @@ S=dict(basic=(spora,16,36,36,1.05),medium=(coleottero,8,46,48,1),heavy=(trilobit
  clock=(orologio,10,134,140,1),nebulox=(nebulosa,12,112,120,1),voidTyrant=(tiranno,10,124,124,1),starCrusher=(frantuma,10,150,150,1),chronosRex=(nautilo,10,108,116,1),sentinel=(sentinella,8,108,108,1),sentinelPlate=(piastra,1,32,16,1))
 HULLS=['ship_'+k for k in 'arrow dart interceptor manta fortress crown phantom dragon selene'.split()]; BANKS=[-.5,-.25,0,.25,.5]
 IDX=np.array([[k*8+i+1]*3 for k in range(3) for i in range(8)],np.uint8).reshape(3,8,3)
-PROPS=dict(geode=(4,104,104),geodeHalf=(2,92,96),sections=(6,36,36))    # sections: base hangar shop board pass options
+PROPS=dict(geode=(4,104,104),geodeHalf=(2,92,96),sections=(6,36,36),sling=(7,120,92),tumble=(12,42,42),crater=(1,48,48))    # sections: base hangar shop board pass options
 def go(a):
     k,i=a
     if k=='sections': return k,i,toimg(render(list(props.ICONS.values())[i],36,36,4,zt=30),E3,.8,expo=1.2)
+    if k=='sling': return k,i,toimg(render(props.sling(i),120,92,3,zt=40),E3,.85,expo=1.2)
+    if k=='tumble': return k,i,toimg(render(props.tumble(i),42,42,3),[ROCK]*3,.85,expo=1.25)
+    if k=='crater': return k,i,toimg(render(props.crater,48,48,3),[REGO]*3,.85,expo=1.15)
     if k in PROPS: _,w,h=PROPS[k]; return k,i,toimg(render(props.geode(i) if k=='geode' else props.meta((-1,1)[i]),w,h,3,zt=60),list(IDX),.85,outline=(0,0,0),expo=1.12)
     if k.startswith('meteor'): return k,i,toimg(render(meteora(int(k[-1])),42,42,3),[ROCK,BRASS,ROCK if k!='meteor1' else HULL],.9,expo=1.15)
     if k in HULLS:

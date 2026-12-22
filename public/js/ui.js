@@ -532,6 +532,10 @@ function initSlotSelectHandlers() {
 }
 
 function paintShopFionda() {
+  const pic = document.getElementById('fionda-preview');
+  if (pic && !pic.dataset.ready && typeof LunarArt !== 'undefined' && SpriteBook.loaded) {
+    pic.innerHTML = `<img alt="" src="${LunarArt.sling().toDataURL()}">`; pic.dataset.ready = '1';
+  }
   const art = document.getElementById('shop-fionda-art');
   if (!art || art.dataset.ready || typeof LunarArt === 'undefined') return;
   try {
@@ -1211,19 +1215,10 @@ function closeWheelOverlay() {
 
 // What one copy of an ability did (crates, Fionda, rewards)
 function abilityCopyMeta(r) {
-  if (r.maxedOut) return `Già a 5 stelle: convertita in ${formatNumber(r.gemsCompensation || 0)} gemme`;
+  if (r.maxedOut) return `Già a 5 stelle: convertita in ${r.gemsCompensation === 1 ? '1 gemma' : `${formatNumber(r.gemsCompensation || 0)} gemme`}`;
   if (!r.alreadyOwned) return 'Nuova abilità sbloccata!';
   if (r.starUp) return `Sale a ${r.stars} stelle!`;
   return `Frammento stella ${r.fragments || 0}/${r.stars}`;
-}
-
-function wheelRewardMeta(reward) {
-  if (reward.kind === 'ability') {
-    return abilityCopyMeta(reward);
-  }
-  if (reward.kind === 'crate') return `Geode ${reward.crateType.toUpperCase()} gratis nell'inventario`;
-  if (reward.amount) return `+${formatNumber(reward.amount)} aggiunte al tuo account`;
-  return '';
 }
 
 function renderWheelRewardResult(reward) {
@@ -1231,7 +1226,7 @@ function renderWheelRewardResult(reward) {
   let meta = '';
 
   if (reward.kind === 'ability') {
-    meta = abilityCopyMeta(reward);
+    meta = reward.maxedOut ? '' : abilityCopyMeta(reward);      // the description already says it
   } else if (reward.kind === 'crate') {
     meta = `Cassa ${reward.crateType.toUpperCase()} gratis aggiunta all'inventario`;
   } else if (reward.amount) {
@@ -1244,6 +1239,18 @@ function renderWheelRewardResult(reward) {
     <div class="wheel-result-meta">${meta}</div>
   `;
   resultEl.classList.remove('hidden');
+}
+
+// What the Fionda scene shows over the crater
+function wheelPrize(reward, seg) {
+  if (reward.kind === 'ability' && ABILITIES[reward.abilityId]) {
+    return { title: ABILITIES[reward.abilityId].name, body: `Abilità ${rarityLabel(reward.rarity).toLowerCase()}`, meta: abilityCopyMeta(reward), color: seg.color, art: GameAssets.drawAbilityIcon(reward.abilityId, reward.rarity) };
+  }
+  if (reward.kind === 'crate') {
+    return { title: `Cassa ${reward.crateType === 'void' ? 'Void' : 'Mystery'}`, body: 'Gratis, ti aspetta nello Shop', color: seg.color, art: LunarArt.geode(GEODE_ACCENTS[reward.crateType]) };
+  }
+  if (reward.amount) return { title: `${formatNumber(reward.amount)} ${reward.kind === 'coins' ? 'monete' : 'gemme'}`, body: 'Aggiunte al tuo conto', color: seg.color };
+  return { title: LunarStage.sentence(stripIcons(reward.title || '')), body: stripIcons(reward.description || ''), color: seg.color };
 }
 
 async function spinWheel() {
@@ -1274,7 +1281,7 @@ async function spinWheel() {
   await SlingshotLaunch.play({
     craters: WHEEL_SEGMENTS.map(sg => ({ label: sg.short, color: sg.color, icon: sg.icon })),
     landOn: segmentIndex,
-    result: { title: stripIcons(reward.title || ''), body: stripIcons(reward.description || ''), meta: wheelRewardMeta(reward), color: seg.color }
+    result: wheelPrize(reward, seg)
   });
   document.getElementById('wheel-overlay').classList.remove('hidden');
   renderWheelRewardResult(reward);
