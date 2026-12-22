@@ -46,7 +46,8 @@ const MenuBackdrop = (function () {
     const k = act ? Math.min(1, (now - act.at) / act.ms) : 1;
     const rise = act && act.name === 'sunrise' ? k : 1, off = act && act.name === 'launch' ? k : 0;
     if (off) for (const [a, b] of STARS) { ctx.fillStyle = '#7d93b5'; ctx.fillRect(Math.floor(a * W), Math.floor((b * H + off * off * H) % H), 1, 1 + off * 26); }
-    const gx = Math.round(g.x / S), gy = Math.round(g.y / S), up = 1 - out3(rise);
+    const gx = Math.round(g.x / S), low = p && !screenOn('screen-menu') ? Math.max(0, H - g.y / S - 206) : 0;   // no bar at the bottom there: the ground goes all the way down
+    const gy = Math.round(g.y / S + low), up = 1 - out3(rise);
     SpriteBook.draw(ctx, 'bigEarth', 0, gx + (p ? 56 : 17), gy + (p ? -130 : -151) + up * 330 + off * off * H * 0.2);
     SpriteBook.draw(ctx, 'ground', 0, gx + (p ? 156 : -103), gy + (p ? 36 : 224) + up * 60 + off * off * H * 0.6);
     const t = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : now / 1000;

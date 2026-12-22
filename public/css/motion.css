@@ -61,7 +61,7 @@
 #screen-advent .advent-cell.is-open:hover { transform: translateY(-3px); background: #fff; }
 #screen-advent .advent-cell.is-opened { background: none; }
 #screen-advent .advent-cell.is-opened .advent-day { color: var(--dust); }
-#screen-advent .advent-cell.is-missed { background: none; opacity: 0.4; }
+#screen-advent .advent-cell.is-missed { background: rgba(21, 42, 92, 0.5); opacity: 0.6; }
 #screen-advent .advent-bonus { font: 400 12px/1.5 var(--text); padding: 12px; background: var(--ink2); color: var(--ash); }
 #screen-advent .advent-result { font: 400 13px/1.6 var(--text); background: var(--brass); color: var(--ink); padding: 13px; animation: rise 0.3s both; }
 #screen-advent .advent-result * { color: inherit; }
@@ -72,7 +72,7 @@
 #screen-streak .streak-info { text-align: left; display: flex; flex-direction: column; }
 #screen-streak .streak-day-display { order: -1; font: 800 74px/0.8 var(--title); color: var(--bone); margin: 6px 0 14px; text-transform: lowercase; }
 #screen-streak .streak-day-display::first-letter { text-transform: uppercase; }
-#screen-streak .streak-progress-bar-wrap { height: 8px; border-radius: 0; background: var(--ink3); }
+#screen-streak .streak-progress-bar-wrap { height: 8px; border-radius: 0; background: var(--ink); }
 #screen-streak .streak-progress-bar { border-radius: 0; background: var(--brass) !important; }
 #screen-streak .streak-progress-label { font: 400 12px/1.5 var(--text); color: var(--ash); margin-top: 7px; text-transform: lowercase; }
 #screen-streak .streak-rewards-grid { gap: 5px; margin: 0; }

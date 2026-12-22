@@ -100,6 +100,10 @@ async function loadProfile() {
   const skinObj = SKINS[equippedSkin];
   const skinLabel = skinObj ? `${skinObj.emoji} ${skinObj.name}` : '[[ship]] NESSUNA';
   const skinsOwned = (d.skins || []).length;
+  // seasonal and streak pieces count only once they are yours: never "31/27"
+  const outOf = (all, own, extra) => { const ids = new Set((own || []).map(o => o.ability_id || o.skin_id || o.id || o)); return Object.entries(all).filter(([id, a]) => !extra(a) || ids.has(id)).length; };
+  const aTotal = Math.max(aCount, outOf(ABILITIES, d.abilities, a => a.season_exclusive));
+  const sTotal = Math.max(skinsOwned, outOf(SKINS, d.skins, s => s.season_exclusive || s.streak_exclusive));
   content.innerHTML = (typeof PilotStyle !== 'undefined' ? PilotStyle.cardHtml(d) : '') + `
     <div class="profile-card">
       <h3>PILOTA</h3>
@@ -117,11 +121,11 @@ async function loadProfile() {
       <div class="stat-row"><span>PARTITE</span><span class="val">${d.games_played}</span></div>
       <div class="stat-row"><span>RECORD PUNTI</span><span class="val">${formatNumber(d.max_score)}</span></div>
       <div class="stat-row"><span>RECORD WAVE</span><span class="val">${d.max_wave}</span></div>
-      <div class="stat-row"><span>ABILITÀ</span><span class="val">${aCount}/${Object.values(ABILITIES).filter(a => !a.season_exclusive).length}</span></div>
+      <div class="stat-row"><span>ABILITÀ</span><span class="val">${aCount}/${aTotal}</span></div>
       <div class="stat-row"><span>CASSE GRATIS</span><span class="val">${(d.free_mystery_crates || 0) + (d.free_void_crates || 0)}</span></div>
       ${d.upgrade_tokens ? `<div class="stat-row"><span>[[up]] GETTONI</span><span class="val">${d.upgrade_tokens}</span></div>` : ''}
       ${d.bonus_wheel_spins ? `<div class="stat-row"><span>[[meteor]] LANCI EXTRA</span><span class="val">${d.bonus_wheel_spins}</span></div>` : ''}
-      <div class="stat-row"><span>AURE POSSEDUTE</span><span class="val">${skinsOwned}/${Object.values(SKINS).filter(s => !s.season_exclusive && !s.streak_exclusive).length}</span></div>
+      <div class="stat-row"><span>AURE POSSEDUTE</span><span class="val">${skinsOwned}/${sTotal}</span></div>
     </div>
     <div class="profile-card">
       <h3>[[aura]] AURA EQUIPAGGIATA</h3>

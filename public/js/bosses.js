@@ -228,27 +228,19 @@ class BossTwinSentinels extends BossBase {
   draw(ctx) {
     const [a, b] = this.pods, B = this.beam;
     // tether / warning / laser with its gap
-    ctx.save();
     if (B.state === 'warn') {
-      ctx.globalAlpha = 0.35 + Math.sin(this.t * 0.03) * 0.25;
-      ctx.strokeStyle = '#ff4d6a'; ctx.setLineDash([8, 6]); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(B.gapX - 34, a.y); ctx.moveTo(B.gapX + 34, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.strokeStyle = '#4cf2a8'; ctx.strokeRect(B.gapX - 34, a.y - 10, 68, 20);
-    } else if (B.state === 'sweep') {
-      ctx.globalCompositeOperation = 'lighter';
-      for (const [x1, x2] of [[a.x, B.gapX - 34], [B.gapX + 34, b.x]]) {
-        const g = ctx.createLinearGradient(0, B.y - 8, 0, B.y + 8);
-        g.addColorStop(0, 'rgba(255,60,120,0)'); g.addColorStop(0.5, 'rgba(255,120,200,0.95)'); g.addColorStop(1, 'rgba(255,60,120,0)');
-        ctx.fillStyle = g; ctx.fillRect(x1, B.y - 8, x2 - x1, 16);
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(x1, B.y - 1.5, x2 - x1, 3);
+      const k = 0.55 + Math.sin(this.t * 0.03) * 0.35;
+      drawBeamWarning(ctx, a.x, a.y, B.gapX - 34, a.y, k, 2); drawBeamWarning(ctx, B.gapX + 34, a.y, b.x, b.y, k, 2);
+      // the way through
+      for (const [d, l] of [[-1, B.gapX - 34], [1, B.gapX + 34]]) {
+        PX.line(ctx, l, a.y - 12, l, a.y + 12, '#4cf2a8', 2);
+        PX.line(ctx, l, a.y - 12, l - d * 6, a.y - 12, '#4cf2a8', 2); PX.line(ctx, l, a.y + 12, l - d * 6, a.y + 12, '#4cf2a8', 2);
       }
+    } else if (B.state === 'sweep') {
+      drawEnemyBeam(ctx, a.x, B.y, B.gapX - 34, B.y, 7); drawEnemyBeam(ctx, B.gapX + 34, B.y, b.x, B.y, 7);
     } else {
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.45 + Math.sin(this.t * 0.01) * 0.15; ctx.strokeStyle = '#7fb0b2'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      PX.line(ctx, a.x, a.y, b.x, b.y, '#7fb0b2', 1, [8, 4], this.t * 0.02);
     }
-    ctx.restore();
     for (const pod of [a, b]) {
       this._sprite(ctx, BossArt.pod(), pod.x, pod.y, Math.sin(this.t * 0.002) * 0.2);
     }
@@ -402,22 +394,10 @@ class BossMirrorCore extends BossBase {
   draw(ctx) {
     const L = this.lasers;
     if (L.state !== 'idle') {
-      ctx.save();
       for (const b of this._beams()) {
-        if (L.state === 'warn') {
-          ctx.globalAlpha = 0.3 + Math.sin(this.t * 0.03) * 0.2;
-          ctx.strokeStyle = '#ff4dd2'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
-          ctx.beginPath(); ctx.moveTo(b.ax, b.ay); ctx.lineTo(b.bx, b.by); ctx.stroke();
-        } else {
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 1; ctx.setLineDash([]);
-          ctx.strokeStyle = 'rgba(255,90,220,0.45)'; ctx.lineWidth = 14;
-          ctx.beginPath(); ctx.moveTo(b.ax, b.ay); ctx.lineTo(b.bx, b.by); ctx.stroke();
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(b.ax, b.ay); ctx.lineTo(b.bx, b.by); ctx.stroke();
-        }
+        if (L.state === 'warn') drawBeamWarning(ctx, b.ax, b.ay, b.bx, b.by, 0.5 + Math.sin(this.t * 0.03) * 0.3);
+        else drawEnemyBeam(ctx, b.ax, b.ay, b.bx, b.by, 6);
       }
-      ctx.restore();
     }
     this._phaseAura(ctx, '#c8a967');
     this._sprite(ctx, BossArt.mirrorCore(), this.x, this.y);
@@ -500,23 +480,22 @@ class BossBlackStar extends BossBase {
     const t = this.t;
     FX.glow(ctx, this.x, this.y, 120 + Math.sin(t * 0.003) * 8, '#8a7a54', 0.5);
     FX.glow(ctx, this.x, this.y, 70, this.isPhase2 ? '#ffe6b0' : '#c8a967', 0.9);
-    // accretion streaks
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 6; i++) {
-      const a = t * 0.0015 + i * 1.05;
-      ctx.strokeStyle = i % 2 ? 'rgba(230,211,160,0.6)' : 'rgba(127,176,178,0.5)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(this.x, this.y, 52, 18, a, 0.3, 2.2); ctx.stroke();
-    }
-    ctx.restore();
-    ctx.save();
-    const g = ctx.createRadialGradient(this.x, this.y, 4, this.x, this.y, 34);
-    g.addColorStop(0, '#000000'); g.addColorStop(0.85, '#05000a'); g.addColorStop(1, 'rgba(255,200,120,0.9)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(this.x, this.y, 34, 0, Math.PI * 2); ctx.fill();
-    if (this.flash > 0) { ctx.globalAlpha = this.flash * 0.5; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke(); }
-    ctx.restore();
+    // accretion disc: the far half behind the star, the near half across it
+    const half = (from, to) => {
+      for (let i = 0; i < 5; i++) {
+        const rx = 48 + i * 7, tones = ['#fff2cf', '#e6c784', '#c8a967', '#8f86c8', '#5d5aa8'];
+        const n = Math.ceil((to - from) * rx * 0.9);
+        for (let k = 0; k < n; k++) {
+          const a = from + (to - from) * k / n;
+          if (Math.sin(a * 7 + t * 0.004 + i * 1.7) < -0.55 + i * 0.12) continue;
+          PX.dot(ctx, this.x + Math.cos(a) * rx, this.y + Math.sin(a) * rx * 0.3 - Math.cos(a) * rx * 0.18, i < 2 ? 3 : 2, tones[i]);
+        }
+      }
+    };
+    half(Math.PI, Math.PI * 2);
+    PX.disc(ctx, this.x, this.y, 36, this.flash > 0 ? '#ffffff' : this.isPhase2 ? '#fff2cf' : '#e6c784');
+    PX.disc(ctx, this.x, this.y, 33, '#05060f');
+    half(0, Math.PI);
   }
 }
 
@@ -600,8 +579,11 @@ class BossSiegeDreadnought extends BossBase {
     for (const t of this.turrets) {
       const tx = this.x + t.ox, ty = this.y + t.oy;
       if (!t.alive) {
-        FX.glow(ctx, tx, ty, 12 + Math.random() * 4, '#ff5522', 0.7);
-        ctx.fillStyle = '#120a06'; ctx.beginPath(); ctx.arc(tx, ty, 9, 0, Math.PI * 2); ctx.fill();
+        PX.disc(ctx, tx, ty, 10, '#120e1c');
+        for (let k = 0; k < 5; k++) {                              // the wreck keeps burning
+          const ph = (this.t * 0.0014 + k * 0.23) % 1;
+          PX.dot(ctx, tx + Math.sin(k * 2.1 + ph * 4) * 5, ty - ph * 18, ph < 0.35 ? 4 : ph < 0.7 ? 3 : 2, ph < 0.25 ? '#fff0b4' : ph < 0.55 ? '#f2a93c' : '#4c4690');
+        }
         continue;
       }
       this._sprite(ctx, BossArt.turret(), tx, ty, t.aim - Math.PI / 2);
@@ -611,13 +593,9 @@ class BossSiegeDreadnought extends BossBase {
     }
     // core: shielded until two turrets fall
     const cy = this.y + 8;
-    FX.glow(ctx, this.x, cy, 26, this.coreOpen ? '#ff3355' : '#66ccff', 0.8);
+    FX.glow(ctx, this.x, cy, 26, this.coreOpen ? '#ffc24d' : '#66ccff', 1);
     if (!this.coreOpen) {
-      ctx.save();
-      ctx.strokeStyle = `rgba(120,200,255,${0.5 + Math.sin(this.t * 0.01) * 0.2})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(this.x, cy, 26, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
+      PX.ring(ctx, this.x, cy, 26, '#78c8ff', 2, [9, 4], this.t * 0.02);
     }
   }
 }
@@ -724,35 +702,19 @@ class BossMidnightClock extends BossBase {
     const C = this.chime;
     if (C.state !== 'idle') {
       const tip = this._tip(620);
-      ctx.save();
-      if (C.state === 'warn') {
-        ctx.globalAlpha = 0.35 + Math.sin(this.t * 0.03) * 0.25;
-        ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
-        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
-      } else {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = 'rgba(255,210,63,0.45)'; ctx.lineWidth = 16;
-        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
-      }
-      ctx.restore();
+      if (C.state === 'warn') drawBeamWarning(ctx, this.x, this.y, tip.x, tip.y, 0.55 + Math.sin(this.t * 0.03) * 0.35);
+      else drawEnemyBeam(ctx, this.x, this.y, tip.x, tip.y, 7);
     }
     this._phaseAura(ctx, '#c8a967');
     this._sprite(ctx, BossArt.clock(), this.x, this.y);
     // hands
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#f4e6c0'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(this.x, this.y);
-    ctx.lineTo(this.x + Math.cos(this.hour) * 24, this.y + Math.sin(this.hour) * 24); ctx.stroke();
-    ctx.strokeStyle = C.state === 'idle' ? '#e6d3a0' : '#ffffff'; ctx.lineWidth = 3;
     const t = this._tip(40);
-    ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(t.x, t.y); ctx.stroke();
-    ctx.restore();
+    for (const [w, c, d] of [[6, '#140802', '#140802'], [4, '#f4e6c0', C.state === 'idle' ? '#e6d3a0' : '#ffffff']]) {
+      PX.line(ctx, this.x, this.y, this.x + Math.cos(this.hour) * 24, this.y + Math.sin(this.hour) * 24, c, w);
+      PX.line(ctx, this.x, this.y, t.x, t.y, d, w - 1);
+    }
     FX.glow(ctx, t.x, t.y, 10, '#ffd23f', 0.8);
-    ctx.fillStyle = '#c8a967';
-    ctx.beginPath(); ctx.arc(this.x, this.y, 4, 0, Math.PI * 2); ctx.fill();
+    PX.disc(ctx, this.x, this.y, 4, '#c8a967');
     // baubles glint
     for (const o of this.baubles) FX.glow(ctx, o.b.x, o.b.y, 14, o.col, 0.45 + Math.sin(this.t * 0.02) * 0.2);
   }

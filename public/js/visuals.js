@@ -55,23 +55,28 @@ const FX = (function () {
     return { c, ctx };
   }
 
-  // Soft radial glow, cached per colour. Drawn additively it reads as light.
+  // A halo of dithered pixels, one per playfield pixel, cached per colour and
+  // size. Drawn additively it reads as light.
   const glowCache = new Map();
-  function glowSprite(color) {
-    let s = glowCache.get(color);
-    if (s) return s;
-    const size = 64;
-    const { c, ctx } = makeCanvas(size, size);
-    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    g.addColorStop(0, rgba(color, 0.9));
-    g.addColorStop(0.25, rgba(color, 0.45));
-    g.addColorStop(0.6, rgba(color, 0.12));
-    g.addColorStop(1, rgba(color, 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-    glowCache.set(color, c);
-    s = c;
-    return s;
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function glowSprite(color, radius = 32) {
+    const r = Math.max(2, Math.min(128, Math.round(radius / 2) * 2));
+    const key = color + r;
+    let c = glowCache.get(key);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = c.height = r * 2;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(r * 2, r * 2), rgb = hexToRgb(color);
+    for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) {
+      const d = 1 - Math.hypot(x - r + 0.5, y - r + 0.5) / r;
+      if (d <= 0) continue;
+      const step = Math.floor(d * d * 5 + BAYER[(y & 3) * 4 + (x & 3)] / 16);   // five hard steps of light
+      if (step > 0) img.data.set([rgb.r, rgb.g, rgb.b, Math.min(230, step * 46)], (y * r * 2 + x) * 4);
+    }
+    ctx.putImageData(img, 0, 0);
+    if (glowCache.size > 400) glowCache.clear();
+    glowCache.set(key, c);
+    return c;
   }
 
   // Light is a hint, never a halo: the sprites carry the look (GLOW tones down
@@ -83,7 +88,10 @@ const FX = (function () {
     const prevA = ctx.globalAlpha;
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = prevA * alpha;
-    ctx.drawImage(glowSprite(color), x - radius, y - radius, radius * 2, radius * 2);
+    const g = glowSprite(color, radius), soft = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(g, Math.round(x - g.width / 2), Math.round(y - g.width / 2));
+    ctx.imageSmoothingEnabled = soft;
     ctx.globalCompositeOperation = prevOp;
     ctx.globalAlpha = prevA;
   }
@@ -107,6 +115,69 @@ const FX = (function () {
   return { hexToRgb, shade, rgba, makeCanvas, glowSprite, glow, whiteOf };
 })();
 
+// ── Pixel strokes ───────────────────────────────────────────────────────────
+// Every effect is drawn on the same grid as the sprites: no smooth vector lines
+// on the field. One dot = one playfield pixel (`w` = thickness).
+const PX = {
+  dot(ctx, x, y, w, color) {
+    if (color) ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x - w / 2), Math.round(y - w / 2), w, w);
+  },
+  // part of a circle from a0 to a1; `dash` = [on, off] in pixels, `shift` turns it
+  arc(ctx, x, y, r, a0, a1, color, w = 1, dash = null, shift = 0) {
+    ctx.fillStyle = color;
+    const n = Math.max(4, Math.ceil(Math.abs(a1 - a0) * r * 0.9)), len = dash ? dash[0] + dash[1] : 0;
+    let lx = NaN, ly = NaN;
+    for (let i = 0; i <= n; i++) {
+      if (dash && (((i + shift) % len) + len) % len >= dash[0]) continue;
+      const a = a0 + (a1 - a0) * i / n;
+      const px = Math.round(x + Math.cos(a) * r - w / 2), py = Math.round(y + Math.sin(a) * r - w / 2);
+      if (px === lx && py === ly) continue;
+      ctx.fillRect(px, py, w, w); lx = px; ly = py;
+    }
+  },
+  ring(ctx, x, y, r, color, w = 1, dash = null, shift = 0) { PX.arc(ctx, x, y, r, 0, Math.PI * 2, color, w, dash, shift); },
+  disc(ctx, x, y, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();                                       // one path: no seams between the rows
+    const cx = Math.round(x), cy = Math.round(y), n = Math.round(r);
+    for (let j = -n; j < n; j++) {
+      const h = Math.round(Math.sqrt(Math.max(0, r * r - (j + 0.5) * (j + 0.5))));
+      if (h) ctx.rect(cx - h, cy + j, h * 2, 1);
+    }
+    ctx.fill();
+  },
+  // straight line, in runs along its main direction
+  line(ctx, x0, y0, x1, y1, color, w = 1, dash = null, shift = 0) {
+    ctx.fillStyle = color;
+    const dx = x1 - x0, dy = y1 - y0, flat = Math.abs(dx) >= Math.abs(dy), n = Math.max(1, Math.round(Math.max(Math.abs(dx), Math.abs(dy))));
+    const len = dash ? dash[0] + dash[1] : 0, h = w / 2;
+    let from = -1, side = 0;
+    const flush = to => {
+      if (from < 0) return;
+      const a = Math.round((flat ? x0 + dx * from / n : y0 + dy * from / n) - h), b = Math.round((flat ? x0 + dx * to / n : y0 + dy * to / n) - h);
+      const m = Math.min(a, b), l = Math.abs(b - a) + w;
+      if (flat) ctx.fillRect(m, side, l, w); else ctx.fillRect(side, m, w, l);
+      from = -1;
+    };
+    for (let i = 0; i <= n; i++) {
+      const on = !dash || (((i + shift) % len) + len) % len < dash[0];
+      const s = Math.round((flat ? y0 + dy * i / n : x0 + dx * i / n) - h);
+      if (from >= 0 && (!on || s !== side)) flush(i - 1);
+      if (on && from < 0) { from = i; side = s; }
+    }
+    flush(n);
+  },
+  // small art, one string per row; `pal` maps the characters to colours
+  art(ctx, x, y, rows, pal) {
+    const ox = Math.round(x - rows[0].length / 2), oy = Math.round(y - rows.length / 2);
+    for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+      const c = pal[rows[j][i]];
+      if (c) { ctx.fillStyle = c; ctx.fillRect(ox + i, oy + j, 1, 1); }
+    }
+  }
+};
+
 // ── Sectors: a new light every 10 waves ─────────────────────────────────────
 // Between the Moon and the Earth: every sector lights the star clouds with its
 // own colour (`base` to `top`), and the two worlds pass in turn. No sector uses
@@ -116,7 +187,7 @@ const SECTORS = [
   { name: 'MARE DELLA QUIETE', base: '#0b1638', top: '#306a80', star: '#d5e6ee' },
   { name: 'GHIACCIAI AZZURRI', base: '#0a1a40', top: '#40699f', star: '#d3e4f4' },
   { name: 'GROTTE DI GIADA',   base: '#08202e', top: '#2d7164', star: '#cfeade' },
-  { name: 'DUNE DORATE',       base: '#121a3a', top: '#686350', star: '#eee3bd' },
+  { name: 'DUNE DORATE',       base: '#14193a', top: '#7d6f58', star: '#eee3bd' },
   { name: 'CUORE DELLA VOCE',  base: '#13133c', top: '#524a90', star: '#d9d3f0' },
   { name: 'FORESTA DI SPORE',  base: '#0b1d34', top: '#4d6f4c', star: '#dce8c8' },
   { name: "NEBBIA D'ARGENTO",  base: '#101a36', top: '#64728e', star: '#eeeee6' }
@@ -301,172 +372,126 @@ const ShipRenderer = (function () {
     ctx.save();
     switch (type) {
       case 'glow': {
-        FX.glow(ctx, x, y, 34 + Math.sin(t * 0.004) * 3, col, 0.45);
+        FX.glow(ctx, x, y, 34 + Math.sin(t * 0.004) * 3, col, 0.7);
+        for (let i = 0; i < 6; i++) {                       // sparks left along the wake
+          const ph = (t * 0.0012 + i / 6) % 1;
+          ctx.globalAlpha = 1 - ph * 0.6;
+          PX.dot(ctx, x + Math.sin(i * 2.4 + ph * 3) * (8 + i * 2), y + 14 + ph * 26, ph < 0.4 ? 2 : 1, i % 2 ? col : FX.shade(col, 0.5));
+        }
         break;
       }
       case 'ring': {
-        FX.glow(ctx, x, y, 30, col, 0.25);
-        ctx.globalCompositeOperation = 'lighter';
+        // Two rings opening one after the other, breaking up as they go
+        FX.glow(ctx, x, y, 30, col, 0.4);
         for (let i = 0; i < 2; i++) {
-          const ph = ((t * 0.0009) + i * 0.5) % 1;
-          ctx.globalAlpha = (1 - ph) * 0.7;
-          ctx.strokeStyle = i ? col2 : col;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.arc(x, y, 16 + ph * 22, 0, Math.PI * 2); ctx.stroke();
+          const ph = ((t * 0.0008) + i * 0.5) % 1;
+          ctx.globalAlpha = ph < 0.75 ? 1 : 0.6;
+          PX.ring(ctx, x, y, 19 + ph * 19, i ? col2 : col, ph < 0.4 ? 2 : 1, ph < 0.3 ? null : [6, Math.round(1 + ph * 9)], t * 0.02);
         }
         break;
       }
       case 'orbit': {
-        // Shards orbiting the ship
-        FX.glow(ctx, x, y, 30, col, 0.3);
+        // Cut shards orbiting the ship: the ones in front are bigger and lit
         const n = v.orbitCount || 3;
         for (let i = 0; i < n; i++) {
-          const a = t * 0.003 + (i / n) * Math.PI * 2;
-          const ox = x + Math.cos(a) * 27, oy = y + Math.sin(a) * 27 * 0.7;
-          ctx.save();
-          ctx.translate(ox, oy);
-          ctx.rotate(a * 2);
-          ctx.fillStyle = i % 2 ? col2 : col;
-          ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(2.5, 0); ctx.lineTo(0, 4); ctx.lineTo(-2.5, 0); ctx.closePath(); ctx.fill();
-          ctx.restore();
-          FX.glow(ctx, ox, oy, 7, col, 0.7);
+          const a = t * 0.003 + (i / n) * Math.PI * 2, near = Math.sin(a) > -0.2, c = i % 2 ? col2 : col;
+          const pal = { a: '#ffffff', b: c, c: FX.shade(c, -0.45), k: '#0c1638' };
+          const ox = x + Math.cos(a) * 30, oy = y + Math.sin(a) * 21;
+          for (let k = 1; k < 4; k++) { ctx.globalAlpha = 0.6 - k * 0.15; PX.dot(ctx, x + Math.cos(a - k * 0.13) * 30, y + Math.sin(a - k * 0.13) * 21, 1, c); }
+          ctx.globalAlpha = 1;
+          PX.art(ctx, ox, oy, near ? ['..k..', '.kak.', 'kabbk', 'kabck', 'kbbck', 'kbcck', '.kck.', '..k..'] : ['.k.', 'kbk', 'kbk', 'kck', '.k.'], pal);
         }
         break;
       }
       case 'flame': {
-        FX.glow(ctx, x, y + 4, 34, col, 0.35);
-        ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 7; i++) {
-          const a = (i / 7) * Math.PI * 2 + t * 0.002;
-          const flick = 0.6 + Math.sin(t * 0.02 + i * 1.7) * 0.4;
-          const r = 20 + flick * 6;
-          FX.glow(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r, 8 + flick * 4, i % 2 ? col : col2, 0.55);
+        // Tongues of fire licking back from the wings
+        FX.glow(ctx, x, y + 6, 34, col2, 0.45);
+        for (let i = 0; i < 14; i++) {
+          const ph = ((t * 0.0016) + i * 0.381) % 1, side = i % 2 ? 1 : -1;
+          const fx = x + side * (12 + (i * 7) % 13 + Math.sin(ph * 5 + i) * 2.5), fy = y - 6 + (i % 5) * 3 + ph * 30;
+          const w = ph < 0.25 ? 3 : ph < 0.65 ? 2 : 1;
+          ctx.globalAlpha = ph < 0.8 ? 1 : 0.6;
+          PX.dot(ctx, fx, fy, w, ph < 0.2 ? '#fff6d0' : ph < 0.6 ? col2 : FX.shade(col, -0.15));
+          if (w > 1) PX.dot(ctx, fx, fy - w, w - 1, ph < 0.4 ? col2 : col);
         }
         break;
       }
       case 'void': {
-        // Dark swirling disc with a bright rim
-        ctx.globalAlpha = 0.55;
-        const g = ctx.createRadialGradient(x, y, 6, x, y, 34);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(0.6, 'rgba(0,0,0,0.6)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(x, y, 34, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = FX.rgba(col, 0.8);
-        ctx.lineWidth = 1.4;
+        // A torn halo: three arcs turning, the inner ones the other way
+        FX.glow(ctx, x, y, 34, col, 0.5);
+        const lit = FX.shade(col, 0.45);
         for (let i = 0; i < 3; i++) {
-          const a0 = t * 0.0025 + i * (Math.PI * 2 / 3);
-          ctx.beginPath(); ctx.arc(x, y, 26, a0, a0 + 1.1); ctx.stroke();
+          const a0 = t * 0.0022 + i * (Math.PI * 2 / 3), b0 = -t * 0.0015 + i * (Math.PI * 2 / 3);
+          PX.arc(ctx, x, y, 29, a0, a0 + 1.2, col, 2);
+          PX.arc(ctx, x, y, 29, a0 + 0.95, a0 + 1.2, lit, 2);
+          PX.arc(ctx, x, y, 34, b0, b0 + 0.7, FX.shade(col, -0.35), 1);
         }
         break;
       }
       case 'sparkle': {
-        FX.glow(ctx, x, y, 30, col, 0.3);
-        for (let i = 0; i < 6; i++) {
-          const seed = i * 97.13;
-          const ph = ((t * 0.0012) + i / 6) % 1;
-          const a = seed + Math.floor(t * 0.0012 + i / 6) * 2.4;
-          const r = 14 + ph * 18;
-          const sx = x + Math.cos(a) * r, sy = y + Math.sin(a) * r;
-          const s = (1 - Math.abs(ph - 0.5) * 2) * 3.5;
+        FX.glow(ctx, x, y, 30, col, 0.35);
+        for (let i = 0; i < 7; i++) {
+          const n = t * 0.0011 + i / 7, ph = n % 1, a = i * 97.13 + Math.floor(n) * 2.4, r = 19 + ph * 15;
+          const sx = Math.round(x + Math.cos(a) * r), sy = Math.round(y + Math.sin(a) * r);
+          const l = Math.round((1 - Math.abs(ph - 0.5) * 2) * 3);
           ctx.fillStyle = i % 2 ? col : col2;
-          ctx.globalAlpha = 0.9;
-          ctx.fillRect(sx - s / 2, sy - 0.5, s, 1);
-          ctx.fillRect(sx - 0.5, sy - s / 2, 1, s);
-          FX.glow(ctx, sx, sy, 5, col, 0.5);
+          ctx.fillRect(sx - l, sy, l * 2 + 1, 1);
+          ctx.fillRect(sx, sy - l, 1, l * 2 + 1);
+          if (l > 1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, sy, 1, 1); }
         }
         break;
       }
       case 'snow': {
-        // Six-armed flakes drifting round the ship (WELCOME 2027)
-        FX.glow(ctx, x, y, 32, col, 0.28);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1;
+        // Flakes drifting round the ship (WELCOME 2027)
+        FX.glow(ctx, x, y, 32, col2, 0.3);
+        const big = ['..a.a..', '...a...', 'a..a..a', '.aaaaa.', 'a..a..a', '...a...', '..a.a..'], small = ['a.a.a', '.aaa.', 'aabaa', '.aaa.', 'a.a.a'];
         for (let i = 0; i < 6; i++) {
-          const a = t * 0.0011 + (i / 6) * Math.PI * 2;
-          const r = 24 + Math.sin(t * 0.002 + i) * 4;
-          const fx = x + Math.cos(a) * r, fy = y + Math.sin(a) * r * 0.8;
-          const s = 3 + (i % 2);
-          ctx.globalAlpha = 0.9;
-          for (let k = 0; k < 3; k++) {
-            const ka = k * Math.PI / 3 + t * 0.002;
-            ctx.beginPath();
-            ctx.moveTo(fx - Math.cos(ka) * s, fy - Math.sin(ka) * s);
-            ctx.lineTo(fx + Math.cos(ka) * s, fy + Math.sin(ka) * s);
-            ctx.stroke();
-          }
-          FX.glow(ctx, fx, fy, 6, col2, 0.5);
+          const a = t * 0.0011 + (i / 6) * Math.PI * 2, r = 29 + Math.sin(t * 0.002 + i) * 4;
+          PX.art(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.85, i % 2 ? small : big, { a: '#ffffff', b: '#a8ddff' });
         }
         break;
       }
       case 'aurora': {
-        // Rippling curtains of light behind the ship
-        ctx.globalCompositeOperation = 'lighter';
-        for (let band = 0; band < 3; band++) {
-          ctx.beginPath();
-          for (let k = 0; k <= 16; k++) {
-            const u = k / 16;
-            const bx = x - 34 + u * 68;
-            const by = y + 6 - band * 7 + Math.sin(u * 6 + t * 0.003 + band * 1.3) * 5;
-            if (k === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
-          }
-          ctx.strokeStyle = FX.rgba(band === 1 ? col2 : col, 0.55 - band * 0.12);
-          ctx.lineWidth = 3 - band * 0.6;
-          ctx.stroke();
+        // Curtains of light hanging behind the ship, one column at a time
+        for (let k = -20; k <= 20; k++) {
+          const u = k / 20, bx = Math.round(x + k * 2);
+          const top = y - 8 + Math.sin(u * 4 + t * 0.0028) * 6, h = Math.round((1 - u * u) * (15 + Math.sin(u * 9 - t * 0.004) * 6));
+          if (h < 2) continue;
+          ctx.globalAlpha = 0.95; ctx.fillStyle = FX.shade(col, 0.5); ctx.fillRect(bx, Math.round(top), 1, 2);
+          ctx.globalAlpha = 0.7; ctx.fillStyle = col; ctx.fillRect(bx, Math.round(top) + 2, 1, h);
+          ctx.globalAlpha = 0.5; ctx.fillStyle = col2; ctx.fillRect(bx, Math.round(top) + 2 + h, 1, Math.round(h * 0.8));
         }
-        FX.glow(ctx, x, y, 34, col, 0.25);
-        FX.glow(ctx, x, y - 6, 22, col2, 0.18);
         break;
       }
       case 'comet': {
-        // Two comets chasing each other with fading tails
-        FX.glow(ctx, x, y, 28, col, 0.22);
-        ctx.globalCompositeOperation = 'lighter';
+        // Two comets chasing each other, with a tail that thins out
         for (let i = 0; i < 2; i++) {
           const a = t * 0.0035 + i * Math.PI;
-          for (let k = 0; k < 8; k++) {
-            const ta = a - k * 0.12;
-            const tx = x + Math.cos(ta) * 26, ty = y + Math.sin(ta) * 26 * 0.75;
-            ctx.globalAlpha = (1 - k / 8) * 0.8;
-            ctx.fillStyle = k ? col2 : '#ffffff';
-            ctx.beginPath(); ctx.arc(tx, ty, Math.max(0.6, 2.6 - k * 0.28), 0, Math.PI * 2); ctx.fill();
+          for (let k = 16; k >= 0; k--) {
+            const ta = a - k * 0.075;
+            PX.dot(ctx, x + Math.cos(ta) * 30, y + Math.sin(ta) * 23, k < 2 ? 4 : k < 6 ? 3 : k < 11 ? 2 : 1, k < 2 ? '#ffffff' : k < 6 ? '#fff0b4' : k < 11 ? col : FX.shade(col, -0.4));
           }
-          FX.glow(ctx, x + Math.cos(a) * 26, y + Math.sin(a) * 26 * 0.75, 9, col, 0.8);
         }
         break;
       }
       case 'star': {
-        // A four-point guiding star above the nose, slowly turning
-        FX.glow(ctx, x, y, 32, col, 0.3);
-        const sx = x, sy = y - 30;
-        const pulse = 1 + Math.sin(t * 0.004) * 0.15;
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.save();
-        ctx.translate(sx, sy);
-        ctx.rotate(t * 0.0006);
-        ctx.fillStyle = col;
-        for (let k = 0; k < 4; k++) {
-          ctx.rotate(Math.PI / 2);
-          ctx.beginPath(); ctx.moveTo(0, -9 * pulse); ctx.lineTo(1.8, 0); ctx.lineTo(-1.8, 0); ctx.closePath(); ctx.fill();
-        }
-        ctx.restore();
-        FX.glow(ctx, sx, sy, 12, col2, 0.9);
-        ctx.strokeStyle = FX.rgba(col, 0.35);
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(x, y, 24 + Math.sin(t * 0.003) * 2, 0, Math.PI * 2); ctx.stroke();
+        // The guiding star ahead of the nose, on a slow broken ring
+        FX.glow(ctx, x, y, 32, col2, 0.35);
+        PX.ring(ctx, x, y, 31, col2, 1, [10, 6], t * 0.01);
+        const sx = Math.round(x), sy = Math.round(y - 36), l = 6 + Math.round(Math.sin(t * 0.004) * 1.4);
+        FX.glow(ctx, sx, sy, 14, col2, 1);
+        ctx.fillStyle = col2; ctx.fillRect(sx - l, sy, l * 2 + 1, 1); ctx.fillRect(sx, sy - l, 1, l * 2 + 1);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 3, sy, 7, 1); ctx.fillRect(sx, sy - 3, 1, 7); ctx.fillRect(sx - 1, sy - 1, 3, 3);
         break;
       }
       case 'binary': {
         // Two tiny suns circling each other around the ship
         for (let i = 0; i < 2; i++) {
-          const a = t * 0.004 + i * Math.PI;
-          const ox = x + Math.cos(a) * 24, oy = y + Math.sin(a) * 12 + 2;
-          FX.glow(ctx, ox, oy, 12, i ? col2 : col, 0.9);
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(ox, oy, 2.2, 0, Math.PI * 2); ctx.fill();
+          const a = t * 0.004 + i * Math.PI, c = i ? col2 : '#ffd368';
+          const ox = x + Math.cos(a) * 30, oy = y + Math.sin(a) * 15 + 2;
+          FX.glow(ctx, ox, oy, 12, c, 1);
+          for (let k = 1; k < 7; k++) PX.dot(ctx, x + Math.cos(a - k * 0.11) * 30, y + Math.sin(a - k * 0.11) * 15 + 2, 1, c);
+          PX.disc(ctx, ox, oy, 4, c); PX.disc(ctx, ox, oy, 2.4, '#ffffff');
         }
         break;
       }

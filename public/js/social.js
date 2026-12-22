@@ -20,147 +20,95 @@ const itDay = day => new Date(`${day}T12:00:00Z`).toLocaleDateString('it-IT', { 
 
 // ── The card ─────────────────────────────────────────────────────────────────
 const ShareCard = (() => {
-  const W = 1080, H = 1350;
-  const PX = 'B612, Verdana, sans-serif';
-  const INK = '#0c1638', GOLD = '#ffc24d', CYAN = '#a9cdd3', SILVER = '#dbd2c1', MAGENTA = '#c98a78';
+  const W = 1080, H = 1350, K = 3;                       // the scene is pixel art, three card pixels each
+  const TITLE = '"Sofia Sans Extra Condensed", Impact, sans-serif', BODY = 'B612, Verdana, sans-serif';
+  const INK = '#0c1638', BONE = '#f3ecdf', ASH = '#a9c0d8', BRASS = '#ffc24d', STEPS = ['#f3ecdf', '#93d9d0', '#55b3c4'];
 
-  function seeded(seed) {
-    let a = seed >>> 0;
-    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  }
-
-  function text(ctx, str, x, y, size, color, { glow = 0, align = 'center', maxW = W - 140 } = {}) {
-    ctx.save();
+  // One line of type, shrunk until it fits
+  function text(ctx, str, x, y, size, color, { font = TITLE, weight = 800, align = 'left', maxW = W - 120 } = {}) {
     let s = size;
-    ctx.font = `${s}px ${PX}`;
-    while (s > 12 && ctx.measureText(str).width > maxW) { s -= 2; ctx.font = `${s}px ${PX}`; }
+    const set = () => { ctx.font = `${weight} ${s}px ${font}`; };
+    for (set(); s > 14 && ctx.measureText(str).width > maxW; set()) s -= 2;
     ctx.textAlign = align;
     ctx.textBaseline = 'alphabetic';
-    // hard pixel shadow, then the glow
-    ctx.fillStyle = '#000';
-    ctx.fillText(str, x + Math.max(3, s / 12), y + Math.max(3, s / 12));
-    if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow; }
     ctx.fillStyle = color;
     ctx.fillText(str, x, y);
-    ctx.restore();
+    return ctx.measureText(str).width;
   }
 
-  function frame(ctx) {
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = INK;
-    ctx.fillRect(18, 18, W - 36, H - 36);
-    const r = seeded(1337);
-    for (let i = 0; i < 170; i++) {
-      const s = r() < 0.15 ? 6 : 3;
-      ctx.globalAlpha = 0.25 + r() * 0.6;
-      ctx.fillStyle = r() < 0.2 ? CYAN : '#ffffff';
-      ctx.fillRect(Math.floor(r() * W / 3) * 3, Math.floor(r() * H / 3) * 3, s, s);
-    }
-    ctx.globalAlpha = 1;
-    // pixel moon, bottom right
+  // The home seen from the ground: the Earth rising over the Moon, the pilot's ship above it
+  function scene(ctx, skin) {
     ctx.save();
-    ctx.globalAlpha = 0.16;
-    ctx.fillStyle = SILVER;
-    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
-      if (x * x + y * y > 36) continue;
-      if ((x + 3) * (x + 3) + (y - 2) * (y - 2) < 14) continue; // crescent
-      ctx.fillRect(170 + x * 15, 560 + y * 15, 15, 15);
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    if (typeof SPACE !== 'undefined') SPACE.clouds(ctx, 0, 0, W / K, H / K, 430);
+    else { ctx.fillStyle = INK; ctx.fillRect(0, 0, W / K, H / K); }
+    for (let i = 0; i < 90; i++) { ctx.fillStyle = i % 9 ? '#6f8ab8' : '#e4f0f6'; ctx.fillRect((i * 7919) % 360, (i * 6007) % 300, 1, 1); }
+    if (typeof SpriteBook !== 'undefined') {
+      SpriteBook.draw(ctx, 'bigEarth', 0, 398, 330);
+      SpriteBook.draw(ctx, 'ground', 0, 300, 400);
+    }
+    if (typeof ShipRenderer !== 'undefined') {
+      ctx.setTransform(K * 2, 0, 0, K * 2, 0, 0);
+      ShipRenderer.draw(ctx, 134, 62, typeof getSkinVisual === 'function' ? getSkinVisual(skin || 'default') : null, { time: 1200, thrust: 1.4 });
     }
     ctx.restore();
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 10;
-    ctx.strokeRect(40, 40, W - 80, H - 80);
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(50, 50, W - 100, H - 100);
   }
 
-  function logo(ctx) {
+  function wordmark(ctx, x, y, w) {
+    const mark = document.querySelector('svg.mark');
+    if (!mark || typeof Path2D === 'undefined') { text(ctx, 'LUNABIT', x, y + 100, 130, BONE); return; }
     ctx.save();
-    ctx.font = `92px ${PX}`;
-    ctx.textAlign = 'center';
-    const luna = 'LUNA', bit = 'BIT';
-    const wl = ctx.measureText(luna).width, wb = ctx.measureText(bit).width, gap = 34;
-    const x0 = W / 2 - (wl + gap + wb) / 2;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#000';
-    ctx.fillText(luna, x0 + 7, 167);
-    ctx.fillText(bit, x0 + wl + gap + 7, 167);
-    const g1 = ctx.createLinearGradient(0, 80, 0, 160);
-    g1.addColorStop(0, '#ffe066'); g1.addColorStop(1, '#ff5a3c');
-    ctx.fillStyle = g1;
-    ctx.shadowColor = '#ff7a3a'; ctx.shadowBlur = 18;
-    ctx.fillText(luna, x0, 160);
-    const g2 = ctx.createLinearGradient(0, 80, 0, 160);
-    g2.addColorStop(0, '#bff8ff'); g2.addColorStop(1, '#3a8cff');
-    ctx.fillStyle = g2;
-    ctx.shadowColor = '#46c8ff';
-    ctx.fillText(bit, x0 + wl + gap, 160);
-    ctx.restore();
-    text(ctx, 'LUNAR MISSION', W / 2, 212, 24, SILVER);
-  }
-
-  function loadImage(src) {
-    return new Promise(resolve => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = src;
+    ctx.translate(x, y); ctx.scale(w / 508, w / 508);
+    ctx.fillStyle = BONE;
+    mark.querySelectorAll('path').forEach(el => {
+      ctx.save();
+      const m = el.getCTM && el.transform.baseVal.consolidate();
+      if (m) ctx.transform(m.matrix.a, m.matrix.b, m.matrix.c, m.matrix.d, m.matrix.e, m.matrix.f);
+      ctx.fill(new Path2D(el.getAttribute('d')), 'evenodd');
+      ctx.restore();
     });
+    ctx.restore();
   }
 
-  async function shipImage(skin) {
-    try {
-      if (typeof ShipRenderer === 'undefined' || typeof getSkinVisual !== 'function') return null;
-      return await loadImage(ShipRenderer.previewURL(getSkinVisual(skin || 'default'), 240));
-    } catch (e) { return null; }
-  }
-
-  // o: { mode, sub, nickname, big, bigLabel, stats:[[k,v]], rank, call, code, skin, accent }
+  // o: { mode, sub, nickname, big, bigLabel, stats:[[k,v]], rank, call, code, skin }
   async function render(o) {
-    try { await document.fonts.load(`40px ${PX}`); } catch (e) { /* draws with the fallback */ }
+    try { await Promise.all([document.fonts.load(`800 40px ${TITLE}`), document.fonts.load(`400 30px ${BODY}`)]); } catch (e) { /* draws with the fallback */ }
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const ctx = c.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    frame(ctx);
-    logo(ctx);
-    text(ctx, o.mode, W / 2, 300, 42, CYAN, { glow: 14 });
-    if (o.sub) text(ctx, o.sub, W / 2, 352, 26, SILVER);
+    scene(ctx, o.skin);
+    wordmark(ctx, 60, 64, 560);
+    text(ctx, o.mode, 60, 268, 62, BONE, { maxW: 540 });
+    if (o.sub) text(ctx, o.sub, 60, 316, 30, ASH, { font: BODY, weight: 400, maxW: 540 });
 
-    const ship = await shipImage(o.skin);
-    if (ship) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(ship, W / 2 - 110, 380, 220, 220);
-      ctx.restore();
-    }
-    text(ctx, o.nickname || 'PILOTA', W / 2, 640, 40, GOLD);
-    text(ctx, o.big, W / 2, 790, 112, '#ffffff', { glow: 22 });
-    text(ctx, o.bigLabel || 'PUNTI', W / 2, 850, 28, SILVER);
+    // the pilot, on an ink plate standing on the score
+    ctx.font = `800 74px ${TITLE}`;
+    const nick = o.nickname || 'PILOTA', nw = Math.min(700, ctx.measureText(nick).width);
+    ctx.fillStyle = INK; ctx.fillRect(0, 572, nw + 100, 104);
+    text(ctx, nick, 60, 650, 74, BONE, { maxW: 700 });
 
-    const stats = (o.stats || []).slice(0, 3);
-    if (stats.length) {
-      const bw = 280, gap = 26, total = stats.length * bw + (stats.length - 1) * gap;
-      stats.forEach(([k, v], i) => {
-        const x = W / 2 - total / 2 + i * (bw + gap);
-        const y = 890;
-        ctx.fillStyle = '#000';
-        ctx.fillRect(x + 6, y + 6, bw, 130);
-        ctx.fillStyle = '#27498a';
-        ctx.fillRect(x, y, bw, 130);
-        ctx.strokeStyle = i === 0 ? GOLD : '#3a3580';
-        ctx.lineWidth = 6;
-        ctx.strokeRect(x + 3, y + 3, bw - 6, 124);
-        text(ctx, String(v), x + bw / 2, y + 70, 40, '#ffffff', { maxW: bw - 30 });
-        text(ctx, k, x + bw / 2, y + 110, 18, MAGENTA, { maxW: bw - 30 });
-      });
+    // the score and its numbers: the slabs of the home, each one shorter
+    ctx.fillStyle = BRASS; ctx.fillRect(0, 676, 980, 252);
+    text(ctx, o.big, 56, 866, 236, INK, { maxW: 870 });
+    text(ctx, o.bigLabel || 'PUNTI', 60, 908, 30, INK, { font: BODY, weight: 700 });
+    (o.stats || []).slice(0, 3).forEach(([k, v], i) => {
+      const y = 938 + i * 84, w = 760 - i * 110;
+      ctx.fillStyle = STEPS[i]; ctx.fillRect(0, y, w, 76);
+      text(ctx, String(k), 60, y + 48, 28, INK, { font: BODY, weight: 400, maxW: w * 0.5 });
+      text(ctx, String(v), w - 28, y + 58, 62, INK, { align: 'right', maxW: w * 0.42 });
+    });
+    if (o.rank) {
+      ctx.font = `800 54px ${TITLE}`;
+      const w = ctx.measureText(o.rank).width + 56;
+      ctx.fillStyle = INK; ctx.fillRect(W - w, 938, w, 76);
+      text(ctx, o.rank, W - 28, 994, 54, BRASS, { align: 'right' });
     }
-    if (o.rank) text(ctx, o.rank, W / 2, 1100, 40, GOLD, { glow: 12 });
-    text(ctx, o.call || 'RIESCI A BATTERMI?', W / 2, 1180, 34, CYAN, { glow: 10 });
-    const url = (o.code ? `${SITE_URL}/?sfida=${o.code}` : SITE_URL).replace(/^https?:\/\//, '').toUpperCase();
-    text(ctx, url, W / 2, 1240, 26, '#ffffff');
+
+    ctx.fillStyle = INK; ctx.fillRect(0, H - 154, W, 154);
+    text(ctx, o.call || 'RIESCI A BATTERMI?', 60, H - 52, 88, BONE, { maxW: 520 });
+    const url = (o.code ? `${SITE_URL}/?sfida=${o.code}` : SITE_URL).replace(/^https?:\/\//, '');
+    text(ctx, url, W - 60, H - 62, 30, BRASS, { font: BODY, weight: 400, align: 'right', maxW: 400 });
     return c;
   }
 

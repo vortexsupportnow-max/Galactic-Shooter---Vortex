@@ -265,6 +265,7 @@ const DailyUI = (() => {
     $('daily-body').innerHTML = `
       <div class="cmp-kicker">${dayLabel(d.day)} · ${d.waves} WAVE</div>
       ${prizes}
+      <div class="duo"><div class="duo-a">
       <div class="cmp-label">MODIFICATORI DI OGGI</div>
       <div class="dly-mods">${mods}</div>
       <div class="cmp-label">ARMAMENTO (UGUALE PER TUTTI · LV ${d.loadoutLevel})</div>
@@ -273,6 +274,7 @@ const DailyUI = (() => {
       <button class="btn btn-primary" id="daily-play">${me || guest ? 'ALLENATI' : 'GIOCA LA SFIDA'}</button>
       ${me && me.finished ? `<button class="btn btn-cyan btn-small" id="daily-share">${pxi('share')} CONDIVIDI E SFIDA</button>` : ''}
       ${guest ? '<button class="btn btn-ghost btn-small" id="daily-guest-save">SALVA I PROGRESSI</button>' : ''}
+      </div><div class="duo-b">
       <div class="cmp-label">CLASSIFICA DI OGGI</div>
       ${board}
       <div class="dly-rules">
@@ -282,7 +284,8 @@ const DailyUI = (() => {
         <div>4°–10°: ${rp[2].rewards.join(' + ')}</div>
         <div>Premi di classifica da ritirare qui il giorno dopo (entro 7 giorni).</div>
         <div class="dly-next">NUOVA SFIDA TRA <span id="daily-left">--:--:--</span></div>
-      </div>`;
+      </div>
+      </div></div>`;
     $('daily-play').addEventListener('click', () => play(!me && !guest));
     const share = $('daily-share');
     if (share) share.addEventListener('click', () => ShareUI.open({ from: 'daily', day: d.day, score: me.score, wave: me.wave, kills: 0, rank: me.rank, total: me.total }));

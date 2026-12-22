@@ -214,7 +214,7 @@ body.hud-wide .hud-side {
 .hs-row > span:first-child:not(.hs-lives) { color: var(--ash); }
 .hs-score { font: 800 5em/0.82 var(--title); font-variant-numeric: tabular-nums; margin-bottom: 0.12em; white-space: nowrap; color: var(--brass); }
 .hs-big, .hs-mult { font: 800 2.4em/0.9 var(--title); font-variant-numeric: tabular-nums; }
-.hs-bar { height: 0.5em; margin: 0.45em 0; background: var(--ink3); }
+.hs-bar { height: 0.5em; margin: 0.45em 0; background: var(--ink2); }
 .hs-bar i { display: block; height: 100%; width: 0; background: var(--aqua); }
 .hs-bar--thin { height: 0.25em; }
 .hs-bar--core i { background: var(--ash); }
@@ -393,7 +393,7 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
 .lb-row .lb-rank, .lb-pod-step { color: var(--ash); }
 .lb-pod-step { background: var(--ink2) !important; border: 0; }
 .pass-header-card [class*="days"], .pass-days-left, .pass-season-sub { color: var(--ash) !important; }
-.pass-progress-bar, .mission-progress-bar { border: 0 !important; background: var(--ink3) !important; }
+.pass-progress-bar, .mission-progress-bar { border: 0 !important; background: var(--ink) !important; }
 @media (min-width: 900px) {
   /* Lists use the room of a wide screen: two columns of plates. */
   .screen-header { max-width: none !important; width: 100%; }
@@ -446,3 +446,39 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
   #screen-collection > .ability-grid, #screen-skins > .skin-grid { flex: none; overflow: visible; }
   #screen-collection > .screen-header, #screen-skins > .screen-header { position: sticky; top: 0; z-index: 3; }
 }
+
+/* ── Second pass on the colours (22 Dec 2026) ─────────────────────────── */
+/* An empty bar is a dark groove, never a blue one that looks full. */
+.strk-bar, .streak-bar, .raid-bar, .cmp-task-bar, .ability-xp, .mastery-bar { background: var(--ink) !important; }
+.input-group input::placeholder { color: var(--dust); }
+.patchnotes-date { color: var(--ash); }
+.pilot-card-kicker, .pilot-row-k { color: var(--ash); }
+.claim-all .claim-all-icon { background: var(--ink); }
+.claim-all:disabled .claim-all-icon { filter: none; }
+.claim-all:disabled .claim-all-icon .pxi { filter: grayscale(0.6); opacity: 0.8; }
+.advent-cell.is-locked .advent-icon { filter: grayscale(0.5) brightness(0.95); opacity: 0.8; }
+/* Stars still to win are hollow shapes, the won ones amber, on any plate. */
+.cmp-stars .cmp-star:not(.is-on) { filter: grayscale(1) brightness(0.55); opacity: 0.45; }
+.btn-primary .pxi { filter: brightness(0); opacity: 0.85; }
+/* One colour for "something is waiting". */
+.app-nav-dot { background: var(--brass); }
+.app-nav-btn.active .app-nav-dot, .app-nav-item.active .app-nav-dot { background: var(--ink); box-shadow: none; }
+.settings-section-title { text-align: left !important; }
+.settings-check { justify-content: flex-start; align-self: stretch; width: 100%; }
+.settings-check input { width: 18px; height: 18px; accent-color: var(--brass); }
+.duo, .duo-a, .duo-b { display: contents; }
+@media (min-width: 900px) {
+  #daily-body, #raid-body { max-width: 940px; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+  .duo-a, .duo-b { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .duo-b { background: var(--ink2); padding: 16px 18px 18px; }
+  .duo .btn-primary { width: 100%; }
+  .profile-content { max-width: 940px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .profile-content > * { margin: 0 !important; }
+  .profile-content > .pilot-card, .profile-content > .pilot-editor, .profile-content > .loading { grid-column: 1 / -1; }
+}
+/* Campaign windows are plates like every other dialog. */
+.cmp-panel, .cmp-dlg-box { background: var(--ink2) !important; }
+.cmp-brief-head h3 { font: 800 30px/0.95 var(--title); color: var(--bone); }
+.cmp-panel .cmp-label { color: var(--ash); }
+.cmp-star:not(.is-on) { filter: grayscale(1) brightness(0.55); opacity: 0.45; }

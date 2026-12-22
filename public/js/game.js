@@ -1733,7 +1733,7 @@ class GalacticGame {
     if (!gs.bossFury) {
       if (b.hp / b.maxHp > 0.3 && gs.bossTime < 40000) return;
       gs.bossFury = { fan: 900, ring: 2000 };
-      gs.floaters.add(240, 260, 'FURIA!', '#ff3355', 14, 1400);
+      gs.floaters.add(240, 260, 'FURIA!', '#ffc24d', 14, 1400);
       gs.screenFlash = Math.max(gs.screenFlash, 0.4);
       this._shake(8, 400);
       Sounds.levelup();
@@ -2001,46 +2001,25 @@ class GalacticGame {
     const gs = this.gs;
     const sb = gs.snowball;
     if (sb) {
-      // Mid-tone blues on purpose: a white disc this size saturates the bloom pass.
-      FX.glow(ctx, sb.x, sb.y, sb.radius * 1.35, '#6fa8e0', 0.18);
-      ctx.save();
-      ctx.translate(sb.x, sb.y);
-      ctx.rotate(sb.angle);
-      const g = ctx.createRadialGradient(-sb.radius * 0.35, -sb.radius * 0.35, sb.radius * 0.1, 0, 0, sb.radius);
-      g.addColorStop(0, '#d4e8fa'); g.addColorStop(0.55, '#9cc0e4'); g.addColorStop(1, '#4f78a8');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(0, 0, sb.radius, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#2c4a78'; ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(60,100,160,0.45)';
-      for (let i = 0; i < 6; i++) {
-        const a = i * 1.05;
-        ctx.beginPath(); ctx.arc(Math.cos(a) * sb.radius * 0.55, Math.sin(a) * sb.radius * 0.55, sb.radius * 0.12, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
+      this._drawSnowball(ctx, sb);
     }
     const gl = gs.garland;
     if (gl) {
       const p = gs.player;
       const fade = Math.min(1, gl.timer / 600);
       ctx.save();
-      ctx.globalAlpha = 0.35 * fade;
-      ctx.strokeStyle = '#2e8b57';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(p.x, p.y, gl.radius, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-      const cols = ['#ff3a4a', '#ffd23f', '#4cffb0', '#46f0ff'];
+      ctx.globalAlpha = 0.8 * fade;
+      PX.ring(ctx, p.x, p.y, gl.radius, '#3fa56c', 1, [5, 3], -gl.angle * gl.radius);
+      const cols = ['#b9a4ff', '#ffd23f', '#4cffb0', '#8fd8ff'];      // no red bulbs: red is an enemy bullet
       for (let i = 0; i < gl.count; i++) {
         const a = gl.angle + (i / gl.count) * Math.PI * 2;
         const lx = p.x + Math.cos(a) * gl.radius, ly = p.y + Math.sin(a) * gl.radius;
-        const c = cols[i % cols.length];
-        const tw = 0.7 + Math.sin(now * 0.012 + i) * 0.3;
-        FX.glow(ctx, lx, ly, 12, c, 0.8 * tw * fade);
-        ctx.fillStyle = c;
+        const c = cols[i % cols.length], on = Math.sin(now * 0.012 + i) > -0.4;
         ctx.globalAlpha = fade;
-        ctx.beginPath(); ctx.arc(lx, ly, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 1;
+        if (on) FX.glow(ctx, lx, ly, 12, c, 1);
+        PX.art(ctx, lx, ly, ['..kk..', '.kddk.', 'kabbck', 'kbbbck', 'kbbcck', '.kcck.', '..kk..'], { k: '#0c1638', d: '#a9c0d8', a: '#ffffff', b: on ? c : FX.shade(c, -0.35), c: FX.shade(c, on ? -0.3 : -0.55) });
       }
+      ctx.restore();
     }
     const fw = gs.fireworks;
     if (fw) {
@@ -2055,40 +2034,58 @@ class GalacticGame {
       for (const b of fw.bursts) {
         const k = 1 - b.life / 380;
         ctx.globalAlpha = (1 - k) * 0.8;
-        ctx.strokeStyle = b.color;
-        ctx.lineWidth = 2;
         for (let i = 0; i < 12; i++) {
           const a = (i / 12) * Math.PI * 2;
           const r0 = fw.radius * k * 0.5, r1 = fw.radius * (0.2 + k * 0.9);
-          ctx.beginPath();
-          ctx.moveTo(b.x + Math.cos(a) * r0, b.y + Math.sin(a) * r0);
-          ctx.lineTo(b.x + Math.cos(a) * r1, b.y + Math.sin(a) * r1);
-          ctx.stroke();
+          PX.line(ctx, b.x + Math.cos(a) * r0, b.y + Math.sin(a) * r0, b.x + Math.cos(a) * r1, b.y + Math.sin(a) * r1, b.color, 2, [4, 1 + Math.round(k * 6)]);
+          PX.dot(ctx, b.x + Math.cos(a) * r1, b.y + Math.sin(a) * r1, 3, '#ffffff');
         }
       }
       ctx.restore();
     }
   }
 
+  // The snowball is shaded once, pixel by pixel, for each size it is thrown at
+  _drawSnowball(ctx, sb) {
+    const r = Math.max(4, Math.round(sb.radius));
+    this._balls = this._balls || {};
+    let c = this._balls[r];
+    if (!c) {
+      c = this._balls[r] = document.createElement('canvas');
+      c.width = c.height = r * 2 + 2;
+      const x = c.getContext('2d'), tones = ['#3f5d96', '#6f95c4', '#a9cbe8', '#d9ecf8', '#ffffff'];
+      PX.disc(x, r + 1, r + 1, r + 1, '#0c1638');
+      for (let j = -r; j < r; j++) for (let i = -r; i < r; i++) {
+        const u = (i + 0.5) / r, v = (j + 0.5) / r, q = 1 - u * u - v * v;
+        if (q <= 0) continue;
+        let l = -u * 0.5 - v * 0.6 + Math.sqrt(q) * 0.62;
+        for (let k = 0; k < 7; k++) {                              // dents left by the hands
+          const dx = u - Math.cos(k * 2.4) * 0.16 * (k + 1) * 0.72, dy = v - Math.sin(k * 2.4) * 0.16 * (k + 1) * 0.72, d = Math.hypot(dx, dy) / 0.17;
+          if (d < 1) l += (dx + dy) * 2.2 - 0.1;
+        }
+        x.fillStyle = tones[Math.max(0, Math.min(4, Math.floor((l + 0.35) * 3.6 + ((i + j) & 1) * 0.35)))];
+        x.fillRect(r + 1 + i, r + 1 + j, 1, 1);
+      }
+    }
+    FX.glow(ctx, sb.x, sb.y, sb.radius * 1.35, '#6fa8e0', 0.4);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(sb.x), Math.round(sb.y));
+    ctx.rotate(Math.round(sb.angle / (Math.PI / 2)) * Math.PI / 2);   // quarter turns keep the pixels square
+    ctx.drawImage(c, -r - 1, -r - 1);
+    ctx.restore();
+  }
+
   _drawLightning(ctx, l) {
     const k = l.life / l.max;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const [w, a] of [[6, 0.25], [2.5, 0.9]]) {
-      ctx.strokeStyle = l.color;
-      ctx.globalAlpha = a * k;
-      ctx.lineWidth = w;
-      ctx.beginPath();
-      for (let i = 0; i < l.pts.length - 1; i++) {
-        const p0 = l.pts[i], p1 = l.pts[i + 1];
-        if (i === 0) ctx.moveTo(p0.x, p0.y);
-        // jagged midpoints
-        const mx = (p0.x + p1.x) / 2 + (Math.random() - 0.5) * 18;
-        const my = (p0.y + p1.y) / 2 + (Math.random() - 0.5) * 18;
-        ctx.lineTo(mx, my);
-        ctx.lineTo(p1.x, p1.y);
+    for (let i = 0; i < l.pts.length - 1; i++) {
+      const p0 = l.pts[i], p1 = l.pts[i + 1];
+      const mx = (p0.x + p1.x) / 2 + (Math.random() - 0.5) * 18, my = (p0.y + p1.y) / 2 + (Math.random() - 0.5) * 18;
+      for (const [w, c, a] of [[5, l.color, 0.35], [3, l.color, 1], [1, '#ffffff', 1]]) {
+        ctx.globalAlpha = a * Math.min(1, k * 1.6);
+        PX.line(ctx, p0.x, p0.y, mx, my, c, w); PX.line(ctx, mx, my, p1.x, p1.y, c, w);
       }
-      ctx.stroke();
     }
     ctx.restore();
   }
@@ -2111,17 +2108,15 @@ class GalacticGame {
 
     if (gs.blackHole) {
       const bh = gs.blackHole;
-      FX.glow(ctx, bh.x, bh.y, 90, '#8833ff', 0.6);
-      ctx.save();
-      ctx.fillStyle = '#000';
-      ctx.beginPath(); ctx.arc(bh.x, bh.y, 26, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(200,120,255,0.8)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 3; i++) {
-        const a = now * 0.006 + i * 2.1;
-        ctx.beginPath(); ctx.arc(bh.x, bh.y, 34 + i * 10, a, a + 1.2); ctx.stroke();
+      FX.glow(ctx, bh.x, bh.y, 90, '#8833ff', 0.8);
+      for (let i = 0; i < 5; i++) {                                // matter spiralling in
+        const a = now * 0.005 + i * Math.PI * 0.4;
+        for (let k = 0; k < 22; k++) {
+          const r = 30 + k * 2.4, b = a - k * 0.075;
+          PX.dot(ctx, bh.x + Math.cos(b) * r, bh.y + Math.sin(b) * r * 0.8, k < 7 ? 3 : k < 15 ? 2 : 1, k < 4 ? '#fff0ff' : k < 11 ? '#c08bff' : '#6a45d0');
+        }
       }
-      ctx.restore();
+      PX.disc(ctx, bh.x, bh.y, 27, '#c9a0ff'); PX.disc(ctx, bh.x, bh.y, 25, '#05060f');
     }
 
     for (const pk of gs.pickups) pk.draw(ctx);

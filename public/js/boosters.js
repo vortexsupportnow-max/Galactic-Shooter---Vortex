@@ -61,10 +61,9 @@ class Booster {
     const x = Math.round(this.x), y = Math.round(this.y + bob);
     // solid capsule: bone ring, ink inside, the icon carries the colour
     ctx.save();
-    ctx.fillStyle = '#07080b';
-    ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = Math.floor(this.age / 260) % 2 ? '#f3ecdf' : this.def.color;
-    ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.arc(x, y, 10.5, 0, Math.PI * 2, true); ctx.fill();
+    PX.disc(ctx, x, y, 14, '#07080b');
+    PX.disc(ctx, x, y, 13, Math.floor(this.age / 260) % 2 ? '#f3ecdf' : this.def.color);
+    PX.disc(ctx, x, y, 11, '#0c1638');
     PixelIcons.draw(ctx, this.def.icon, x, y, 13);
     ctx.restore();
   }

@@ -225,7 +225,9 @@ const RaidUI = (() => {
         const boss = entry.make(RAID_WAVE);
         boss.x = 240; boss.y = 100; boss.arrived = true; boss.showHealthBar = false;
         boss.maxHp = boss.hp = 1000;
-        const ctx = c.getContext('2d');
+        const ctx = c.getContext('2d'), k = (boss.width || 120) < 150 ? 1.5 : 1;   // small bosses fill the card too
+        ctx.imageSmoothingEnabled = false;
+        ctx.setTransform(k, 0, 0, k, 240 * (1 - k), 105 - 100 * k);
         if (typeof boss.draw === 'function') boss.draw(ctx, 1200);
       }
     } catch (e) { /* the name is enough */ }
@@ -245,6 +247,7 @@ const RaidUI = (() => {
     $('raid-body').innerHTML = `
       <div class="cmp-kicker">SETTIMANA DAL ${weekLabel(d.week)} · FINISCE TRA <span id="raid-left">--</span></div>
       ${prizes}
+      <div class="duo"><div class="duo-a">
       <div class="raid-boss">
         <div class="raid-portrait-wrap" id="raid-portrait"></div>
         <div class="raid-name">${escapeHtml(d.boss.name)}</div>
@@ -258,13 +261,15 @@ const RaidUI = (() => {
         <div><span>TENTATIVI OGGI</span><b class="raid-pips">${dots(d.attemptsLeft, d.attemptsPerDay)}</b></div>
       </div>
       <button class="btn btn-primary" id="raid-play" ${canPlay ? '' : 'disabled'}>${canPlay ? `${pxi('play')} ATTACCA · ${d.attemptsLeft}/${d.attemptsPerDay}` : 'TENTATIVI FINITI: TORNA DOMANI'}</button>
+      </div><div class="duo-b">
       <div class="cmp-label">PIÙ DANNI QUESTA SETTIMANA</div>
       ${board}
       <div class="dly-rules">
         <div>${d.attemptsPerDay} tentativi al giorno, da 2 minuti l'uno, con le tue abilità e la tua aura. Un tentativo iniziato conta anche se lo abbandoni.</div>
         <div>Se il boss cade entro domenica: ${escapeHtml(d.rewards.hit)} a tutti quelli che l'hanno colpito, ${escapeHtml(d.rewards.top)} ai primi 10, ${escapeHtml(d.rewards.mvp)} al primo.</div>
         <div>La vita del boss dipende da quanti piloti sono attivi. Premi da ritirare qui dal lunedì dopo.</div>
-      </div>`;
+      </div>
+      </div></div>`;
     $('raid-portrait').appendChild(portrait(d.boss.id));
     $('raid-play').addEventListener('click', play);
     const claim = $('raid-claim');
