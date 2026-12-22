@@ -185,7 +185,7 @@ const PICKUP_ART = {
     ['...kkkkk...', '...kcddk...', '..kcdddek..', '..kcdabek..', '..kcdabek..', '..kcdabek..', '..kcdabek..', '..kbdabdk..', '..kbcddck..', '...kbcck...', '...kkkkk...'],
     ['....kkk....', '....kek....', '....kek....', '....kdk....', '....kdk....', '....kdk....', '....kdk....', '....kck....', '....kck....', '....kbk....', '....kkk....'],
     ['...kkkkk...', '...kddck...', '..kedddck..', '..kebadck..', '..kebadck..', '..kebadck..', '..kebadck..', '..kdbadbk..', '..kcddcbk..', '...kccbk...', '...kkkkk...']
-  ], { k: '#07080b', a: '#5c4424', b: '#8a6a37', c: '#b8924f', d: '#d8bb7c', e: '#fff3d2' }],
+  ], { k: '#07080b', a: '#5c4424', b: '#8a6a37', c: '#b8924f', d: '#ffc24d', e: '#fff3d2' }],
   core: [[
     ['.....k.....', '....kek....', '...keedk...', '..keeddck..', '.keeedccbk.', 'keeeddccbbk', '.kdddccbbk.', '..kdccbbk..', '...kcbbk...', '....kbk....', '.....k.....'],
     ['.....k.....', '....kdk....', '...kdeek...', '..kdeedck..', '.kdeeddcbk.', 'kdeedddccbk', '.kddddccbk.', '..kdccbbk..', '...kcbbk...', '....kbk....', '.....k.....']

@@ -179,7 +179,7 @@ function badgeHtml(badges) {
 
 // ===== RARITY COLORS =====
 const RARITY_COLORS = {
-  common: '#a39c90',
+  common: '#a9c0d8',
   rare: '#6fa3b8',
   epic: '#a98bc9',
   legendary: '#d9a441'

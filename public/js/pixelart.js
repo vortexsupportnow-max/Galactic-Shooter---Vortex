@@ -9,7 +9,7 @@ const PixelArt = (function () {
 
   const BASE = {
     o: '#07080b', D: '#2a2723', s: '#dbd2c1', S: '#8d8475', d: '#4b463e',
-    m: '#c98a78', M: '#6e3f35', w: '#ffffff', g: '#d8bb7c', G: '#8a6a37'
+    m: '#c98a78', M: '#6e3f35', w: '#ffffff', g: '#ffc24d', G: '#8a6a37'
   };
 
   function mix(hex, to, t) {

@@ -22,7 +22,7 @@ const itDay = day => new Date(`${day}T12:00:00Z`).toLocaleDateString('it-IT', { 
 const ShareCard = (() => {
   const W = 1080, H = 1350;
   const PX = 'B612, Verdana, sans-serif';
-  const INK = '#07080b', GOLD = '#d8bb7c', CYAN = '#a9cdd3', SILVER = '#dbd2c1', MAGENTA = '#c98a78';
+  const INK = '#0c1638', GOLD = '#ffc24d', CYAN = '#a9cdd3', SILVER = '#dbd2c1', MAGENTA = '#c98a78';
 
   function seeded(seed) {
     let a = seed >>> 0;
@@ -148,7 +148,7 @@ const ShareCard = (() => {
         const y = 890;
         ctx.fillStyle = '#000';
         ctx.fillRect(x + 6, y + 6, bw, 130);
-        ctx.fillStyle = '#2a2723';
+        ctx.fillStyle = '#27498a';
         ctx.fillRect(x, y, bw, 130);
         ctx.strokeStyle = i === 0 ? GOLD : '#3a3580';
         ctx.lineWidth = 6;

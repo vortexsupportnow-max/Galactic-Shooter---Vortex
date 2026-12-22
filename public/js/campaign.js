@@ -238,7 +238,7 @@ class CampaignGame extends GalacticGame {
     const w = 64, x = es.x - w / 2, y = es.y + 36;
     const k = es.hp / es.maxHp;
     ctx.save();
-    ctx.fillStyle = 'rgba(3,4,16,0.8)';
+    ctx.fillStyle = 'rgba(10,20,48,0.8)';
     ctx.fillRect(x - 2, y - 2, w + 4, 7);
     ctx.fillStyle = k > 0.5 ? '#46f0ff' : k > 0.25 ? '#ffd23f' : '#ff4a4a';
     ctx.fillRect(x, y, w * k, 3);

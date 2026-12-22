@@ -72,7 +72,7 @@ function launchFromHome() {
     const first = !seen.has(el);
     seen.set(el, now);
     if (first || calmMotion() || !el.animate) return;
-    el.animate([{ transform: 'translateY(-0.35em)', color: '#d8bb7c' }, { transform: 'none', color: '#d8bb7c', offset: 0.45 }, {}], { duration: 520, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+    el.animate([{ transform: 'translateY(-0.35em)', color: '#ffc24d' }, { transform: 'none', color: '#ffc24d', offset: 0.45 }, {}], { duration: 520, easing: 'cubic-bezier(.2,1.6,.4,1)' });
   }));
   document.querySelectorAll('.home-cur > span, .header-currency span').forEach(el => bump.observe(el, { childList: true, characterData: true, subtree: true }));
 })();

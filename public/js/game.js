@@ -314,7 +314,7 @@ class GalacticGame {
       const y = r.y + Math.pow(1 - inn, 3) * 90;
       ctx.globalAlpha = inn;
       // a bone slab when selected, ink otherwise; the colour stays in the icon
-      ctx.fillStyle = hot ? HUDC.silver : '#1b1e25';
+      ctx.fillStyle = hot ? HUDC.silver : '#1c3470';
       ctx.fillRect(r.x, y, r.w, r.h);
       ctx.font = gameFont(6);
       ctx.fillStyle = hot ? '#5f584d' : HUDC.dim;
@@ -331,7 +331,7 @@ class GalacticGame {
       ctx.fillStyle = hot ? HUDC.ink : HUDC.silver;
       const ny = this._wrapText(ctx, def.name, cx, y + 110, r.w - 14, 18);
       ctx.font = gameFont(6);
-      ctx.fillStyle = hot ? '#37322b' : HUDC.dim;
+      ctx.fillStyle = hot ? '#27498a' : HUDC.dim;
       this._wrapText(ctx, def.desc, cx, ny + 20, r.w - 16, 14);
     });
     ctx.restore();

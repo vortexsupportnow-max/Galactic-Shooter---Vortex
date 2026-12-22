@@ -422,7 +422,7 @@ const GameAssets = (function() {
     const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3] >= 110;
     const out = makeCanvas(72, 72);
     const o = out.getContext('2d');
-    o.fillStyle = 'rgba(7,8,11,0.6)';
+    o.fillStyle = 'rgba(12,22,56,0.6)';
     o.fillRect(0, 0, 72, 72);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const i = (y * N + x) * 4;

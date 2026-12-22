@@ -4,7 +4,7 @@
 
 // Painted by backdrop.js over the globe, in the art's logical pixels.
 const MenuShow = (function () {
-  const COLORS = ['#f3ecdf', '#d8bb7c', '#7dff6a', '#9ec7cf', '#c8a7d8'];
+  const COLORS = ['#f3ecdf', '#ffc24d', '#7dff6a', '#9ec7cf', '#c8a7d8'];
   const rockets = [], embers = [];
   let snow = [], snowKey = '', timer = 0, boost = 0, last = 0;
 
@@ -76,9 +76,9 @@ const MenuShow = (function () {
   if (!screen) return;
 
   // ── Modes pinned to the Moon ──────────────────────────────────────────────
-  // Label and pin of each mode, in globe radii from its centre
-  const PC = { at: [[-0.02, -0.42], [0.20, -0.02], [0.02, 0.40]], pin: [[-0.34, -0.32], [-0.10, 0.10], [-0.36, 0.52]] };
-  const PHONE = { at: [[-0.10, -0.42], [0.06, -0.03], [-0.10, 0.27]], pin: [[-0.42, -0.36], [-0.26, 0.07], [-0.46, 0.33]] };
+  // Label and pin of each mode on the lunar ground, in units of MenuBackdrop.globe()
+  const PC = { at: [[-0.50, 0.33], [0.06, 0.42], [0.42, 0.61]], pin: [[-0.62, 0.45], [-0.07, 0.56], [0.29, 0.73]] };
+  const PHONE = { at: [[-0.44, -0.085], [-0.10, 0.11], [-0.36, 0.345]], pin: [[-0.55, -0.015], [-0.20, 0.145], [-0.48, 0.385]] };
   const box = document.getElementById('home-sites');
   const sites = [...box.querySelectorAll('.site')];
   const pins = sites.map(() => { const p = document.createElement('i'); p.className = 'site-pin'; box.append(p); return p; });

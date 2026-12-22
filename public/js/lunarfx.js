@@ -14,7 +14,7 @@
 // jumps straight to the result.
 
 const LunarStage = (function () {
-  const INK = '#07080b';
+  const INK = '#0c1638';
 
   function open(title) {
     const el = document.createElement('div');
@@ -146,7 +146,7 @@ const GeodeOpening = (function () {
       function dust(n, x, y, v, col) {
         for (let i = 0; i < n; i++) {
           const side = Math.random() < 0.5 ? -1 : 1;
-          bits.push({ k: 'd', x: x + side * R(4, 30), y, vx: side * R(v * 0.4, v), vy: -R(2, v * 0.35), g: 26, life: R(0.5, 1.2), s: R(1, 4) | 0, c: col || (Math.random() < 0.5 ? '#6d6961' : '#a39c90') });
+          bits.push({ k: 'd', x: x + side * R(4, 30), y, vx: side * R(v * 0.4, v), vy: -R(2, v * 0.35), g: 26, life: R(0.5, 1.2), s: R(1, 4) | 0, c: col || (Math.random() < 0.5 ? '#7d93b5' : '#a9c0d8') });
         }
       }
       function chips(n, x, y, v) {
@@ -224,8 +224,8 @@ const GeodeOpening = (function () {
         ctx.imageSmoothingEnabled = false;
 
         // the Moon under a black sky, the Earth low on the right
-        ctx.fillStyle = '#050609'; ctx.fillRect(-20, -20, W + 40, H + 40);
-        for (const [a, b, c] of stars) { ctx.fillStyle = c ? '#a39c90' : '#45433f'; ctx.fillRect(Math.floor(a * W), Math.floor(b * H), 1, 1); }
+        SPACE.clouds(ctx, -20, -20, W + 40, H + 40, 640);
+        for (const [a, b, c] of stars) { ctx.fillStyle = c ? '#a9c0d8' : '#3f5687'; ctx.fillRect(Math.floor(a * W), Math.floor(b * H), 1, 1); }
         SpriteBook.draw(ctx, 'earth', 0, W * 0.82, H * 0.24);
         const e = t - at, col = lightCol();
 
@@ -248,7 +248,7 @@ const GeodeOpening = (function () {
         } else if (state === 'wait' || state === 'split') {
           const since = t - hitAt, sq = Math.max(0, 1 - since / 0.2) * 0.12;
           const tremble = state === 'split' ? 1 + e * 3 : hits * 0.35 * (Math.sin(t * 3) > 0.7 ? 1 : 0);
-          ctx.fillStyle = 'rgba(5,6,9,0.55)'; ctx.beginPath(); ctx.ellipse(X + 10, ground + 2, 46, 8, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = 'rgba(10,20,48,0.55)'; ctx.beginPath(); ctx.ellipse(X + 10, ground + 2, 46, 8, 0, 0, 7); ctx.fill();
           put(geo[Math.min(3, hits)], X + (calm ? 0 : R(-tremble, tremble)), Y + sq * 30, 1 + sq, 1 - sq);
           if (hits) rays(X, Y, 5 + hits * 2, 40 + hits * 26 + (state === 'split' ? e * 160 : 0), 0.07, col, 0.7 + hits * 0.5);
           if (state === 'split' && e > SPLIT) open();
@@ -256,7 +256,7 @@ const GeodeOpening = (function () {
           // the halves fall apart and stay on the ground with their crystals up
           const u = Math.min(1, e / 0.5), side = Math.min(74, W * 0.33), lift = Math.sin(Math.min(1, u) * Math.PI) * 34;
           for (const d of [-1, 1]) {
-            ctx.fillStyle = 'rgba(5,6,9,0.5)'; ctx.beginPath(); ctx.ellipse(X + d * side * S.ease(u) + 8, ground + 5, 32, 6, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = 'rgba(10,20,48,0.5)'; ctx.beginPath(); ctx.ellipse(X + d * side * S.ease(u) + 8, ground + 5, 32, 6, 0, 0, 7); ctx.fill();
             put(half[d < 0 ? 0 : 1], X + d * side * S.ease(u), Y + 10 - lift, 1, 1, d * u * 0.2);
           }
         }
@@ -307,7 +307,7 @@ const GeodeOpening = (function () {
           const pop = v < 1 ? 0.35 + v * 0.65 : 1 + Math.max(0, 0.22 - (e - landed(i)) * 1.4), bob = v >= 1 && !calm ? Math.sin(t * 2 + i) * 1.5 : 0;
           const z = size * pop;
           ctx.save(); ctx.translate(Math.round(x), Math.round(y + bob)); if (v < 1) ctx.rotate((1 - v) * 5);
-          ctx.fillStyle = '#07080b'; ctx.fillRect(-z / 2 - 2, -z / 2 - 2, z + 4, z + 4);
+          ctx.fillStyle = '#0c1638'; ctx.fillRect(-z / 2 - 2, -z / 2 - 2, z + 4, z + 4);
           if (r.icon) ctx.drawImage(r.icon, -z / 2, -z / 2, z, z);
           ctx.fillStyle = col; ctx.fillRect(-z / 2 - 2, z / 2 + 2, z + 4, 2);
           ctx.restore();
@@ -318,7 +318,7 @@ const GeodeOpening = (function () {
             let ly = (ty + size / 2 + 8) * s + big;
             ly = label(sentence(r.title).replace(/(^| )(\S)/g, m => m.toUpperCase()), cx, ly, big, '#f3ecdf', a, n === 1 ? st.W * 0.9 : mw);
             ly = label(typeof rarityLabel === 'function' ? sentence(rarityLabel(r.rarity)) : r.rarity, cx, ly + u * s * 0.35, u * s * 1.35, col, a);
-            for (const line of String(r.note || '').split(' · ').filter(Boolean)) { small(sentence(line), cx, ly + u * s * 0.3, u * s * (n === 1 ? 0.9 : 0.68), '#a39c90', a); ly += u * s * 1.15; }
+            for (const line of String(r.note || '').split(' · ').filter(Boolean)) { small(sentence(line), cx, ly + u * s * 0.3, u * s * (n === 1 ? 0.9 : 0.68), '#a9c0d8', a); ly += u * s * 1.15; }
             ctx.restore();
           }
         });
@@ -351,7 +351,7 @@ const SlingshotLaunch = (function () {
     return new Promise(resolve => {
       const st = S.open(title), { ctx } = st;
       const calm = matchMedia('(prefers-reduced-motion:reduce)').matches || !!(window.gameSettings && window.gameSettings.lowfx);
-      const n = craters.length, win = craters[landOn] || {}, col = (result && result.color) || win.color || '#d8bb7c';
+      const n = craters.length, win = craters[landOn] || {}, col = (result && result.color) || win.color || '#ffc24d';
       const spots = craters.map((c, i) => {        // a ring on the near side, not too regular
         const a = i / n * Math.PI * 2 - Math.PI / 2 + Math.sin(i * 2.7) * 0.07, r = R * (0.63 + Math.sin(i * 4.1) * 0.035);
         return { x: Math.cos(a) * r, y: Math.sin(a) * r, lit: -9 };
@@ -429,7 +429,7 @@ const SlingshotLaunch = (function () {
       function puff(count, x, y, z, v, tint) {
         for (let i = 0; i < (calm ? count / 3 : count); i++) {
           const a = rnd(0, 6.283), q = rnd(0.3, 1) * v / z;
-          bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q * 0.6 - q * 0.25, g: v * 0.5 / z, life: rnd(0.35, 0.95), s: rnd(2, 6) / z, c: tint && i % 3 === 0 ? tint : ['#6d6961', '#a39c90', '#dbd2c1'][i % 3] });
+          bits.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q * 0.6 - q * 0.25, g: v * 0.5 / z, life: rnd(0.35, 0.95), s: rnd(2, 6) / z, c: tint && i % 3 === 0 ? tint : ['#7d93b5', '#a9c0d8', '#dbd2c1'][i % 3] });
         }
       }
       function touch(i, final) {
@@ -508,7 +508,7 @@ const SlingshotLaunch = (function () {
         const p = tip(Math.max(-0.3, k)), held = state === 'aim';
         const mx = held ? met.x : 0, my = held ? met.y + 7 : p.y + 6 + k * 26;
         if (!front) {
-          ctx.fillStyle = 'rgba(5,6,9,0.55)'; ctx.beginPath(); ctx.ellipse(10, GROUND + 4, 58, 7, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = 'rgba(10,20,48,0.55)'; ctx.beginPath(); ctx.ellipse(10, GROUND + 4, 58, 7, 0, 0, 7); ctx.fill();
           SpriteBook.draw(ctx, 'sling', k < -0.1 ? 6 : Math.round(S.cl(k) * 5), 0, SLING);
           band(-p.x, p.y, mx - 12, my, '#74562c'); band(p.x, p.y, mx + 12, my, '#74562c');
           return;
@@ -533,7 +533,7 @@ const SlingshotLaunch = (function () {
         const s = size(), spin = state === 'aim' ? 0 : state === 'fly' ? (t - at) * 20 : t * 13;
         const q = state === 'aim' && !calm ? drawn() ** 3 * 1.6 : 0;
         if (state === 'hop') {
-          ctx.fillStyle = 'rgba(5,6,9,0.6)'; ctx.beginPath(); ctx.ellipse(sx(met.x) + s * 0.16 + met.lift * s * 2, sy(met.y) + s * 0.3 + met.lift * s, s * 0.36 * (1 - met.lift * 0.6), s * 0.18 * (1 - met.lift * 0.6), 0, 0, 7); ctx.fill();
+          ctx.fillStyle = 'rgba(10,20,48,0.6)'; ctx.beginPath(); ctx.ellipse(sx(met.x) + s * 0.16 + met.lift * s * 2, sy(met.y) + s * 0.3 + met.lift * s, s * 0.36 * (1 - met.lift * 0.6), s * 0.18 * (1 - met.lift * 0.6), 0, 0, 7); ctx.fill();
         }
         SpriteBook.draw(ctx, 'tumble', spin, sx(met.x) + rnd(-q, q), sy(met.y - met.lift * R) + rnd(-q, q), s / 42);
       }
@@ -563,7 +563,7 @@ const SlingshotLaunch = (function () {
         ctx.globalAlpha = 1;
         S.rays(ctx, t, x, y, calm ? 7 : 12, z0 * 1.5, 0.12, col, v * 1.7);
         const s = z0 * (0.3 + 0.7 * S.ease(v)) * (1 + Math.max(0, 0.2 - Math.abs(e - 0.75)) * 0.9);
-        ctx.fillStyle = '#07080b'; ctx.beginPath(); ctx.arc(x, y, s * 0.62, 0, 7); ctx.fill();
+        ctx.fillStyle = '#0c1638'; ctx.beginPath(); ctx.arc(x, y, s * 0.62, 0, 7); ctx.fill();
         ctx.lineWidth = Math.max(3, s * 0.035); ctx.strokeStyle = col; ctx.stroke();
         const art = result && result.art;
         if (art) { const k = s * (art.logicalW ? 1.02 : 0.74) / art.width, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = k < 1; ctx.drawImage(art, x - art.width * k / 2, y - art.height * k / 2, art.width * k, art.height * k); ctx.imageSmoothingEnabled = sm; }
@@ -588,10 +588,10 @@ const SlingshotLaunch = (function () {
         ctx.imageSmoothingEnabled = false;
 
         screen([0, 0]);
-        ctx.fillStyle = '#050609'; ctx.fillRect(0, 0, W, H);
+        SPACE.clouds(ctx, 0, 0, W, H, 640);
         const px = Math.max(1, Math.round(A.z)), drift = (cam.y - A.y) * 0.05;
         const rush = state === 'fly' && !calm ? S.cl(1 - Math.abs(e - 0.3) / 0.32) : 0;               // stars stretch on the way up
-        for (const [a, b, c] of stars) { ctx.fillStyle = c ? '#a39c90' : '#45433f'; ctx.fillRect(Math.floor(a * W), Math.floor((((b * H - drift) % H) + H) % H), px, px + rush * H * 0.12); }
+        for (const [a, b, c] of stars) { ctx.fillStyle = c ? '#a9c0d8' : '#3f5687'; ctx.fillRect(Math.floor(a * W), Math.floor((((b * H - drift) % H) + H) % H), px, px + rush * H * 0.12); }
         SpriteBook.draw(ctx, 'earth', 0, W * S.lerp(0.82, W > H ? 0.86 : 0.88, far), H * S.lerp(0.24, 0.15, far), A.z * S.lerp(1, 0.55, far));
 
         if (state === 'result') S.rays(ctx, t, sx(spots[landOn].x), sy(spots[landOn].y), calm ? 7 : 13, Math.max(W, H) * 0.7, 0.08, col, S.cl(1.2 - e * 0.5, 0.3));
@@ -599,7 +599,7 @@ const SlingshotLaunch = (function () {
         world(q); SpriteBook.draw(ctx, 'globe', 0, 0, 0, 1, cam.z * st.D < 1.3);
         ctx.globalAlpha = rig; if (rig > 0) sling(false); ctx.globalAlpha = 1;
         screen(q);
-        if (state === 'result') { ctx.fillStyle = '#050609'; ctx.globalAlpha = 0.5 * smooth(e / 0.8); ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }   // the rest steps back
+        if (state === 'result') { ctx.fillStyle = '#0a1430'; ctx.globalAlpha = 0.5 * smooth(e / 0.8); ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }   // the rest steps back
         if (state !== 'aim') pits(state === 'fly' ? (e - 0.9) / 1.1 : 1);
         drawTrail(false);
         if (state !== 'result' && met.z >= 0) meteor();
@@ -628,7 +628,7 @@ const SlingshotLaunch = (function () {
         if (state === 'aim') {
           const by = Math.min(H - u * 4.6, H * 0.7 + 36 * A.z), k = drawn();
           S.label(ctx, k > 0.3 ? 'Lascia' : 'Tira indietro e lascia', W / 2, by, u * 2, '#f3ecdf', t * 3);
-          for (let i = 0; i < 5; i++) { ctx.fillStyle = k * 5 > i + 0.1 ? '#d8bb7c' : 'rgba(243,236,223,0.28)'; ctx.fillRect(W / 2 + (i - 2) * u * 1.3 - u * 0.45, by + u, u * 0.9, u * 0.3); }
+          for (let i = 0; i < 5; i++) { ctx.fillStyle = k * 5 > i + 0.1 ? '#ffc24d' : 'rgba(243,236,223,0.28)'; ctx.fillRect(W / 2 + (i - 2) * u * 1.3 - u * 0.45, by + u, u * 0.9, u * 0.3); }
           S.small(ctx, 'Più tiri, più rimbalza', W / 2, by + u * 2.9, u * 0.95, '#dbd2c1', t * 3);
         } else if (ended()) S.label(ctx, 'Tocca per continuare', W / 2, H - u * 2, u * 1.5, '#f3ecdf', 0.85 + 0.15 * Math.sin(t * 3));
       }

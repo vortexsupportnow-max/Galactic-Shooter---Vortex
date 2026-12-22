@@ -121,7 +121,7 @@
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
 /* ── Season presentation ──────────────────────────────────────────────── */
-.season-show { background: #050609 !important; font: 400 var(--u)/1.45 var(--text); color: var(--bone); cursor: pointer; overflow: hidden; }
+.season-show { background: #0a1430 !important; font: 400 var(--u)/1.45 var(--text); color: var(--bone); cursor: pointer; overflow: hidden; }
 .season-show > * { zoom: 1 !important; }
 .season-show canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 .season-show-steps { position: absolute; left: 1.8em; right: 1.8em; top: max(1.2em, env(safe-area-inset-top)); display: flex; gap: 0.35em; }
@@ -212,7 +212,7 @@
 @keyframes hover-geode { 0%, 100% { transform: none; } 50% { transform: translateY(-8px); } }
 
 /* ── Full-screen scenes and the gift window ─────────────────────────────── */
-.lunar-skip { top: max(14px, env(safe-area-inset-top)); padding: 0.7em 1em; border: 0; background: rgba(20, 22, 27, 0.8); color: var(--bone); font: 400 max(14px, 0.9vw)/1 var(--text); letter-spacing: 0; text-transform: none; opacity: 1; }
+.lunar-skip { top: max(14px, env(safe-area-inset-top)); padding: 0.7em 1em; border: 0; background: rgba(18, 35, 73, 0.8); color: var(--bone); font: 400 max(14px, 0.9vw)/1 var(--text); letter-spacing: 0; text-transform: none; opacity: 1; }
 .newyear-panel { background: var(--ink2); padding: 22px 20px 18px; align-items: stretch; text-align: left; gap: 8px; }
 .newyear-year { order: 1; font: 800 60px/0.85 var(--title); letter-spacing: 0; color: var(--bone); text-align: left; }
 .newyear-panel h3 { order: 0; margin: 0; font: 800 20px/1 var(--title); letter-spacing: 0; color: var(--brass); text-align: left; }

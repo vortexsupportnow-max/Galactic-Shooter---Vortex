@@ -1,8 +1,8 @@
 // ===== BACKDROP =====
-// One canvas behind the whole page. On BASE it shows the Moon globe the menu is
-// pinned to, with the pilot's own ship flying by; on the other screens, open
-// lunar orbit; during a run on a PC, the very same space as the playfield, so
-// the game has no visible edges. Drawn on the art's pixel grid.
+// One canvas behind the whole page, on the art's pixel grid. On BASE the Earth
+// rises over the lunar ground the modes are pinned to, with the pilot's own ship
+// flying by; on the other screens, open space. During a run on a PC it paints
+// the playfield's space out of focus and darker, so the field stands out.
 
 const MenuBackdrop = (function () {
   let canvas, ctx, bg, game = null, last = 0, started = false;
@@ -21,7 +21,7 @@ const MenuBackdrop = (function () {
     ctx = canvas.getContext('2d');
   }
 
-  // Where the globe sits, in CSS pixels (arcade_menu.js pins the modes to it)
+  // The scene's own centre and radius, in CSS pixels (arcade_menu.js pins the modes with it)
   function globe() {
     const s = portrait() ? window.innerWidth / 400 : window.innerHeight / 710;
     return portrait()
@@ -31,49 +31,32 @@ const MenuBackdrop = (function () {
 
   const STARS = Array.from({ length: 170 }, (_, i) => [(i * 7919 % 9973) / 9973, (i * 6007 % 9949) / 9949, i % 9 === 0]);
   let shipVisual = null;
-  // Two staged moments: the sun rising on the Moon when the game opens, and the
+  // Two staged moments: the Earth rising over the Moon when the game opens, and the
   // ship taking off when a run starts (motion.js plays them)
   let act = null;
   function play(name, ms) { act = { name, ms, at: performance.now() }; }
   const out3 = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
   function drawMenu(now) {
-    const g = globe();
+    const g = globe(), p = portrait();
     setScale(g.s);
     ctx.setTransform(K, 0, 0, K, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#050609'; ctx.fillRect(0, 0, W, H);
-    for (const [a, b, c] of STARS) { ctx.fillStyle = c ? '#a39c90' : '#45433f'; ctx.fillRect(Math.floor(a * W), Math.floor(b * H), 1, 1); }
+    SPACE.clouds(ctx, 0, 0, W, H, 430);
+    for (const [a, b, c] of STARS) { ctx.fillStyle = c ? '#d5e6ee' : '#56709f'; ctx.fillRect(Math.floor(a * W), Math.floor(b * H), 1, 1); }
     const k = act ? Math.min(1, (now - act.at) / act.ms) : 1;
     const rise = act && act.name === 'sunrise' ? k : 1, off = act && act.name === 'launch' ? k : 0;
-    const gx = Math.round(g.x / S), gy = Math.round(g.y / S + (1 - out3(rise)) * 70 + off * off * H * 0.55);
-    if (off) for (const [a, b] of STARS) { ctx.fillStyle = '#6d6961'; ctx.fillRect(Math.floor(a * W), Math.floor((b * H + off * off * H) % H), 1, 1 + off * 26); }
-    SpriteBook.draw(ctx, 'globe', 0, gx, gy);
-    if (rise < 1) {                               // the light walks across the globe
-      const R = 382, e = -1.1 + out3(rise / 0.85) * 2.5, dx = 0.92, dy = 0.39;
-      const lg = ctx.createLinearGradient(gx + dx * R * (e - 0.55), gy + dy * R * (e - 0.55), gx + dx * R * e, gy + dy * R * e);
-      lg.addColorStop(0, 'rgba(5,6,9,0)'); lg.addColorStop(1, '#050609');
-      ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(gx, gy, R, 0, 7); ctx.fill();
-    }
-    const t = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : now / 1000, p = portrait();
-    const come = 1 - out3((rise - 0.5) / 0.5), home = g.y / S;
-    const sx = gx - (p ? 188 : 235) + Math.sin(t * 0.35) * 5 - come * 70, sy = home + (p ? -20 : 112) + Math.sin(t * 0.6) * 3 + come * H * 0.75 - off * off * off * H * 1.2;
-    const hull = ShipRenderer.sprite(shipVisual);
-    ctx.globalAlpha = 0.58 * (1 - off) * (1 - come);                   // its shadow on the ground
-    ctx.drawImage(darkOf(hull), Math.round(sx + 20 + come * 30 - hull.logicalW / 2), Math.round(sy + 17 + come * 24 - hull.logicalH / 2), hull.logicalW, hull.logicalH);
-    ctx.globalAlpha = 1;
+    if (off) for (const [a, b] of STARS) { ctx.fillStyle = '#7d93b5'; ctx.fillRect(Math.floor(a * W), Math.floor((b * H + off * off * H) % H), 1, 1 + off * 26); }
+    const gx = Math.round(g.x / S), gy = Math.round(g.y / S), up = 1 - out3(rise);
+    SpriteBook.draw(ctx, 'bigEarth', 0, gx + (p ? 56 : 17), gy + (p ? -130 : -151) + up * 330 + off * off * H * 0.2);
+    SpriteBook.draw(ctx, 'ground', 0, gx + (p ? 156 : -103), gy + (p ? 36 : 224) + up * 60 + off * off * H * 0.6);
+    const t = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : now / 1000;
+    const come = 1 - out3((rise - 0.5) / 0.5);
+    const sx = gx - (p ? 188 : 235) + Math.sin(t * 0.35) * 5 - come * 70, sy = gy + (p ? -235 : -70) + Math.sin(t * 0.6) * 3 + come * H * 0.75 - off * off * off * H * 1.2;
     ShipRenderer.draw(ctx, Math.round(sx), Math.round(sy), shipVisual, { time: now, thrust: 1 + come * 1.2 + off * 2.5 });
     if (typeof MenuShow !== 'undefined') MenuShow.draw(ctx, W, H, now);   // snow and fireworks
-    if (off > 0.6) { ctx.fillStyle = `rgba(5,6,9,${(off - 0.6) / 0.4})`; ctx.fillRect(0, 0, W, H); }
+    const dark = Math.max(1 - rise * 1.6, (off - 0.6) / 0.4);              // night before the dawn, and the cut to the run
+    if (dark > 0) { ctx.fillStyle = `rgba(10,20,48,${dark})`; ctx.fillRect(0, 0, W, H); }
     if (act && k >= 1 && act.name === 'sunrise') act = null;
-  }
-  let darkSrc = null, dark = null;
-  function darkOf(s) {
-    if (darkSrc === s) return dark;
-    dark = document.createElement('canvas'); dark.width = s.width; dark.height = s.height;
-    const x = dark.getContext('2d');
-    x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#050609'; x.fillRect(0, 0, s.width, s.height);
-    if (SpriteBook.loaded) darkSrc = s;
-    return dark;
   }
 
   function drawSpace(space, s, x0, y0) {
@@ -83,12 +66,37 @@ const MenuBackdrop = (function () {
     SPACE.paint(ctx, { x0: -x0, y0: -y0, x1: W - x0, y1: H - y0 }, space.travel, space.sector, space.warp, space.phone);
   }
 
+  // The sides of the field: the same space drawn small, then stretched back by
+  // the browser (css blurs it further). It drifts slowly, ten frames a second do.
+  const SOFT = 10;
+  let field = null, softAt = 0;
+  function drawSides(space, s, x0, y0, dim, now) {
+    if (now - softAt < 100 && K === 0) return;
+    softAt = now;
+    const w = Math.ceil(window.innerWidth / s), h = Math.ceil(window.innerHeight / s);
+    field = field || document.createElement('canvas');
+    if (field.width !== w || field.height !== h) { field.width = w; field.height = h; }
+    const f = field.getContext('2d');
+    f.setTransform(1, 0, 0, 1, x0, y0);
+    SPACE.paint(f, { x0: -x0, y0: -y0, x1: w - x0, y1: h - y0 }, space.travel, space.sector, 0, space.phone);
+    if (K || w !== W || h !== H) {
+      W = w; H = h; S = s; K = 0;                            // 0: the small canvas, any other screen resizes it
+      canvas.width = Math.ceil(W / SOFT); canvas.height = Math.ceil(H / SOFT);
+      canvas.style.width = `${W * S}px`; canvas.style.height = `${H * S}px`;
+      ctx = canvas.getContext('2d');
+    }
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(field, 0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = `rgba(10,20,48,${dim})`; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
   const frameDue = createFrameLimiter(60);
   function frame(now) {
     requestAnimationFrame(frame);
     if (!frameDue(now)) return;
     const gameOn = screenOn('screen-game');
     document.body.classList.toggle('in-game', gameOn);
+    document.body.classList.toggle('lowfx', !!(window.gameSettings && window.gameSettings.lowfx));
     const dt = Math.min(50, now - (last || now));
     last = now;
     if (document.hidden) return;
@@ -99,15 +107,10 @@ const MenuBackdrop = (function () {
       if (!g || !g.background || !g.canvas || isTouch()) return;
       const r = g.canvas.getBoundingClientRect();
       if (r.width < 10) return;
-      const s = r.width / 480;
-      drawSpace(g.background, s, r.left / s, r.top / s + (g.padT || 0));
+      const s = r.width / 480, gs = g.gs;
       // pause, upgrade choice and GAME OVER dim the whole screen, not only the field
-      const gs = g.gs;
-      if (gs && (gs.paused || gs.perkChoice || gs.gameOver)) {
-        ctx.setTransform(K, 0, 0, K, 0, 0);
-        ctx.fillStyle = `rgba(7,8,11,${gs.gameOver ? 0.88 : 0.8})`;
-        ctx.fillRect(0, 0, W, H);
-      }
+      const dim = !gs ? 0.45 : gs.gameOver ? 0.9 : gs.paused || gs.perkChoice ? 0.85 : 0.45;
+      drawSides(g.background, s, r.left / s, r.top / s + (g.padT || 0), dim, now);
     } else if (screenOn('screen-menu') || screenOn('screen-login') || screenOn('screen-register') || screenOn('screen-intro')) {
       drawMenu(now);
     } else {

@@ -108,21 +108,22 @@ const FX = (function () {
 })();
 
 // ── Sectors: a new light every 10 waves ─────────────────────────────────────
-// Low lunar orbit: the same black space, a different light on the Moon. No
-// sector uses red, pink or orange: enemy bullets are the only red thing on
-// screen (owner's rule 2026-12-16). Indices 0–4 are used by the campaign.
+// Between the Moon and the Earth: every sector lights the star clouds with its
+// own colour (`base` to `top`), and the two worlds pass in turn. No sector uses
+// red, pink or orange: enemy bullets are the only red thing on screen (owner's
+// rule 2026-12-16). Indices 0-4 are used by the campaign.
 const SECTORS = [
-  { name: 'MARE DELLA QUIETE', moon: '#7a7e8c', star: '#c9cdd6' },
-  { name: 'GHIACCIAI AZZURRI', moon: '#5f7c94', star: '#bcd3e0' },
-  { name: 'GROTTE DI GIADA',   moon: '#5f8478', star: '#bcd8cb' },
-  { name: 'DUNE DORATE',       moon: '#857a5c', star: '#ddd2b0' },
-  { name: 'CUORE DELLA VOCE',  moon: '#6a6488', star: '#c9c4dc' },
-  { name: 'FORESTA DI SPORE',  moon: '#66805a', star: '#cdd8bd' },
-  { name: "NEBBIA D'ARGENTO",  moon: '#8a8a88', star: '#e6e5da' }
+  { name: 'MARE DELLA QUIETE', base: '#0b1638', top: '#306a80', star: '#d5e6ee' },
+  { name: 'GHIACCIAI AZZURRI', base: '#0a1a40', top: '#40699f', star: '#d3e4f4' },
+  { name: 'GROTTE DI GIADA',   base: '#08202e', top: '#2d7164', star: '#cfeade' },
+  { name: 'DUNE DORATE',       base: '#121a3a', top: '#686350', star: '#eee3bd' },
+  { name: 'CUORE DELLA VOCE',  base: '#13133c', top: '#524a90', star: '#d9d3f0' },
+  { name: 'FORESTA DI SPORE',  base: '#0b1d34', top: '#4d6f4c', star: '#dce8c8' },
+  { name: "NEBBIA D'ARGENTO",  base: '#101a36', top: '#64728e', star: '#eeeee6' }
 ];
 
 // WELCOME 2027: the first sector is snowed in while the season runs.
-const WINTER_SECTOR = { name: 'SETTORE INNEVATO', moon: '#7e8a99', star: '#dfe8ee' };
+const WINTER_SECTOR = { name: 'SETTORE INNEVATO', base: '#0b1638', top: '#386e89', star: '#e4f0f6' };
 if (typeof isWinterSeason === 'function' && isWinterSeason()) SECTORS[0] = WINTER_SECTOR;
 
 function sectorForWave(wave) {
@@ -138,14 +139,27 @@ const SPACE = (function () {
   const stars = Array.from({ length: 520 }, (_, i) => ({
     x: Math.floor(hash(i, 7919, 9973) * TW), y: hash(i, 6007, 9949) * TH, k: i % 14 === 0 ? 2 : i % 4 === 0 ? 1 : 0
   }));
-  const SPEED = [0.10, 0.22, 0.5], COLOR = ['#434a5a', '#838997', '#e6e5da'];
+  const SPEED = [0.10, 0.22, 0.5], COLOR = ['#48608f', '#8ea3c8', '#e6e5da'];
   const rocks = Array.from({ length: 11 }, (_, i) => ({ x: X0 + hash(i, 617, 997) * TW, y: i * 331, f: 0.55 + (i % 3) * 0.16, s: i % 6 }));
   const wrap = (v, m) => ((v % m) + m) % m;
 
+  // the star clouds over a rectangle, scrolled down by `off`
+  function clouds(ctx, x0, y0, x1, y1, off = 0, sector = SECTORS[0]) {
+    ctx.fillStyle = sector.base;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const im = SpriteBook.sky(sector.base, sector.top);
+    if (!im) return;
+    for (let y = Math.floor(wrap(off, TH)) - TH; y < y1; y += TH) {
+      if (y + TH <= y0) continue;
+      for (let x = X0; x < x1; x += TW) if (x + TW > x0) ctx.drawImage(im, x, y);
+    }
+  }
+
   // r = visible rectangle {x0, y0, x1, y1} in playfield coordinates
   function paint(ctx, r, travel, sector, warp = 0, phone = false) {
-    ctx.fillStyle = '#05070c';
-    ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    const sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    clouds(ctx, r.x0, r.y0, r.x1, r.y1, travel * 0.07, sector);
     for (const s of stars) {
       const y = Math.floor(wrap(s.y + travel * SPEED[s.k], TH)) + Y0;
       const x = X0 + s.x;
@@ -155,23 +169,22 @@ const SPACE = (function () {
       if (x >= r.x0) ctx.fillRect(x, y - len, 1, len);
       else if (x + TW <= r.x1) ctx.fillRect(x + TW, y - len, 1, len);
     }
-    const sm = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    const earth = SpriteBook.tinted('earth', '#c9ccd2');
-    if (earth) ctx.drawImage(earth, 58, Math.floor(wrap(travel * 0.13 + 215, 1200)) - 84);
-    // the Moon passes on alternate sides, one crossing every ~4 minutes
-    const per = 2200, q = travel * 0.2 + 814, k = Math.floor(q / per);
-    const moon = SpriteBook.tinted('globe', sector.moon);
-    const mx = phone ? (k % 2 ? 264 : 470) : (k % 2 ? -30 : 540);
-    if (moon) ctx.drawImage(moon, mx - 380, Math.floor(wrap(q, per)) - 760);
-    const rk = SpriteBook.tinted('rock', '#6a6f7d');
+    // the Earth and the Moon pass on alternate sides, one crossing every ~4
+    // minutes; the other one is far behind, on the opposite side
+    const per = 2200, q = travel * 0.2 + 814, k = Math.floor(q / per), at = wrap(q, per), left = k % 2;
+    const far = SpriteBook.tinted(left ? 'earth' : 'moonlet', '#cdd3e6');
+    if (far) ctx.drawImage(far, left ? 330 : 58, Math.floor(at * 0.65) - 398);
+    const near = left ? SpriteBook.tinted('globe', '#a9a4b4') : SpriteBook.tinted('bigEarth', '#838cb0');
+    const mx = phone ? (left ? 264 : 470) : (left ? -30 : 540);
+    if (near) ctx.drawImage(near, mx - near.width / 2, Math.floor(at) - 380 - near.height / 2);
+    const rk = SpriteBook.tinted('rock', '#c3cbe2');
     if (rk) for (const o of rocks) {
       const y = Math.floor(wrap(travel * o.f + o.y, 1200)) - 60;
       if (y < r.y1 && y > r.y0 - 44 && o.x < r.x1 && o.x > r.x0 - 44) ctx.drawImage(rk, o.s * 44, 0, 44, 44, Math.floor(o.x), y, 44, 44);
     }
     ctx.imageSmoothingEnabled = sm;
   }
-  return { paint };
+  return { paint, clouds };
 })();
 
 class SpaceBackground {

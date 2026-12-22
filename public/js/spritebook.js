@@ -66,7 +66,25 @@ const SpriteBook = (function () {
     x.drawImage(im, 0, 0);
     x.globalCompositeOperation = 'multiply'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
     x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
-    if (tints.size > 6) tints.delete(tints.keys().next().value);
+    if (tints.size > 9) tints.delete(tints.keys().next().value);
+    tints.set(key, c);
+    return c;
+  }
+
+  // the star clouds (a strip of grey levels, both edges tile) between two colours
+  function sky(base, top) {
+    const key = 'sky' + base + top;
+    if (tints.has(key)) return tints.get(key);
+    const im = imgs.sky;
+    if (!im) return null;
+    const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), a = rgb(base), b = rgb(top);
+    const c = document.createElement('canvas');
+    c.width = im.width; c.height = im.height;
+    const x = c.getContext('2d');
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${b.map((v, i) => Math.max(0, v - a[i]))})`; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'lighter'; x.fillStyle = base; x.fillRect(0, 0, c.width, c.height);
+    if (tints.size > 9) tints.delete(tints.keys().next().value);
     tints.set(key, c);
     return c;
   }
@@ -138,5 +156,5 @@ const SpriteBook = (function () {
     }
   }
 
-  return { ready, sprite, draw, tinted, paintShip, paintStrip, installBosses, get loaded() { return done; } };
+  return { ready, sprite, draw, tinted, sky, paintShip, paintStrip, installBosses, get loaded() { return done; } };
 })();

@@ -7,7 +7,7 @@
 const PixelIcons = (function () {
   const PAL = {
     k: '#07080b', w: '#ffffff',
-    y: '#d8bb7c', Y: '#8a6a37', l: '#fff3d2',
+    y: '#ffc24d', Y: '#8a6a37', l: '#fff3d2',
     c: '#a9cdd3', C: '#4f7683',
     m: '#c98a78', M: '#6e3f35',
     v: '#b79ad0', V: '#5f4a78',

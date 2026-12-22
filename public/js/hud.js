@@ -7,8 +7,8 @@ const HUD_SLOT_KEYS = ['Q', 'E', 'R'];
 // score and lives above, hull and abilities below, so nothing covers the game.
 // Without that room the same rows sit over the edges of the playfield.
 const HUDC = {
-  ink: '#07080b', line: '#3a3e47', silver: '#f3ecdf', dim: '#a39c90', dust: '#6d6961',
-  cyan: '#8fbfc0', gold: '#d8bb7c', violet: '#b9a9d6', magenta: '#d8a8b8', green: '#9fcf8d', low: '#f3ecdf'
+  ink: '#0c1638', line: '#2f4a86', silver: '#f3ecdf', dim: '#a9c0d8', dust: '#7d93b5',
+  cyan: '#7fe0d2', gold: '#ffc24d', violet: '#a596f2', magenta: '#d8a8b8', green: '#9fcf8d', low: '#f3ecdf'
 };
 
 // Bottom row: Q, E, R, bonus F and Overdrive as five round buttons. Shared by
@@ -41,7 +41,7 @@ class HUD {
     this.shownScore = 0; // rolls toward the real score for a counter effect
   }
 
-  _bar(ctx, x, y, w, h, ratio, col = HUDC.silver, empty = '#23262d') {
+  _bar(ctx, x, y, w, h, ratio, col = HUDC.silver, empty = '#27498a') {
     ctx.fillStyle = empty; ctx.fillRect(x, y, w, h);
     ctx.fillStyle = col; ctx.fillRect(x, y, Math.round(w * Math.max(0, Math.min(1, ratio))), h);
   }
@@ -129,7 +129,7 @@ class HUD {
     // weapon: six steps on the same edge
     const lvl = p.effectiveWeaponLevel;
     for (let i = 0; i < WEAPON_MAX_LEVEL; i++) {
-      ctx.fillStyle = i < lvl ? HUDC.gold : '#23262d';
+      ctx.fillStyle = i < lvl ? HUDC.gold : '#27498a';
       ctx.fillRect(i * 80 + (i ? 1 : 0), L.top + 9, i ? 79 : 80, 2);
     }
     if (p.weaponLevel < WEAPON_MAX_LEVEL && lvl === p.weaponLevel) {
@@ -144,7 +144,7 @@ class HUD {
   _ability(ctx, L, i, a, key, empty) {
     const x = L.cx(i), y = L.cy, r = L.d / 2;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#14161b'; ctx.fill();
+    ctx.fillStyle = '#152a5c'; ctx.fill();
     ctx.lineWidth = 2;
     const ready = a && !(a.cooldown > 0), col = a ? RARITY_COLORS[a.rarity] || HUDC.dim : HUDC.line;
     ctx.strokeStyle = ready ? col : HUDC.line; ctx.stroke();
@@ -175,7 +175,7 @@ class HUD {
     const x = L.cx(4), y = L.cy, r = L.d / 2, on = gs.odTimer > 0, full = gs.od >= 100 && !on;
     const k = on ? gs.odTimer / OVERDRIVE_DURATION : gs.od / 100;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = full || on ? HUDC.gold : '#14161b'; ctx.fill();
+    ctx.fillStyle = full || on ? HUDC.gold : '#152a5c'; ctx.fill();
     ctx.strokeStyle = HUDC.line; ctx.lineWidth = 3; ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
     ctx.strokeStyle = full && Math.sin(now * 0.012) > 0 ? '#ffffff' : HUDC.gold; ctx.stroke();
@@ -311,7 +311,7 @@ const SideHud = (() => {
     const total = gs.waveTotal || 1;
     const remaining = gs.enemies.length + (gs.spawnQueue ? gs.spawnQueue.length : 0);
     const prog = gs.boss ? Math.max(0, gs.boss.hp / gs.boss.maxHp) : Math.max(0, total - remaining) / total;
-    set('waveBar', els.waveBar, 'style', `width:${(prog * 100).toFixed(1)}%;background:${gs.boss ? '#d8bb7c' : '#f3ecdf'}`);
+    set('waveBar', els.waveBar, 'style', `width:${(prog * 100).toFixed(1)}%;background:${gs.boss ? '#ffc24d' : '#f3ecdf'}`);
     const mColor = gs.mult > 1 ? HUDC.gold : HUDC.dim;
     set('mult', els.mult, 'text', `x${gs.mult.toFixed(2)}`);
     set('multC', els.mult, 'color', mColor);

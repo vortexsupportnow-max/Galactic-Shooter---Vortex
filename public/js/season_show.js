@@ -56,14 +56,14 @@ const SeasonShow = (function () {
     if (w !== W || h !== H || s !== S || cv.width !== w * D) { W = w; H = h; S = s; cv.width = W * D; cv.height = H * D; cv.style.width = `${W * S}px`; cv.style.height = `${H * S}px`; }
     ctx.setTransform(D, 0, 0, D, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#050609'; ctx.fillRect(0, 0, W, H);
+    SPACE.clouds(ctx, 0, 0, W, H, 640);
     const t = calm() ? 9999 : now - pageAt, k = 1 - Math.pow(1 - Math.min(1, t / 700), 3);
 
     // the Moon drifts from page to page, always lit from the upper left
     const at = p => (p === 0 ? [0.5, portrait ? 1.02 : 1.30] : p === last() ? [0.5, 1.75] : [p % 2 ? 0.95 : 0.12, 1.18]);
     const a = at(Math.max(0, page - 1)), b = at(page);
     SpriteBook.draw(ctx, 'globe', 0, W * (a[0] + (b[0] - a[0]) * k), H * (a[1] + (b[1] - a[1]) * k) + 130);
-    if (page && page < last()) { ctx.fillStyle = 'rgba(5,6,9,0.55)'; ctx.fillRect(0, 0, W, H); }
+    if (page && page < last()) { ctx.fillStyle = 'rgba(10,20,48,0.55)'; ctx.fillRect(0, 0, W, H); }
     MenuShow.draw(ctx, W, H, now);
 
     if (page && page < last()) {

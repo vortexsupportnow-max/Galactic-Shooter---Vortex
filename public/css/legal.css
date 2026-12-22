@@ -1,9 +1,9 @@
 /* Legal pages (privacy, terms): same panel look as the account-deletion page,
    tuned for long-form reading. */
-:root{color-scheme:dark;--cyan:#f3ecdf;--panel:#0e1014;--line:#2b2e36;--text:#ded7ca;--muted:#a39c90}
+:root{color-scheme:dark;--cyan:#f3ecdf;--panel:#0f1e40;--line:#2a4a8a;--text:#ded7ca;--muted:#a9c0d8}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:32px 16px;background:#07080b;color:var(--text);font:16px/1.7 B612,Verdana,sans-serif}
-.panel{width:min(100%,760px);margin:0 auto;padding:clamp(22px,5vw,44px);background:#0e1014;border:1px solid var(--line);border-radius:0}
+body{margin:0;min-height:100vh;padding:32px 16px;background:#0c1638;color:var(--text);font:16px/1.7 B612,Verdana,sans-serif}
+.panel{width:min(100%,760px);margin:0 auto;padding:clamp(22px,5vw,44px);background:#0f1e40;border:1px solid var(--line);border-radius:0}
 .eyebrow{margin:0;color:var(--cyan);font:700 .74rem/1.4 "Sofia Sans Extra Condensed",Impact,sans-serif;letter-spacing:.16em}
 h1{margin:.5rem 0 .25rem;font:800 clamp(1.5rem,5vw,2.1rem)/1.2 "Sofia Sans Extra Condensed",Impact,sans-serif;letter-spacing:.02em;color:#fff}
 .updated{margin:0 0 1.6rem;color:var(--muted);font-size:.9rem}
@@ -15,7 +15,7 @@ li{margin:.3rem 0}
 strong{color:#fff}
 a{color:var(--cyan)}
 a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
-.summary{margin:1.2rem 0 .5rem;padding:14px 18px;border:0;background:#1b1e24}
+.summary{margin:1.2rem 0 .5rem;padding:14px 18px;border:0;background:#1c3470}
 .summary p{margin:.3rem 0}
 table{width:100%;margin:.8rem 0;border-collapse:collapse;font-size:.94rem}
 th,td{padding:9px 10px;border:1px solid var(--line);text-align:left;vertical-align:top}
