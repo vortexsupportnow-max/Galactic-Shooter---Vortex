@@ -369,7 +369,7 @@ const Tour = (() => {
     layer.classList.remove('hidden');
     layer.classList.toggle('is-press', !!press);
     return new Promise(resolve => {
-      let raf = 0, over = false;
+      let raf = 0, over = false, tries = 4, nextTry = performance.now() + 250;
       const end = ok => {
         if (over) return; over = true;
         cancelAnimationFrame(raf);
@@ -384,6 +384,13 @@ const Tour = (() => {
         raf = requestAnimationFrame(follow);
         if (!el.isConnected) { end(true); return; }
         const r = el.getBoundingClientRect(), pad = 6, W = innerWidth, H = innerHeight;
+        // the lists fill in late and push things around: bring it back into view
+        const nav = $('app-nav')?.getBoundingClientRect();
+        const floor = nav && nav.width > nav.height && nav.top > 0 ? nav.top : H;
+        if (tries && performance.now() > nextTry && (r.top < 0 || r.bottom > floor)) {
+          tries--; nextTry = performance.now() + 250;
+          el.scrollIntoView({ block: 'center' });
+        }
         const x0 = Math.max(0, r.left - pad), y0 = Math.max(0, r.top - pad);
         const x1 = Math.min(W, r.right + pad), y1 = Math.min(H, r.bottom + pad);
         const put = (id, l, t, w, h) => { const s = $(id).style; s.left = `${l}px`; s.top = `${t}px`; s.width = `${Math.max(0, w)}px`; s.height = `${Math.max(0, h)}px`; };
