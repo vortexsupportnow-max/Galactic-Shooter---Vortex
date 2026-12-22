@@ -12,20 +12,18 @@ const MONTHS_SHORT = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'S
 // new season automatically re-arms the intro for everyone.
 const SEASON_INTRO = {
   id: 'winter_2027',
-  emblemHtml: '<span class="winter-flake" aria-hidden="true">[[snow]]</span>',
   title: 'WELCOME 2027',
   number: 3,
-  tagline: 'Sette settimane di neve: calendario dell\'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive.',
+  // What the presentation shows, one prize at a time (season_show.js)
   items: [
-    { emoji: '[[snow]]', name: 'PALLA DI NEVE', rarity: 'rare',      where: 'TIER 6',      desc: 'Una palla gigante che rotola e congela' },
-    { emoji: '[[meteor]]', name: 'SLITTA COMETA', rarity: 'epic',      where: 'TIER 12',     desc: 'Aura con scia di comete · +15% monete' },
-    { emoji: '[[star]]', name: 'GHIRLANDA',     rarity: 'rare',      where: 'AVVENTO 25',  desc: 'Luci in orbita che colpiscono i nemici' },
-    { emoji: '[[planet]]', name: 'AURORA BOREALE', rarity: 'legendary', where: 'TIER 30',    desc: 'Aura leggendaria · scudo e vita extra' }
+    { skin: 'comet_sleigh',      where: 'Pass, tier 12',            desc: 'Aura con scia di comete, +15% monete' },
+    { ability: 'snowball',       where: 'Pass, tier 6',             desc: 'Una palla gigante che rotola e congela' },
+    { ability: 'orbit_garland',  where: 'Calendario, 25 dicembre',  desc: 'Luci in orbita che colpiscono i nemici' },
+    { skin: 'north_star',        where: 'Streak, 14 giorni',        desc: 'Aura con uno scudo pronto e una vita in più' },
+    { skin: 'space_reindeer',    where: 'Tutte le missioni',        desc: 'Aura con +30% monete e una vita in più' },
+    { skin: 'aurora_borealis',   where: 'Pass, tier 30',            desc: 'Aura leggendaria, scudo e vita extra' }
   ]
 };
-
-const SEASON_INTRO_FLAKE_COLORS = ['#ffffff', '#bfe9ff', '#ffd23f'];
-const SEASON_INTRO_FLAKE_COUNT = 30;
 
 // Icons for the reward types the server sends (lib/season.js)
 const REWARD_ICONS = { coins: '[[coin]]', gems: '[[gem]]', crate: '[[geode]]', spins: '[[meteor]]', tokens: '[[up]]', ability: '[[spark]]', skin: '[[aura]]', badge: '[[medal]]' };
@@ -106,7 +104,7 @@ async function fetchPassData() {
     const serverNow = Date.parse(res.data.server_now);
     if (Number.isFinite(serverNow)) window.__serverClockSkew = serverNow - Date.now();
     updateSeasonPauseNotice(res.data);
-    updateAdventChip(res.data);
+    refreshPassDots();
     return res.data;
   }
   return null;
@@ -139,75 +137,12 @@ function seasonIntroSeenKey() {
   return `gs_season_intro_${SEASON_INTRO.id}_${getNickname() || 'guest'}`;
 }
 
-function buildSeasonIntroConfetti() {
-  const wrap = document.getElementById('season-intro-confetti');
-  if (!wrap) return;
-  wrap.innerHTML = '';
-  for (let i = 0; i < SEASON_INTRO_FLAKE_COUNT; i++) {
-    const flake = document.createElement('div');
-    flake.className = 'season-intro-flake';
-    flake.style.left = `${Math.random() * 100}%`;
-    flake.style.background = SEASON_INTRO_FLAKE_COLORS[i % SEASON_INTRO_FLAKE_COLORS.length];
-    flake.style.animationDuration = `${2.8 + Math.random() * 2.6}s`;
-    // Start after the opening wipe clears, then keep falling on a loop.
-    flake.style.animationDelay = `${1 + Math.random() * 3}s`;
-    wrap.appendChild(flake);
-  }
-}
-
-function renderSeasonIntro(passData) {
-  document.getElementById('season-intro-emblem').innerHTML = SEASON_INTRO.emblemHtml;
-  document.getElementById('season-intro-title').textContent = passData?.season_name || SEASON_INTRO.title;
-
-  const daysLeft = getSeasonDaysLeft(passData);
-  document.getElementById('season-intro-sub').textContent =
-    daysLeft === null
-      ? `Stagione ${SEASON_INTRO.number}`
-      : `Stagione ${SEASON_INTRO.number} · ${daysLeft} giorni di gioco`;
-
-  document.getElementById('season-intro-tagline').textContent = SEASON_INTRO.tagline;
-
-  const cards = document.getElementById('season-intro-cards');
-  cards.innerHTML = SEASON_INTRO.items.map((item, i) => `
-    <div class="season-intro-card ${item.rarity}" style="--i:${i}">
-      <div class="season-intro-card-emoji">${item.emoji}</div>
-      <div class="season-intro-card-name">${item.name}</div>
-      <div class="season-intro-card-tag">${rarityLabel(item.rarity)}</div>
-      <div class="season-intro-card-desc">${item.desc}</div>
-      <div class="season-intro-card-tier">${item.where}</div>
-    </div>
-  `).join('');
-
-  buildSeasonIntroConfetti();
-}
-
 function showSeasonIntro(passData) {
-  const overlay = document.getElementById('season-intro-overlay');
-  if (!overlay) return;
-
-  renderSeasonIntro(passData);
-
-  // Restart the CSS animations even if the overlay was already shown once.
-  const panel = document.getElementById('season-intro');
-  if (panel) {
-    panel.style.animation = 'none';
-    void panel.offsetWidth;
-    panel.style.animation = '';
-  }
-
-  overlay.classList.remove('hidden');
   localStorage.setItem(seasonIntroSeenKey(), '1');
-
-  // Fanfare lands with the title reveal.
-  setTimeout(() => { try { Sounds.levelup(); } catch (e) {} }, 800);
+  SeasonShow.open({ ...SEASON_INTRO, title: passData?.season_name || SEASON_INTRO.title, start: passData?.season_start, end: passData?.season_end });
 }
 
-function closeSeasonIntro() {
-  document.getElementById('season-intro-overlay').classList.add('hidden');
-  // Stop the confetti animations from running behind the hidden overlay.
-  const wrap = document.getElementById('season-intro-confetti');
-  if (wrap) wrap.innerHTML = '';
-}
+function closeSeasonIntro() { SeasonShow.close(); }
 
 // Returns true when the intro was shown.
 async function maybeShowSeasonIntro() {
@@ -235,6 +170,48 @@ function initSeasonIntroHandlers() {
       showSeasonPass();
     });
   }
+}
+
+// ── The four pages of the PASS section ───────────────────────────────────────
+// Pass, missions, calendar and streak share one row of tabs. A dot marks the
+// pages with something to collect; PASS on the home and in the bar adds them up.
+const PASS_TABS = [
+  ['pass', 'Pass', () => showSeasonPass()],
+  ['missions', 'Missioni', () => showMissions()],
+  ['advent', 'Calendario', () => showAdvent()],
+  ['streak', 'Streak', () => showStreak()]
+];
+
+function buildPassTabs() {
+  document.querySelectorAll('.pass-tabs').forEach(nav => {
+    const page = nav.closest('.screen').id.replace('screen-', '');
+    for (const [id, label, open] of PASS_TABS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.page = id;
+      b.innerHTML = `${label}<em class="hidden"></em>`;
+      if (id === page) { b.className = 'is-on'; b.setAttribute('aria-current', 'page'); }
+      else b.addEventListener('click', open);
+      nav.append(b);
+    }
+  });
+}
+
+function refreshPassDots() {
+  const d = _passData, claimed = d?.claimed_tiers || [];
+  const running = !!d && d.active !== false;
+  const ready = {
+    pass: !!(_giftData && _giftData.current) || (d?.tiers || []).some(t => (d.pulsar || 0) >= t.pulsar && !claimed.includes(`tier_${t.tier}`) && !(t.part === 2 && !d.part2)),
+    missions: (d?.missions || []).some(m => m.week <= (d.current_week || 1) && m.unlocked !== false && m.completed && !m.reward_claimed),
+    advent: running && adventOpenable(d.advent) > 0,
+    streak: !!(typeof _profileData !== 'undefined' && _profileData?.streak?.canClaim)
+  };
+  document.querySelectorAll('.pass-tabs button').forEach(b => {
+    b.querySelector('em').classList.toggle('hidden', !ready[b.dataset.page]);
+    if (b.dataset.page === 'advent') b.classList.toggle('hidden', !!d && (!running || !d.advent));
+  });
+  const any = Object.values(ready).some(Boolean);
+  ['home-dot-pass', 'nav-dot-pass'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !any));
 }
 
 // ── Season Pass Screen ───────────────────────────────────────────────────────
@@ -280,7 +257,7 @@ async function loadSeasonPass() {
 
   content.innerHTML = `
     <div class="pass-header-card">
-      <div class="pass-season-name">${SEASON_INTRO.emblemHtml} ${data.season_name} <span class="pass-season-sub">${data.season_subtitle || ''}</span></div>
+      <div class="pass-season-name">${data.season_name} <span class="pass-season-sub">${data.season_subtitle || ''}</span></div>
       <div class="pass-season-info">${info}</div>
       <div class="pass-pulsar-section">
         <div class="pass-pulsar-label">[[bolt]] PULSAR: <strong>${formatNumber(pulsar)}</strong> / ${formatNumber(PASS_MAX_PULSAR)}</div>
@@ -289,7 +266,7 @@ async function loadSeasonPass() {
         </div>
       </div>
       <div class="pass-how">Completa le MISSIONI per guadagnare Pulsar. I tier PARTE 2 si riscattano dal ${shortItalianDate(data.part2_at)}.</div>
-      <button class="btn btn-ghost pass-replay-intro-btn" id="pass-replay-intro">[[play]] RIVEDI INTRO STAGIONE</button>
+      <button class="btn btn-ghost pass-replay-intro-btn" id="pass-replay-intro">[[play]] RIVEDI LA PRESENTAZIONE</button>
     </div>
   `;
 
@@ -527,29 +504,12 @@ function adventOpenable(advent) {
   return advent ? advent.boxes.filter(b => b.state === 'open').length : 0;
 }
 
-function updateAdventChip(data) {
-  const chip = document.getElementById('btn-advent');
-  if (!chip) return;
-  const advent = data?.advent;
-  chip.classList.toggle('hidden', !advent || data.active === false);
-  const tag = document.getElementById('advent-button-status');
-  const n = adventOpenable(advent);
-  if (tag) tag.textContent = n ? `[[dot]] ${n} DA APRIRE` : '';
-}
-
-function openAdventOverlay() {
-  const overlay = document.getElementById('advent-overlay');
-  if (!overlay) return;
+function showAdvent() {
+  showScreen('advent');
   document.getElementById('advent-result').classList.add('hidden');
-  overlay.classList.remove('hidden');
   const grid = document.getElementById('advent-grid');
-  grid.innerHTML = '<div class="loading">CARICAMENTO…</div>';
+  if (!grid.children.length) grid.innerHTML = '<div class="loading">CARICAMENTO…</div>';
   fetchPassData().then(data => renderAdvent(data?.advent));
-}
-
-function closeAdventOverlay() {
-  document.getElementById('advent-overlay').classList.add('hidden');
-  if (_passData) updateAdventChip(_passData);
 }
 
 function renderAdvent(advent) {
@@ -602,7 +562,7 @@ async function openAdventBox(box, btn) {
   try { Sounds.levelup(); } catch (e) {}
   if (_passData) _passData.advent = res.data.advent;
   renderAdvent(res.data.advent);
-  if (_passData) updateAdventChip(_passData);
+  refreshPassDots();
   updateCurrency();
 }
 
@@ -615,7 +575,7 @@ async function openAdventBox(box, btn) {
 let _giftData = null;
 let _giftShown = null;   // gift currently in the overlay
 
-const GIFT_CHIP = { welcome: 'BENVENUTO', pioneer: 'PIONIERE', newyear: 'REGALO 2027' };
+const GIFT_CHIP = { welcome: 'Regalo di benvenuto', pioneer: 'Regalo per i pionieri', newyear: 'Regalo 2027' };
 const GIFT_DONE = { welcome: 'BUON VOLO!', pioneer: 'GRAZIE, PIONIERE!', newyear: 'FELICE 2027!' };
 
 async function refreshNewYearGift() {
@@ -625,7 +585,8 @@ async function refreshNewYearGift() {
   _giftData = res.success ? res.data : null;
   const cur = _giftData && _giftData.current;
   chip.classList.toggle('hidden', !cur);
-  if (cur) chip.innerHTML = `${GIFT_CHIP[cur.kind] || 'REGALO'} <span class="arc-tag">[[dot]] DA APRIRE</span>`;
+  if (cur) chip.innerHTML = `[[gift]]<b>${GIFT_CHIP[cur.kind] || 'Regalo'}</b><span>Apri</span>`;
+  refreshPassDots();
   return _giftData;
 }
 
@@ -717,11 +678,10 @@ setInterval(() => {
 
 function initPassHandlers() {
   document.getElementById('btn-pass').addEventListener('click', showSeasonPass);
-  document.getElementById('btn-missions').addEventListener('click', showMissions);
+  buildPassTabs();
   document.getElementById('pass-back').addEventListener('click', showMainMenu);
   document.getElementById('missions-back').addEventListener('click', showMainMenu);
-  document.getElementById('btn-advent')?.addEventListener('click', openAdventOverlay);
-  document.getElementById('advent-close')?.addEventListener('click', closeAdventOverlay);
+  ['advent-back', 'streak-back'].forEach(id => document.getElementById(id).addEventListener('click', showMainMenu));
   document.getElementById('btn-newyear-gift')?.addEventListener('click', openNewYearGift);
   document.getElementById('newyear-claim')?.addEventListener('click', claimNewYearGift);
   document.getElementById('newyear-close')?.addEventListener('click', () => document.getElementById('newyear-overlay').classList.add('hidden'));
@@ -735,3 +695,4 @@ window.maybeShowSeasonIntro  = maybeShowSeasonIntro;
 window.maybeShowNewYearGift  = maybeShowNewYearGift;
 window.refreshNewYearGift    = refreshNewYearGift;
 window.showSeasonIntro       = showSeasonIntro;
+window.refreshPassDots       = refreshPassDots;

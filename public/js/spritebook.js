@@ -14,7 +14,10 @@ const SpriteBook = (function () {
     const im = new Image();
     im.src = SPRITE_SHEETS[name][3];
     try { await im.decode(); imgs[name] = im; } catch (e) { console.warn('[sprites]', name, e && e.message); }
-  })).then(() => { done = true; waiting.splice(0).forEach(fn => fn()); });
+  })).then(() => {
+    done = true;
+    document.documentElement.style.setProperty('--sections', `url(${SPRITE_SHEETS.sections[3]})`);   // icons of the bars (css .sec)
+    waiting.splice(0).forEach(fn => fn()); });
 
   const whenReady = fn => (done ? fn() : waiting.push(fn));
 
@@ -81,8 +84,9 @@ const SpriteBook = (function () {
     const c = mix(color, '#9a9184', 0.2);
     return [mix(c, '#07080b', 0.9), mix(c, '#07080b', 0.76), mix(c, '#07080b', 0.57), mix(c, '#07080b', 0.34), mix(c, '#07080b', 0.14), mix(c, '#fff6e2', 0.12), mix(c, '#fff6e2', 0.5), mix(c, '#ffffff', 0.85)];
   }
-  function paintShip(hull, colors, stripes) {
-    const [w, h, n] = SPRITE_SHEETS['ship_' + hull], im = imgs['ship_' + hull], z = 4;
+  const paintShip = (hull, colors, stripes) => paintStrip('ship_' + hull, colors, stripes);
+  function paintStrip(name, colors, stripes, z = 4) {
+    const [w, h, n] = SPRITE_SHEETS[name], im = imgs[name];
     const small = document.createElement('canvas');
     small.width = w * n; small.height = h;
     const x = small.getContext('2d', { willReadFrequently: true });
@@ -134,5 +138,5 @@ const SpriteBook = (function () {
     }
   }
 
-  return { ready, sprite, draw, tinted, paintShip, installBosses, get loaded() { return done; } };
+  return { ready, sprite, draw, tinted, paintShip, paintStrip, installBosses, get loaded() { return done; } };
 })();

@@ -308,7 +308,11 @@ class GalacticGame {
     pc.options.forEach((id, i) => {
       const def = PERKS[id];
       const r = this._perkCardRect(i);
-      const hot = pc.hover === i, cx = r.x + r.w / 2, y = r.y;
+      if (!pc.shownAt) pc.shownAt = performance.now();
+      const hot = pc.hover === i, cx = r.x + r.w / 2;
+      const inn = Math.max(0, Math.min(1, (performance.now() - pc.shownAt - i * 80) / 260));   // dealt one by one
+      const y = r.y + Math.pow(1 - inn, 3) * 90;
+      ctx.globalAlpha = inn;
       // a bone slab when selected, ink otherwise; the colour stays in the icon
       ctx.fillStyle = hot ? HUDC.silver : '#1b1e25';
       ctx.fillRect(r.x, y, r.w, r.h);
@@ -2134,7 +2138,13 @@ class GalacticGame {
     for (const l of gs.lightnings) this._drawLightning(ctx, l);
 
     if (this._drawWorldExtras) this._drawWorldExtras(ctx, now);   // campaign: escorted ship
-    if (!gs.gameOver) gs.player.draw(ctx);
+    if (!gs.gameOver) {
+      // the first instants of a run: the ship flies in from below
+      const inn = gs.time < 900 ? Math.pow(1 - gs.time / 900, 3) * 260 : 0;
+      if (inn) { ctx.save(); ctx.translate(0, inn); }
+      gs.player.draw(ctx);
+      if (inn) ctx.restore();
+    }
     for (const b of gs.bullets) if (b.owner === 'enemy') b.draw(ctx);
     gs.floaters.draw(ctx);
 
@@ -2217,7 +2227,12 @@ class GalacticGame {
 
     if (gs.waveAnnounce > 0 && !gs.waveComplete) {
       const t = gs.waveAnnounce;
-      ctx.globalAlpha = Math.min(1, t / 300);
+      // drops in from above, holds, leaves upwards
+      if (t > (this._annLast || 0)) this._annTop = t;
+      this._annLast = t;
+      const k = 1 - Math.pow(1 - Math.min(1, (this._annTop - t) / 260), 3), leave = 1 - Math.min(1, t / 260);
+      ctx.globalAlpha = Math.min(k, 1 - leave);
+      ctx.translate(0, -26 * (1 - k) - 22 * leave * leave);
       this._title(ctx, gs.waveName || `WAVE ${gs.wave}`, 240, 318, 38);
       let y = 346;
       const line = (text, color) => { this._title(ctx, text, 240, y, 8, color); y += 24; };
@@ -2240,10 +2255,14 @@ class GalacticGame {
 
   _renderGameOver(ctx, gs) {
     ctx.save();
+    // the score counts up, then the rows arrive one after the other
+    if (this._overOf !== gs) { this._overOf = gs; this._overAt = performance.now(); }
+    const age = matchMedia('(prefers-reduced-motion:reduce)').matches ? 9e9 : performance.now() - this._overAt;
+    const count = 1 - Math.pow(1 - Math.min(1, age / 900), 4);
     this._veil(ctx, 0.88);
     ctx.textAlign = 'center';
     this._title(ctx, 'GAME OVER', 240, 150, 24, HUDC.dim);
-    this._title(ctx, Math.floor(gs.score).toLocaleString('it-IT', { useGrouping: 'always' }), 240, 228, 46);
+    this._title(ctx, Math.floor(gs.score * count).toLocaleString('it-IT', { useGrouping: 'always' }), 240, 228, 46);
 
     const rows = [
       ['Wave', gs.wave],
@@ -2257,10 +2276,12 @@ class GalacticGame {
     if (gs.partsHunt) rows.push(['Pezzi', gs.partsCollected]);
     ctx.font = gameFont(8);
     rows.forEach(([k, v], i) => {
-      const y = 268 + i * 21;
+      const y = 268 + i * 21, a = Math.max(0, Math.min(1, (age - 350 - i * 70) / 200));
+      ctx.globalAlpha = a;
       ctx.textAlign = 'left'; ctx.fillStyle = HUDC.dim; ctx.fillText(k, 120, y);
       ctx.textAlign = 'right'; ctx.fillStyle = HUDC.silver; ctx.fillText(String(v), 360, y);
     });
+    ctx.globalAlpha = 1;
     ctx.textAlign = 'center';
     let y = 430;
     if (gs.coinsEarned !== undefined) {

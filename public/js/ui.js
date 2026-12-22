@@ -23,7 +23,11 @@ const GEODE_ACCENTS = { mystery: '#a9cdd3', galactic: '#b79ad0', void: '#c98a78'
 const _geodeUrls = {};
 function geodeImg(type, cls = 'geode-img') {
   if (typeof LunarArt === 'undefined') return pxi('geode');
-  if (!_geodeUrls[type]) _geodeUrls[type] = LunarArt.geode(GEODE_ACCENTS[type] || '#b79ad0').toDataURL();
+  if (!_geodeUrls[type]) {
+    const url = LunarArt.geode(GEODE_ACCENTS[type] || '#b79ad0').toDataURL();
+    if (!SpriteBook.loaded) return `<img class="${cls}" alt="" src="${url}">`;
+    _geodeUrls[type] = url;
+  }
   return `<img class="${cls}" alt="" src="${_geodeUrls[type]}">`;
 }
 function paintGeodeCards() {
@@ -51,7 +55,6 @@ function showMainMenu() {
   if (typeof GuestUI !== 'undefined') GuestUI.syncMenu();
   updateCurrency();
   refreshWheelStatus();
-  updateStreakButton();
   refreshPatchNotesBadge();
   initStarField('menuStars');
   if (window.refreshNewYearGift) window.refreshNewYearGift().catch(() => {});
@@ -72,7 +75,7 @@ async function updateCurrency() {
     const nickEl = document.getElementById('menu-nickname');
     if (nickEl && res.data.nickname) nickEl.innerHTML = escapeHtml(res.data.nickname) + badgeHtml(res.data.badges);
     refreshWheelStatus();
-    updateStreakButton();
+    if (window.refreshPassDots) window.refreshPassDots();
   }
 }
 
@@ -718,7 +721,7 @@ async function openCrate() {
   // Fauna Selenita: the crate is a geode, opened with two gestures
   const def = CRATE_DEFS[_selectedCrate] || {};
   await GeodeOpening.play({
-    name: (def.name || 'CASSA').replace('CASSA', 'GEODE'),
+    name: (def.name || 'CASSA'),
     accent: GEODE_ACCENTS[_selectedCrate] || '#b79ad0',
     results: results.map(r => {
       const { abilityId, rarity } = r;
@@ -872,11 +875,11 @@ function initMenuHandlers() {
   // BASE: GIOCA starts the endless run, the two tiles the other modes
   // (the mode-select overlay stays for anything that still opens it).
   document.getElementById('btn-play').addEventListener('click', () => {
+    launchFromHome();                                 // the ship takes off (motion.js)
     document.getElementById('mode-btn-normal').click();
   });
   document.getElementById('btn-base-campaign')?.addEventListener('click', () => document.getElementById('mode-btn-campaign').click());
   document.getElementById('btn-base-daily')?.addEventListener('click', () => document.getElementById('mode-btn-daily').click());
-  document.getElementById('btn-wheel').addEventListener('click', openWheelOverlay);
   document.getElementById('shop-fionda-btn')?.addEventListener('click', openWheelOverlay);
   document.getElementById('btn-logout').addEventListener('click', async () => {
     // A guest has no password: leaving loses the account on this device
@@ -951,6 +954,7 @@ function initModeSelectHandlers() {
     const bestScore       = res.success ? (res.data.max_score || 0) : 0;
     const partsHunt       = res.success && res.data.parts_hunt === true;
     // set by the challenge screen (social.js) just before it presses GIOCA
+    await window.homeLaunch;
     const challenge = window.pendingRunChallenge || null;
     window.pendingRunChallenge = null;
     showScreen('game');
@@ -1264,7 +1268,6 @@ function getWheelStatusLabel(availability) {
 
 function refreshWheelStatus() {
   const availability = getWheelAvailability();
-  const buttonStatus = document.getElementById('wheel-button-status');
   const status = document.getElementById('wheel-status');
   const spinBtn = document.getElementById('wheel-spin-btn');
 
@@ -1273,10 +1276,6 @@ function refreshWheelStatus() {
   const extra = !availability.canSpin && bonus > 0;
   const extraLabel = bonus ? ` · +${bonus} EXTRA` : '';
 
-  if (buttonStatus) {
-    buttonStatus.textContent = availability.canSpin ? 'PRONTA'
-      : extra ? `${bonus} EXTRA` : `IN ${formatWheelCountdown(availability.remainingMs)}`;
-  }
   // Shop card and the SHOP dot of the bottom bar
   const shopStatus = document.getElementById('shop-fionda-status');
   if (shopStatus) {
@@ -1736,7 +1735,7 @@ async function openSkinCrate() {
     : starUp ? `SALE A ${stars} STELLE!` : `FRAMMENTO STELLA ${fragments || 0}/${stars}`];
   if (usedFreeCrate) notes.push('CASSA GRATIS USATA');
   await GeodeOpening.play({
-    name: (SKIN_CRATE_DEFS?.[_selectedSkinCrate]?.name || 'CASSA AURA').replace('CASSA', 'GEODE'),
+    name: (SKIN_CRATE_DEFS?.[_selectedSkinCrate]?.name || 'CASSA AURA'),
     accent: GEODE_ACCENTS[_selectedSkinCrate] || '#d8bb7c',
     results: [{ rarity, title: String(skinName || skinId).toUpperCase(), note: notes.join(' · '), icon }]
   });
@@ -1755,20 +1754,15 @@ function initSkinHandlers() {
 let _streakData = null;
 
 function initStreakHandlers() {
-  document.getElementById('btn-streak').addEventListener('click', openStreakOverlay);
-  document.getElementById('streak-close').addEventListener('click', closeStreakOverlay);
   document.getElementById('streak-claim-btn').addEventListener('click', claimStreak);
 }
 
-function openStreakOverlay() {
-  const overlay = document.getElementById('streak-overlay');
-  overlay.classList.remove('hidden');
+// The streak is a page of the PASS section
+function showStreak() {
+  showScreen('streak');
   document.getElementById('streak-result').classList.add('hidden');
   refreshStreakUI();
-}
-
-function closeStreakOverlay() {
-  document.getElementById('streak-overlay').classList.add('hidden');
+  updateCurrency().then(refreshStreakUI);
 }
 
 function refreshStreakUI() {
@@ -1786,11 +1780,11 @@ function setStreakClaimButton(canClaim) {
     claimBtn.textContent = 'RISCUOTI';
     claimBtn.disabled = false;
     claimBtn.classList.remove('btn-ghost');
-    claimBtn.classList.add('btn-yellow');
+    claimBtn.classList.add('btn-primary');
   } else {
     claimBtn.textContent = '[[check]] GIÀ RISCOSSO OGGI';
     claimBtn.disabled = true;
-    claimBtn.classList.remove('btn-yellow');
+    claimBtn.classList.remove('btn-primary');
     claimBtn.classList.add('btn-ghost');
   }
 }
@@ -1801,7 +1795,7 @@ const STREAK_REWARD_ICONS = { coins: '[[coin]]', gems: '[[gem]]', crate: '[[geod
 function refreshSeasonStreakUI(streak) {
   const box = document.querySelector('.streak-box');
   box.classList.add('is-winter');
-  box.querySelector('h3').textContent = '[[snow]] STREAK INVERNALE · 14 GIORNI';
+  box.querySelector('h3').textContent = 'STREAK INVERNALE';
   const current = streak.current || 0;
   document.getElementById('streak-day-num').textContent = current;
   document.getElementById('streak-progress-bar').style.width = `${(current / streak.days) * 100}%`;
@@ -1836,7 +1830,7 @@ function refreshSeasonStreakUI(streak) {
 function refreshClassicStreakUI(streak) {
   const box = document.querySelector('.streak-box');
   box.classList.remove('is-winter');
-  box.querySelector('h3').textContent = '[[fire]] STREAK GIORNALIERA';
+  box.querySelector('h3').textContent = 'STREAK GIORNALIERA';
   const current = streak.current || 0;
   const dayInCycle = current === 0 ? 0 : (((current - 1) % 30) + 1);
   document.getElementById('streak-day-num').textContent = current;
@@ -1907,7 +1901,7 @@ async function claimStreak() {
 
   btn.textContent = '[[check]] GIÀ RISCOSSO OGGI';
   btn.disabled = true;
-  btn.classList.remove('btn-yellow');
+  btn.classList.remove('btn-primary');
   btn.classList.add('btn-ghost');
 
   // Refresh profile data, then the grid (day reached, spare life)
@@ -1915,13 +1909,3 @@ async function claimStreak() {
   refreshStreakUI();
 }
 
-function updateStreakButton() {
-  const statusEl = document.getElementById('streak-button-status');
-  if (!statusEl) return;
-  if (_profileData && _profileData.streak && _profileData.streak.canClaim) {
-    statusEl.textContent = '[[dot]] DISPONIBILE';
-    statusEl.style.color = '#7fb8a4';
-  } else {
-    statusEl.textContent = '';
-  }
-}

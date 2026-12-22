@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/orbita.css">
+  <link rel="stylesheet" href="/css/motion.css">
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px B612,sans-serif;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
 <body>
@@ -57,13 +58,14 @@
 
     <!-- Intro Screen -->
     <div id="screen-intro" class="screen active">
-      <div class="intro-stars" id="introStars"></div>
-      <div class="intro-content">
-        <div class="intro-title-large">LUNA</div>
-        <div class="intro-title-sub">BIT</div>
-        <div class="intro-tagline">LUNAR MISSION</div>
-        <div class="intro-skip">TOCCA PER INIZIARE</div>
-      </div>
+      <p class="intro-by">MoonPixels presenta</p>
+      <svg class="mark intro-mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
+      <p class="intro-sub">Lunar Mission</p>
+      <p class="intro-skip">Tocca per saltare</p>
     </div>
 
     <!-- Login Screen -->
@@ -190,10 +192,6 @@
       <div class="home-notice">
         <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
         <button class="home-guest hidden" id="btn-guest-save" type="button">Salva i progressi</button>
-          <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
-            <h2 id="season-pause-title">DAL 11 DIC</h2>
-            <p><span>WELCOME 2027 sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!</span></p>
-          </section>
       </div>
 
       <div class="home-sites" id="home-sites">
@@ -202,23 +200,14 @@
         <button class="site arc-item" id="btn-base-raid" type="button"><b>Raid lunare</b><span><span id="base-raid-boss">Boss della settimana</span><span id="base-raid-sub"></span></span></button>
       </div>
 
-      <div class="home-today arc-season">
-        <span class="home-season"><span class="season-panel-title">WELCOME 2027</span> <span class="season-panel-end"></span></span>
-        <button id="btn-newyear-gift" class="is-gift hidden" type="button">Regalo 2027 <span class="arc-tag">da aprire</span></button>
-        <button id="btn-advent" class="hidden" type="button">Avvento <span class="arc-tag" id="advent-button-status"></span></button>
-        <button id="btn-wheel" type="button">Fionda <span class="arc-tag" id="wheel-button-status"></span></button>
-        <button id="btn-streak" type="button">Streak <span class="arc-tag" id="streak-button-status"></span></button>
-        <button id="btn-missions" type="button">Missioni</button>
-      </div>
-
       <div class="home-main">
         <button class="home-play arc-item" id="btn-play" type="button"><b>GIOCA</b><span>Record<br><span id="menu-best">0</span></span></button>
         <nav class="home-nav" aria-label="Sezioni">
-          <button class="arc-item" id="home-hangar" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 21V12a10 10 0 0 1 20 0v9h-4v-8H6v8zM12 15l4 6H8z"/></svg><span>Hangar</span></button>
-          <button class="arc-item" id="home-shop" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 3h10l5 7-10 12L2 10zM9 6l-3 4h12l-3-4z"/></svg><span>Shop<em class="hidden" id="home-dot-shop"></em></span></button>
-          <button class="arc-item" id="home-board" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 3h6v18H9zM2 10h5v11H2zM17 13h5v8h-5z"/></svg><span>Classifica</span></button>
-          <button class="arc-item" id="btn-pass" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5h20v4.500a2.500 2.500 0 0 0 0 5V19H2v-4.500a2.500 2.500 0 0 0 0-5zM14 7.500h2v3h-2zM14 13h2v3.500h-2z"/></svg><span>Pass</span></button>
-          <button class="arc-item" id="btn-topbar-settings" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 5h9a3.500 3.500 0 0 1 7 0h4v3h-4a3.500 3.500 0 0 1-7 0H2zM2 16h4a3.500 3.500 0 0 1 7 0h9v3h-9a3.500 3.500 0 0 1-7 0H2z"/></svg><span>Opzioni</span></button>
+          <button class="arc-item" id="home-hangar" type="button"><i class="sec sec-hangar" aria-hidden="true"></i><span>Hangar</span></button>
+          <button class="arc-item" id="home-shop" type="button"><i class="sec sec-shop" aria-hidden="true"></i><span>Shop<em class="hidden" id="home-dot-shop"></em></span></button>
+          <button class="arc-item" id="home-board" type="button"><i class="sec sec-board" aria-hidden="true"></i><span>Classifica</span></button>
+          <button class="arc-item" id="btn-pass" type="button"><i class="sec sec-pass" aria-hidden="true"></i><span>Pass<em class="hidden" id="home-dot-pass"></em></span></button>
+          <button class="arc-item" id="btn-topbar-settings" type="button"><i class="sec sec-options" aria-hidden="true"></i><span>Opzioni</span></button>
         </nav>
       </div>
 
@@ -480,22 +469,14 @@
     </div>
 
     <!-- Season Intro Overlay (cinematic reveal of the current season) -->
-    <div id="season-intro-overlay" class="overlay hidden">
-      <div class="season-intro" id="season-intro">
-        <div class="season-intro-sweep" aria-hidden="true"></div>
-        <div class="season-intro-confetti" id="season-intro-confetti" aria-hidden="true"></div>
-        <div class="season-intro-content">
-          <div class="season-intro-kicker">NUOVA STAGIONE</div>
-          <div class="season-intro-emblem" id="season-intro-emblem"></div>
-          <h2 class="season-intro-title" id="season-intro-title">WELCOME 2027</h2>
-          <div class="season-intro-sub" id="season-intro-sub"></div>
-          <div class="season-intro-tagline" id="season-intro-tagline"></div>
-          <div class="season-intro-cards" id="season-intro-cards"></div>
-          <div class="season-intro-actions">
-            <button class="btn btn-season" id="season-intro-open">APRI IL PASS</button>
-            <button class="btn btn-ghost" id="season-intro-close">PIÙ TARDI</button>
-          </div>
-        </div>
+    <div id="season-intro-overlay" class="overlay season-show hidden" role="dialog" aria-modal="true" aria-label="Nuova stagione">
+      <canvas id="season-show-canvas" aria-hidden="true"></canvas>
+      <div class="season-show-steps" id="season-show-steps" aria-hidden="true"></div>
+      <button class="season-show-skip" id="season-intro-skip" type="button">Salta</button>
+      <div class="season-show-text" id="season-show-text" aria-live="polite"></div>
+      <div class="season-show-end hidden" id="season-show-end">
+        <button class="btn btn-primary" id="season-intro-open">APRI IL PASS</button>
+        <button class="btn btn-ghost" id="season-intro-close">PIÙ TARDI</button>
       </div>
     </div>
 
@@ -854,11 +835,11 @@
   <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
   <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
   <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg></div>
-      <button class="app-nav-btn" data-nav="menu">[[moon]]<span>BASE</span></button>
-      <button class="app-nav-btn" data-nav="shop">[[geode]]<span>SHOP</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
-      <button class="app-nav-btn" data-nav="hangar">[[ship]]<span>HANGAR</span></button>
-      <button class="app-nav-btn" data-nav="leaderboard">[[trophy]]<span>CLASSIFICA</span></button>
-      <button class="app-nav-btn" data-nav="pass">[[star]]<span>PASS</span></button>
+      <button class="app-nav-btn" data-nav="menu"><i class="sec sec-base" aria-hidden="true"></i><span>BASE</span></button>
+      <button class="app-nav-btn" data-nav="shop"><i class="sec sec-shop" aria-hidden="true"></i><span>SHOP</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
+      <button class="app-nav-btn" data-nav="hangar"><i class="sec sec-hangar" aria-hidden="true"></i><span>HANGAR</span></button>
+      <button class="app-nav-btn" data-nav="leaderboard"><i class="sec sec-board" aria-hidden="true"></i><span>CLASSIFICA</span></button>
+      <button class="app-nav-btn" data-nav="pass"><i class="sec sec-pass" aria-hidden="true"></i><span>PASS</span><i class="app-nav-dot hidden" id="nav-dot-pass"></i></button>
       <div class="app-nav-extra">
         <button class="app-nav-link" data-nav-act="profile">[[medal]] PROFILO</button>
         <button class="app-nav-link" data-nav-act="news">[[calendar]] NOVITÀ</button>
@@ -972,15 +953,6 @@
     </div>
 
     <!-- Advent Calendar Overlay (WELCOME 2027) -->
-    <div id="advent-overlay" class="overlay hidden">
-      <div class="advent-panel" role="dialog" aria-labelledby="advent-title">
-        <h3 id="advent-title">[[snow]] CALENDARIO DELL'AVVENTO</h3>
-        <div class="advent-sub" id="advent-sub"></div>
-        <div class="advent-grid" id="advent-grid"></div>
-        <div class="advent-result hidden" id="advent-result" aria-live="polite"></div>
-        <button class="btn btn-ghost" id="advent-close">CHIUDI</button>
-      </div>
-    </div>
 
     <!-- New Year gift (31 Dec – 1 Jan) -->
     <!-- Campaign: briefing -->
@@ -1109,10 +1081,28 @@
       </div>
     </div>
 
-    <!-- Daily Streak Overlay -->
-    <div id="streak-overlay" class="overlay hidden">
-      <div class="streak-box">
-        <h3>[[fire]] STREAK GIORNALIERA</h3>
+    <!-- Advent calendar and daily streak: tabs of the PASS section -->
+    <div id="screen-advent" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="advent-back">‹ INDIETRO</button>
+        <h2 class="screen-title">CALENDARIO</h2>
+      </div>
+      <nav class="pass-tabs" aria-label="Pass, missioni, calendario e streak"></nav>
+      <div class="pass-page">
+        <div class="advent-sub" id="advent-sub"></div>
+        <div class="advent-result hidden" id="advent-result" aria-live="polite"></div>
+        <div class="advent-grid" id="advent-grid"></div>
+      </div>
+    </div>
+
+    <div id="screen-streak" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="streak-back">‹ INDIETRO</button>
+        <h2 class="screen-title">STREAK</h2>
+      </div>
+      <nav class="pass-tabs" aria-label="Pass, missioni, calendario e streak"></nav>
+      <div class="pass-page streak-box">
+        <h3>STREAK GIORNALIERA</h3>
         <div class="streak-info">
           <div class="streak-day-display">GIORNO <span id="streak-day-num">0</span></div>
           <div class="streak-progress-bar-wrap">
@@ -1124,7 +1114,6 @@
         <div class="streak-next-reward" id="streak-next-reward"></div>
         <button class="btn btn-primary" id="streak-claim-btn">RISCUOTI</button>
         <div class="streak-result hidden" id="streak-result"></div>
-        <button class="btn btn-ghost" id="streak-close">CHIUDI</button>
       </div>
     </div>
 
@@ -1132,10 +1121,18 @@
     <div id="screen-pass" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="pass-back">‹ INDIETRO</button>
-        <h2 class="screen-title">[[snow]] SPACE PASS</h2>
+        <h2 class="screen-title">SPACE PASS</h2>
         <div class="header-currency">
           [[bolt]] <span id="pass-pulsar-header">0</span> Pulsar
         </div>
+      </div>
+      <nav class="pass-tabs" aria-label="Pass, missioni, calendario e streak"></nav>
+      <div class="pass-page pass-top">
+        <button id="btn-newyear-gift" class="pass-gift hidden" type="button"></button>
+      <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
+        <h2 id="season-pause-title">DAL 11 DIC</h2>
+        <p><span>WELCOME 2027 sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!</span></p>
+      </section>
       </div>
       <div class="pass-content" id="pass-content">
         <div class="loading">CARICAMENTO…</div>
@@ -1151,6 +1148,7 @@
           [[bolt]] <span id="missions-pulsar-header">0</span> Pulsar
         </div>
       </div>
+      <nav class="pass-tabs" aria-label="Pass, missioni, calendario e streak"></nav>
       <div class="missions-content" id="missions-content">
         <div class="loading">CARICAMENTO…</div>
       </div>
@@ -1187,10 +1185,12 @@
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/pilot.js"></script>
+  <script src="/js/season_show.js"></script>
   <script src="/js/season_pass.js"></script>
   <script src="/js/arcade_menu.js"></script>
   <script src="/js/main.js"></script>
   <script src="/js/hub.js"></script>
+  <script src="/js/motion.js"></script>
   <script src="/js/backnav.js"></script>
   <div class="sandbox-badge" title="Tutto sbloccato · dati salvati solo in questo browser · aggiungi ?reset all'indirizzo per ricominciare">SANDBOX</div>
 </body>

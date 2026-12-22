@@ -10,7 +10,7 @@
   // screen id → section
   const SECTION = {
     menu: 'menu', crates: 'shop', collection: 'hangar', skins: 'hangar',
-    leaderboard: 'leaderboard', pass: 'pass', missions: 'pass'
+    leaderboard: 'leaderboard', pass: 'pass', missions: 'pass', advent: 'pass', streak: 'pass'
   };
   const OPEN = {
     menu: () => showMainMenu(),

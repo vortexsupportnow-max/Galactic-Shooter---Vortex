@@ -147,39 +147,6 @@ const AppInstall = (() => {
 })();
 window.AppInstall = AppInstall;
 
-// ===== INTRO ANIMATION =====
-function showIntro() {
-  return new Promise(resolve => {
-    const introEl = document.getElementById('screen-intro');
-    if (!introEl) { resolve(); return; }
-
-    // Populate intro starfield
-    initStarField('introStars');
-
-    // Make sure intro is visible
-    introEl.style.display = 'flex';
-    introEl.classList.add('active');
-
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      introEl.classList.add('intro-exit');
-      setTimeout(() => {
-        introEl.style.display = 'none';
-        introEl.classList.remove('active', 'intro-exit');
-        resolve();
-      }, 600);
-    };
-
-    // Auto-advance after 3.5 seconds
-    const timer = setTimeout(finish, 3500);
-
-    // Skip on tap/click
-    introEl.addEventListener('click', () => { clearTimeout(timer); finish(); }, { once: true });
-  });
-}
-
 // The section screens are laid out for a small window: on a big monitor their
 // content grows with it (css/orbita.css reads --z)
 function fitScreens() {
@@ -219,13 +186,13 @@ async function init() {
     new Promise(r => setTimeout(r, 4000))
   ]);
 
-  // Show intro animation first
+  // The opening plays while the session is checked, so nobody waits twice
+  const token = getToken();
+  const session = token ? apiFetch('/auth/me') : null;
   await showIntro();
 
-  // Check existing token
-  const token = getToken();
   if (token) {
-    const res = await apiFetch('/auth/me');
+    const res = await session;
     if (res.success) {
       window.lastAuthMe = { at: Date.now(), data: res.data }; // reused by the terms check
       setNickname(res.data.nickname);

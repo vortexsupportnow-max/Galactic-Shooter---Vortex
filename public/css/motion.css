@@ -1,0 +1,226 @@
+/* ==========================================================================
+   MOTION: how things arrive and answer. Quick, one direction, no bounce loops.
+   Also the pieces born with it: section icons, PASS tabs, opening, season
+   presentation. Loaded after orbita.css; js/motion.js drives the staged parts.
+   ========================================================================== */
+
+/* ── Section icons: objects baked with the game's own light ───────────── */
+.sec { display: block; width: 36px; height: 36px; flex: none; background: var(--sections) calc(-36px * var(--n)) 0 / 216px 36px no-repeat; image-rendering: pixelated; }
+.sec-base { --n: 0; } .sec-hangar { --n: 1; } .sec-shop { --n: 2; } .sec-board { --n: 3; } .sec-pass { --n: 4; } .sec-options { --n: 5; }
+.home-nav .sec { display: none; }
+.app-nav-btn .sec { transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1), filter 0.18s; filter: saturate(0.5) brightness(0.62); }
+.app-nav-btn:hover .sec { filter: none; }
+@media (max-width: 899px) {
+  .app-nav-btn { gap: 2px; background: none !important; }
+  .app-nav-btn.is-on { color: var(--bone); }
+  .app-nav-btn.is-on .sec { filter: none; transform: translateY(-3px); }
+  /* the mark slides to the section you are in */
+  .app-nav::before { content: ''; position: absolute; left: 0; top: 0; width: 20%; height: 3px; background: var(--bone); transform: translateX(calc(100% * var(--at, 0))); transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .app-nav-dot { top: 7px; right: calc(50% - 25px); }
+}
+@media (min-width: 900px) { .app-nav-btn .sec { display: none; } }
+@media (max-aspect-ratio: 9/10) {
+  .home-nav .sec { display: block; }
+  .home .home-nav button, .home .home-nav button:hover, .home .home-nav button:focus-visible { gap: 2px; }
+  .home .home-nav button:active .sec { transform: translateY(2px); }
+  .home-nav em { top: -2.75em; margin-left: 1.15em; }
+  .home-nav { height: calc(5.4em + env(safe-area-inset-bottom)); }
+  .home .home-play { bottom: calc(var(--u) * 5.4 + env(safe-area-inset-bottom)); height: calc(var(--u) * 6.2); }
+  .home-play b { font-size: 4.8em; }
+}
+.home-dot-new, .pass-tabs em { background: var(--brass); }
+
+/* ── PASS section: four pages ─────────────────────────────────────────── */
+.pass-tabs { width: 100%; max-width: 480px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 12px 12px 0; flex: none; }
+.pass-tabs button { position: relative; border: 0; cursor: pointer; background: var(--ink2); color: var(--ash); font: 800 19px/0.9 var(--title); padding: 12px 0 10px; }
+.pass-tabs button:hover { background: var(--ink3); color: var(--bone); }
+.pass-tabs button.is-on { background: var(--bone); color: var(--ink); cursor: default; }
+.pass-tabs button.hidden { display: none; }
+.pass-tabs em { position: absolute; right: 6px; top: 6px; width: 7px; height: 7px; border-radius: 50%; }
+.pass-tabs em.hidden, .pass-gift.hidden, .pass-top .hidden { display: none !important; }
+.pass-page { width: 100%; max-width: 480px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: none !important; font-family: var(--text); }
+.pass-top { padding-bottom: 0; }
+.pass-gift { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 14px; border: 0; cursor: pointer; background: var(--brass); color: var(--ink); font: 400 13px/1 var(--text); text-align: left; }
+.pass-gift .pxi { width: 26px; height: 26px; }
+.pass-gift b { flex: 1; font: 800 23px/0.9 var(--title); }
+.pass-gift:hover { background: var(--bone); }
+.pass-top .season-pause-notice { margin: 0; max-width: none; padding: 12px 14px; }
+.pass-top .season-pause-notice h2 { font: 800 21px/1 var(--title); letter-spacing: 0; color: var(--bone); margin: 0 0 5px; text-transform: lowercase; }
+.pass-top .season-pause-notice h2::first-letter { text-transform: uppercase; }
+.pass-top .season-pause-notice p { font: 400 11px/1.5 var(--text); color: var(--ash); margin: 0; white-space: normal; }
+.pass-top .season-pause-notice p span { animation: none; white-space: normal; padding: 0; }
+
+#screen-advent .advent-sub { font: 400 12px/1.5 var(--text); text-align: left; }
+#screen-advent .advent-grid { gap: 6px; grid-template-columns: repeat(4, 1fr); }
+#screen-advent .advent-cell { min-height: 84px; padding: 9px 9px 8px; align-items: flex-start; justify-content: space-between; background: var(--ink2); opacity: 1; animation: none; transition: transform 0.12s, background-color 0.12s; }
+#screen-advent .advent-day { font: 800 27px/0.8 var(--title); }
+#screen-advent .advent-icon { font-size: 17px; align-self: flex-end; letter-spacing: 1px; }
+#screen-advent .advent-state { font: 400 11px/1 var(--text); text-transform: lowercase; color: var(--ash); }
+#screen-advent .advent-cell.is-open { background: var(--bone); color: var(--ink); }
+#screen-advent .advent-cell.is-open * { color: var(--ink); }
+#screen-advent .advent-cell.is-open:hover { transform: translateY(-3px); background: #fff; }
+#screen-advent .advent-cell.is-opened { background: none; }
+#screen-advent .advent-cell.is-opened .advent-day { color: var(--dust); }
+#screen-advent .advent-cell.is-missed { background: none; opacity: 0.4; }
+#screen-advent .advent-bonus { font: 400 12px/1.5 var(--text); padding: 12px; background: var(--ink2); color: var(--ash); }
+#screen-advent .advent-result { font: 400 13px/1.6 var(--text); background: var(--brass); color: var(--ink); padding: 13px; animation: rise 0.3s both; }
+#screen-advent .advent-result * { color: inherit; }
+#screen-advent .advent-result-title { font: 800 23px/1 var(--title); }
+
+#screen-streak .streak-box { max-height: none; overflow: visible; align-items: stretch; width: 100%; }
+#screen-streak .streak-box h3 { margin: 4px 0 0; }
+#screen-streak .streak-info { text-align: left; display: flex; flex-direction: column; }
+#screen-streak .streak-day-display { order: -1; font: 800 74px/0.8 var(--title); color: var(--bone); margin: 6px 0 14px; text-transform: lowercase; }
+#screen-streak .streak-day-display::first-letter { text-transform: uppercase; }
+#screen-streak .streak-progress-bar-wrap { height: 8px; border-radius: 0; background: var(--ink3); }
+#screen-streak .streak-progress-bar { border-radius: 0; background: var(--brass) !important; }
+#screen-streak .streak-progress-label { font: 400 12px/1.5 var(--text); color: var(--ash); margin-top: 7px; text-transform: lowercase; }
+#screen-streak .streak-rewards-grid { gap: 5px; margin: 0; }
+#screen-streak .streak-reward-cell { border: 0 !important; border-radius: 0; box-shadow: none !important; background: var(--ink2); padding: 9px 2px 8px; opacity: 1; transform: none; }
+#screen-streak .streak-reward-day { font: 400 11px/1.2 var(--text); color: var(--ash); }
+#screen-streak .streak-reward-icon { font-size: 15px; margin: 5px 0; }
+#screen-streak .streak-reward-label { font: 800 15px/1 var(--title); color: var(--bone); }
+#screen-streak .streak-reward-cell.claimed { background: none; }
+#screen-streak .streak-reward-cell.claimed > * { opacity: 0.45; }
+#screen-streak .streak-reward-cell.next { background: var(--bone) !important; }
+#screen-streak .streak-reward-cell.next .streak-reward-day, #screen-streak .streak-reward-cell.next .streak-reward-label { color: var(--ink); }
+#screen-streak .streak-reward-cell.final:not(.next) { background: var(--ink3); }
+#screen-streak .streak-next-reward { font: 400 12px/1.5 var(--text); color: var(--ash); text-align: left; }
+#screen-streak .streak-result { background: var(--brass); color: var(--ink); padding: 13px; border: 0; animation: rise 0.3s both; }
+#screen-streak .streak-result * { color: inherit; text-shadow: none; }
+@media (min-width: 900px) {
+  .pass-tabs, .pass-page { max-width: 900px; }
+  #screen-advent .advent-grid { grid-template-columns: repeat(8, 1fr); }
+  #screen-streak .btn { max-width: 300px; }
+  #screen-streak .streak-reward-cell { padding: 14px 2px 12px; }
+}
+
+/* ── The opening ──────────────────────────────────────────────────────── */
+#screen-intro { background: none !important; font: 400 var(--u)/1.35 var(--text); color: var(--bone); align-items: flex-start; cursor: pointer; overflow: hidden;
+  padding: max(1.5em, env(safe-area-inset-top)) max(1.8em, env(safe-area-inset-right)) max(1.4em, env(safe-area-inset-bottom)) max(1.8em, env(safe-area-inset-left)); }
+#screen-intro p { margin: 0; }
+.intro-mark { width: min(37vw, 64vh); flex: none; overflow: hidden; }
+.intro-mark g { transform: translateY(-104px); }
+.is-playing .intro-mark g { animation: letter 0.62s cubic-bezier(0.16, 1, 0.3, 1) calc(1.15s + var(--i) * 0.075s) forwards; }
+.intro-sub { font: 800 2.4em/1 var(--title); margin-top: 0.4em !important; opacity: 0; }
+.is-playing .intro-sub { animation: rise 0.5s 1.95s forwards; }
+.intro-by { position: absolute; opacity: 0; color: var(--ash); }
+.is-playing .intro-by { animation: hush 1.25s 0.1s; }
+.intro-skip { position: absolute; left: 0; right: 0; bottom: max(1.6em, env(safe-area-inset-bottom)); text-align: center; color: var(--dust); font-size: 0.86em; opacity: 0; }
+.is-playing .intro-skip { animation: fade 0.4s 0.9s forwards; }
+.is-over .intro-mark g { animation: none; transform: none; }
+.is-over .intro-skip, .is-over .intro-by, .is-over .intro-sub { animation: none !important; opacity: 0; }
+@media (max-aspect-ratio: 9/10) {
+  #screen-intro { padding-left: 1.3em; padding-right: 1.3em; }
+  .intro-mark { width: calc(100vw - 2.6em); margin-top: 3.4em; }
+  .intro-by { margin-top: 3.4em !important; }
+}
+@keyframes letter { to { transform: none; } }
+@keyframes hush { 0%, 100% { opacity: 0; } 25%, 70% { opacity: 1; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ── Season presentation ──────────────────────────────────────────────── */
+.season-show { background: #050609 !important; font: 400 var(--u)/1.45 var(--text); color: var(--bone); cursor: pointer; overflow: hidden; }
+.season-show > * { zoom: 1 !important; }
+.season-show canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.season-show-steps { position: absolute; left: 1.8em; right: 1.8em; top: max(1.2em, env(safe-area-inset-top)); display: flex; gap: 0.35em; }
+.season-show-steps i { flex: 1; height: 3px; background: rgba(243, 236, 223, 0.22); overflow: hidden; }
+.season-show-steps i.is-done, .season-show-steps i.is-on::before { background: var(--bone); }
+.season-show-steps i.is-on::before { content: ''; display: block; height: 100%; transform-origin: 0 0; animation: fill 3.2s linear both; }
+.season-show-steps i:last-child.is-on::before { animation: none; }
+.season-show-skip { position: absolute; right: 1.8em; top: calc(max(1.2em, env(safe-area-inset-top)) + 0.9em); border: 0; background: none; color: var(--ash); font: inherit; padding: 0.5em 0; cursor: pointer; }
+.season-show-skip:hover { color: var(--bone); }
+.season-show-text { position: absolute; left: 1.8em; bottom: 4em; width: min(46vw, 90vh); max-height: 90vh; }
+.season-show-text h2 { font: 800 7.4em/0.84 var(--title); letter-spacing: 0; margin: 0 0 0.16em; color: var(--bone); }
+.season-show-text p { margin: 0; font-size: 1.12em; animation: rise 0.45s 0.32s both; }
+.season-show-text .show-where { color: var(--ash); margin-bottom: 0.5em; animation-delay: 0.1s; }
+.season-show-text .show-rar { margin-top: 0.4em; animation-delay: 0.42s; }
+.season-show-text.is-title { left: 0; right: 0; width: auto; bottom: auto; top: 15vh; text-align: center; }
+.season-show-text.is-title h2 { font-size: min(17em, 24vw); }
+.season-show-text.is-title p { font-size: 1.4em; }
+.show-word { display: inline-block; overflow: hidden; vertical-align: bottom; padding-top: 0.06em; }
+.show-word > span { display: inline-block; animation: word 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(0.12s + var(--i) * 0.1s) both; }
+.season-show-text.is-end { left: 0; right: 0; width: min(78em, 92vw); margin: auto; bottom: auto; top: 17vh; }
+.season-show-text.is-end h2 { font-size: 4.6em; }
+.season-show-text ul { list-style: none; margin: 1.6em 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.6em; }
+.season-show-text li { background: var(--ink2); padding: 1em 0.9em; display: grid; justify-items: start; align-content: start; gap: 0.3em; animation: rise 0.4s calc(0.25s + var(--i) * 0.07s) both; }
+.season-show-text li img { width: 6em; height: 6em; object-fit: contain; image-rendering: pixelated; margin-bottom: 0.5em; }
+.season-show-text li b { font: 800 1.7em/0.95 var(--title); }
+.season-show-text li span { font-size: 0.86em; color: var(--ash); }
+.season-show-end { position: absolute; left: 0; right: 0; bottom: 9vh; display: flex; justify-content: center; gap: 0.7em; animation: rise 0.4s 0.7s both; }
+.season-show-end.hidden, .season-show-skip.hidden { display: none; }
+.season-show-end .btn { width: auto; min-width: 11em; font: 800 1.6em/1 var(--title); padding: 0.75em 1.2em; text-transform: none; letter-spacing: 0; }
+@media (max-aspect-ratio: 9/10) {
+  .season-show-steps { left: 1.3em; right: 1.3em; }
+  .season-show-skip { right: 1.3em; }
+  .season-show-text { left: 1.3em; right: 1.3em; width: auto; bottom: 14vh; }
+  .season-show-text h2 { font-size: 4.9em; }
+  .season-show-text.is-title { top: 15vh; }
+  .season-show-text.is-title h2 { font-size: 7.2em; }
+  .season-show-text.is-title p { font-size: 1.05em; }
+  .season-show-text.is-end { width: auto; margin: 0 1.3em; top: 9vh; }
+  .season-show-text.is-end h2 { font-size: 3.6em; }
+  .season-show-text ul { grid-template-columns: repeat(2, 1fr); margin-top: 1em; gap: 0.5em; }
+  .season-show-text li { padding: 0.7em; }
+  .season-show-text li img { width: 4.4em; height: 4.4em; margin-bottom: 0.1em; }
+  .season-show-end { bottom: max(1.3em, env(safe-area-inset-bottom)); left: 1.3em; right: 1.3em; }
+  .season-show-end .btn { flex: 1; min-width: 0; }
+}
+@keyframes word { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes fill { from { transform: scaleX(0); } to { transform: none; } }
+
+/* ── Arrivals and answers ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  #screen-menu.active .home-who { animation: fade 0.4s both; }
+  #screen-menu.active .home-main .arc-item { animation: slab 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  #screen-menu.active .home-nav .arc-item:nth-child(1) { animation-delay: 0.05s; }
+  #screen-menu.active .home-nav .arc-item:nth-child(2) { animation-delay: 0.10s; }
+  #screen-menu.active .home-nav .arc-item:nth-child(3) { animation-delay: 0.15s; }
+  #screen-menu.active .home-nav .arc-item:nth-child(4) { animation-delay: 0.20s; }
+  #screen-menu.active .home-nav .arc-item:nth-child(5) { animation-delay: 0.25s; }
+  #screen-menu.active .home-sites > * { animation: fade 0.3s 0.2s both; }
+  #screen-menu.active .site::after { animation: wire 0.35s 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  #screen-menu.is-leaving > * { transition: opacity 0.22s, transform 0.4s cubic-bezier(0.7, 0, 0.9, 0.4); opacity: 0; }
+  #screen-menu.is-leaving > .mark { transform: translateY(-120%); }
+  #screen-menu.is-leaving > .home-main { transform: translateX(-60%); }
+
+  .screen.active:not(#screen-game):not(#screen-menu):not(#screen-intro) > *:not(.screen-header):not(.pass-tabs):not(.hangar-tabs):not(canvas):not(.stars-bg) { animation: page 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .screen.active .screen-title { animation: rise 0.25s both; }
+  .pass-tiers > *, .missions-list > *, .cmp-node, .lb-row, .advent-cell, .streak-reward-cell { animation: rise 0.3s both; }
+  :is(.pass-tiers, .missions-list, .lb-list, .advent-grid, .streak-rewards-grid) > :nth-child(2) { animation-delay: 0.03s; }
+  :is(.pass-tiers, .missions-list, .lb-list, .advent-grid, .streak-rewards-grid) > :nth-child(3) { animation-delay: 0.06s; }
+  :is(.pass-tiers, .missions-list, .lb-list, .advent-grid, .streak-rewards-grid) > :nth-child(4) { animation-delay: 0.09s; }
+  :is(.pass-tiers, .missions-list, .lb-list, .advent-grid, .streak-rewards-grid) > :nth-child(5) { animation-delay: 0.12s; }
+  :is(.pass-tiers, .missions-list, .lb-list, .advent-grid, .streak-rewards-grid) > :nth-child(n+6) { animation-delay: 0.15s; }
+  .lb-pod-step { transform-origin: 50% 100%; animation: grow 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .pass-bar-fill, .mission-progress-fill, .streak-progress-bar, .raid-bar i { transform-origin: 0 50%; animation: fill 0.7s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+  .overlay:not(.hidden):not(.season-show) { animation: fade 0.16s both; }
+  .overlay:not(.hidden):not(.season-show) > * { animation: sheet 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+  .btn:not(:disabled):active, .home .arc-item:active, .crate-card:active, .skin-crate-card:active, .ability-card:active, .skin-card:active, .bay-slot:active, .pass-tabs button:active, .cmp-node:not(:disabled):active { transform: translateY(2px) !important; }
+  .geode-img { animation: none !important; }
+  .crate-icon .geode-img, .skin-crate-box-icon .geode-img { animation: hover-geode 4s ease-in-out infinite !important; }
+}
+@keyframes slab { from { opacity: 0; transform: translateX(-3em); } to { opacity: 1; transform: none; } }
+@media (max-aspect-ratio: 9/10) { @keyframes slab { from { opacity: 0; transform: translateY(1.6em); } to { opacity: 1; transform: none; } } }
+@keyframes wire { from { width: 0; } to { width: var(--l); } }
+@keyframes page { from { opacity: 0; transform: translateX(calc(26px * var(--dir, 1))); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes sheet { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes hover-geode { 0%, 100% { transform: none; } 50% { transform: translateY(-8px); } }
+
+/* ── Full-screen scenes and the gift window ─────────────────────────────── */
+.lunar-skip { top: max(14px, env(safe-area-inset-top)); padding: 0.7em 1em; border: 0; background: rgba(20, 22, 27, 0.8); color: var(--bone); font: 400 max(14px, 0.9vw)/1 var(--text); letter-spacing: 0; text-transform: none; opacity: 1; }
+.newyear-panel { background: var(--ink2); padding: 22px 20px 18px; align-items: stretch; text-align: left; gap: 8px; }
+.newyear-year { order: 1; font: 800 60px/0.85 var(--title); letter-spacing: 0; color: var(--bone); text-align: left; }
+.newyear-panel h3 { order: 0; margin: 0; font: 800 20px/1 var(--title); letter-spacing: 0; color: var(--brass); text-align: left; }
+.newyear-panel .advent-sub { order: 2; font: 400 13px/1.5 var(--text); text-align: left; color: var(--ash); }
+.newyear-panel .newyear-rewards { order: 3; font: 400 15px/2 var(--text); text-align: left; padding: 6px 0 10px; color: var(--bone); }
+.newyear-panel .btn { order: 4; }
+@media (orientation: portrait) and (max-height: 720px) {
+  .season-show-text.is-end h2 { font-size: 2.6em; }
+  .season-show-text ul { grid-template-columns: repeat(3, 1fr); }
+  .season-show-text li b { font-size: 1.35em; }
+}

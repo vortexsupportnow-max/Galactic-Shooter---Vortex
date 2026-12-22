@@ -88,7 +88,7 @@ const MenuShow = (function () {
     const g = MenuBackdrop.globe(), at = MenuBackdrop.portrait() ? PHONE : PC;
     const edge = window.innerWidth * 0.965;
     // short phones: squeeze the three upwards so the last one clears the strip
-    const floor = MenuBackdrop.portrait() ? screen.querySelector('.home-today').getBoundingClientRect().top - 14 : Infinity;
+    const floor = MenuBackdrop.portrait() ? screen.querySelector('.home-play').getBoundingClientRect().top - 14 : Infinity;
     const over = Math.max(0, g.y + at.pin[2][1] * g.r - floor);
     sites.forEach((el, i) => {
       const x = Math.min(g.x + at.at[i][0] * g.r, edge - el.offsetWidth), up = over * (i + 1) / 3, y = g.y + at.at[i][1] * g.r - up;
