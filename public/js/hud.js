@@ -241,11 +241,11 @@ function activeEffects(gs) {
   if (p.tripleShot) add('ARMA+', '#ffe9a8', p.tripleShotTimer);
   if (p.spreadShot) add('SPREAD', HUDC.cyan, p.spreadShotTimer);
   if (p.rapidFire) add('RAPID', '#ff9a3c', p.rapidFireTimer);
-  if (p.laserActive) add('LASER', HUDC.magenta, p.laserTimer);
+  if (p.laserActive) add('LASER', HUDC.green, p.laserTimer);
   if (p.homingShot) add('RICERCA', HUDC.green, p.homingShotTimer);
   if (p.piercing && !p.overdrive) add('PERFORANTI', HUDC.silver, p.piercingTimer);
   if (gs.scoreBoostTimer > 0) add('PUNTI x2', HUDC.gold, gs.scoreBoostTimer);
-  if (gs.magnetTimer > 0) add('CALAMITA', HUDC.magenta, gs.magnetTimer);
+  if (gs.magnetTimer > 0) add('CALAMITA', HUDC.cyan, gs.magnetTimer);
   if (p.magneticField) add('REFLECT', HUDC.cyan, p.magneticFieldTimer);
   if (gs.timeSlow) add('SLOW', HUDC.violet, gs.timeSlowTimer);
   if (gs.empActive) add('EMP', HUDC.cyan, gs.empTimer);

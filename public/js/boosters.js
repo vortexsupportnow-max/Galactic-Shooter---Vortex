@@ -19,7 +19,7 @@ const BOOSTERS = {
               apply(gs) { const p = gs.player; p.hp = Math.min(p.maxHp, p.hp + 25); } },
   score2x:  { name: 'PUNTI x2', icon: 'x2', color: '#ffdd33', weight: 10,
               apply(gs) { gs.scoreBoostTimer = Math.max(gs.scoreBoostTimer, BOOSTER_DURATION); } },
-  magnet:   { name: 'CALAMITA', icon: 'magnet', color: '#ff66aa', weight: 12,
+  magnet:   { name: 'CALAMITA', icon: 'magnet', color: '#66ccff', weight: 12,
               apply(gs) { gs.magnetTimer = Math.max(gs.magnetTimer, BOOSTER_DURATION); } },
   recharge: { name: 'ABILITÀ PRONTE', icon: 'recharge', color: '#bb88ff', weight: 6,
               apply(gs) { for (const s of gs.abilitySlots) if (s) { s.cooldown = 0; s.readyFlash = 400; } } },

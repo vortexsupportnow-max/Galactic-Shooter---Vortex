@@ -684,7 +684,7 @@ class BossMidnightClock extends BossBase {
         this.fireworkT = 3400;
         for (let i = 0; i < 3; i++) {
           const x = 80 + Math.random() * 320, y = 230 + Math.random() * 140;
-          const col = ['#ffd23f', '#ff6ad5', '#46f0ff', '#4cffb0'][(Math.random() * 4) | 0];
+          const col = ['#ffd23f', '#a596f2', '#46f0ff', '#4cffb0'][(Math.random() * 4) | 0];
           _ring(bullets, x, y, 12, 1.9, 13, Math.random() * 6, { color: col }, 6);
         }
       }

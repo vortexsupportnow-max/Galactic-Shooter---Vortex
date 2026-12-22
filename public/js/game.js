@@ -984,7 +984,7 @@ class GalacticGame {
         gs.newYearShown = true;
         gs.floaters.add(240, 300, 'BUON 2027!', '#ffd23f', 18, 3200);
         for (let i = 0; i < 6; i++) {
-          const col = ['#ffd23f', '#ff6ad5', '#46f0ff', '#4cffb0'][i % 4];
+          const col = ['#ffd23f', '#a596f2', '#46f0ff', '#4cffb0'][i % 4];
           gs.particles.emit(60 + Math.random() * 360, 80 + Math.random() * 260, 40, col, { speed: 6, decay: 0.012 });
         }
         Sounds.levelup();
@@ -1283,17 +1283,17 @@ class GalacticGame {
     if (gs.bossKills && gs.lastBossId) gs.bossKills.push(gs.lastBossId); // campaign bounties
     if (gs.partsHunt) gs.pickups.push(new Pickup('part', boss.x, boss.y));
     this._extendChain(10);
-    gs.floaters.add(boss.x, boss.y, `+${formatNumber(pts)}`, '#ff66dd', 12, 1600);
+    gs.floaters.add(boss.x, boss.y, `+${formatNumber(pts)}`, '#ffc24d', 12, 1600);
     if (timeBonus > 0) gs.floaters.add(boss.x, boss.y + 22, `TEMPO +${formatNumber(timeBonus)}`, '#ffffff', 6, 1600);
 
     for (let i = 0; i < 4; i++) {
       setTimeout(() => {
         if (!this.gs) return;
-        this.gs.explosions.push(new Explosion(boss.x + (Math.random() - 0.5) * 70, boss.y + (Math.random() - 0.5) * 50, 1.5, i % 2 ? '#ff66dd' : '#ffaa33'));
+        this.gs.explosions.push(new Explosion(boss.x + (Math.random() - 0.5) * 70, boss.y + (Math.random() - 0.5) * 50, 1.5, i % 2 ? '#ffc24d' : '#ffaa33'));
         Sounds.explosion(false);
       }, i * 120);
     }
-    gs.explosions.push(new Explosion(boss.x, boss.y, 4, '#ff66dd'));
+    gs.explosions.push(new Explosion(boss.x, boss.y, 4, '#ffc24d'));
     gs.particles.emit(boss.x, boss.y, 120, '#dbd2c1', { speed: 9, decay: 0.012 });
     gs.screenFlash = 0.8;
     Sounds.explosion(true);
@@ -2141,7 +2141,7 @@ class GalacticGame {
       if (inn) ctx.restore();
     }
     for (const b of gs.bullets) if (b.owner === 'enemy') b.draw(ctx);
-    gs.floaters.draw(ctx);
+    gs.floaters.draw(ctx, !gs.perkChoice && !gs.gameOver && (gs.waveComplete || gs.waveAnnounce > 0));
 
     if (shaking) ctx.restore();
 
@@ -2215,6 +2215,18 @@ class GalacticGame {
     ctx.fillText(text, x, y);
   }
 
+  // Small line of an announcement on an ink plate, so pickups behind it never mix with the words
+  _announceLine(ctx, text, y, step, color) {
+    ctx.font = gameFont(8);
+    const w = Math.ceil(ctx.measureText(text).width) + 20, a = ctx.globalAlpha;
+    ctx.globalAlpha = a * 0.8;
+    ctx.fillStyle = HUDC.ink;
+    ctx.fillRect(Math.round(240 - w / 2), y - Math.round(step * 0.68), w, step);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = color;
+    ctx.fillText(text, 240, y);
+  }
+
   _renderAnnouncements(ctx, gs, now) {
     if (gs.gameOver || gs.paused || gs.perkChoice) return;
     ctx.save();
@@ -2230,7 +2242,7 @@ class GalacticGame {
       ctx.translate(0, -26 * (1 - k) - 22 * leave * leave);
       this._title(ctx, gs.waveName || `WAVE ${gs.wave}`, 240, 318, 38);
       let y = 346;
-      const line = (text, color) => { this._title(ctx, text, 240, y, 8, color); y += 24; };
+      const line = (text, color) => { this._announceLine(ctx, text, y, 24, color); y += 24; };
       if (gs.bossWave || (!gs.campaign && gs.wave % 5 === 0)) line('Boss in arrivo', HUDC.gold);
       else if (gs.waveLabel) line(gs.waveLabel, HUDC.gold);
       if (gs.sectorLabel) line(gs.sectorLabel, HUDC.dim);
@@ -2239,7 +2251,7 @@ class GalacticGame {
     if (gs.waveComplete) {
       this._title(ctx, gs.lastWaveBonus > 0 ? 'PERFETTO!' : 'WAVE CLEAR!', 240, 308, 34, gs.lastWaveBonus > 0 ? HUDC.gold : HUDC.silver);
       let y = 338;
-      const line = (text, color = HUDC.silver) => { this._title(ctx, text, 240, y, 8, color); y += 23; };
+      const line = (text, color = HUDC.silver) => { this._announceLine(ctx, text, y, 23, color); y += 23; };
       if (gs.lastWaveBonus > 0) line(`Nessun danno: +${formatNumber(gs.lastWaveBonus)}`, HUDC.gold);
       if (!gs.campaign) line(`+${gs.wave * 10} monete`);
       if (gs.chain > 0) line(`Chain ${gs.chain}, x${gs.mult.toFixed(2)}`);

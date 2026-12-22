@@ -78,9 +78,9 @@ class RaidGame extends GalacticGame {
     const pts = 5000 * gs.raid.phase;
     gs.score += pts;
     gs.enemiesKilled++;
-    gs.floaters.add(boss.x, boss.y, `FASE ${gs.raid.phase - 1} SUPERATA`, '#ff66dd', 10, 1600);
-    for (let i = 0; i < 3; i++) gs.explosions.push(new Explosion(boss.x + (Math.random() - 0.5) * 80, boss.y + (Math.random() - 0.5) * 50, 1.6, i % 2 ? '#ff66dd' : '#ffaa33'));
-    gs.explosions.push(new Explosion(boss.x, boss.y, 3.5, '#ff66dd'));
+    gs.floaters.add(boss.x, boss.y, `FASE ${gs.raid.phase - 1} SUPERATA`, '#ffc24d', 10, 1600);
+    for (let i = 0; i < 3; i++) gs.explosions.push(new Explosion(boss.x + (Math.random() - 0.5) * 80, boss.y + (Math.random() - 0.5) * 50, 1.6, i % 2 ? '#ffc24d' : '#ffaa33'));
+    gs.explosions.push(new Explosion(boss.x, boss.y, 3.5, '#ffc24d'));
     gs.particles.emit(boss.x, boss.y, 90, '#dbd2c1', { speed: 8, decay: 0.014 });
     gs.screenFlash = 0.6;
     Sounds.explosion(true);

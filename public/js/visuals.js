@@ -554,21 +554,28 @@ class FloatingText {
     }
   }
 
-  draw(ctx) {
+  // announcing: the wave text holds the middle of the field. Words that would land on it
+  // move below it, small numbers there are skipped
+  draw(ctx, announcing = false) {
     if (!this.items.length) return;
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const f of this.items) {
+      let y = f.y;
+      if (announcing && y > 262 && y < 440 && Math.abs(f.x - 240) < 170) {
+        if (f.size < 8) continue;
+        y = 456 + (y - 262) * 0.15;
+      }
       const k = f.life / f.max;
       const pop = k > 0.85 ? 1 + (k - 0.85) * 2.5 : 1;
       ctx.globalAlpha = Math.min(1, k * 2);
       ctx.font = gameFont(Math.round(f.size * pop));
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      ctx.strokeText(f.text, f.x, f.y);
+      ctx.strokeText(f.text, f.x, y);
       ctx.fillStyle = f.color;
-      ctx.fillText(f.text, f.x, f.y);
+      ctx.fillText(f.text, f.x, y);
     }
     ctx.restore();
   }
