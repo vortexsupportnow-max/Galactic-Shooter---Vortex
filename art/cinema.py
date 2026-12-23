@@ -1,5 +1,5 @@
-"""The sets of the film scenes (campaign): python3 art/cinema.py [name …] writes src/cine_*.png, then packs
-public/js/cinema_art.js. Chapter 1, opening: Selene at night, the Vortex, the hangar, the pilot's visor."""
+"""The sets of the film scenes (campaign): python3 art/cinema.py [name …] writes src/cine_*.png; pack_cinema.py packs them.
+Chapter 1, opening: Selene at night, the Vortex, the hangar, the pilot's visor."""
 import base64, io, os, sys
 from multiprocessing import Pool
 from film import *
