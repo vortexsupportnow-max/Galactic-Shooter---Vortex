@@ -42,7 +42,7 @@ const LunarStage = (function () {
   // type is set in screen pixels, over the art; both return the y of the next line
   function lines(ctx, text, maxW) {
     const out = [''];
-    for (const w of String(text).split(' ')) {
+    for (const w of String(tr(text)).split(' ')) {
       const n = out.length - 1, next = out[n] ? `${out[n]} ${w}` : w;
       if (maxW && out[n] && ctx.measureText(next).width > maxW) out.push(w); else out[n] = next;
     }

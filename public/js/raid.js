@@ -192,7 +192,7 @@ const RaidUI = (() => {
     return d ? `${d}G ${String(Math.floor(s / 3600) % 24)}H` : hms;
   };
   const dots = (left, max) => Array.from({ length: max }, (_, i) => `<i class="raid-pip${i < left ? ' is-on' : ''}"></i>`).join('');
-  const weekLabel = week => new Date(`${week}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
+  const weekLabel = week => new Date(`${week}T12:00:00Z`).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
 
   async function fetchData() {
     const res = await apiFetch('/game/raid');
@@ -241,7 +241,7 @@ const RaidUI = (() => {
       ? `<div class="dly-prize">${d.prizes.map(p => `<div>SETTIMANA DEL ${weekLabel(p.week)}: BOSS ABBATTUTO${p.rank ? ` · ${p.rank}°` : ''} [[arrowRight]] ${p.rewards.map(r => escapeHtml(r.description)).join(' + ')}</div>`).join('')}<button class="btn btn-primary" id="raid-claim">RITIRA PREMI</button></div>`
       : '';
     const board = d.board.length
-      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.damage)}</span></li>`).join('')}</ol>`
+      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick" data-no-i18n>${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.damage)}</span></li>`).join('')}</ol>`
       : '<div class="dly-empty">Nessun colpo ancora: il primo danno è tuo.</div>';
     const canPlay = d.attemptsLeft > 0;
     $('raid-body').innerHTML = `
@@ -266,7 +266,7 @@ const RaidUI = (() => {
       ${board}
       <div class="dly-rules">
         <div>${d.attemptsPerDay} tentativi al giorno, da 2 minuti l'uno, con le tue abilità e la tua aura. Un tentativo iniziato conta anche se lo abbandoni.</div>
-        <div>Se il boss cade entro domenica: ${escapeHtml(d.rewards.hit)} a tutti quelli che l'hanno colpito, ${escapeHtml(d.rewards.top)} ai primi 10, ${escapeHtml(d.rewards.mvp)} al primo.</div>
+        <div>Se il boss cade entro domenica: <b>${escapeHtml(d.rewards.hit)}</b> a tutti quelli che l'hanno colpito, <b>${escapeHtml(d.rewards.top)}</b> ai primi 10, <b>${escapeHtml(d.rewards.mvp)}</b> al primo.</div>
         <div>La vita del boss dipende da quanti piloti sono attivi. Premi da ritirare qui dal lunedì dopo.</div>
       </div>
       </div></div>`;

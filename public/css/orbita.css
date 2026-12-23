@@ -473,3 +473,19 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
 .cmp-brief-head h3 { font: 800 30px/0.95 var(--title); color: var(--bone); }
 .cmp-panel .cmp-label { color: var(--ash); }
 .cmp-star:not(.is-on) { filter: grayscale(1) brightness(0.55); opacity: 0.45; }
+
+/* ── Language (i18n.js) ───────────────────────────────────────────────── */
+.lang-switch { display: flex; }
+.lang-switch button { flex: 1; min-height: 44px; padding: 8px 14px; border: 0; cursor: pointer; background: var(--ink3); color: var(--ash); font: 800 20px/1 var(--title); }
+.lang-switch button:hover { color: var(--bone); }
+.lang-switch button[aria-pressed="true"] { background: var(--aqua); color: var(--ink); }
+.lang-switch button:focus-visible, .lang-pick button:focus-visible { outline: 3px solid var(--bone); outline-offset: 2px; }
+#lang-screen { position: fixed; inset: 0; z-index: 12000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; padding: 24px; background: var(--ink); }
+#lang-screen.hidden { display: none; }
+#lang-screen .mark { width: min(420px, 74vw); height: auto; }
+.lang-ask { margin: 0; text-align: center; color: var(--bone); font: 400 clamp(16px, 1.3vw, 22px)/1.6 var(--text); }
+.lang-pick { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.lang-pick button { width: min(560px, 88vw); min-height: 96px; border: 0; cursor: pointer; background: var(--brass); color: var(--ink); font: 800 56px/1 var(--title); }
+.lang-pick button + button { width: min(500px, 78vw); background: var(--aqua); }
+.lang-pick button:hover { background: var(--bone); }
+.lang-note { margin: 0; text-align: center; color: var(--ash); font: 400 14px/1.6 var(--text); }

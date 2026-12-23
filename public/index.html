@@ -101,6 +101,10 @@
           <button class="btn btn-cyan" id="login-btn">ENTRA</button>
           <button class="btn btn-ghost" id="goto-register">NUOVO PILOTA</button>
           <button class="btn btn-ghost btn-tiny" id="goto-recover">PASSWORD DIMENTICATA?</button>
+          <div class="lang-switch" role="group" aria-label="Lingua / Language" data-no-i18n>
+            <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+            <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+          </div>
           <nav class="legal-links" aria-label="Informazioni legali">
             <a href="/privacy">Privacy</a>
             <a href="/termini">Termini</a>
@@ -138,6 +142,10 @@
           </label>
           <button class="btn btn-purple" id="register-btn">CREA</button>
           <button class="btn btn-ghost" id="goto-login">INDIETRO</button>
+          <div class="lang-switch" role="group" aria-label="Lingua / Language" data-no-i18n>
+            <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+            <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+          </div>
         </div>
       </div>
     </div>
@@ -185,7 +193,7 @@
       <header class="home-who">
         <button class="home-pilot" id="btn-topbar-profile" type="button">
           <span class="home-avatar" id="menu-avatar" aria-hidden="true"></span>
-          <span class="home-names"><b id="menu-nickname">-</b><span id="menu-title"></span></span>
+          <span class="home-names"><b id="menu-nickname" data-no-i18n>-</b><span id="menu-title"></span></span>
         </button>
         <span class="home-cur"><i>Monete</i> <span id="menu-coins">0</span></span>
         <span class="home-cur"><i>Gemme</i> <span id="menu-gems">0</span></span>
@@ -325,6 +333,12 @@
             <div class="patchnotes-section-title">TUTORIAL</div>
             <ul>
               <li>Chi inizia fa un volo di prova con la comandante Irina, poi apre la prima cassa e monta la prima abilità. Lo rivedi quando vuoi dalle impostazioni</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">ITALIANO E INGLESE</div>
+            <ul>
+              <li>Tutto il gioco è anche in inglese: la lingua si sceglie al primo accesso e si cambia quando vuoi dalle Opzioni</li>
             </ul>
           </div>
           <div class="patchnotes-section">
@@ -895,6 +909,11 @@
         </div>
         <button class="btn btn-red" id="settings-mute-btn">[[soundOn]] AUDIO ACCESO</button>
         <button class="btn btn-ghost btn-small" id="settings-music-btn">[[note]] MUSICA ACCESA</button>
+        <div class="settings-section-title">LINGUA</div>
+        <div class="lang-switch lang-switch--wide" role="group" aria-label="Lingua / Language" data-no-i18n>
+          <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+          <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+        </div>
         <div class="settings-section-title">GIOCO</div>
         <label class="settings-check"><input type="checkbox" id="settings-shake"> Scossa dello schermo</label>
         <label class="settings-check"><input type="checkbox" id="settings-lowfx"> Effetti ridotti (dispositivi lenti)</label>
@@ -1180,6 +1199,23 @@
 
   </div>
 
+  <!-- First visit ever: the language, before anything else (i18n.js) -->
+  <div id="lang-screen" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lang-ask" data-no-i18n>
+    <svg class="mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
+    <p class="lang-ask" id="lang-ask">SCEGLI LA LINGUA<br><span lang="en">CHOOSE YOUR LANGUAGE</span></p>
+    <div class="lang-pick">
+      <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+      <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+    </div>
+    <p class="lang-note">Si cambia quando vuoi dalle Opzioni<br><span lang="en">You can change it any time in Options</span></p>
+  </div>
+
+  <script src="/js/lang_en.js"></script>
+  <script src="/js/i18n.js"></script>
   <script src="/js/utils.js"></script>
   <script src="/js/icons.js"></script>
   <script src="/js/audio.js"></script>

@@ -136,7 +136,7 @@ const MenuShow = (function () {
       if (d) {
         MenuBackdrop.setShip(typeof getSkinVisual === 'function' ? getSkinVisual(d.equipped_skin) : null);
         const best = document.getElementById('menu-best');
-        if (best) best.textContent = (d.max_score || 0).toLocaleString('it-IT', { useGrouping: 'always' });
+        if (best) best.textContent = (d.max_score || 0).toLocaleString(I18N.locale, { useGrouping: 'always' });
       }
       return r;
     };

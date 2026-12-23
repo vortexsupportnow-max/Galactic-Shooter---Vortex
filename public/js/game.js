@@ -338,7 +338,7 @@ class GalacticGame {
   }
 
   _wrapText(ctx, text, cx, y, maxW, lineH) {
-    const words = String(text).split(' ');
+    const words = String(tr(text)).split(' ');
     let line = '';
     for (const w of words) {
       const test = line ? line + ' ' + w : w;
@@ -2174,8 +2174,8 @@ class GalacticGame {
       ctx.font = gameFont(8);
       ctx.fillStyle = HUDC.dim;
       const lines = typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE
-        ? ['Trascina ovunque per muovere la nave', 'Tocca i tondi in basso per le abilità', 'x2 dorato: overdrive pronto']
-        : ['Frecce o WASD: muovi     Shift: precisione', 'Q E R: abilità     F: bonus', 'Spazio: overdrive     Esc: riprendi'];
+        ? ['Trascina ovunque per muovere la nave', 'Tocca i vani in basso per le abilità', 'x2 dorato: overdrive pronto']
+        : ['Frecce o WASD: muovi, Shift: precisione', 'Q E R: abilità, F: bonus', 'Spazio: overdrive, Esc: riprendi'];
       lines.forEach((l, i) => ctx.fillText(l, 240, 360 + i * 24));
       ctx.restore();
     }
@@ -2270,7 +2270,7 @@ class GalacticGame {
     this._veil(ctx, 0.88);
     ctx.textAlign = 'center';
     this._title(ctx, 'GAME OVER', 240, 150, 24, HUDC.dim);
-    this._title(ctx, Math.floor(gs.score * count).toLocaleString('it-IT', { useGrouping: 'always' }), 240, 228, 46);
+    this._title(ctx, Math.floor(gs.score * count).toLocaleString(I18N.locale, { useGrouping: 'always' }), 240, 228, 46);
 
     const rows = [
       ['Wave', gs.wave],

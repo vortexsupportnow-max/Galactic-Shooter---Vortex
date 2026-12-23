@@ -190,6 +190,8 @@ async function init() {
   // The opening plays while the session is checked, so nobody waits twice
   const token = getToken();
   const session = token ? apiFetch('/auth/me') : null;
+  // (the language comes first, only on the first visit ever)
+  await I18N.askOnFirstVisit();
   await showIntro();
 
   if (token) {

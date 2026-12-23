@@ -197,7 +197,10 @@ app.use('/api', (req, res) => {
 const PUBLIC_PAGES = {
   '/delete-account': 'delete-account.html',
   '/privacy': 'privacy.html',
-  '/termini': 'termini.html'
+  '/termini': 'termini.html',
+  '/en/privacy': 'en/privacy.html',
+  '/en/terms': 'en/terms.html',
+  '/en/delete-account': 'en/delete-account.html'
 };
 // RFC 9116 vulnerability-disclosure contact (express.static skips dot-folders).
 app.get('/.well-known/security.txt', staticLimiter, (req, res) => {

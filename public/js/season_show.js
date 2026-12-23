@@ -16,8 +16,8 @@ const SeasonShow = (function () {
     return { ...it, name: def.name, rarity: def.rarity };
   };
   const last = () => cfg.items.length + 1;
-  const day = iso => { const d = new Date(Date.parse(iso) + 3600000); return `${d.getUTCDate()} ${['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'][d.getUTCMonth()]}`; };
-  const words = t => t.split(' ').map((w, i) => `<span class="show-word" style="--i:${i}"><span>${escapeHtml(w)}</span></span>`).join(' ');
+  const day = iso => new Date(iso).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  const words = t => tr(t).split(' ').map((w, i) => `<span class="show-word" style="--i:${i}"><span>${escapeHtml(w)}</span></span>`).join(' ');
 
   function render() {
     const text = $('season-show-text'), end = page === last();
@@ -26,7 +26,7 @@ const SeasonShow = (function () {
     $('season-intro-skip').classList.toggle('hidden', end);
     text.className = `season-show-text ${page === 0 ? 'is-title' : end ? 'is-end' : ''}`;
     if (page === 0) {
-      text.innerHTML = `<h2>${words(cfg.title.charAt(0) + cfg.title.slice(1).toLowerCase())}</h2><p>Stagione ${cfg.number}${cfg.start ? `, dal ${day(cfg.start)} al ${day(cfg.end)}` : ''}</p>`;
+      text.innerHTML = `<h2>${words(cfg.title.charAt(0) + cfg.title.slice(1).toLowerCase())}</h2><p>${cfg.start ? `Stagione ${cfg.number}, dal ${day(cfg.start)} al ${day(cfg.end)}` : `Stagione ${cfg.number}`}</p>`;
     } else if (end) {
       text.innerHTML = `<h2>${words('Tutto questo, giocando')}</h2><ul>${cfg.items.map((it, i) => {
         const p = prize(it);
@@ -35,7 +35,7 @@ const SeasonShow = (function () {
       }).join('')}</ul>`;
     } else {
       const p = prize(cfg.items[page - 1]);
-      text.innerHTML = `<p class="show-where">${p.where}</p><h2>${words(p.name)}</h2><p>${p.desc}</p><p class="show-rar" style="color:${RARITY_TEXT[p.rarity] || '#f3ecdf'}">${p.skin ? 'Aura' : 'Abilità'} ${rarityLabel(p.rarity).toLowerCase()}</p>`;
+      text.innerHTML = `<p class="show-where">${p.where}</p><h2>${words(p.name)}</h2><p>${p.desc}</p><p class="show-rar" style="color:${RARITY_TEXT[p.rarity] || '#f3ecdf'}">${p.skin ? 'Aura' : 'Abilità'}, ${rarityLabel(p.rarity).toLowerCase()}</p>`;
     }
     if (page) { try { playTone(page === last() ? 660 : 392 + page * 40, 'triangle', 0.16, 0.08); } catch (e) {} }
   }

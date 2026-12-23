@@ -225,7 +225,7 @@ const DailyUI = (() => {
     const s = Math.max(0, Math.floor(ms / 1000));
     return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
-  const dayLabel = day => new Date(`${day}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
+  const dayLabel = day => new Date(`${day}T12:00:00Z`).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
 
   async function open() {
     showScreen('daily');
@@ -256,7 +256,7 @@ const DailyUI = (() => {
     else if (me.finished) status = `<div class="dly-status is-done">OGGI: ${formatNumber(me.score)} PUNTI · ${me.rank}° SU ${me.total}</div>`;
     else status = '<div class="dly-status">TENTATIVO DI OGGI USATO (NON CONCLUSO)</div>';
     const board = d.board.length
-      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
+      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick" data-no-i18n>${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
       : '<div class="dly-empty">Nessun pilota ancora: il primo posto è libero.</div>';
     const prizes = d.prizes.length
       ? `<div class="dly-prize">${d.prizes.map(p => `<div>${dayLabel(p.day)}: ${p.rank}° SU ${p.total} [[arrowRight]] ${p.rewards.map(r => escapeHtml(r.description)).join(' + ')}</div>`).join('')}<button class="btn btn-primary" id="daily-claim">RITIRA PREMI</button></div>`

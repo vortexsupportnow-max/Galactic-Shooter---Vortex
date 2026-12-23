@@ -15,8 +15,8 @@ function siteBase() {
   return real ? location.origin : SITE_URL;
 }
 function challengeLink(code) { return `${siteBase()}/?sfida=${encodeURIComponent(code)}`; }
-const thousandsIt = n => String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-const itDay = day => new Date(`${day}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
+const thousandsIt = n => String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, I18N.lang === 'it' ? '.' : ',');
+const itDay = day => new Date(`${day}T12:00:00Z`).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
 
 // ── The card ─────────────────────────────────────────────────────────────────
 const ShareCard = (() => {
@@ -182,7 +182,7 @@ const ShareUI = (() => {
 
   async function shareNative() {
     const file = blob ? new File([blob], 'lunabit.png', { type: 'image/png' }) : null;
-    const data = { title: 'LUNABIT', text: `${shareText} ${link}` };
+    const data = { title: 'LUNABIT', text: `${tr(shareText)} ${link}` };
     try {
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ ...data, files: [file] });
@@ -193,7 +193,7 @@ const ShareUI = (() => {
       if (e && e.name === 'AbortError') return;
     }
     // No share sheet (most desktops): copy the text with the link
-    await copy(`${shareText} ${link}`);
+    await copy(`${tr(shareText)} ${link}`);
   }
 
   async function copy(value = link) {
@@ -377,7 +377,7 @@ const ChallengeUI = (() => {
     const res = await apiFetch(`/leaderboard/challenge?code=${code}`);
     if (!res.success) { box.classList.add('hidden'); return; }
     const c = res.data;
-    box.innerHTML = `<div class="ci-k">${escapeHtml(c.nickname)} TI SFIDA</div>
+    box.innerHTML = `<div class="ci-k"><span data-no-i18n>${escapeHtml(c.nickname)}</span> TI SFIDA</div>
       <div class="ci-v">${thousandsIt(c.score)}</div>
       <div class="ci-s">${c.kind === 'daily' ? `SFIDA DEL GIORNO · ${itDay(c.day)}` : `PUNTI · WAVE ${c.wave}`}</div>`;
     box.classList.remove('hidden');
@@ -402,7 +402,7 @@ const ChallengeUI = (() => {
   function render() {
     const d = data;
     const board = d.board.length
-      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}${r.owner ? ' <span class="chl-owner">SFIDANTE</span>' : ''}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
+      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick"><span data-no-i18n>${escapeHtml(r.nickname)}</span>${r.owner ? ' <span class="chl-owner">SFIDANTE</span>' : ''}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
       : '<div class="dly-empty">Ancora nessun risultato.</div>';
     const what = d.kind === 'daily'
       ? `<div class="chl-what">SFIDA DEL GIORNO DEL ${itDay(d.day)}<br><span class="arc-dim">Stesse ondate, modificatori e armamento: ${d.daily.modifiers.map(m => escapeHtml(m.name)).join(' + ')}</span></div>`
@@ -414,7 +414,7 @@ const ChallengeUI = (() => {
     else status = '<div class="dly-status is-ready">BATTI IL SUO PUNTEGGIO</div>';
     $('challenge-body').innerHTML = `
       <div class="chl-head">
-        <div class="cmp-kicker">${escapeHtml(d.nickname)} ${d.mine ? '(TU)' : 'TI SFIDA'}</div>
+        <div class="cmp-kicker"><span data-no-i18n>${escapeHtml(d.nickname)}</span> ${d.mine ? '(TU)' : 'TI SFIDA'}</div>
         <div class="chl-target">${thousandsIt(d.score)}</div>
         <div class="chl-sub">PUNTI · WAVE ${d.wave}</div>
       </div>

@@ -152,7 +152,7 @@ const ShipConsole = (() => {
   // cut at a word, never mid-word
   function fit(ctx, name, w) {
     let out = '';
-    for (const part of name.split(' ')) { const t = out ? `${out} ${part}` : part; if (out && ctx.measureText(t).width > w) break; out = t; }
+    for (const part of tr(name).split(' ')) { const t = out ? `${out} ${part}` : part; if (out && ctx.measureText(t).width > w) break; out = t; }
     return out;
   }
 
@@ -254,7 +254,7 @@ class HUD {
     ctx.textAlign = 'left';
     ctx.font = gameFont(tall ? 27 : 18);
     ctx.fillStyle = gs.odTimer > 0 ? HUDC.gold : HUDC.silver;
-    const score = Math.round(this.shownScore).toLocaleString('it-IT');
+    const score = Math.round(this.shownScore).toLocaleString(I18N.locale);
     ctx.fillText(score, 16, base);
     const scoreW = ctx.measureText(score).width;
     // chain multiplier: right, before the pause button when they share the row
@@ -385,7 +385,7 @@ const SideHud = (() => {
     else if (prop === 'color') el.style.color = val;
     else if (prop === 'style') el.setAttribute('style', val);
   };
-  const fmt = n => Math.round(n).toLocaleString('it-IT');
+  const fmt = n => Math.round(n).toLocaleString(I18N.locale);
   const time = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
   function init() {

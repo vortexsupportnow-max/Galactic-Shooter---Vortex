@@ -73,7 +73,7 @@ async function updateCurrency() {
     document.getElementById('menu-gems').textContent = formatNumber(res.data.gems || 0);
     _profileData = res.data;
     const nickEl = document.getElementById('menu-nickname');
-    if (nickEl && res.data.nickname) nickEl.innerHTML = escapeHtml(res.data.nickname) + badgeHtml(res.data.badges);
+    if (nickEl && res.data.nickname) nickEl.innerHTML = `<span data-no-i18n>${escapeHtml(res.data.nickname)}</span>` + badgeHtml(res.data.badges);
     refreshWheelStatus();
     if (window.refreshPassDots) window.refreshPassDots();
   }
@@ -107,8 +107,8 @@ async function loadProfile() {
   content.innerHTML = (typeof PilotStyle !== 'undefined' ? PilotStyle.cardHtml(d) : '') + `
     <div class="profile-card">
       <h3>PILOTA</h3>
-      <div class="stat-row"><span>NICKNAME</span><span class="val">${escapeHtml(d.nickname)}${badgeHtml(d.badges)}</span></div>
-      <div class="stat-row"><span>IN SERVIZIO DAL</span><span class="val">${new Date(d.created_at).toLocaleDateString('it-IT')}</span></div>
+      <div class="stat-row"><span>NICKNAME</span><span class="val"><span data-no-i18n>${escapeHtml(d.nickname)}</span>${badgeHtml(d.badges)}</span></div>
+      <div class="stat-row"><span>IN SERVIZIO DAL</span><span class="val">${new Date(d.created_at).toLocaleDateString(I18N.locale)}</span></div>
     </div>
     <div class="profile-card">
       <h3>VALUTE</h3>
@@ -812,7 +812,7 @@ async function loadLeaderboard() {
     // podium: 2nd, 1st, 3rd
     const place = (r, n) => r ? `<div class="lb-pod lb-pod--${n}${r.isMe ? ' is-me' : ''}">
         <div class="lb-pod-ship">${daily ? `<span class="lb-pod-medal">[[medal]]</span>` : `<img alt="" src="${lbShip(r.skin)}">`}</div>
-        <div class="lb-pod-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</div>
+        <div class="lb-pod-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}<span data-no-i18n>${escapeHtml(r.nickname)}</span>${badgeHtml(r.badges)}</div>
         ${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}
         <div class="lb-pod-val">${fmt(r.value)}</div>
         <div class="lb-pod-step">${n}</div>
@@ -820,7 +820,7 @@ async function loadLeaderboard() {
     podium.innerHTML = place(rows[1], 2) + place(rows[0], 1) + place(rows[2], 3);
     list.innerHTML = rows.slice(3, 50).map((r, i) => `<li class="lb-row${r.isMe ? ' is-me' : ''}">
         <span class="lb-rank">${i + 4}</span>
-        <span class="lb-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}${escapeHtml(r.nickname)}${badgeHtml(r.badges)}${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}</span>
+        <span class="lb-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}<span data-no-i18n>${escapeHtml(r.nickname)}</span>${badgeHtml(r.badges)}${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}</span>
         <span class="lb-sub">${r.sub}</span>
         <span class="lb-val">${fmt(r.value)}</span>
       </li>`).join('');
