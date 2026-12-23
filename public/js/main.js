@@ -19,6 +19,7 @@ function showScreen(name) {
     if (gameInstance) gameInstance.stop();
     if (typeof campaignInstance !== 'undefined' && campaignInstance) campaignInstance.stop();
     if (typeof dailyInstance !== 'undefined' && dailyInstance) dailyInstance.stop();
+    if (typeof tutorialInstance !== 'undefined' && tutorialInstance) tutorialInstance.stop();
   }
 }
 
@@ -192,7 +193,7 @@ async function init() {
   initSkinHandlers();
   initSkinFilterHandlers();
   initSettingsHandlers();
-  initTutorialHandlers();
+  Tutorial.init();
   initWheelHandlers();
   initAbilityInfoHandlers();
   initPassHandlers();
@@ -202,6 +203,9 @@ async function init() {
 
   // Init login starfield
   initStarField('loginStars');
+
+  // The language comes first (only on the first visit ever)
+  await I18N.askOnFirstVisit();
 
   // Show intro animation first
   await showIntro();

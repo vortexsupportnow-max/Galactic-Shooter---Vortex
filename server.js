@@ -7,7 +7,7 @@ const rateLimit = require('express-rate-limit');
 const { initDB, getDB } = require('./db/database');
 const {
   ALLOWED_ORIGINS, isProduction, isTest, NODE_ENV,
-  USING_SERVICE_ROLE_KEY, JWT_SECRET_IS_WEAK, LOCAL_DB
+  USING_SERVICE_ROLE_KEY, LOCAL_DB
 } = require('./config');
 const authRoutes = require('./routes/auth');
 const gameRoutes = require('./routes/game');
@@ -127,7 +127,7 @@ app.use('/api/admin', apiLimiter, authMiddleware, adminRoutes);
 
 // The newest columns in db/schema.sql: if selecting them fails, the SQL script
 // has not been re-run on this database yet.
-const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign, last_seen_at, is_guest, last_run, profile_style, banned_at, banned_reason, old_nickname, rename_pending';
+const SCHEMA_PROBE_COLUMNS = 'token_version, failed_logins, locked_until, terms_version, terms_accepted_at, run_id, run_started_at, bonus_wheel_spins, upgrade_tokens, badges, event_claims, season_streak, season_streak_last, season_streak_life_used, season_streak_cycles, campaign, last_seen_at, is_guest, last_run, profile_style, banned_at, banned_reason, old_nickname, rename_pending, loadouts';
 
 // Deployment diagnostics. Deliberately says whether things work, never why in
 // detail and never a secret — the reasons go to the server logs.
@@ -145,7 +145,7 @@ app.get('/api/health', apiLimiter, async (req, res) => {
       const { error: colErr } = await getDB().from('users').select(SCHEMA_PROBE_COLUMNS).limit(1);
       // and the newest tables (Sfida del giorno, share links, Raid Lunare, admin log)
       let tblErr = colErr;
-      const tables = { daily_runs: 'id', challenges: 'code', challenge_entries: 'id', raid_weeks: 'week', raid_hits: 'id', admin_log: 'id' };
+      const tables = { daily_runs: 'id', challenges: 'code', challenge_entries: 'id', raid_weeks: 'week', raid_hits: 'id', admin_log: 'id', user_abilities: 'mastery_xp', user_skins: 'stars' };
       for (const [t, col] of Object.entries(tables)) {
         if (tblErr) break;
         ({ error: tblErr } = await getDB().from(t).select(col).limit(1));
@@ -180,8 +180,9 @@ app.get('/api/health', apiLimiter, async (req, res) => {
         key: LOCAL_DB ? 'local' : USING_SERVICE_ROLE_KEY ? 'service_role' : 'anon',
         schema,
         hint
-      },
-      jwt: { weak: JWT_SECRET_IS_WEAK }
+      }
+      // (a weak JWT secret is only logged at boot: saying so publicly would
+      // invite an offline brute force of the signing key)
     }
   });
 });
@@ -196,7 +197,10 @@ app.use('/api', (req, res) => {
 const PUBLIC_PAGES = {
   '/delete-account': 'delete-account.html',
   '/privacy': 'privacy.html',
-  '/termini': 'termini.html'
+  '/termini': 'termini.html',
+  '/en/privacy': 'en/privacy.html',
+  '/en/terms': 'en/terms.html',
+  '/en/delete-account': 'en/delete-account.html'
 };
 // RFC 9116 vulnerability-disclosure contact (express.static skips dot-folders).
 app.get('/.well-known/security.txt', staticLimiter, (req, res) => {
