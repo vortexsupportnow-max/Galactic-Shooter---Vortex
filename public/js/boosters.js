@@ -19,7 +19,7 @@ const BOOSTERS = {
               apply(gs) { const p = gs.player; p.hp = Math.min(p.maxHp, p.hp + 25); } },
   score2x:  { name: 'PUNTI x2', icon: 'x2', color: '#ffdd33', weight: 10,
               apply(gs) { gs.scoreBoostTimer = Math.max(gs.scoreBoostTimer, BOOSTER_DURATION); } },
-  magnet:   { name: 'CALAMITA', icon: 'magnet', color: '#ff66aa', weight: 12,
+  magnet:   { name: 'CALAMITA', icon: 'magnet', color: '#66ccff', weight: 12,
               apply(gs) { gs.magnetTimer = Math.max(gs.magnetTimer, BOOSTER_DURATION); } },
   recharge: { name: 'ABILITÀ PRONTE', icon: 'recharge', color: '#bb88ff', weight: 6,
               apply(gs) { for (const s of gs.abilitySlots) if (s) { s.cooldown = 0; s.readyFlash = 400; } } },
@@ -58,18 +58,12 @@ class Booster {
 
   draw(ctx) {
     const bob = Math.sin(this.age * 0.004) * 2.5;
-    const x = this.x, y = this.y + bob;
-    const col = this.def.color;
-    FX.glow(ctx, x, y, 20, col, 0.6 + Math.sin(this.age * 0.008) * 0.15);
+    const x = Math.round(this.x), y = Math.round(this.y + bob);
+    // solid capsule: bone ring, ink inside, the icon carries the colour
     ctx.save();
-    ctx.fillStyle = 'rgba(6,10,28,0.9)';
-    ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([4, 3]);
-    ctx.lineDashOffset = -this.age * 0.02;
-    ctx.stroke();
-    ctx.setLineDash([]);
+    PX.disc(ctx, x, y, 14, '#07080b');
+    PX.disc(ctx, x, y, 13, Math.floor(this.age / 260) % 2 ? '#f3ecdf' : this.def.color);
+    PX.disc(ctx, x, y, 11, '#0c1638');
     PixelIcons.draw(ctx, this.def.icon, x, y, 13);
     ctx.restore();
   }

@@ -148,38 +148,15 @@ const AppInstall = (() => {
 })();
 window.AppInstall = AppInstall;
 
-// ===== INTRO ANIMATION =====
-function showIntro() {
-  return new Promise(resolve => {
-    const introEl = document.getElementById('screen-intro');
-    if (!introEl) { resolve(); return; }
-
-    // Populate intro starfield
-    initStarField('introStars');
-
-    // Make sure intro is visible
-    introEl.style.display = 'flex';
-    introEl.classList.add('active');
-
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      introEl.classList.add('intro-exit');
-      setTimeout(() => {
-        introEl.style.display = 'none';
-        introEl.classList.remove('active', 'intro-exit');
-        resolve();
-      }, 600);
-    };
-
-    // Auto-advance after 3.5 seconds
-    const timer = setTimeout(finish, 3500);
-
-    // Skip on tap/click
-    introEl.addEventListener('click', () => { clearTimeout(timer); finish(); }, { once: true });
-  });
+// The section screens are laid out for a small window: on a big monitor their
+// content grows with it (css/orbita.css reads --z)
+function fitScreens() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const z = w < 900 ? 1 : Math.max(1, Math.min(2.6, w / 1180, h / 640));
+  document.documentElement.style.setProperty('--z', z.toFixed(3));
 }
+fitScreens();
+window.addEventListener('resize', fitScreens);
 
 async function init() {
   // Init all handlers
@@ -204,16 +181,21 @@ async function init() {
   // Init login starfield
   initStarField('loginStars');
 
-  // The language comes first (only on the first visit ever)
-  await I18N.askOnFirstVisit();
+  // Sprites are unpacked and the canvas fonts loaded before anything is drawn
+  await Promise.race([
+    Promise.all([SpriteBook.ready, ...['800 20px "Sofia Sans Extra Condensed"', '400 12px B612', '700 12px B612'].map(f => document.fonts.load(f))]).catch(() => {}),
+    new Promise(r => setTimeout(r, 4000))
+  ]);
 
-  // Show intro animation first
+  // The opening plays while the session is checked, so nobody waits twice
+  const token = getToken();
+  const session = token ? apiFetch('/auth/me') : null;
+  // (the language comes first, only on the first visit ever)
+  await I18N.askOnFirstVisit();
   await showIntro();
 
-  // Check existing token
-  const token = getToken();
   if (token) {
-    const res = await apiFetch('/auth/me');
+    const res = await session;
     if (res.success) {
       window.lastAuthMe = { at: Date.now(), data: res.data }; // reused by the terms check
       setNickname(res.data.nickname);

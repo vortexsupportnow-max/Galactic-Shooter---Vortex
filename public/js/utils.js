@@ -179,10 +179,10 @@ function badgeHtml(badges) {
 
 // ===== RARITY COLORS =====
 const RARITY_COLORS = {
-  common: '#aaaaaa',
-  rare: '#4488ff',
-  epic: '#aa44ff',
-  legendary: '#ffaa00'
+  common: '#a9c0d8',
+  rare: '#6fa3b8',
+  epic: '#a98bc9',
+  legendary: '#d9a441'
 };
 
 const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary'];
@@ -246,12 +246,11 @@ class ParticleSystem {
   draw(ctx) {
     if (!this.particles.length) return;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    // hard square chips on the pixel grid: they shrink, they don't fade
     for (const p of this.particles) {
-      ctx.globalAlpha = p.life;
       ctx.fillStyle = p.color;
-      const s = p.size * (0.4 + p.life * 0.6);
-      ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+      const s = p.life > 0.6 && p.size > 2.4 ? 3 : p.life > 0.3 && p.size > 1.8 ? 2 : 1;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s);
     }
     ctx.restore();
   }

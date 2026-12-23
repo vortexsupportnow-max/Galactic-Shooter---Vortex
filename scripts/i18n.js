@@ -103,8 +103,8 @@ function isCode(t) {
   if (/^[a-z0-9_$.#\-/:[\]=",>*?&{}%;+|^!()]+$/.test(t)) return true;
   if (/^[a-zA-Z]+$/.test(t) && /[a-z][A-Z]/.test(t)) return true;
   if (/^[#.][a-z]/.test(t)) return true;
-  if (/rgba?\(|\dpx|\}px|\}%;|\}s;|: \{0\};|="|url\(|deg\)|^\[(auth|health|assets|PHASE)|_id\b|_at\b|_last\b|^id, |^coins, |phase-|-card |-box |-btn|-note max|^btn |is-blink|arcade-alert|flash-|segment-label|rarity \{|^trust proxy|max-age|monospace|filename=/.test(t)) return true;
-  return /^[A-Z][a-zA-Z]+-[A-Z]|^[A-Z0-9]{20,}$|^Arrow|^\$2a|^Bearer|^Service-role|^The anon key|^LUNABIT server|^Failed to|^Something went|^(Authorization|Escape|Enter|Shift|GET|POST|DELETE|it-IT|Europe\/Rome)$/.test(t);
+  if (/rgba?\(|\dpx|\}px|\}%;|\}s;|: \{0\};|="|url\(|deg\)|^\[(auth|health|assets|PHASE)|_id\b|_at\b|_last\b|^id, |^coins, |phase-|-card |-box |-btn|-note max|^btn |is-blink|arcade-alert|flash-|segment-label|rarity \{|^trust proxy|max-age|monospace|sans-serif|filename=|infinite|translateY|season-show-text/.test(t)) return true;
+  return /^[A-Z][a-zA-Z]+-[A-Z]|^[A-Z0-9]{20,}$|^Arrow|^\$2a|^Bearer|^Service-role|^The anon key|^LUNABIT server|^Failed to|^Something went|^(Authorization|Escape|Enter|Shift|Space|GET|POST|DELETE|it-IT|Europe\/Rome)$/.test(t);
 }
 
 // The same in both languages: names, arcade terms

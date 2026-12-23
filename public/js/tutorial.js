@@ -15,7 +15,7 @@ const TUT_ABILITY = 'missile_salvo';     // lent for the ability lesson
 // it is done; t.count of t.total is shown next to the goal (`kills`: by kills).
 const TUTORIAL_LESSONS = [
   {
-    title: 'MUOVI LA NAVE',
+    title: 'Muovi la nave',
     touch: 'Trascina il dito dove vuoi sullo schermo: la nave lo segue.',
     pc: 'Usa WASD o le frecce. Con SHIFT vai piano e sei più preciso.',
     goal: 'Raggiungi i tre segnali',
@@ -31,7 +31,7 @@ const TUTORIAL_LESSONS = [
     }
   },
   {
-    title: 'SPARI DA SOLO',
+    title: 'Spari da solo',
     text: 'I tuoi colpi verdi partono sempre da soli. Tu pensa a stare sotto il bersaglio.',
     goal: 'Abbatti cinque creature', kills: true,
     enter(g, t) {
@@ -42,7 +42,7 @@ const TUTORIAL_LESSONS = [
     update(g, t) { return t.count >= 5; }
   },
   {
-    title: 'SCHIVA I COLPI',
+    title: 'Schiva i colpi',
     text: 'I colpi rossi fanno male, ma conta solo il punto al centro della nave. Passa nei buchi con piccoli movimenti. Qui le tue armi sono spente.',
     goal: 'Schiva tre raffiche',
     enter(g, t) {
@@ -66,28 +66,28 @@ const TUTORIAL_LESSONS = [
     }
   },
   {
-    title: 'KAMIKAZE', creature: 'kamikaze',
+    title: 'Kamikaze', creature: 'kamikaze',
     text: 'Si ferma, gira su se stesso e poi si lancia contro di te. Aspetta lo scatto e spostati di lato.',
     goal: 'Evitane o abbattine due', kills: true,
     enter(g, t) { t.total = 2; [130, 350].forEach((x, i) => g.later(2400 + i * 2600, () => g.creature('kamikaze', x, 270))); },
     update: (g, t) => g.lessonOver(t)
   },
   {
-    title: 'CECCHINO', creature: 'sniper',
+    title: 'Cecchino', creature: 'sniper',
     text: 'La linea che ti segue è la sua mira. Quando smette di seguirti sta per sparare: esci dalla linea, poi colpiscilo.',
     goal: 'Abbatti il cecchino', kills: true,
     enter(g, t) { t.total = 1; g.later(2400, () => g.creature('sniper', 240, 275)); },
     update: (g, t) => g.lessonOver(t)
   },
   {
-    title: 'DIVISORE', creature: 'splitter',
+    title: 'Divisore', creature: 'splitter',
     text: 'Quando lo distruggi si spezza in due pezzi più veloci. Resta sotto e finisci anche quelli.',
     goal: 'Abbatti lui e i suoi pezzi', kills: true,
     enter(g, t) { t.total = 3; g.later(2200, () => g.creature('splitter', 240)); },
     update: (g, t) => g.lessonOver(t)
   },
   {
-    title: 'POTENZIA L\'ARMA',
+    title: 'Potenzia l\'arma',
     text: 'Le creature lasciano cadere i nuclei P. Raccogline abbastanza e l\'arma sale di livello, fino al 6. Se perdi una vita scende di uno.',
     goal: 'Raccogli il nucleo P',
     enter(g, t) { t.total = 1; t.core = 1600; },
@@ -104,8 +104,8 @@ const TUTORIAL_LESSONS = [
     }
   },
   {
-    title: 'USA UN\'ABILITÀ', mark: 'ability',
-    touch: 'Ti presto Missile Salvo. Tocca il primo slot in basso: poi si ricarica e la puoi riusare. In partita ne porti tre.',
+    title: 'Usa un\'abilità', mark: 'ability',
+    touch: 'Ti presto Missile Salvo. Tocca il primo tasto in basso: poi si ricarica e la puoi riusare. In partita ne porti tre.',
     pc: 'Ti presto Missile Salvo. Premi Q: poi si ricarica e la puoi riusare. In partita ne porti tre, su Q, E e R.',
     goal: 'Lancia Missile Salvo',
     enter(g, t) {
@@ -121,9 +121,9 @@ const TUTORIAL_LESSONS = [
     }
   },
   {
-    title: 'OVERDRIVE', mark: 'od',
-    touch: 'Abbattere creature e sfiorare i colpi riempie la barra. Quando è piena toccala: sei secondi di fuoco potenziato e punti doppi.',
-    pc: 'Abbattere creature e sfiorare i colpi riempie la barra. Quando è piena premi SPAZIO: sei secondi di fuoco potenziato e punti doppi.',
+    title: 'Overdrive', mark: 'od',
+    touch: 'Abbattere creature e sfiorare i colpi carica il tubo Overdrive in basso. Quando è pieno toccalo: sei secondi di fuoco potenziato e punti doppi.',
+    pc: 'Abbattere creature e sfiorare i colpi carica l\'Overdrive. Quando è pieno premi SPAZIO: sei secondi di fuoco potenziato e punti doppi.',
     goal: 'Attiva l\'Overdrive',
     enter(g, t) { t.total = 1; g.gs.od = 100; g.squad(600); },
     update(g, t, dt) {
@@ -160,7 +160,7 @@ class TutorialGame extends GalacticGame {
     const gs = this.gs;
     gs.halted = true;                    // no wave flow: the lessons drive the run
     gs.waveAnnounce = 0;
-    gs.waveName = 'ADDESTRAMENTO';
+    gs.waveName = 'Addestramento';
     gs.powerScale = gs.threatScale = 1;
     gs.coreChance = 0;
     this.lesson = -1;
@@ -273,16 +273,14 @@ class TutorialGame extends GalacticGame {
   _renderAnnouncements(ctx, gs, now) {
     super._renderAnnouncements(ctx, gs, now);
     if (!this._marked || document.body.classList.contains('hud-wide')) return;
-    const H = hudSlotLayout(), a = 0.5 + Math.sin(now * 0.008) * 0.5;
-    const box = this._marked === 'ability' ? [H.x0, H.slotY, H.slotW, H.slotH] : [115, H.odY - 6, 250, 20];
-    const g = 4 + a * 4;
+    const H = hudSlotLayout(this.padB), a = 0.5 + Math.sin(now * 0.008) * 0.5;
+    const b = this._marked === 'ability' ? H.bays[0] : H.od, w = b.s || b.w, h = b.s || b.h, x = b.x + w / 2, o = 3 + Math.round(a * 3);
     ctx.save();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.4 + a * 0.6;
-    ctx.strokeRect(box[0] - g, box[1] - g, box[2] + g * 2, box[3] + g * 2);
+    ctx.strokeStyle = ctx.fillStyle = '#ffffff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.4 + a * 0.6;
+    ctx.strokeRect(b.x - o, b.y - o, w + o * 2, h + o * 2);
     // an arrow dropping onto it
-    ctx.fillStyle = '#ffffff';
-    const ax = box[0] + box[2] / 2, ay = box[1] - 30 + a * 8;
-    for (let i = 0; i < 7; i++) ctx.fillRect(ax - (7 - i) * 2, ay + i * 2, (7 - i) * 4, 2);
+    const ay = H.top - 26 + a * 8;
+    ctx.beginPath(); ctx.moveTo(x - 13, ay); ctx.lineTo(x + 13, ay); ctx.lineTo(x, ay + 15); ctx.fill();
     ctx.restore();
   }
 }
@@ -297,13 +295,13 @@ const TutorialPanel = (() => {
     const box = $('tutor-panel'), cv = $('gameCanvas');
     if (!box || box.classList.contains('hidden')) return;
     const r = cv.getBoundingClientRect(), w = box.parentElement.getBoundingClientRect();
-    // on tall phones there is free room above the playfield: use it
-    const free = r.top - w.top;
-    const width = Math.min(r.width - 12, 620);
+    // just under the score, whether it sits on the playfield or in its own band
+    const g = tutorialInstance, T = g ? g.padT : 0, k = r.height / (700 + T + (g ? g.padB : 0));
+    const width = Math.min(r.width - 12, 820);
     box.style.width = `${width}px`;
     box.style.left = `${r.left - w.left + (r.width - width) / 2}px`;
-    box.style.fontSize = `${Math.max(13, Math.min(22, width / 28))}px`;
-    box.style.top = `${Math.max(free + r.height * 0.09, 0)}px`;
+    box.style.fontSize = `${Math.max(14, Math.min(30, width / 25))}px`;
+    box.style.top = `${r.top - w.top + (T + (document.body.classList.contains('hud-wide') ? 10 : T ? 8 : 52)) * k}px`;
   }
 
   function lesson(L, i, n) {

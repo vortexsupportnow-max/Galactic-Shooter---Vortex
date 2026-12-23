@@ -78,10 +78,10 @@ class RaidGame extends GalacticGame {
     const pts = 5000 * gs.raid.phase;
     gs.score += pts;
     gs.enemiesKilled++;
-    gs.floaters.add(boss.x, boss.y, `FASE ${gs.raid.phase - 1} SUPERATA`, '#ff66dd', 10, 1600);
-    for (let i = 0; i < 3; i++) gs.explosions.push(new Explosion(boss.x + (Math.random() - 0.5) * 80, boss.y + (Math.random() - 0.5) * 50, 1.6, i % 2 ? '#ff66dd' : '#ffaa33'));
-    gs.explosions.push(new Explosion(boss.x, boss.y, 3.5, '#ff66dd'));
-    gs.particles.emit(boss.x, boss.y, 90, '#ff88dd', { speed: 8, decay: 0.014 });
+    gs.floaters.add(boss.x, boss.y, `FASE ${gs.raid.phase - 1} SUPERATA`, '#ffc24d', 10, 1600);
+    for (let i = 0; i < 3; i++) gs.explosions.push(new Explosion(boss.x + (Math.random() - 0.5) * 80, boss.y + (Math.random() - 0.5) * 50, 1.6, i % 2 ? '#ffc24d' : '#ffaa33'));
+    gs.explosions.push(new Explosion(boss.x, boss.y, 3.5, '#ffc24d'));
+    gs.particles.emit(boss.x, boss.y, 90, '#dbd2c1', { speed: 8, decay: 0.014 });
     gs.screenFlash = 0.6;
     Sounds.explosion(true);
     this._shake(12, 600);
@@ -137,16 +137,7 @@ class RaidGame extends GalacticGame {
     const t = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     const dmg = r.final != null ? r.final : this.raidDamage();
     const text = `RAID · ${t} · DANNI ${formatNumber(dmg)}`;
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.font = gameFont(6);
-    const y = gs.boss ? 62 : 54;
-    const w = ctx.measureText(text).width + 22;
-    ctx.fillStyle = 'rgba(3,4,16,0.75)';
-    ctx.fillRect(240 - w / 2, y - 9, w, 13);
-    ctx.fillStyle = secs <= 10 ? '#ff6688' : '#ff3fa4';
-    ctx.fillText(text, 240, y);
-    ctx.restore();
+    drawObjective(ctx, gs, text, secs <= 10 ? HUDC.gold : HUDC.silver);
 
     if (r.done) {
       const k = Math.min(1, (2600 - r.endTimer) / 300);
@@ -155,7 +146,7 @@ class RaidGame extends GalacticGame {
       ctx.fillStyle = 'rgba(0,0,20,0.55)';
       ctx.fillRect(0, 280, 480, 110);
       ctx.textAlign = 'center';
-      this._glowText(ctx, 'TEMPO SCADUTO', 240, 330, 16, '#ff3fa4', 24);
+      this._title(ctx, 'TEMPO SCADUTO', 240, 330, 30);
       ctx.font = gameFont(7);
       ctx.fillStyle = '#9af6ff';
       ctx.fillText(`DANNI INFLITTI ${formatNumber(r.final)}`, 240, 360);
@@ -165,9 +156,7 @@ class RaidGame extends GalacticGame {
 
   _renderGameOver(ctx) {
     ctx.save();
-    ctx.globalAlpha = 0.7;
-    ctx.fillStyle = '#000011';
-    ctx.fillRect(0, 0, 480, 700);
+    this._veil(ctx, 0.75);
     ctx.restore();
   }
 
@@ -236,7 +225,9 @@ const RaidUI = (() => {
         const boss = entry.make(RAID_WAVE);
         boss.x = 240; boss.y = 100; boss.arrived = true; boss.showHealthBar = false;
         boss.maxHp = boss.hp = 1000;
-        const ctx = c.getContext('2d');
+        const ctx = c.getContext('2d'), k = (boss.width || 120) < 150 ? 1.5 : 1;   // small bosses fill the card too
+        ctx.imageSmoothingEnabled = false;
+        ctx.setTransform(k, 0, 0, k, 240 * (1 - k), 105 - 100 * k);
         if (typeof boss.draw === 'function') boss.draw(ctx, 1200);
       }
     } catch (e) { /* the name is enough */ }
@@ -256,6 +247,7 @@ const RaidUI = (() => {
     $('raid-body').innerHTML = `
       <div class="cmp-kicker">SETTIMANA DAL ${weekLabel(d.week)} · FINISCE TRA <span id="raid-left">--</span></div>
       ${prizes}
+      <div class="duo"><div class="duo-a">
       <div class="raid-boss">
         <div class="raid-portrait-wrap" id="raid-portrait"></div>
         <div class="raid-name">${escapeHtml(d.boss.name)}</div>
@@ -269,13 +261,15 @@ const RaidUI = (() => {
         <div><span>TENTATIVI OGGI</span><b class="raid-pips">${dots(d.attemptsLeft, d.attemptsPerDay)}</b></div>
       </div>
       <button class="btn btn-primary" id="raid-play" ${canPlay ? '' : 'disabled'}>${canPlay ? `${pxi('play')} ATTACCA · ${d.attemptsLeft}/${d.attemptsPerDay}` : 'TENTATIVI FINITI: TORNA DOMANI'}</button>
+      </div><div class="duo-b">
       <div class="cmp-label">PIÙ DANNI QUESTA SETTIMANA</div>
       ${board}
       <div class="dly-rules">
         <div>${d.attemptsPerDay} tentativi al giorno, da 2 minuti l'uno, con le tue abilità e la tua aura. Un tentativo iniziato conta anche se lo abbandoni.</div>
         <div>Se il boss cade entro domenica: <b>${escapeHtml(d.rewards.hit)}</b> a tutti quelli che l'hanno colpito, <b>${escapeHtml(d.rewards.top)}</b> ai primi 10, <b>${escapeHtml(d.rewards.mvp)}</b> al primo.</div>
         <div>La vita del boss dipende da quanti piloti sono attivi. Premi da ritirare qui dal lunedì dopo.</div>
-      </div>`;
+      </div>
+      </div></div>`;
     $('raid-portrait').appendChild(portrait(d.boss.id));
     $('raid-play').addEventListener('click', play);
     const claim = $('raid-claim');
@@ -362,7 +356,7 @@ const RaidUI = (() => {
     const d = await fetchData();
     if (!d) return;
     const pct = d.hp ? Math.min(100, (d.damage / d.hp) * 100) : 0;
-    sub.innerHTML = d.defeated ? `${pxi('check')} ABBATTUTO` : `${pct.toFixed(0)}% · ${d.attemptsLeft}/${d.attemptsPerDay} OGGI`;
+    sub.textContent = d.defeated ? ' abbattuto' : ` al ${(100 - pct).toFixed(0)}%, ${d.attemptsLeft} tentativi oggi`;
     $('btn-base-raid')?.classList.toggle('is-ready', d.attemptsLeft > 0 && !d.defeated);
     const name = $('base-raid-boss');
     if (name) name.textContent = d.boss.name;

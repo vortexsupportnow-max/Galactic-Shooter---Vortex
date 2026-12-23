@@ -59,7 +59,7 @@ async function main() {
   html = html.replace(/<title>([^<]*)<\/title>/, '<title>$1 · Sandbox</title>');
   html = html.replace(/\s*<link rel="(manifest|icon|apple-touch-icon)"[^>]*>/g, '');
   html = html.replace('</body>', '  <div class="sandbox-badge" title="Tutto sbloccato · dati salvati solo in questo browser · aggiungi ?reset all\'indirizzo per ricominciare">SANDBOX</div>\n</body>');
-  html = html.replace('</head>', '  <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>\n</head>');
+  html = html.replace('</head>', '  <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px B612,sans-serif;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>\n</head>');
   fs.writeFileSync(path.join(PUB, 'sandbox.html'), html);
   console.log('Sandbox built: public/sandbox.html');
 
@@ -72,6 +72,10 @@ async function main() {
   // The standalone site has no /fonts folder: embed the self-hosted fonts.
   single = single.replace(/url\('\/fonts\/([^']+\.woff2)'\)/g, (_, f) =>
     `url('data:font/woff2;base64,${fs.readFileSync(path.join(PUB, 'fonts', f)).toString('base64')}')`);
+  // Same for the film scenes: cinema.js looks in window.CINEMA_FILES first.
+  const films = Object.fromEntries(fs.readdirSync(path.join(PUB, 'cinema')).map(f =>
+    [f, `data:${f.endsWith('.mp3') ? 'audio/mpeg' : 'image/png'};base64,${fs.readFileSync(path.join(PUB, 'cinema', f)).toString('base64')}`]));
+  single = single.replace('<script src="/js/cinema.js">', () => `<script>window.CINEMA_FILES = ${JSON.stringify(films)};</script>\n  <script src="/js/cinema.js">`);
   single = single.replace(/<script src="\/(js|sandbox)\/([^"]+)"><\/script>/g, (_, dir, f) => {
     const code = fs.readFileSync(path.join(PUB, dir, f), 'utf8').replace(/<\/script/gi, '<\\/script');
     return `<script>\n${code}\n</script>`;

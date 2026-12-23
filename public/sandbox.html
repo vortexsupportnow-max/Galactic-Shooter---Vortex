@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>LUNABIT – Lunar Mission · Sandbox</title>
   <meta name="description" content="LUNABIT – Lunar Mission: sparatutto spaziale arcade 8-bit gratuito nel browser. Campagna, sfida del giorno, boss e classifiche.">
-  <meta name="theme-color" content="#03040f">
+  <meta name="theme-color" content="#0c1638">
   <link rel="canonical" href="https://playlunabit.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="LUNABIT">
@@ -20,7 +20,9 @@
   <meta name="apple-mobile-web-app-title" content="LUNABIT">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/style.css">
-  <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
+  <link rel="stylesheet" href="/css/orbita.css">
+  <link rel="stylesheet" href="/css/motion.css">
+  <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px B612,sans-serif;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
 <body>
   <!-- UI icon set: one stroke style for every menu icon (use: <svg class="i"><use href="#i-play"/></svg>) -->
@@ -56,13 +58,14 @@
 
     <!-- Intro Screen -->
     <div id="screen-intro" class="screen active">
-      <div class="intro-stars" id="introStars"></div>
-      <div class="intro-content">
-        <div class="intro-title-large">LUNA</div>
-        <div class="intro-title-sub">BIT</div>
-        <div class="intro-tagline">LUNAR MISSION</div>
-        <div class="intro-skip">TOCCA PER INIZIARE</div>
-      </div>
+      <p class="intro-by">MoonPixels presenta</p>
+      <svg class="mark intro-mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
+      <p class="intro-sub">Lunar Mission</p>
+      <p class="intro-skip">Tocca per saltare</p>
     </div>
 
     <!-- Login Screen -->
@@ -70,9 +73,12 @@
       <div class="stars-bg" id="loginStars"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">LUNA</div>
-          <div class="title-line2">BIT</div>
-          <div class="title-line3">LUNAR MISSION</div>
+          <svg class="mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
+          <div class="title-line3">Lunar Mission</div>
         </div>
         <div class="auth-form">
           <div class="guest-start">
@@ -111,9 +117,12 @@
       <div class="stars-bg"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">LUNA</div>
-          <div class="title-line2">BIT</div>
-          <div class="title-line3">LUNAR MISSION</div>
+          <svg class="mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
+          <div class="title-line3">Lunar Mission</div>
         </div>
         <div class="auth-form">
           <h2 class="form-title" id="reg-title">NUOVO PILOTA</h2>
@@ -144,9 +153,12 @@
       <div class="stars-bg"></div>
       <div class="auth-container">
         <div class="game-title">
-          <div class="title-line1">LUNA</div>
-          <div class="title-line2">BIT</div>
-          <div class="title-line3">LUNAR MISSION</div>
+          <svg class="mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
+          <div class="title-line3">Lunar Mission</div>
         </div>
         <div class="auth-form">
           <h2 class="form-title">RECUPERO ACCESSO</h2>
@@ -168,99 +180,52 @@
     </div>
 
     <!-- Main Menu -->
-    <div id="screen-menu" class="screen arcade">
-      <div class="stars-bg" id="menuStars"></div>
-      <canvas id="attract-canvas" aria-hidden="true"></canvas>
-      <div class="arc-crt" aria-hidden="true"></div>
-
-      <!-- Top bar: pilot (equipped aura), best score, HI-SCORE, currencies -->
-      <header class="hub-top" id="menu-top">
-        <div class="hub-avatar" id="menu-avatar" aria-hidden="true">[[moon]]</div>
-        <div class="hub-who">
-          <b class="hub-nick" id="menu-nickname" data-no-i18n>-</b>
-          <span class="hub-title" id="menu-title"></span>
-          <span class="hub-sub">BEST <span id="menu-best">000000</span></span>
-          <button class="hub-guest hidden" id="btn-guest-save" type="button">SALVA I PROGRESSI</button>
-        </div>
-        <div class="hub-hi"><span class="hub-hi-k">HI-SCORE</span><span id="menu-hiscore">000000</span></div>
-        <div class="hub-cur">
-          <span class="hub-chip"><span class="arc-coin">[[coin]]</span><span id="menu-coins">0</span></span>
-          <span class="hub-chip"><span class="arc-gem">[[gem]]</span><span id="menu-gems">0</span></span>
-        </div>
+    <!-- Home. The Moon behind it is drawn by backdrop.js; arcade_menu.js pins the
+         three modes to it. PC: GIOCA and a staircase of slabs. Phone: GIOCA and tabs -->
+    <div id="screen-menu" class="screen home">
+      <svg class="mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
+      <header class="home-who">
+        <button class="home-pilot" id="btn-topbar-profile" type="button">
+          <span class="home-avatar" id="menu-avatar" aria-hidden="true"></span>
+          <span class="home-names"><b id="menu-nickname" data-no-i18n>-</b><span id="menu-title"></span></span>
+        </button>
+        <span class="home-cur"><i>Monete</i> <span id="menu-coins">0</span></span>
+        <span class="home-cur"><i>Gemme</i> <span id="menu-gems">0</span></span>
       </header>
 
-      <div class="arc-main hub-base">
-        <div class="base-hero">
-          <h1 class="arc-title" aria-label="LUNABIT – Lunar Mission">
-            <span class="arc-t1" data-text="LUNA">LUNA</span>
-            <span class="arc-t2" data-text="BIT">BIT</span>
-            <span class="arc-t4">— LUNAR MISSION —</span>
-          </h1>
-          <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
-          <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
-            <h2 id="season-pause-title">DAL 11 DIC</h2>
-            <p><span>WELCOME 2027 sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!</span></p>
-          </section>
-        </div>
-
-        <nav class="base-actions" id="arc-list" aria-label="Menu principale">
-          <button class="arc-item arc-item--start base-play" id="btn-play"><span class="arc-cur">[[play]]</span><span>GIOCA</span></button>
-          <div class="base-tiles">
-            <button class="arc-item base-tile" id="btn-base-campaign">
-              <span class="base-tile-k">CAMPAGNA</span>
-              <span class="base-tile-v">LUNAR MISSION</span>
-              <span class="base-tile-s" id="base-campaign-sub">[[star]] STORIA E 3 STELLE</span>
-            </button>
-            <button class="arc-item base-tile base-tile--daily" id="btn-base-daily">
-              <span class="base-tile-k">SFIDA DEL GIORNO</span>
-              <span class="base-tile-v">12 WAVE</span>
-              <span class="base-tile-s" id="base-daily-sub">[[clock]] NUOVA OGNI GIORNO</span>
-            </button>
-            <button class="arc-item base-tile base-tile--raid" id="btn-base-raid">
-              <span class="base-tile-k">RAID LUNARE · BOSS DELLA SETTIMANA</span>
-              <span class="base-tile-v" id="base-raid-boss">TUTTI CONTRO UNO</span>
-              <span class="base-tile-s" id="base-raid-sub">[[skull]] 3 TENTATIVI AL GIORNO</span>
-            </button>
-          </div>
-        </nav>
-
-        <div class="base-side">
-          <div class="arc-season">
-            <div class="arc-season-row">
-              <span class="season-panel-title arc-yellow">WELCOME 2027</span>
-              <span class="season-panel-end">Dal 11 Dic</span>
-            </div>
-            <div class="arc-season-row">
-              <span class="arc-dim">PULSAR <span id="menu-pulsar">0</span></span>
-              <div class="arc-bar"><div class="arc-bar-fill" id="menu-pulsar-fill" style="width:0%"></div></div>
-            </div>
-            <div class="arc-chips">
-              <button class="arc-chip" id="btn-streak">[[fire]] STREAK <span class="arc-tag" id="streak-button-status"></span></button>
-              <button class="arc-chip hidden" id="btn-advent">[[calendar]] AVVENTO <span class="arc-tag" id="advent-button-status"></span></button>
-              <button class="arc-chip" id="btn-wheel">[[meteor]] FIONDA <span class="arc-tag" id="wheel-button-status">…</span></button>
-              <button class="arc-chip" id="btn-missions">[[target]] MISSIONI</button>
-              <button class="arc-chip arc-chip--pass" id="btn-pass">[[star]] SPACE PASS</button>
-              <button class="arc-chip arc-chip--gift hidden" id="btn-newyear-gift">REGALO 2027 <span class="arc-tag">[[dot]] DA APRIRE</span></button>
-            </div>
-          </div>
-
-          <div class="arc-hiscores">
-            <div class="arc-hs-title arc-red">MIGLIORI PUNTEGGI</div>
-            <ol class="arc-hs-list" id="arc-hs-list"><li class="arc-dim">CARICAMENTO…</li></ol>
-          </div>
-        </div>
-
-        <div class="arc-press hidden" id="arc-press">PREMI START</div>
+      <div class="home-notice">
+        <div class="arc-countdown hidden" id="arc-countdown" aria-live="off"></div>
+        <button class="home-guest hidden" id="btn-guest-save" type="button">Salva i progressi</button>
       </div>
 
-      <footer class="arc-foot">
-        <button class="arc-link" id="btn-topbar-profile">PROFILO</button>
-        <button class="arc-link" id="btn-topbar-news">NOVITÀ</button>
-        <button class="arc-link" id="btn-topbar-settings">OPZIONI</button>
-        <button class="arc-link" id="btn-logout">DISCONNETTI</button>
-        <a class="arc-link" href="/privacy" target="_blank" rel="noopener">PRIVACY</a>
-        <a class="arc-link" href="/termini" target="_blank" rel="noopener">TERMINI</a>
-        <span class="arc-copy">© 2026 MOONPIXELS</span>
+      <div class="home-sites" id="home-sites">
+        <button class="site arc-item" id="btn-base-campaign" type="button"><b>Campagna</b><span id="base-campaign-sub">Lunar Mission</span></button>
+        <button class="site arc-item" id="btn-base-daily" type="button"><b>Sfida del giorno</b><span id="base-daily-sub">12 wave, una al giorno</span></button>
+        <button class="site arc-item" id="btn-base-raid" type="button"><b>Raid lunare</b><span><span id="base-raid-boss">Boss della settimana</span><span id="base-raid-sub"></span></span></button>
+      </div>
+
+      <div class="home-main">
+        <button class="home-play arc-item" id="btn-play" type="button"><b>GIOCA</b><span>Record<br><span id="menu-best">0</span></span></button>
+        <nav class="home-nav" aria-label="Sezioni">
+          <button class="arc-item" id="home-hangar" type="button"><i class="sec sec-hangar" aria-hidden="true"></i><span>Hangar</span></button>
+          <button class="arc-item" id="home-shop" type="button"><i class="sec sec-shop" aria-hidden="true"></i><span>Shop<em class="hidden" id="home-dot-shop"></em></span></button>
+          <button class="arc-item" id="home-board" type="button"><i class="sec sec-board" aria-hidden="true"></i><span>Classifica</span></button>
+          <button class="arc-item" id="btn-pass" type="button"><i class="sec sec-pass" aria-hidden="true"></i><span>Pass<em class="hidden" id="home-dot-pass"></em></span></button>
+          <button class="arc-item" id="btn-topbar-settings" type="button"><i class="sec sec-options" aria-hidden="true"></i><span>Opzioni</span></button>
+        </nav>
+      </div>
+
+      <footer class="home-foot">
+        <button id="btn-topbar-news" type="button">Novità</button>
+        <button id="btn-logout" type="button">Disconnetti</button>
+        <button id="home-quit" type="button">Esci dal gioco</button>
+        <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+        <a href="/termini" target="_blank" rel="noopener">Termini</a>
+        <span>© 2026 MoonPixels</span>
       </footer>
     </div>
 
@@ -524,22 +489,14 @@
     </div>
 
     <!-- Season Intro Overlay (cinematic reveal of the current season) -->
-    <div id="season-intro-overlay" class="overlay hidden">
-      <div class="season-intro" id="season-intro">
-        <div class="season-intro-sweep" aria-hidden="true"></div>
-        <div class="season-intro-confetti" id="season-intro-confetti" aria-hidden="true"></div>
-        <div class="season-intro-content">
-          <div class="season-intro-kicker">NUOVA STAGIONE</div>
-          <div class="season-intro-emblem" id="season-intro-emblem"></div>
-          <h2 class="season-intro-title" id="season-intro-title">WELCOME 2027</h2>
-          <div class="season-intro-sub" id="season-intro-sub"></div>
-          <div class="season-intro-tagline" id="season-intro-tagline"></div>
-          <div class="season-intro-cards" id="season-intro-cards"></div>
-          <div class="season-intro-actions">
-            <button class="btn btn-season" id="season-intro-open">APRI IL PASS</button>
-            <button class="btn btn-ghost" id="season-intro-close">PIÙ TARDI</button>
-          </div>
-        </div>
+    <div id="season-intro-overlay" class="overlay season-show hidden" role="dialog" aria-modal="true" aria-label="Nuova stagione">
+      <canvas id="season-show-canvas" aria-hidden="true"></canvas>
+      <div class="season-show-steps" id="season-show-steps" aria-hidden="true"></div>
+      <button class="season-show-skip" id="season-intro-skip" type="button">Salta</button>
+      <div class="season-show-text" id="season-show-text" aria-live="polite"></div>
+      <div class="season-show-end hidden" id="season-show-end">
+        <button class="btn btn-primary" id="season-intro-open">APRI IL PASS</button>
+        <button class="btn btn-ghost" id="season-intro-close">PIÙ TARDI</button>
       </div>
     </div>
 
@@ -552,25 +509,26 @@
         <button id="btn-fullscreen" class="fs-btn hidden" type="button" aria-label="Schermo intero" title="Schermo intero"><span class="fs-ico">[[fullscreen]]</span><span class="fs-txt">SCHERMO INTERO</span></button>
         <aside class="hud-side hud-side--left" id="hud-side-left" aria-hidden="true">
           <div class="hs-box">
-            <div class="hs-label">SCORE</div>
             <div class="hs-score" id="hs-score">0</div>
-            <div class="hs-row" id="hs-best-row"><span>HI-SCORE</span><span id="hs-best">-</span></div>
+            <div class="hs-row" id="hs-best-row"><span>Record</span><span id="hs-best">-</span></div>
           </div>
           <div class="hs-box">
-            <div class="hs-label">ONDATA</div>
-            <div class="hs-big" id="hs-wave">WAVE 1</div>
+            <div class="hs-big" id="hs-wave">Wave 1</div>
             <div class="hs-bar"><i id="hs-wave-bar"></i></div>
           </div>
           <div class="hs-box">
-            <div class="hs-label">MOLTIPLICATORE</div>
-            <div class="hs-mult" id="hs-mult">x1.00</div>
-            <div class="hs-row"><span>CHAIN</span><span id="hs-chain">0</span></div>
+            <div class="hs-mult" id="hs-mult">x1</div>
             <div class="hs-bar hs-bar--thin"><i id="hs-chain-bar"></i></div>
-            <div class="hs-row"><span>MEDAGLIA</span><span class="hs-gold" id="hs-medal">100</span></div>
+            <div class="hs-row"><span>Chain</span><span id="hs-chain">0</span></div>
+            <div class="hs-row"><span>Medaglia</span><span id="hs-medal">100</span></div>
           </div>
           <div class="hs-box">
-            <div class="hs-row"><span>TEMPO</span><span id="hs-time">0:00</span></div>
-            <div class="hs-row"><span>ABBATTUTI</span><span id="hs-kills">0</span></div>
+            <div class="hs-row"><span>Tempo</span><span id="hs-time">0:00</span></div>
+            <div class="hs-row"><span>Abbattuti</span><span id="hs-kills">0</span></div>
+          </div>
+          <div class="hs-box hs-late">
+            <div class="hs-perks" id="hs-perks"></div>
+            <div class="hs-effects" id="hs-effects"></div>
           </div>
         </aside>
         <canvas id="gameCanvas" width="480" height="700"></canvas>
@@ -588,27 +546,13 @@
         </div>
         <aside class="hud-side hud-side--right" id="hud-side-right" aria-hidden="true">
           <div class="hs-box">
-            <div class="hs-row"><span class="hs-label">SCAFO</span><span id="hs-hp">100/100</span></div>
-            <div class="hs-bar hs-bar--hp"><i id="hs-hp-bar"></i></div>
-            <div class="hs-row"><span>VITE</span><span class="hs-lives" id="hs-lives">[[ship]][[ship]][[ship]]</span></div>
-            <div class="hs-row"><span>ARMA</span><span class="hs-pips" id="hs-weapon"></span></div>
+            <div class="hs-row"><span class="hs-lives" id="hs-lives"></span></div>
+            <div class="hs-row"><span>Scafo</span><span id="hs-hp">100/100</span></div>
+            <div class="hs-bar"><i id="hs-hp-bar"></i></div>
+            <div class="hs-row"><span>Arma</span><span class="hs-pips" id="hs-weapon"></span></div>
             <div class="hs-bar hs-bar--thin hs-bar--core"><i id="hs-cores"></i></div>
           </div>
-          <div class="hs-box hs-od" id="hs-od-box">
-            <div class="hs-row"><span class="hs-label">OVERDRIVE</span><span class="hs-val" id="hs-od">0%</span></div>
-            <div class="hs-bar hs-bar--od"><i id="hs-od-bar"></i></div>
-          </div>
-          <div class="hs-box">
-            <div class="hs-label">ABILITÀ</div>
-            <div class="hs-slots" id="hs-slots"></div>
-          </div>
-          <div class="hs-box">
-            <div class="hs-label">EFFETTI</div>
-            <div class="hs-effects" id="hs-effects"></div>
-            <div class="hs-label">POTENZIAMENTI</div>
-            <div class="hs-perks" id="hs-perks"></div>
-          </div>
-          <div class="hs-keys">WASD/FRECCE muovi · SHIFT preciso<br>Q E R abilità · F bonus<br>SPAZIO overdrive · ESC pausa</div>
+          <canvas class="hs-console hs-late" id="hs-console"></canvas>
         </aside>
         <!-- Touch controls (optimized for mobile) -->
         <div id="touch-controls">
@@ -649,6 +593,7 @@
             <button class="cmp-ch-arrow" id="cmp-ch-next" aria-label="Capitolo successivo">[[play]]</button>
           </div>
           <p class="cmp-intro" id="campaign-intro"></p>
+          <button class="cmp-film hidden" id="cmp-film">[[play]] GUARDA LA SCENA D'APERTURA</button>
           <div class="cmp-ch-note hidden" id="cmp-ch-note"></div>
           <div class="cmp-levels" id="campaign-levels"></div>
         </div>
@@ -702,7 +647,11 @@
     <!-- OFFLINE: the server can't be reached (offline.js) -->
     <div id="screen-offline" class="screen">
       <div class="offline-box">
-        <div class="offline-logo"><span class="arc-t1">LUNA</span><span class="arc-t2">BIT</span></div>
+        <div class="offline-logo"><svg class="mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg></div>
         <div class="offline-tag">[[warning]] SEI OFFLINE</div>
         <p>Il gioco non riesce a raggiungere il server. Puoi comunque fare una partita classica: il punteggio non va in classifica e non guadagni monete.</p>
         <p class="offline-kit" id="offline-kit"></p>
@@ -904,12 +853,16 @@
 
     <!-- Bottom bar (phone) / side rail (PC) of the hub screens: hub.js -->
     <nav class="app-nav hidden" id="app-nav" aria-label="Sezioni">
-      <div class="app-nav-logo" aria-hidden="true"><span class="arc-t1">LUNA</span><span class="arc-t2">BIT</span></div>
-      <button class="app-nav-btn" data-nav="menu">[[moon]]<span>BASE</span></button>
-      <button class="app-nav-btn" data-nav="shop">[[geode]]<span>SHOP</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
-      <button class="app-nav-btn" data-nav="hangar">[[ship]]<span>HANGAR</span></button>
-      <button class="app-nav-btn" data-nav="leaderboard">[[trophy]]<span>CLASSIFICA</span></button>
-      <button class="app-nav-btn" data-nav="pass">[[star]]<span>PASS</span></button>
+      <div class="app-nav-logo" aria-hidden="true"><svg class="mark" viewBox="0 0 508 100" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg></div>
+      <button class="app-nav-btn" data-nav="menu"><i class="sec sec-base" aria-hidden="true"></i><span>BASE</span></button>
+      <button class="app-nav-btn" data-nav="shop"><i class="sec sec-shop" aria-hidden="true"></i><span>SHOP</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
+      <button class="app-nav-btn" data-nav="hangar"><i class="sec sec-hangar" aria-hidden="true"></i><span>HANGAR</span></button>
+      <button class="app-nav-btn" data-nav="leaderboard"><i class="sec sec-board" aria-hidden="true"></i><span>CLASSIFICA</span></button>
+      <button class="app-nav-btn" data-nav="pass"><i class="sec sec-pass" aria-hidden="true"></i><span>PASS</span><i class="app-nav-dot hidden" id="nav-dot-pass"></i></button>
       <div class="app-nav-extra">
         <button class="app-nav-link" data-nav-act="profile">[[medal]] PROFILO</button>
         <button class="app-nav-link" data-nav-act="news">[[calendar]] NOVITÀ</button>
@@ -982,6 +935,7 @@
           <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
           <a href="/termini" target="_blank" rel="noopener">Termini</a>
         </nav>
+        <p class="settings-hint settings-credits"><span>Voci di sottofondo della campagna:</span> "Super Dialogue Audio Pack V1", <a href="https://dillonbecker.com" target="_blank" rel="noopener">Dillon Becker</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (modificate)</p>
         <button class="btn btn-ghost" id="settings-close">CHIUDI</button>
       </div>
     </div>
@@ -991,10 +945,10 @@
       <div class="wheel-box">
         <h3>FIONDA LUNARE</h3>
         <div class="wheel-status" id="wheel-status">CARICAMENTO…</div>
-        <div class="fionda-preview" aria-hidden="true">[[meteor]] [[moon]]</div>
-        <div class="fionda-hint">Tira indietro il meteorite e lascialo: orbita intorno alla luna e cade in uno degli 8 crateri premio.</div>
+        <div class="fionda-preview" id="fionda-preview" aria-hidden="true"></div>
+        <div class="fionda-hint">Tira indietro il meteorite e lascialo: gira dietro la Luna e rimbalza fino a uno degli 8 crateri premio.</div>
         <div class="fortune-wheel hidden" id="fortune-wheel"></div>
-        <button class="btn btn-yellow" id="wheel-spin-btn">LANCIA ORA</button>
+        <button class="btn btn-primary" id="wheel-spin-btn">LANCIA ORA</button>
         <div class="wheel-result hidden" id="wheel-result"></div>
         <button class="btn btn-ghost" id="wheel-close">CHIUDI</button>
       </div>
@@ -1036,21 +990,12 @@
         <div id="ability-info-name" class="ability-info-name"></div>
         <div id="ability-info-desc" class="ability-info-desc"></div>
         <div id="ability-info-level" class="ability-info-level"></div>
-        <button class="btn btn-cyan hidden" id="ability-info-equip">EQUIPAGGIA</button>
+        <button class="btn btn-primary hidden" id="ability-info-equip">EQUIPAGGIA</button>
         <button class="btn btn-ghost" id="ability-info-close">CHIUDI</button>
       </div>
     </div>
 
     <!-- Advent Calendar Overlay (WELCOME 2027) -->
-    <div id="advent-overlay" class="overlay hidden">
-      <div class="advent-panel" role="dialog" aria-labelledby="advent-title">
-        <h3 id="advent-title">[[snow]] CALENDARIO DELL'AVVENTO</h3>
-        <div class="advent-sub" id="advent-sub"></div>
-        <div class="advent-grid" id="advent-grid"></div>
-        <div class="advent-result hidden" id="advent-result" aria-live="polite"></div>
-        <button class="btn btn-ghost" id="advent-close">CHIUDI</button>
-      </div>
-    </div>
 
     <!-- New Year gift (31 Dec – 1 Jan) -->
     <!-- Campaign: briefing -->
@@ -1075,6 +1020,11 @@
     </div>
 
     <!-- Campaign: dialogue -->
+    <div id="cinema" class="cinema hidden" role="dialog" aria-label="Scena della campagna">
+      <canvas id="cinema-film" aria-hidden="true"></canvas>
+      <p class="cinema-sub" id="cinema-sub" aria-live="polite"></p>
+      <button class="cinema-skip" id="cinema-skip">SALTA</button>
+    </div>
     <div id="campaign-dialog" class="cmp-dialog hidden" role="dialog" aria-live="polite">
       <div class="cmp-dlg-box">
         <canvas class="cmp-face cmp-face--big" id="cmp-dlg-face" aria-hidden="true"></canvas>
@@ -1179,10 +1129,28 @@
       </div>
     </div>
 
-    <!-- Daily Streak Overlay -->
-    <div id="streak-overlay" class="overlay hidden">
-      <div class="streak-box">
-        <h3>[[fire]] STREAK GIORNALIERA</h3>
+    <!-- Advent calendar and daily streak: tabs of the PASS section -->
+    <div id="screen-advent" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="advent-back">‹ INDIETRO</button>
+        <h2 class="screen-title">CALENDARIO</h2>
+      </div>
+      <nav class="pass-tabs" aria-label="Pass, missioni, calendario e streak"></nav>
+      <div class="pass-page">
+        <div class="advent-sub" id="advent-sub"></div>
+        <div class="advent-result hidden" id="advent-result" aria-live="polite"></div>
+        <div class="advent-grid" id="advent-grid"></div>
+      </div>
+    </div>
+
+    <div id="screen-streak" class="screen">
+      <div class="screen-header">
+        <button class="btn btn-ghost btn-back" id="streak-back">‹ INDIETRO</button>
+        <h2 class="screen-title">STREAK</h2>
+      </div>
+      <nav class="pass-tabs" aria-label="Pass, missioni, calendario e streak"></nav>
+      <div class="pass-page streak-box">
+        <h3>STREAK GIORNALIERA</h3>
         <div class="streak-info">
           <div class="streak-day-display">GIORNO <span id="streak-day-num">0</span></div>
           <div class="streak-progress-bar-wrap">
@@ -1192,9 +1160,8 @@
         </div>
         <div class="streak-rewards-grid" id="streak-rewards-grid"></div>
         <div class="streak-next-reward" id="streak-next-reward"></div>
-        <button class="btn btn-yellow" id="streak-claim-btn">RISCUOTI</button>
+        <button class="btn btn-primary" id="streak-claim-btn">RISCUOTI</button>
         <div class="streak-result hidden" id="streak-result"></div>
-        <button class="btn btn-ghost" id="streak-close">CHIUDI</button>
       </div>
     </div>
 
@@ -1202,10 +1169,18 @@
     <div id="screen-pass" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="pass-back">‹ INDIETRO</button>
-        <h2 class="screen-title">[[snow]] SPACE PASS</h2>
+        <h2 class="screen-title">SPACE PASS</h2>
         <div class="header-currency">
           [[bolt]] <span id="pass-pulsar-header">0</span> Pulsar
         </div>
+      </div>
+      <nav class="pass-tabs" aria-label="Pass, missioni, calendario e streak"></nav>
+      <div class="pass-page pass-top">
+        <button id="btn-newyear-gift" class="pass-gift hidden" type="button"></button>
+      <section id="season-pause-notice" class="season-pause-notice arc-ticker hidden" aria-labelledby="season-pause-title">
+        <h2 id="season-pause-title">DAL 11 DIC</h2>
+        <p><span>WELCOME 2027 sta arrivando: calendario dell'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!</span></p>
+      </section>
       </div>
       <div class="pass-content" id="pass-content">
         <div class="loading">CARICAMENTO…</div>
@@ -1221,6 +1196,7 @@
           [[bolt]] <span id="missions-pulsar-header">0</span> Pulsar
         </div>
       </div>
+      <nav class="pass-tabs" aria-label="Pass, missioni, calendario e streak"></nav>
       <div class="missions-content" id="missions-content">
         <div class="loading">CARICAMENTO…</div>
       </div>
@@ -1230,7 +1206,11 @@
 
   <!-- First visit ever: the language, before anything else (i18n.js) -->
   <div id="lang-screen" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lang-ask" data-no-i18n>
-    <div class="lang-logo" aria-hidden="true">LUNA<span>BIT</span></div>
+    <svg class="mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
+  <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
+  <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
+  <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
+  <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
     <p class="lang-ask" id="lang-ask">SCEGLI LA LINGUA<br><span lang="en">CHOOSE YOUR LANGUAGE</span></p>
     <div class="lang-pick">
       <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
@@ -1249,8 +1229,9 @@
   <script src="/js/assets.js"></script>
   <script src="/js/visuals.js"></script>
   <script src="/js/pixelart.js"></script>
+  <script src="/js/sprites.js"></script>
+  <script src="/js/spritebook.js"></script>
   <script src="/js/lunarfx.js"></script>
-  <script src="/js/postfx.js"></script>
   <script src="/js/backdrop.js"></script>
   <script src="/js/abilities.js"></script>
   <script src="/js/skins.js"></script>
@@ -1260,6 +1241,7 @@
   <script src="/js/boosters.js"></script>
   <script src="/js/hud.js"></script>
   <script src="/js/game.js"></script>
+  <script src="/js/cinema.js"></script>
   <script src="/js/campaign.js"></script>
   <script src="/js/daily.js"></script>
   <script src="/js/social.js"></script>
@@ -1269,11 +1251,13 @@
   <script src="/js/auth.js"></script>
   <script src="/js/ui.js"></script>
   <script src="/js/pilot.js"></script>
+  <script src="/js/season_show.js"></script>
   <script src="/js/season_pass.js"></script>
   <script src="/js/tutorial.js"></script>
   <script src="/js/arcade_menu.js"></script>
   <script src="/js/main.js"></script>
   <script src="/js/hub.js"></script>
+  <script src="/js/motion.js"></script>
   <script src="/js/backnav.js"></script>
   <div class="sandbox-badge" title="Tutto sbloccato · dati salvati solo in questo browser · aggiungi ?reset all'indirizzo per ricominciare">SANDBOX</div>
 </body>

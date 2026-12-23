@@ -18,12 +18,16 @@ const MINUTES_PER_HOUR = 60;
 const WHEEL_COOLDOWN_MS = 12 * MINUTES_PER_HOUR * SECONDS_PER_MINUTE * MS_PER_SECOND;
 
 // Geode colours by crate type (lunarfx.js)
-const GEODE_ACCENTS = { mystery: '#7ef0ff', galactic: '#c77dff', void: '#ff3fa4', stellar: '#f2c14e', nova: '#ff9a3c' };
+const GEODE_ACCENTS = { mystery: '#a9cdd3', galactic: '#b79ad0', void: '#c98a78', stellar: '#ffc24d', nova: '#d98a3c' };
 
 const _geodeUrls = {};
 function geodeImg(type, cls = 'geode-img') {
   if (typeof LunarArt === 'undefined') return pxi('geode');
-  if (!_geodeUrls[type]) _geodeUrls[type] = LunarArt.geode(GEODE_ACCENTS[type] || '#c77dff').toDataURL();
+  if (!_geodeUrls[type]) {
+    const url = LunarArt.geode(GEODE_ACCENTS[type] || '#b79ad0').toDataURL();
+    if (!SpriteBook.loaded) return `<img class="${cls}" alt="" src="${url}">`;
+    _geodeUrls[type] = url;
+  }
   return `<img class="${cls}" alt="" src="${_geodeUrls[type]}">`;
 }
 function paintGeodeCards() {
@@ -34,14 +38,14 @@ function paintGeodeCards() {
 }
 
 const WHEEL_SEGMENTS = [
-  { id: 'coins', label: '[[coin]]<br>MONETE', short: 'MONETE', color: '#f2c14e', icon: 'coin' },
-  { id: 'gems', label: '[[gem]]<br>GEMME', short: 'GEMME', color: '#7ef0ff', icon: 'gem' },
+  { id: 'coins', label: '[[coin]]<br>MONETE', short: 'MONETE', color: '#ffc24d', icon: 'coin' },
+  { id: 'gems', label: '[[gem]]<br>GEMME', short: 'GEMME', color: '#a9cdd3', icon: 'gem' },
   { id: 'ability_common', label: 'ABILITÀ<br>COMUNE', cssClass: 'common', short: 'COMUNE', color: '#aaaaaa', icon: 'spark' },
-  { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare', short: 'RARA', color: '#4488ff', icon: 'spark' },
-  { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#aa44ff', icon: 'spark' },
-  { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#aa44ff', icon: 'spark' },
-  { id: 'crate_mystery', label: 'CASSA<br>MYSTERY', short: 'MYSTERY', color: '#c9d3ff', icon: 'geode' },
-  { id: 'crate_void', label: 'CASSA<br>VOID', short: 'VOID', color: '#ff3fa4', icon: 'geode' }
+  { id: 'ability_rare', label: 'ABILITÀ<br>RARA', cssClass: 'rare', short: 'RARA', color: '#6fa3b8', icon: 'spark' },
+  { id: 'ability_epic', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#a98bc9', icon: 'spark' },
+  { id: 'ability_epic_2', label: 'ABILITÀ<br>EPICA', cssClass: 'epic', short: 'EPICA', color: '#a98bc9', icon: 'spark' },
+  { id: 'crate_mystery', label: 'CASSA<br>MYSTERY', short: 'MYSTERY', color: '#dbd2c1', icon: 'geode' },
+  { id: 'crate_void', label: 'CASSA<br>VOID', short: 'VOID', color: '#c98a78', icon: 'geode' }
 ];
 
 function showMainMenu() {
@@ -51,7 +55,6 @@ function showMainMenu() {
   if (typeof GuestUI !== 'undefined') GuestUI.syncMenu();
   updateCurrency();
   refreshWheelStatus();
-  updateStreakButton();
   refreshPatchNotesBadge();
   initStarField('menuStars');
   if (window.refreshNewYearGift) window.refreshNewYearGift().catch(() => {});
@@ -72,7 +75,7 @@ async function updateCurrency() {
     const nickEl = document.getElementById('menu-nickname');
     if (nickEl && res.data.nickname) nickEl.innerHTML = `<span data-no-i18n>${escapeHtml(res.data.nickname)}</span>` + badgeHtml(res.data.badges);
     refreshWheelStatus();
-    updateStreakButton();
+    if (window.refreshPassDots) window.refreshPassDots();
   }
 }
 
@@ -97,6 +100,10 @@ async function loadProfile() {
   const skinObj = SKINS[equippedSkin];
   const skinLabel = skinObj ? `${skinObj.emoji} ${skinObj.name}` : '[[ship]] NESSUNA';
   const skinsOwned = (d.skins || []).length;
+  // seasonal and streak pieces count only once they are yours: never "31/27"
+  const outOf = (all, own, extra) => { const ids = new Set((own || []).map(o => o.ability_id || o.skin_id || o.id || o)); return Object.entries(all).filter(([id, a]) => !extra(a) || ids.has(id)).length; };
+  const aTotal = Math.max(aCount, outOf(ABILITIES, d.abilities, a => a.season_exclusive));
+  const sTotal = Math.max(skinsOwned, outOf(SKINS, d.skins, s => s.season_exclusive || s.streak_exclusive));
   content.innerHTML = (typeof PilotStyle !== 'undefined' ? PilotStyle.cardHtml(d) : '') + `
     <div class="profile-card">
       <h3>PILOTA</h3>
@@ -114,18 +121,18 @@ async function loadProfile() {
       <div class="stat-row"><span>PARTITE</span><span class="val">${d.games_played}</span></div>
       <div class="stat-row"><span>RECORD PUNTI</span><span class="val">${formatNumber(d.max_score)}</span></div>
       <div class="stat-row"><span>RECORD WAVE</span><span class="val">${d.max_wave}</span></div>
-      <div class="stat-row"><span>ABILITÀ</span><span class="val">${aCount}/${Object.values(ABILITIES).filter(a => !a.season_exclusive).length}</span></div>
+      <div class="stat-row"><span>ABILITÀ</span><span class="val">${aCount}/${aTotal}</span></div>
       <div class="stat-row"><span>CASSE GRATIS</span><span class="val">${(d.free_mystery_crates || 0) + (d.free_void_crates || 0)}</span></div>
       ${d.upgrade_tokens ? `<div class="stat-row"><span>[[up]] GETTONI</span><span class="val">${d.upgrade_tokens}</span></div>` : ''}
       ${d.bonus_wheel_spins ? `<div class="stat-row"><span>[[meteor]] LANCI EXTRA</span><span class="val">${d.bonus_wheel_spins}</span></div>` : ''}
-      <div class="stat-row"><span>AURE POSSEDUTE</span><span class="val">${skinsOwned}/${Object.values(SKINS).filter(s => !s.season_exclusive && !s.streak_exclusive).length}</span></div>
+      <div class="stat-row"><span>AURE POSSEDUTE</span><span class="val">${skinsOwned}/${sTotal}</span></div>
     </div>
     <div class="profile-card">
       <h3>[[aura]] AURA EQUIPAGGIATA</h3>
-      <div class="stat-row"><span>AURA</span><span class="val" style="color:#ff66cc">${skinLabel}</span></div>
+      <div class="stat-row"><span>AURA</span><span class="val" style="color:#f3ecdf">${skinLabel}</span></div>
       ${skinObj ? `<div class="stat-row"><span>BOOST</span><span class="val" style="font-size:0.38rem;color:var(--yellow)">${skinObj.description}</span></div>` : ''}
-      ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#ff4400">[[star]] ESCLUSIVA STAGIONE</span><span class="val" style="color:#ff4400">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
-      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ff6600">[[fire]] ESCLUSIVA STREAK</span><span class="val" style="color:#ff6600">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
+      ${skinObj?.season_exclusive ? `<div class="stat-row"><span style="color:#ffc24d">[[star]] ESCLUSIVA STAGIONE</span><span class="val" style="color:#ffc24d">${skinObj.season_tag || 'Season Pass'}</span></div>` : ''}
+      ${skinObj?.streak_exclusive ? `<div class="stat-row"><span style="color:#ffc24d">[[fire]] ESCLUSIVA STREAK</span><span class="val" style="color:#ffc24d">${skinObj.streak_tag || '30 Giorni'}</span></div>` : ''}
     </div>
     <div class="profile-card">
       <h3>[[key]] CODICE DI RECUPERO</h3>
@@ -191,7 +198,7 @@ function renderAchievements(unlocked) {
   const unlockedIds = unlocked.map(a => a.achievement_id);
   return all.map(a => {
     const done = unlockedIds.includes(a.id);
-    return `<div class="stat-row" style="color:${done?'#ffff00':'#555577'}">
+    return `<div class="stat-row" style="color:${done?'#ffc24d':'#7d93b5'}">
       <span>${done?'[[star]]':'[[starOff]]'} ${a.name}</span><span class="val" style="font-size:0.4rem">${a.desc}</span>
     </div>`;
   }).join('');
@@ -271,7 +278,7 @@ function renderAbilityGrid(profile) {
       ${slotIdx >= 0 ? `<div class="ability-slot-badge">${SLOT_KEYS[slotIdx]}</div>` : ''}
       <div class="ability-name">${ability.name}</div>
       ${ability.season_exclusive ? `<div class="ability-season-tag">${ability.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${owned ? `${starsHtml(owned.stars)}${masteryHtml(owned)}<div class="ability-level">LV ${owned.level}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ff4400">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#555">BLOCCATA</div>'}
+      ${owned ? `${starsHtml(owned.stars)}${masteryHtml(owned)}<div class="ability-level">LV ${owned.level}/10</div>` : ability.season_exclusive ? `<div class="ability-level" style="color:#ffc24d">${ability.unlock_label || 'SOLO DAL PASS'}</div>` : ability.unlock ? `<div class="ability-level" style="color:#ffd23f">[[lock]] ${ability.unlock.startsWith('Incarichi') ? 'INCARICHI' : 'CAMPAGNA'}</div>` : '<div class="ability-level" style="color:#8a847a">BLOCCATA</div>'}
     `;
 
     if (owned) {
@@ -529,6 +536,10 @@ function initSlotSelectHandlers() {
 }
 
 function paintShopFionda() {
+  const pic = document.getElementById('fionda-preview');
+  if (pic && !pic.dataset.ready && typeof LunarArt !== 'undefined' && SpriteBook.loaded) {
+    pic.innerHTML = `<img alt="" src="${LunarArt.sling().toDataURL()}">`; pic.dataset.ready = '1';
+  }
   const art = document.getElementById('shop-fionda-art');
   if (!art || art.dataset.ready || typeof LunarArt === 'undefined') return;
   try {
@@ -718,8 +729,8 @@ async function openCrate() {
   // Fauna Selenita: the crate is a geode, opened with two gestures
   const def = CRATE_DEFS[_selectedCrate] || {};
   await GeodeOpening.play({
-    name: (def.name || 'CASSA').replace('CASSA', 'GEODE'),
-    accent: GEODE_ACCENTS[_selectedCrate] || '#c77dff',
+    name: (def.name || 'CASSA'),
+    accent: GEODE_ACCENTS[_selectedCrate] || '#b79ad0',
     results: results.map(r => {
       const { abilityId, rarity } = r;
       const ability = ABILITIES[abilityId];
@@ -872,11 +883,11 @@ function initMenuHandlers() {
   // BASE: GIOCA starts the endless run, the two tiles the other modes
   // (the mode-select overlay stays for anything that still opens it).
   document.getElementById('btn-play').addEventListener('click', () => {
+    launchFromHome();                                 // the ship takes off (motion.js)
     document.getElementById('mode-btn-normal').click();
   });
   document.getElementById('btn-base-campaign')?.addEventListener('click', () => document.getElementById('mode-btn-campaign').click());
   document.getElementById('btn-base-daily')?.addEventListener('click', () => document.getElementById('mode-btn-daily').click());
-  document.getElementById('btn-wheel').addEventListener('click', openWheelOverlay);
   document.getElementById('shop-fionda-btn')?.addEventListener('click', openWheelOverlay);
   document.getElementById('btn-logout').addEventListener('click', async () => {
     // A guest has no password: leaving loses the account on this device
@@ -951,6 +962,7 @@ function initModeSelectHandlers() {
     const bestScore       = res.success ? (res.data.max_score || 0) : 0;
     const partsHunt       = res.success && res.data.parts_hunt === true;
     // set by the challenge screen (social.js) just before it presses GIOCA
+    await window.homeLaunch;
     const challenge = window.pendingRunChallenge || null;
     window.pendingRunChallenge = null;
     showScreen('game');
@@ -1133,7 +1145,6 @@ function getWheelStatusLabel(availability) {
 
 function refreshWheelStatus() {
   const availability = getWheelAvailability();
-  const buttonStatus = document.getElementById('wheel-button-status');
   const status = document.getElementById('wheel-status');
   const spinBtn = document.getElementById('wheel-spin-btn');
 
@@ -1142,10 +1153,6 @@ function refreshWheelStatus() {
   const extra = !availability.canSpin && bonus > 0;
   const extraLabel = bonus ? ` · +${bonus} EXTRA` : '';
 
-  if (buttonStatus) {
-    buttonStatus.textContent = availability.canSpin ? 'PRONTA'
-      : extra ? `${bonus} EXTRA` : `IN ${formatWheelCountdown(availability.remainingMs)}`;
-  }
   // Shop card and the SHOP dot of the bottom bar
   const shopStatus = document.getElementById('shop-fionda-status');
   if (shopStatus) {
@@ -1153,7 +1160,7 @@ function refreshWheelStatus() {
       : extra ? `${bonus} ${bonus === 1 ? 'LANCIO EXTRA' : 'LANCI EXTRA'}` : `PROSSIMO LANCIO TRA ${formatWheelCountdown(availability.remainingMs)}`;
     shopStatus.classList.toggle('is-ready', availability.canSpin || extra);
   }
-  document.getElementById('nav-dot-shop')?.classList.toggle('hidden', !(availability.canSpin || extra));
+  ['nav-dot-shop', 'home-dot-shop'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !(availability.canSpin || extra)));
 
   if (status) {
     status.innerHTML = availability.canSpin
@@ -1212,19 +1219,10 @@ function closeWheelOverlay() {
 
 // What one copy of an ability did (crates, Fionda, rewards)
 function abilityCopyMeta(r) {
-  if (r.maxedOut) return `Già a 5 stelle: convertita in ${formatNumber(r.gemsCompensation || 0)} gemme`;
+  if (r.maxedOut) return `Già a 5 stelle: convertita in ${r.gemsCompensation === 1 ? '1 gemma' : `${formatNumber(r.gemsCompensation || 0)} gemme`}`;
   if (!r.alreadyOwned) return 'Nuova abilità sbloccata!';
   if (r.starUp) return `Sale a ${r.stars} stelle!`;
   return `Frammento stella ${r.fragments || 0}/${r.stars}`;
-}
-
-function wheelRewardMeta(reward) {
-  if (reward.kind === 'ability') {
-    return abilityCopyMeta(reward);
-  }
-  if (reward.kind === 'crate') return `Geode ${reward.crateType.toUpperCase()} gratis nell'inventario`;
-  if (reward.amount) return `+${formatNumber(reward.amount)} aggiunte al tuo account`;
-  return '';
 }
 
 function renderWheelRewardResult(reward) {
@@ -1232,7 +1230,7 @@ function renderWheelRewardResult(reward) {
   let meta = '';
 
   if (reward.kind === 'ability') {
-    meta = abilityCopyMeta(reward);
+    meta = reward.maxedOut ? '' : abilityCopyMeta(reward);      // the description already says it
   } else if (reward.kind === 'crate') {
     meta = `Cassa ${reward.crateType.toUpperCase()} gratis aggiunta all'inventario`;
   } else if (reward.amount) {
@@ -1245,6 +1243,18 @@ function renderWheelRewardResult(reward) {
     <div class="wheel-result-meta">${meta}</div>
   `;
   resultEl.classList.remove('hidden');
+}
+
+// What the Fionda scene shows over the crater
+function wheelPrize(reward, seg) {
+  if (reward.kind === 'ability' && ABILITIES[reward.abilityId]) {
+    return { title: ABILITIES[reward.abilityId].name, body: `Abilità ${rarityLabel(reward.rarity).toLowerCase()}`, meta: abilityCopyMeta(reward), color: seg.color, art: GameAssets.drawAbilityIcon(reward.abilityId, reward.rarity) };
+  }
+  if (reward.kind === 'crate') {
+    return { title: `Cassa ${reward.crateType === 'void' ? 'Void' : 'Mystery'}`, body: 'Gratis, ti aspetta nello Shop', color: seg.color, art: LunarArt.geode(GEODE_ACCENTS[reward.crateType]) };
+  }
+  if (reward.amount) return { title: `${formatNumber(reward.amount)} ${reward.kind === 'coins' ? 'monete' : 'gemme'}`, body: 'Aggiunte al tuo conto', color: seg.color };
+  return { title: LunarStage.sentence(stripIcons(reward.title || '')), body: stripIcons(reward.description || ''), color: seg.color };
 }
 
 async function spinWheel() {
@@ -1275,7 +1285,7 @@ async function spinWheel() {
   await SlingshotLaunch.play({
     craters: WHEEL_SEGMENTS.map(sg => ({ label: sg.short, color: sg.color, icon: sg.icon })),
     landOn: segmentIndex,
-    result: { title: stripIcons(reward.title || ''), body: stripIcons(reward.description || ''), meta: wheelRewardMeta(reward), color: seg.color }
+    result: wheelPrize(reward, seg)
   });
   document.getElementById('wheel-overlay').classList.remove('hidden');
   renderWheelRewardResult(reward);
@@ -1327,10 +1337,10 @@ function openAbilityInfo(ability, owned) {
   const levelEl = document.getElementById('ability-info-level');
   if (ability.season_exclusive && !ownedLevel) {
     levelEl.textContent = `${ability.season_tag || 'SEASON PASS'} — Esclusiva: ${ability.unlock_hint || 'riscatta dal PASS'}`;
-    levelEl.style.color = '#ff4400';
+    levelEl.style.color = '#ffc24d';
   } else {
     levelEl.textContent = ownedLevel ? `LIVELLO ${ownedLevel} / 10` : (ability.unlock ? `[[lock]] ${ability.unlock.toUpperCase()}` : '[[lock]] BLOCCATA — APRI CASSE PER SBLOCCARE');
-    levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#555577';
+    levelEl.style.color = ownedLevel ? 'var(--yellow)' : '#7d93b5';
     if (info) {
       const nextStar = info.stars >= 5 ? 'STELLE AL MAX: i doppioni diventano gemme'
         : `Prossima stella: ancora ${info.copies_next} ${info.copies_next === 1 ? 'copia' : 'copie'} (casse, Fionda, pass)`;
@@ -1446,7 +1456,7 @@ function renderSkinGrid() {
       <div class="skin-rarity-tag">BASE</div>
       <div class="skin-emoji"><img class="skin-ship-preview" alt="" src="${_skinPreview('default')}"></div>
       <div class="skin-name">NESSUNA AURA</div>
-      <div class="skin-desc" style="color:#555">Nessun bonus</div>
+      <div class="skin-desc" style="color:#8a847a">Nessun bonus</div>
       ${equipped === 'default'
         ? '<div class="skin-equipped-label">[[check]] EQUIPAGGIATA</div>'
         : '<button class="skin-equip-btn" data-skin="default">EQUIPAGGIA</button>'}
@@ -1498,7 +1508,7 @@ function renderSkinGrid() {
       <div class="skin-desc">${skin.description}</div>
       <div class="skin-boosts">${boostLines.join(' · ')}</div>
       ${skin.season_exclusive ? `<div class="skin-season-tag">${skin.season_tag || 'SEASON PASS'}</div>` : ''}
-      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ff6600;border-color:#ff6600">${skin.streak_tag ? '[[snow]] STREAK INVERNALE' : '[[fire]] ESCLUSIVA STREAK'}</div>` : ''}
+      ${skin.streak_exclusive ? `<div class="skin-season-tag" style="color:#ffc24d;border-color:#ffc24d">${skin.streak_tag ? '[[snow]] STREAK INVERNALE' : '[[fire]] ESCLUSIVA STREAK'}</div>` : ''}
       ${skin.campaign_exclusive ? '<div class="skin-season-tag skin-br-tag">[[diamond]] CAMPAGNA</div>' : ''}
       ${isOwned
         ? isEquipped
@@ -1605,8 +1615,8 @@ async function openSkinCrate() {
     : starUp ? `SALE A ${stars} STELLE!` : `FRAMMENTO STELLA ${fragments || 0}/${stars}`];
   if (usedFreeCrate) notes.push('CASSA GRATIS USATA');
   await GeodeOpening.play({
-    name: (SKIN_CRATE_DEFS?.[_selectedSkinCrate]?.name || 'CASSA AURA').replace('CASSA', 'GEODE'),
-    accent: GEODE_ACCENTS[_selectedSkinCrate] || '#f2c14e',
+    name: (SKIN_CRATE_DEFS?.[_selectedSkinCrate]?.name || 'CASSA AURA'),
+    accent: GEODE_ACCENTS[_selectedSkinCrate] || '#ffc24d',
     results: [{ rarity, title: String(skinName || skinId).toUpperCase(), note: notes.join(' · '), icon }]
   });
 
@@ -1624,20 +1634,15 @@ function initSkinHandlers() {
 let _streakData = null;
 
 function initStreakHandlers() {
-  document.getElementById('btn-streak').addEventListener('click', openStreakOverlay);
-  document.getElementById('streak-close').addEventListener('click', closeStreakOverlay);
   document.getElementById('streak-claim-btn').addEventListener('click', claimStreak);
 }
 
-function openStreakOverlay() {
-  const overlay = document.getElementById('streak-overlay');
-  overlay.classList.remove('hidden');
+// The streak is a page of the PASS section
+function showStreak() {
+  showScreen('streak');
   document.getElementById('streak-result').classList.add('hidden');
   refreshStreakUI();
-}
-
-function closeStreakOverlay() {
-  document.getElementById('streak-overlay').classList.add('hidden');
+  updateCurrency().then(refreshStreakUI);
 }
 
 function refreshStreakUI() {
@@ -1655,11 +1660,11 @@ function setStreakClaimButton(canClaim) {
     claimBtn.textContent = 'RISCUOTI';
     claimBtn.disabled = false;
     claimBtn.classList.remove('btn-ghost');
-    claimBtn.classList.add('btn-yellow');
+    claimBtn.classList.add('btn-primary');
   } else {
     claimBtn.textContent = '[[check]] GIÀ RISCOSSO OGGI';
     claimBtn.disabled = true;
-    claimBtn.classList.remove('btn-yellow');
+    claimBtn.classList.remove('btn-primary');
     claimBtn.classList.add('btn-ghost');
   }
 }
@@ -1670,7 +1675,7 @@ const STREAK_REWARD_ICONS = { coins: '[[coin]]', gems: '[[gem]]', crate: '[[geod
 function refreshSeasonStreakUI(streak) {
   const box = document.querySelector('.streak-box');
   box.classList.add('is-winter');
-  box.querySelector('h3').textContent = '[[snow]] STREAK INVERNALE · 14 GIORNI';
+  box.querySelector('h3').textContent = 'STREAK INVERNALE';
   const current = streak.current || 0;
   document.getElementById('streak-day-num').textContent = current;
   document.getElementById('streak-progress-bar').style.width = `${(current / streak.days) * 100}%`;
@@ -1705,7 +1710,7 @@ function refreshSeasonStreakUI(streak) {
 function refreshClassicStreakUI(streak) {
   const box = document.querySelector('.streak-box');
   box.classList.remove('is-winter');
-  box.querySelector('h3').textContent = '[[fire]] STREAK GIORNALIERA';
+  box.querySelector('h3').textContent = 'STREAK GIORNALIERA';
   const current = streak.current || 0;
   const dayInCycle = current === 0 ? 0 : (((current - 1) % 30) + 1);
   document.getElementById('streak-day-num').textContent = current;
@@ -1776,7 +1781,7 @@ async function claimStreak() {
 
   btn.textContent = '[[check]] GIÀ RISCOSSO OGGI';
   btn.disabled = true;
-  btn.classList.remove('btn-yellow');
+  btn.classList.remove('btn-primary');
   btn.classList.add('btn-ghost');
 
   // Refresh profile data, then the grid (day reached, spare life)
@@ -1784,13 +1789,3 @@ async function claimStreak() {
   refreshStreakUI();
 }
 
-function updateStreakButton() {
-  const statusEl = document.getElementById('streak-button-status');
-  if (!statusEl) return;
-  if (_profileData && _profileData.streak && _profileData.streak.canClaim) {
-    statusEl.textContent = '[[dot]] DISPONIBILE';
-    statusEl.style.color = '#00ff88';
-  } else {
-    statusEl.textContent = '';
-  }
-}
