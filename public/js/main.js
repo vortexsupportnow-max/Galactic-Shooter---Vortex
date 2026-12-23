@@ -204,6 +204,9 @@ async function init() {
   // Init login starfield
   initStarField('loginStars');
 
+  // The language comes first (only on the first visit ever)
+  await I18N.askOnFirstVisit();
+
   // Show intro animation first
   await showIntro();
 

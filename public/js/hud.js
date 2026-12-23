@@ -119,7 +119,7 @@ class HUD {
     ctx.fillStyle = HUDC.cyan;
     ctx.fillText(gs.waveName || `WAVE ${gs.wave}`, W / 2, 13);
     ctx.font = gameFont(11);
-    const scoreText = Math.round(this.shownScore).toLocaleString('it-IT');
+    const scoreText = Math.round(this.shownScore).toLocaleString(I18N.locale);
     ctx.fillStyle = HUDC.ink;
     ctx.fillText(scoreText, W / 2 + 1, 30);
     ctx.fillStyle = gs.odTimer > 0 ? '#ffe9a8' : '#ffffff';
@@ -214,8 +214,9 @@ class HUD {
         ctx.fillStyle = HUDC.silver;
         // cut at a word, never mid-word (wider slots on phones fit 12)
         const maxCh = L.touch ? 12 : 10;
-        const name = ability.name.length <= maxCh ? ability.name
-          : (ability.name.split(' ').reduce((acc, w) => ((acc ? acc + ' ' + w : w).length <= maxCh ? (acc ? acc + ' ' + w : w) : acc), '') || ability.name.slice(0, maxCh));
+        const full = tr(ability.name);
+        const name = full.length <= maxCh ? full
+          : (full.split(' ').reduce((acc, w) => ((acc ? acc + ' ' + w : w).length <= maxCh ? (acc ? acc + ' ' + w : w) : acc), '') || full.slice(0, maxCh));
         ctx.fillText(name.toUpperCase(), slotX + slotW / 2, slotY + slotH - 14);
         ctx.fillStyle = HUDC.gold;
         ctx.fillText(`LV${ability.level || 1}`, slotX + slotW / 2, slotY + slotH - 6);
@@ -370,7 +371,7 @@ const SideHud = (() => {
     else if (prop === 'color') el.style.color = val;
     else if (prop === 'style') el.setAttribute('style', val);
   };
-  const fmt = n => Math.round(n).toLocaleString('it-IT');
+  const fmt = n => Math.round(n).toLocaleString(I18N.locale);
   const time = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
   function init() {

@@ -3868,6 +3868,35 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .hset-btns { display: flex; gap: 4px; width: 100%; }
 .hset-btns .btn { flex: 1; width: auto; min-width: 0; margin: 0; padding: 0.5rem 0.1rem; font-size: 0.34rem; letter-spacing: 0; }
 
+/* ===== LANGUAGE (i18n.js) ===== */
+.lang-switch { display: flex; justify-content: center; gap: 6px; }
+.lang-switch button {
+  flex: 0 1 auto; min-height: 32px; padding: 8px 10px; cursor: pointer; border: 0;
+  font-family: 'Press Start 2P', monospace; font-size: 7px; color: #8f97cf; background: transparent;
+  box-shadow: inset 0 0 0 2px #2a2a5a;
+}
+.lang-switch button:hover { color: #fff; }
+.lang-switch button[aria-pressed="true"] { color: #0c0a1f; background: #7ef0ff; box-shadow: none; }
+.lang-switch button:focus-visible, .lang-pick button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.lang-switch--wide button { flex: 1; min-height: 40px; font-size: 9px; }
+
+#lang-screen {
+  position: fixed; inset: 0; z-index: 12000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 34px; padding: 24px; background: #04040f; font-family: 'Press Start 2P', monospace;
+}
+#lang-screen.hidden { display: none; }
+.lang-logo { font-size: clamp(28px, 9vw, 56px); color: #f2c14e; text-shadow: 4px 4px 0 #7a2f14; }
+.lang-logo span { color: #7ef0ff; text-shadow: 4px 4px 0 #1b3f7a; }
+.lang-ask { margin: 0; font-size: 11px; line-height: 2.2; color: #dfe6ff; text-align: center; }
+.lang-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; width: 100%; max-width: 620px; }
+.lang-pick button {
+  flex: 1 1 240px; min-height: 84px; cursor: pointer; border: 0; font: inherit; font-size: 18px; color: #0c0a1f; background: #f2c14e;
+  box-shadow: 0 0 0 4px #04040f, 0 0 0 6px #f2c14e;
+}
+.lang-pick button + button { background: #7ef0ff; box-shadow: 0 0 0 4px #04040f, 0 0 0 6px #7ef0ff; }
+.lang-pick button:hover { filter: brightness(1.12); }
+.lang-note { margin: 0; font-size: 7px; line-height: 2.2; color: #8f97cf; text-align: center; }
+
 </style>
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
@@ -3942,6 +3971,10 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
           <button class="btn btn-cyan" id="login-btn">ENTRA</button>
           <button class="btn btn-ghost" id="goto-register">NUOVO PILOTA</button>
           <button class="btn btn-ghost btn-tiny" id="goto-recover">PASSWORD DIMENTICATA?</button>
+          <div class="lang-switch" role="group" aria-label="Lingua / Language" data-no-i18n>
+            <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+            <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+          </div>
           <nav class="legal-links" aria-label="Informazioni legali">
             <a href="/privacy">Privacy</a>
             <a href="/termini">Termini</a>
@@ -3976,6 +4009,10 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
           </label>
           <button class="btn btn-purple" id="register-btn">CREA</button>
           <button class="btn btn-ghost" id="goto-login">INDIETRO</button>
+          <div class="lang-switch" role="group" aria-label="Lingua / Language" data-no-i18n>
+            <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+            <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+          </div>
         </div>
       </div>
     </div>
@@ -4018,7 +4055,7 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
       <header class="hub-top" id="menu-top">
         <div class="hub-avatar" id="menu-avatar" aria-hidden="true">[[moon]]</div>
         <div class="hub-who">
-          <b class="hub-nick" id="menu-nickname">-</b>
+          <b class="hub-nick" id="menu-nickname" data-no-i18n>-</b>
           <span class="hub-title" id="menu-title"></span>
           <span class="hub-sub">BEST <span id="menu-best">000000</span></span>
           <button class="hub-guest hidden" id="btn-guest-save" type="button">SALVA I PROGRESSI</button>
@@ -4207,6 +4244,12 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
             <div class="patchnotes-section-title">TUTORIAL</div>
             <ul>
               <li>Chi inizia fa un volo di prova con la comandante Irina, poi apre la prima cassa e monta la prima abilità. Lo rivedi quando vuoi dalle impostazioni</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">ITALIANO E INGLESE</div>
+            <ul>
+              <li>Tutto il gioco è anche in inglese: la lingua si sceglie al primo accesso e si cambia quando vuoi dalle Opzioni</li>
             </ul>
           </div>
           <div class="patchnotes-section">
@@ -4790,6 +4833,11 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
         </div>
         <button class="btn btn-red" id="settings-mute-btn">[[soundOn]] AUDIO ACCESO</button>
         <button class="btn btn-ghost btn-small" id="settings-music-btn">[[note]] MUSICA ACCESA</button>
+        <div class="settings-section-title">LINGUA</div>
+        <div class="lang-switch lang-switch--wide" role="group" aria-label="Lingua / Language" data-no-i18n>
+          <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+          <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+        </div>
         <div class="settings-section-title">GIOCO</div>
         <label class="settings-check"><input type="checkbox" id="settings-shake"> Scossa dello schermo</label>
         <label class="settings-check"><input type="checkbox" id="settings-lowfx"> Effetti ridotti (dispositivi lenti)</label>
@@ -5058,6 +5106,1863 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 
   </div>
 
+  <!-- First visit ever: the language, before anything else (i18n.js) -->
+  <div id="lang-screen" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lang-ask" data-no-i18n>
+    <div class="lang-logo" aria-hidden="true">LUNA<span>BIT</span></div>
+    <p class="lang-ask" id="lang-ask">SCEGLI LA LINGUA<br><span lang="en">CHOOSE YOUR LANGUAGE</span></p>
+    <div class="lang-pick">
+      <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+      <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+    </div>
+    <p class="lang-note">Si cambia quando vuoi dalle Opzioni<br><span lang="en">You can change it any time in Options</span></p>
+  </div>
+
+  <script>
+'use strict';
+
+// English texts: the Italian text of the game is the key. {0}, {1}... are the
+// values inside a text ({0!} = copy it as it is, for nicknames).
+// i18n.js does the lookup, tests/i18n.test.js checks that nothing is missing
+// (node scripts/i18n.js lists the texts still to translate).
+window.LANG_EN = {
+  // public/index.html
+  'Informazioni legali': 'Legal information',
+  'NUOVA PASSWORD (8+)': 'NEW PASSWORD (8+)',
+  'Menu principale': 'Main menu',
+  'Pausa': 'Pause',
+  'Schermo intero': 'Full screen',
+  'Capitolo precedente': 'Previous chapter',
+  'Capitolo successivo': 'Next chapter',
+  'Gettoni: pagano una maestria pronta al posto delle monete': 'Tokens: they pay for a ready mastery level instead of coins',
+  'Set salvati': 'Saved sets',
+  'Sezioni': 'Sections',
+  'TOCCA PER INIZIARE': 'TAP TO START',
+  'GIOCA SUBITO': 'PLAY NOW',
+  'Senza registrazione: salvi i progressi quando vuoi. Giocando confermi di avere almeno 14 anni (o il permesso di un genitore) e accetti i': 'No sign-up needed: save your progress whenever you like. By playing you confirm that you are at least 14 (or have a parent\'s permission) and accept the',
+  'Termini': 'Terms',
+  'HAI GIÀ UN PILOTA?': 'ALREADY A PILOT?',
+  'ACCESSO': 'SIGN IN',
+  'ENTRA': 'ENTER',
+  'NUOVO PILOTA': 'NEW PILOT',
+  'PASSWORD DIMENTICATA?': 'FORGOT PASSWORD?',
+  'Elimina account': 'Delete account',
+  'Scegli nickname e password: tieni monete, abilità, aure e record di adesso, entri da qualsiasi dispositivo e compari in classifica.': 'Choose a nickname and password: you keep your current coins, abilities, auras and records, sign in from any device and appear on the leaderboard.',
+  'Ho almeno 14 anni (o il permesso di un genitore) e accetto i': 'I am at least 14 (or have a parent\'s permission) and accept the',
+  'Termini di servizio': 'Terms of service',
+  '. Ho letto l\'': '. I have read the ',
+  'Informativa privacy': 'Privacy notice',
+  'CREA': 'CREATE',
+  'INDIETRO': 'BACK',
+  'RECUPERO ACCESSO': 'ACCOUNT RECOVERY',
+  'Inserisci il codice di recupero che ti è stato dato alla registrazione.': 'Enter the recovery code you were given when you signed up.',
+  'RECUPERA': 'RECOVER',
+  'SALVA I PROGRESSI': 'SAVE PROGRESS',
+  'DAL 11 DIC': 'FROM DEC 11',
+  'WELCOME 2027 sta arrivando: calendario dell\'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!': 'WELCOME 2027 is coming: advent calendar, 14-day streak, 4 exclusive abilities and 5 exclusive auras. Snow on the way!',
+  'GIOCA': 'PLAY',
+  'CAMPAGNA': 'CAMPAIGN',
+  'STORIA E 3 STELLE': 'STORY AND 3 STARS',
+  'SFIDA DEL GIORNO': 'DAILY CHALLENGE',
+  '12 WAVE': '12 WAVES',
+  'NUOVA OGNI GIORNO': 'NEW EVERY DAY',
+  'RAID LUNARE · BOSS DELLA SETTIMANA': 'LUNAR RAID · BOSS OF THE WEEK',
+  'TUTTI CONTRO UNO': 'ALL AGAINST ONE',
+  '3 TENTATIVI AL GIORNO': '3 ATTEMPTS A DAY',
+  'Dal 11 Dic': 'From Dec 11',
+  'AVVENTO': 'ADVENT',
+  'FIONDA': 'SLINGSHOT',
+  'MISSIONI': 'MISSIONS',
+  'REGALO 2027': '2027 GIFT',
+  'DA APRIRE': 'TO OPEN',
+  'MIGLIORI PUNTEGGI': 'HIGH SCORES',
+  'CARICAMENTO…': 'LOADING…',
+  'PREMI START': 'PRESS START',
+  'PROFILO': 'PROFILE',
+  'NOVITÀ': 'WHAT\'S NEW',
+  'OPZIONI': 'OPTIONS',
+  'DISCONNETTI': 'SIGN OUT',
+  'TERMINI': 'TERMS',
+  'ELIMINA ACCOUNT': 'DELETE ACCOUNT',
+  'L\'account e tutti i progressi, acquisti con valuta di gioco e punteggi saranno eliminati definitivamente. Questa operazione non può essere annullata.': 'Your account and all progress, items bought with game currency and scores will be permanently deleted. This cannot be undone.',
+  'Conferma con la tua password': 'Confirm with your password',
+  'Voglio eliminare definitivamente il mio account e i miei dati.': 'I want to permanently delete my account and my data.',
+  'ANNULLA': 'CANCEL',
+  'ELIMINA DEFINITIVAMENTE': 'DELETE PERMANENTLY',
+  'CAMBIA PASSWORD': 'CHANGE PASSWORD',
+  'Password attuale': 'Current password',
+  'Nuova password (almeno 8 caratteri)': 'New password (at least 8 characters)',
+  'Ripeti la nuova password': 'Repeat the new password',
+  'CONFERMA': 'CONFIRM',
+  'PRIVACY E TERMINI AGGIORNATI': 'PRIVACY AND TERMS UPDATED',
+  'Abbiamo aggiornato l\'': 'We have updated the ',
+  '. Ora spiegano anche la Sfida del giorno, la campagna e i video promozionali in cui possono comparire i nickname delle classifiche (puoi chiedere di non comparire). Salviamo sempre solo nickname, password cifrata e progressi.': '. They now also cover the Daily Challenge, the campaign and the promotional videos where leaderboard nicknames may appear (you can ask not to be shown). We still only store your nickname, encrypted password and progress.',
+  'Continuando a giocare li accetti.': 'By continuing to play you accept them.',
+  'HO LETTO E ACCETTO': 'I HAVE READ AND ACCEPT',
+  'SCEGLI MODALITÀ': 'CHOOSE A MODE',
+  'NORMALE': 'NORMAL',
+  'Onde infinite di nemici.': 'Endless waves of enemies.',
+  'Sopravvivi il più a lungo possibile.': 'Survive as long as you can.',
+  'Lunar Mission: difendi la Base Selene.': 'Lunar Mission: defend Selene Base.',
+  'Missioni, personaggi e ricompense uniche.': 'Missions, characters and unique rewards.',
+  '12 wave uguali per tutti, con i modificatori di oggi.': '12 waves, the same for everyone, with today\'s modifiers.',
+  'Un tentativo valido al giorno, classifica e premi.': 'One ranked attempt a day, leaderboard and prizes.',
+  'SFIDA': 'CHALLENGE',
+  'NOVITÀ DELLA VERSIONE': 'WHAT\'S NEW',
+  'V4.3 · STELLE E MAESTRIA': 'V4.3 · STARS AND MASTERY',
+  'dicembre 2026': 'December 2026',
+  'STELLE E MAESTRIA': 'STARS AND MASTERY',
+  'Il livello di un\'abilità ora è STELLE + MAESTRIA (massimo 10, come prima)': 'An ability\'s level is now STARS + MASTERY (10 at most, as before)',
+  'Stelle da 1 a 5: arrivano dai doppioni delle casse. Ogni stella chiede qualche copia in più della precedente': 'Stars go from 1 to 5: they come from duplicates found in crates. Each star needs a few more copies than the one before',
+  'Maestria da 0 a 5: si riempie usando l\'abilità nelle partite di GIOCA (almeno 1 minuto); quando la barra è piena la confermi con le monete (o con un gettone)': 'Mastery goes from 0 to 5: it fills up when you use the ability in PLAY runs (at least 1 minute); when the bar is full you confirm it with coins (or a token)',
+  'Anche le aure hanno 5 stelle: più stelle, scia più grande e brillante': 'Auras have 5 stars too: more stars, a bigger and brighter trail',
+  'Un doppione di qualcosa già a 5 stelle diventa gemme (abilità) o monete (aure)': 'A duplicate of something already at 5 stars becomes gems (abilities) or coins (auras)',
+  'Chi aveva abilità al massimo le ritrova con 5 stelle e maestria 4/5 (comuni e rare) o 3/5 (epiche e leggendarie)': 'Abilities that were maxed out now have 5 stars and mastery 4/5 (common and rare) or 3/5 (epic and legendary)',
+  'Chi inizia fa un volo di prova con la comandante Irina, poi apre la prima cassa e monta la prima abilità. Lo rivedi quando vuoi dalle impostazioni': 'New pilots take a training flight with Commander Irina, then open their first crate and equip their first ability. You can replay it any time from the settings',
+  'Nell\'HANGAR salvi fino a 3 set con aura e abilità Q/E/R e li cambi con un tocco': 'In the HANGAR you can save up to 3 sets with an aura and Q/E/R abilities and swap them with one tap',
+  'TELEFONO': 'PHONE',
+  'Abilità e Overdrive più grandi e facili da toccare, anche mentre l\'altro dito guida la nave': 'Bigger abilities and Overdrive, easier to tap even while your other finger steers the ship',
+  'Niente più lettere della tastiera sui tasti': 'No more keyboard letters on the buttons',
+  'Tasto PAUSA a schermo, con RIPRENDI e ARRENDITI': 'On-screen PAUSE button, with RESUME and GIVE UP',
+  'Tasto indietro: in partita mette in pausa, nelle altre schermate torna alla BASE, dalla BASE chiede se uscire': 'Back button: it pauses a run, returns to BASE from the other screens, and asks before leaving from BASE',
+  'DALLA V4.2 · TUTTI CONTRO UNO': 'FROM V4.2 · ALL AGAINST ONE',
+  'RAID LUNARE · IL BOSS DELLA SETTIMANA': 'LUNAR RAID · THE BOSS OF THE WEEK',
+  'Ogni settimana un boss gigante che tutti i piloti combattono insieme: i danni di ognuno riempiono un\'unica barra': 'Every week a giant boss that all pilots fight together: everyone\'s damage goes into one shared bar',
+  '3 tentativi al giorno da 2 minuti, con le tue abilità e la tua aura. Ogni volta che la sua barra si svuota torna più forte': '3 two-minute attempts a day, with your abilities and your aura. Each time its bar empties it comes back stronger',
+  'La vita del boss cresce con i piloti attivi': 'The boss\'s health grows with the number of active pilots',
+  'Se cade entro domenica: badge RAID a chi l\'ha colpito, TOP 10 RAID ai primi dieci, MVP RAID al primo': 'If it falls by Sunday: RAID badge for everyone who hit it, TOP 10 RAID for the first ten, MVP RAID for the first',
+  'BATTI IL MIO RECORD': 'BEAT MY RECORD',
+  'Dopo una partita o la sfida del giorno: CONDIVIDI E SFIDA crea una card con il tuo punteggio e un link': 'After a run or the daily challenge: SHARE AND CHALLENGE makes a card with your score and a link',
+  'Chi apre il link vede chi lo sfida e gioca subito: partita classica, oppure la stessa sfida del giorno con le stesse ondate': 'Whoever opens the link sees who is challenging them and plays right away: a classic run, or the same daily challenge with the same waves',
+  'Ogni sfida ha la sua classifica di chi ci ha provato': 'Every challenge has its own leaderboard of who tried it',
+  'Si può giocare senza registrarsi, come ospite': 'You can play without signing up, as a guest',
+  'SALVA I PROGRESSI quando vuoi: scegli nickname e password e tieni tutto quello che hai guadagnato': 'SAVE PROGRESS whenever you like: choose a nickname and password and keep everything you earned',
+  'Gli ospiti non compaiono in classifica e la loro sfida del giorno è solo allenamento': 'Guests don\'t appear on the leaderboard and their daily challenge is practice only',
+  'PICCOLI MIGLIORAMENTI': 'SMALL IMPROVEMENTS',
+  'RISCATTA TUTTO anche nel pass, con un pulsante nuovo (lo stesso delle missioni)': 'CLAIM ALL in the pass too, with a new button (the same one as the missions)',
+  'Da PC: menu laterale più leggibile e nuovo pulsante ESCI DAL GIOCO': 'On PC: easier-to-read side menu and a new QUIT GAME button',
+  'SCHEDA PILOTA nel profilo: scegli titolo, cornice e stemma. Alcuni si sbloccano giocando e si vedono anche in classifica': 'PILOT CARD in your profile: choose a title, frame and emblem. Some unlock by playing, and they also show on the leaderboard',
+  'Due nuovi settori, FORESTA DI SPORE e NEBBIA D\'ARGENTO, e niente più sfondi rossi: i proiettili nemici si vedono sempre': 'Two new sectors, SPORE FOREST and SILVER MIST, and no more red backgrounds: you can always see the enemy bullets',
+  'Il gioco si carica più in fretta e, se cade la connessione, non ti fa più uscire dall\'account': 'The game loads faster and, if the connection drops, it no longer signs you out',
+  'MODALITÀ OFFLINE: senza rete puoi comunque fare una partita classica (non viene salvata)': 'OFFLINE MODE: with no network you can still play a classic run (it isn\'t saved)',
+  'NUOVA GRAFICA · FAUNA SELENITA': 'NEW GRAPHICS · SELENITE FAUNA',
+  'Nemici e boss ridisegnati in pixel art: creature lunari di cristallo corrotte dalla Voce': 'Enemies and bosses redrawn in pixel art: lunar crystal creatures corrupted by the Voice',
+  'Cielo lunare in pixel con lune e cristalli alla deriva, in partita e nei menu': 'Pixel lunar sky with drifting moons and crystals, in runs and in the menus',
+  'HUD nuovo: barre a cristalli, vite a fasi lunari, cornici pixel': 'New HUD: crystal bars, moon-phase lives, pixel frames',
+  'Un set di icone tutto nostro al posto delle emoji, in ogni schermata': 'Our very own icon set instead of emoji, on every screen',
+  'Menu nuovo: barra in basso con BASE, SHOP, HANGAR, CLASSIFICA e PASS (su PC è una colonna a sinistra). GIOCA parte subito, campagna e sfida del giorno hanno il loro riquadro': 'New menu: a bottom bar with BASE, SHOP, HANGAR, LEADERBOARD and PASS (on PC it\'s a column on the left). PLAY starts right away, campaign and daily challenge have their own tiles',
+  'Lo SHOP serve solo per comprare (geodi e fionda); nell\'HANGAR trovi tutto quello che possiedi, gli slot Q/E/R e l\'aura equipaggiata': 'The SHOP is only for buying (geodes and slingshot); the HANGAR holds everything you own, the Q/E/R slots and your equipped aura',
+  'Classifica con il podio dei primi 3 e le loro navi, la tua posizione sempre in vista e la classifica della sfida del giorno': 'Leaderboard with a podium for the top 3 and their ships, your position always in view, and the daily challenge board',
+  'Le casse sono geodi: tieni premuto per caricarle, trascina in su per spaccarle': 'Crates are geodes: hold to charge them, swipe up to crack them',
+  'La ruota diventa la FIONDA LUNARE: tira il meteorite, orbita intorno alla luna e cade nel cratere premio': 'The wheel becomes the LUNAR SLINGSHOT: pull back the meteorite, it orbits the moon and lands in a prize crater',
+  'UN NUOVO INIZIO': 'A NEW BEGINNING',
+  'Il gioco cambia nome: LUNABIT – Lunar Mission': 'The game changes its name: LUNABIT – Lunar Mission',
+  'Si riparte da zero: monete, gemme, abilità, aure e classifiche sono state azzerate. Il tuo account resta': 'Everyone starts from zero: coins, gems, abilities, auras and leaderboards have been reset. Your account stays',
+  'Chi giocava già riceve il badge PIONIERE e un pacchetto dedicato': 'Existing players receive the PIONEER badge and a dedicated pack',
+  'Pacchetto di benvenuto per tutti i piloti fino al 31 gennaio': 'Welcome pack for every pilot until January 31',
+  'CAMPAGNA · CAPITOLO 1 "IL CONFINE"': 'CAMPAIGN · CHAPTER 1 "THE BORDER"',
+  'Una storia nella Base Lunare Selene: la Comandante Irina Sol, il meccanico Bullone, la cacciatrice di taglie Kira Nyx e una misteriosa Voce': 'A story set in Selene Lunar Base: Commander Irina Sol, the mechanic Bullone, the bounty hunter Kira Nyx and a mysterious Voice',
+  '8 livelli con obiettivi diversi: abbatti il boss, recupera i pezzi, resisti, fai strage': '8 levels with different objectives: take down the boss, recover the parts, hold out, wipe them all out',
+  'Fino a 3 stelle per livello, premi alla prima vittoria e alle 3 stelle; nel finale un\'aura esclusiva': 'Up to 3 stars per level, rewards for the first win and for 3 stars; an exclusive aura in the finale',
+  'Sostituisce il Boss Rush: le sue 5 aure ora si ottengono con la campagna': 'It replaces Boss Rush: its 5 auras are now campaign rewards',
+  'Dal 28 dicembre il Capitolo 2 "MEZZANOTTE": il prototipo di Bullone, livelli a tempo, navi da scortare e l\'Orologio di Mezzanotte': 'From December 28, Chapter 2 "MIDNIGHT": Bullone\'s prototype, timed levels, ships to escort and the Midnight Clock',
+  'INCARICHI': 'JOBS',
+  'Bullone e Kira ti affidano catene di incarichi da giocare in modalità classica': 'Bullone and Kira give you chains of jobs to play in classic mode',
+  'Pezzi di nave da recuperare (li lasciano i boss e, a volte, i nemici élite), boss da abbattere, wave da raggiungere': 'Ship parts to recover (dropped by bosses and sometimes by elite enemies), bosses to beat, waves to reach',
+  'L\'ultimo incarico di ogni catena sblocca un\'abilità leggendaria': 'The last job of each chain unlocks a legendary ability',
+  'WELCOME 2027 · FINO AL 31 GENNAIO': 'WELCOME 2027 · UNTIL JANUARY 31',
+  'Space Pass da 30 tier: la parte 2 si sblocca il 28 dicembre': '30-tier Space Pass: part 2 unlocks on December 28',
+  'Calendario dell\'avvento fino al 1° gennaio, recuperabile per 3 giorni': 'Advent calendar until January 1, with 3 days to catch up on missed boxes',
+  'Streak invernale da 14 giorni con una vita di scorta e il badge OG 26': '14-day winter streak with one spare life and the OG 26 badge',
+  '70 missioni, abilità e aure invernali, regalo di Capodanno': '70 missions, winter abilities and auras, New Year gift',
+  'ABILITÀ RIVISTE': 'REWORKED ABILITIES',
+  'Le leggendarie e Black Hole non escono più da casse e fionda: si guadagnano con la campagna e gli incarichi': 'Legendaries and Black Hole no longer drop from crates and the slingshot: you earn them through the campaign and the jobs',
+  'Nuove: Missile Salvo (6 missili a ricerca) e Tractor Beam (attira nuclei, medaglie e pezzi)': 'New: Missile Salvo (6 homing missiles) and Tractor Beam (pulls in cores, medals and parts)',
+  'Tolte perché doppioni o poco utili: Ricochet, Turret, Gravity Well, Freeze e Singularity': 'Removed as duplicates or not useful enough: Ricochet, Turret, Gravity Well, Freeze and Singularity',
+  'EMP ora scatena un\'onda d\'urto; Chain Lightning e Vortex Blade più forti': 'EMP now releases a shockwave; Chain Lightning and Vortex Blade are stronger',
+  'Le abilità delle vecchie stagioni non ci sono più': 'Abilities from past seasons are gone',
+  'GIOCO E INTERFACCIA': 'GAME AND INTERFACE',
+  'Boss più duri con le wave, fase FURIA e scorte dalla wave 10': 'Bosses get tougher with the waves, with a FURY phase and escorts from wave 10',
+  'SFIDA DEL GIORNO: ogni giorno 12 wave uguali per tutti, due modificatori e un armamento fisso. Il primo tentativo vale per la classifica del giorno; premi per chi partecipa e per i primi 10': 'DAILY CHALLENGE: every day 12 waves, the same for everyone, with two modifiers and a fixed loadout. The first attempt counts for the day\'s leaderboard; prizes for taking part and for the top 10',
+  '4 nemici nuovi: il Fantasma che si teletrasporta (dalla wave 9), il Custode protetto da sfere orbitanti (10), i Piloni con la barriera laser a impulsi (14) e la Portaerei che lancia droni (17)': '4 new enemies: the Phantom that teleports (from wave 9), the Warden protected by orbiting spheres (10), the Pylons with their pulsing laser gate (14) and the Carrier that launches drones (17)',
+  'Fino a 60 fps e qualità che si adatta da sola: meno calore sui telefoni': 'Up to 60 fps and quality that adapts by itself: phones stay cooler',
+  'Tutto in italiano e in stile arcade, anche i messaggi': 'Everything in one arcade style, messages included',
+  'Audio nuovo: effetti più ricchi e musica per menu, partita e boss (si spegne in Impostazioni': 'New audio: richer effects and music for menu, runs and bosses (turn it off in Settings',
+  'MUSICA)': 'MUSIC)',
+  'Su PC il gioco va a schermo intero e usa tutto il monitor: punteggio, abilità e comandi nei pannelli ai lati (si disattiva in Impostazioni; tieni premuto ESC per uscire)': 'On PC the game goes full screen and uses the whole monitor: score, abilities and controls in the side panels (can be turned off in Settings; hold ESC to leave)',
+  'Installa il gioco sul telefono come un\'app: icona sulla schermata Home e gioco a tutto schermo (Impostazioni': 'Install the game on your phone like an app: an icon on the Home screen and full-screen play (Settings',
+  'INSTALLA L\'APP)': 'INSTALL THE APP)',
+  'Proiettili più leggibili: i tuoi sono verdi e allungati, quelli nemici rossi e tondi con il bordo scuro': 'Clearer bullets: yours are green and long, enemy ones red and round with a dark edge',
+  'I 5 boss cosmici ridisegnati con luci e metallo come gli altri': 'The 5 cosmic bosses redrawn with light and metal like the others',
+  'CHIUDI': 'CLOSE',
+  'CODICE DI RECUPERO': 'RECOVERY CODE',
+  'Se dimentichi la password, questo codice è': 'If you forget your password, this code is',
+  'l\'unico modo': 'the only way',
+  'per rientrare.': 'to get back in.',
+  'Viene mostrato': 'It is shown',
+  'una volta sola': 'only once',
+  ': salvalo adesso.': ': save it now.',
+  'COPIA': 'COPY',
+  'L\'ho salvato in un posto sicuro': 'I saved it in a safe place',
+  'CONTINUA': 'CONTINUE',
+  'NUOVA STAGIONE': 'NEW SEASON',
+  'APRI IL PASS': 'OPEN THE PASS',
+  'PIÙ TARDI': 'LATER',
+  'ARRENDITI': 'GIVE UP',
+  'RIPRENDI': 'RESUME',
+  'SCHERMO INTERO': 'FULL SCREEN',
+  'ONDATA': 'WAVE',
+  'MOLTIPLICATORE': 'MULTIPLIER',
+  'MEDAGLIA': 'MEDAL',
+  'TEMPO': 'TIME',
+  'ABBATTUTI': 'KILLS',
+  'SALTA': 'SKIP',
+  'CONDIVIDI E SFIDA': 'SHARE AND CHALLENGE',
+  'SCAFO': 'HULL',
+  'VITE': 'LIVES',
+  'ARMA': 'WEAPON',
+  'ABILITÀ': 'ABILITIES',
+  'EFFETTI': 'EFFECTS',
+  'POTENZIAMENTI': 'UPGRADES',
+  'WASD/FRECCE muovi · SHIFT preciso': 'WASD/ARROWS move · SHIFT precise',
+  'Q E R abilità · F bonus': 'Q E R abilities · F bonus',
+  'SPAZIO overdrive · ESC pausa': 'SPACE overdrive · ESC pause',
+  '‹ INDIETRO': '‹ BACK',
+  'CAPITOLO 1': 'CHAPTER 1',
+  'Bullone e Kira ti affidano incarichi da completare nella modalità classica. Gli ultimi di ogni catena sbloccano abilità leggendarie.': 'Bullone and Kira give you jobs to complete in classic mode. The last job of each chain unlocks a legendary ability.',
+  'SEI OFFLINE': 'YOU ARE OFFLINE',
+  'Il gioco non riesce a raggiungere il server. Puoi comunque fare una partita classica: il punteggio non va in classifica e non guadagni monete.': 'The game can\'t reach the server. You can still play a classic run: the score doesn\'t count for the leaderboard and you earn no coins.',
+  'GIOCA OFFLINE': 'PLAY OFFLINE',
+  'RIPROVA': 'TRY AGAIN',
+  'Quando torna la connessione il gioco si ricollega da solo.': 'The game reconnects by itself when the connection is back.',
+  'RAID LUNARE': 'LUNAR RAID',
+  'AURE': 'AURAS',
+  'TUTTE': 'ALL',
+  'COMUNI': 'COMMON',
+  'EPICHE': 'EPIC',
+  'LEGGENDARIE': 'LEGENDARY',
+  'GEODI ABILITÀ': 'ABILITY GEODES',
+  'GEODI AURA': 'AURA GEODES',
+  'CASSA MYSTERY': 'MYSTERY CRATE',
+  'APRI CASSA': 'OPEN CRATE',
+  'COMUNE: 50%': 'COMMON: 50%',
+  'RARA: 30%': 'RARE: 30%',
+  'EPICA: 20%': 'EPIC: 20%',
+  'LEGGENDARIE: SOLO CAMPAGNA E INCARICHI': 'LEGENDARY: CAMPAIGN AND JOBS ONLY',
+  'CASSA STELLAR': 'STELLAR CRATE',
+  'APRI CASSA AURA': 'OPEN AURA CRATE',
+  'FIONDA LUNARE': 'LUNAR SLINGSHOT',
+  'LANCIA': 'LAUNCH',
+  'CLASSIFICA': 'LEADERBOARD',
+  'SEMPRE': 'ALL TIME',
+  'SETTIMANA': 'WEEK',
+  'OGGI': 'TODAY',
+  'ESCI DAL GIOCO': 'QUIT GAME',
+  'A PRESTO, PILOTA!': 'SEE YOU SOON, PILOT!',
+  'Il gioco è fermo e i tuoi progressi sono salvati. Ora puoi chiudere questa finestra.': 'The game has stopped and your progress is saved. You can close this window now.',
+  'TORNA A GIOCARE': 'BACK TO THE GAME',
+  'SCEGLI LO SLOT': 'CHOOSE A SLOT',
+  'IMPOSTAZIONI': 'SETTINGS',
+  'AUDIO ACCESO': 'AUDIO ON',
+  'MUSICA ACCESA': 'MUSIC ON',
+  'GIOCO': 'GAME',
+  'Scossa dello schermo': 'Screen shake',
+  'Effetti ridotti (dispositivi lenti)': 'Reduced effects (slow devices)',
+  'Mostra sempre il punto d\'impatto': 'Always show the hit point',
+  'Schermo intero quando inizi una partita (PC)': 'Full screen when a run starts (PC)',
+  'Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.': 'Keyboard: WASD/arrows · SHIFT precise · Q E R abilities · F bonus ability · SPACE overdrive · ESC pause.',
+  'Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.': 'Controller: stick/d-pad · X Y B abilities · LB bonus · A overdrive · RB precise · START pause.',
+  'RIVEDI IL TUTORIAL': 'REPLAY THE TUTORIAL',
+  'INSTALLA L\'APP': 'INSTALL THE APP',
+  'ESCI DA TUTTI I DISPOSITIVI': 'SIGN OUT OF ALL DEVICES',
+  'SCARICA I MIEI DATI': 'DOWNLOAD MY DATA',
+  'Tira indietro il meteorite e lascialo: orbita intorno alla luna e cade in uno degli 8 crateri premio.': 'Pull back the meteorite and let go: it orbits the moon and lands in one of the 8 prize craters.',
+  'LANCIA ORA': 'LAUNCH NOW',
+  'AVANTI': 'NEXT',
+  'EQUIPAGGIA': 'EQUIP',
+  'CALENDARIO DELL\'AVVENTO': 'ADVENT CALENDAR',
+  'OBIETTIVO': 'OBJECTIVE',
+  'STELLE': 'STARS',
+  'RICOMPENSE': 'REWARDS',
+  'INIZIA MISSIONE': 'START MISSION',
+  'TOCCA PER CONTINUARE': 'TAP TO CONTINUE',
+  'MISSIONE COMPIUTA': 'MISSION ACCOMPLISHED',
+  'SFIDA COMPLETATA': 'CHALLENGE COMPLETE',
+  'ALLENATI ANCORA': 'PRACTISE AGAIN',
+  'CONDIVIDI': 'SHARE',
+  'TEMPO SCADUTO': 'TIME\'S UP',
+  'COPIA LINK': 'COPY LINK',
+  'SALVA IMMAGINE': 'SAVE IMAGE',
+  'INCARICO COMPLETATO': 'JOB COMPLETE',
+  'CAPITOLO COMPLETATO': 'CHAPTER COMPLETE',
+  'REGALO DI CAPODANNO': 'NEW YEAR GIFT',
+  'Un regalo per tutti i piloti, solo il 31 dicembre e il 1° gennaio.': 'A gift for every pilot, only on December 31 and January 1.',
+  'APRI IL REGALO': 'OPEN THE GIFT',
+  'STREAK GIORNALIERA': 'DAILY STREAK',
+  'GIORNO': 'DAY',
+  'RISCUOTI': 'CLAIM',
+  // public/js/abilities.js
+  'Invulnerabilità per 3s (+0.25s/livello)': 'Invulnerable for 3s (+0.25s/level)',
+  'Velocità x1.6 e fuoco +30% per 4s (+0.3s/liv), con 0.6s di schivata invulnerabile': 'Speed x1.6 and fire rate +30% for 4s (+0.3s/lv), with a 0.6s invulnerable dash',
+  '+2 livelli all\'arma per 5s (+0.4s/livello)': '+2 weapon levels for 5s (+0.4s/level)',
+  'Esplosione attorno alla nave: 70 danni (+14/liv), raggio 110 (+8/liv)': 'Blast around the ship: 70 damage (+14/lv), radius 110 (+8/lv)',
+  'Cadenza di fuoco doppia per 4s (+0.4s/livello)': 'Double fire rate for 4s (+0.4s/level)',
+  'Cura 20 HP (+4/liv), poi +3 HP/s per 5s e 1s di scudo': 'Heals 20 HP (+4/lv), then +3 HP/s for 5s and a 1s shield',
+  'Aggiunge 4 colpi a ventaglio larghi per 4s (+0.4s/livello)': 'Adds 4 wide fan shots for 4s (+0.4s/level)',
+  'I colpi inseguono i nemici e fanno +20% danni per 5s (+0.5s/livello)': 'Your shots chase enemies and deal +20% damage for 5s (+0.5s/level)',
+  '6 missili a ricerca (+1 ogni 3 liv) partono dalle ali: 45 danni (+9/liv) ciascuno': '6 homing missiles (+1 every 3 lv) launch from the wings: 45 damage (+9/lv) each',
+  'Attira a sé nuclei P, medaglie e pezzi da tutto lo schermo per 7s (+0.5s/liv)': 'Pulls in P cores, medals and parts from the whole screen for 7s (+0.5s/lv)',
+  'Raggio continuo per 3s (+0.3s/liv) che trapassa tutto davanti alla nave': 'Continuous beam for 3s (+0.3s/lv) that pierces everything ahead of the ship',
+  'Per 5s (+0.5s/liv) i proiettili nemici vicini vengono rimandati indietro contro i nemici': 'For 5s (+0.5s/lv) nearby enemy bullets are sent back at the enemies',
+  'Una nave gemella spara con te per 6s (+0.5s/livello)': 'A twin ship fires with you for 6s (+0.5s/level)',
+  'Nemici e proiettili nemici al 50% per 4s (+0.4s/livello)': 'Enemies and enemy bullets at 50% speed for 4s (+0.4s/level)',
+  'I colpi trapassano i nemici e fanno +15% danni per 6s (+0.5s/livello)': 'Your shots pierce enemies and deal +15% damage for 6s (+0.5s/level)',
+  'Danni x2 per 4s (+0.4s/livello)': 'Damage x2 for 4s (+0.4s/level)',
+  'Drone orbitante che mira al nemico più vicino per 10s (+1s/liv), 14 danni (+3/liv)': 'Orbiting drone that targets the nearest enemy for 10s (+1s/lv), 14 damage (+3/lv)',
+  'Campagna · Capitolo 1, missione 4': 'Campaign · Chapter 1, mission 4',
+  'Buco nero che risucchia e logora i nemici per 3s (+0.3s/liv); al boss il 30%': 'A black hole that pulls in and grinds down enemies for 3s (+0.3s/lv); 30% on bosses',
+  'Onda d\'urto: 80 danni (+15/liv) a tutti i nemici, cancella i proiettili e li stordisce per 2.5s (+0.25s/liv); gli storditi subiscono +50% danni': 'Shockwave: 80 damage (+15/lv) to all enemies, clears bullets and stuns them for 2.5s (+0.25s/lv); stunned enemies take +50% damage',
+  'Pioggia di missili sui nemici per 4s (+0.4s/liv), 30 danni (+6/liv) ciascuno': 'Missiles rain on the enemies for 4s (+0.4s/lv), 30 damage (+6/lv) each',
+  'Fulmine che salta tra 8 nemici (+1 ogni 2 liv): 190 danni (+30/liv), istantaneo': 'Lightning that jumps between 8 enemies (+1 every 2 lv): 190 damage (+30/lv), instant',
+  'Lame rotanti attorno alla nave per 6s (+0.5s/liv): tagliano nemici e proiettili': 'Blades spin around the ship for 6s (+0.5s/lv): they cut through enemies and bullets',
+  'Palla di Neve Cosmica': 'Cosmic Snowball',
+  'Una palla di neve che cresce rotolando: 160 danni (+25/liv), rallenta i nemici colpiti per 1.5s (+0.1s/liv) e spegne i proiettili': 'A snowball that grows as it rolls: 160 damage (+25/lv), slows the enemies it hits for 1.5s (+0.1s/lv) and puts out bullets',
+  'Ghirlanda Orbitale': 'Orbital Garland',
+  'CALENDARIO 25 DIC': 'CALENDAR DEC 25',
+  'casella del 25 dicembre del calendario': 'the December 25 calendar box',
+  '8 luci girano attorno alla nave per 7s (+0.4s/liv): 30 danni (+6/liv) a contatto e bloccano i proiettili': '8 lights circle the ship for 7s (+0.4s/lv): 30 damage (+6/lv) on contact, and they block bullets',
+  'Fuochi di Mezzanotte': 'Midnight Fireworks',
+  '7 razzi (+1 ogni 2 liv) esplodono sui nemici: 120 danni (+20/liv) ad area per ogni scoppio': '7 rockets (+1 every 2 lv) burst on the enemies: 120 area damage (+20/lv) per blast',
+  'Brindisi Stellare': 'Stellar Toast',
+  'Cin cin! Cancella i proiettili nemici, poi per 6s (+0.3s/liv) bollicine dorate inseguono i nemici (26 danni +5/liv) e ripari 3 HP/s': 'Cheers! Clears enemy bullets, then for 6s (+0.3s/lv) golden bubbles chase the enemies (26 damage +5/lv) and you repair 3 HP/s',
+  'Campagna · finale del Capitolo 2': 'Campaign · Chapter 2 finale',
+  'Invulnerabile e danni x3 per 3s (+0.3s/livello)': 'Invulnerable and damage x3 for 3s (+0.3s/level)',
+  'Campagna · Capitolo 2, missione 4': 'Campaign · Chapter 2, mission 4',
+  'Cancella i proiettili e infligge 400 danni (+60/liv) a tutti i nemici; al boss il 6% (+0.5%/liv) degli HP': 'Clears bullets and deals 400 damage (+60/lv) to all enemies; 6% of HP (+0.5%/lv) on bosses',
+  'Campagna · finale del Capitolo 1': 'Campaign · Chapter 1 finale',
+  'Riavvolge i nemici in cima infliggendo 150 danni (+30/liv), cancella i proiettili e li rallenta al 50% per 6s (+0.4s/liv)': 'Rewinds enemies to the top for 150 damage (+30/lv), clears bullets and slows enemies to 50% for 6s (+0.4s/lv)',
+  'Incarichi di Bullone · ultimo incarico': 'Bullone\'s jobs · last job',
+  'Arma una rinascita: alla prossima morte torni con 50 HP (+5/liv)': 'Arms a rebirth: next time you die you come back with 50 HP (+5/lv)',
+  'Incarichi di Kira · ultimo incarico': 'Kira\'s jobs · last job',
+  'Fulmini casuali per 6s (+0.5s/liv), 70 danni (+14/liv) ciascuno': 'Random lightning for 6s (+0.5s/lv), 70 damage (+14/lv) each',
+  // public/js/arcade_menu.js
+  'NESSUN RECORD': 'NO RECORDS',
+  // public/js/auth.js
+  'SALVA': 'SAVE',
+  'COPIATO': 'COPIED',
+  'COPIA NON RIUSCITA': 'COPY FAILED',
+  'COMPILA TUTTI I CAMPI': 'FILL IN ALL FIELDS',
+  'PASSWORD: MINIMO 8 CARATTERI': 'PASSWORD: AT LEAST 8 CHARACTERS',
+  'RECUPERO FALLITO': 'RECOVERY FAILED',
+  'Eliminare l\'account ospite e tutti i progressi? Non si può annullare.': 'Delete the guest account and all its progress? This cannot be undone.',
+  'ELIMINA': 'DELETE',
+  'Eliminazione non riuscita. Riprova.': 'Deletion failed. Try again.',
+  'ELIMINAZIONE…': 'DELETING…',
+  'Accesso non riuscito': 'Sign-in failed',
+  'NICKNAME TROPPO CORTO': 'NICKNAME TOO SHORT',
+  'SPUNTA LA CASELLA SU ETÀ E TERMINI': 'TICK THE AGE AND TERMS BOX',
+  'PROGRESSI SALVATI': 'PROGRESS SAVED',
+  'Ora sei {0}: entri con nickname e password da qualsiasi dispositivo e compari in classifica.': 'You are now {0!}: sign in with your nickname and password from any device and appear on the leaderboard.',
+  'Registrazione non riuscita': 'Sign-up failed',
+  'Le due password nuove non coincidono.': 'The two new passwords don\'t match.',
+  'Dopo il cambio verrai disconnesso da tutti gli altri dispositivi.': 'After the change you will be signed out of all your other devices.',
+  'Cambio non riuscito. Riprova.': 'Change failed. Try again.',
+  'Password cambiata. Gli altri dispositivi sono stati disconnessi.': 'Password changed. Your other devices have been signed out.',
+  'Vuoi uscire da tutti gli altri dispositivi? Qui resterai connesso.': 'Sign out of all your other devices? You will stay signed in here.',
+  'ESCI OVUNQUE': 'SIGN OUT EVERYWHERE',
+  'Fatto: tutti gli altri dispositivi sono stati disconnessi.': 'Done: all your other devices have been signed out.',
+  'Operazione non riuscita. Riprova.': 'Something didn\'t work. Try again.',
+  'IL TUO NICKNAME È CAMBIATO': 'YOUR NICKNAME HAS CHANGED',
+  'Ora ti chiami {0}.': 'You are now called {0!}.',
+  'Usa questo nome per accedere, la password è la stessa.': 'Use this name to sign in, the password is the same.',
+  'Non è stato possibile salvare. Riprova.': 'Could not save. Try again.',
+  // public/js/backnav.js
+  'Vuoi uscire dal gioco?': 'Do you want to leave the game?',
+  'ESCI': 'LEAVE',
+  // public/js/boosters.js
+  'ARMA POTENZIATA': 'WEAPON BOOSTED',
+  'COLPI A RICERCA': 'HOMING SHOTS',
+  'COLPI PERFORANTI': 'PIERCING SHOTS',
+  'SCUDO': 'SHIELD',
+  'RIPARAZIONE +25': 'REPAIR +25',
+  'PUNTI x2': 'POINTS x2',
+  'CALAMITA': 'MAGNET',
+  'ABILITÀ PRONTE': 'ABILITIES READY',
+  // public/js/bosses.js
+  'REGINA DELL\'ALVEARE': 'HIVE QUEEN',
+  'GEMELLI SIDERALI': 'SIDEREAL TWINS',
+  'LEVIATANO': 'LEVIATHAN',
+  'NUCLEO SPECCHIO': 'MIRROR CORE',
+  'STELLA NERA': 'BLACK STAR',
+  'CORAZZATA D\'ASSEDIO': 'SIEGE DREADNOUGHT',
+  'OROLOGIO DI MEZZANOTTE': 'MIDNIGHT CLOCK',
+  // public/js/campaign.js
+  'SCORTA': 'ESCORT',
+  '{0} DISTRUTTA': '{0} DESTROYED',
+  'ONDATA {0}': 'WAVE {0}',
+  'FASE {0}/{1}': 'PHASE {0}/{1}',
+  'PEZZO {0}/{1}': 'PART {0}/{1}',
+  'MEZZANOTTE: TEMPO SCADUTO': 'MIDNIGHT: TIME\'S UP',
+  'PEZZI {0}/{1}': 'PARTS {0}/{1}',
+  'ABBATTUTI {0}/{1}': 'KILLS {0}/{1}',
+  'RESISTI {0}:{1}': 'HOLD OUT {0}:{1}',
+  'MEZZANOTTE TRA {0}:{1}': 'MIDNIGHT IN {0}:{1}',
+  'PROTEGGI {0}': 'PROTECT {0}',
+  'LA SCORTA': 'THE ESCORT',
+  'ABBATTI IL BOSS': 'DEFEAT THE BOSS',
+  'RAGGIUNGI IL BOSS': 'REACH THE BOSS',
+  'SUPERA TUTTE LE FASI': 'CLEAR ALL PHASES',
+  'MISSIONE FALLITA': 'MISSION FAILED',
+  'MISSIONE NON SALVATA': 'MISSION NOT SAVED',
+  'Supera tutte le fasi della missione.': 'Clear every phase of the mission.',
+  'Supera la scorta e abbatti il boss.': 'Get past the escort and defeat the boss.',
+  'Abbatti {0} nemici.': 'Destroy {0} enemies.',
+  'Recupera {0} pezzi di navicella dai nemici segnati in azzurro.': 'Recover {0} ship parts from the enemies marked in light blue.',
+  'Resisti per {0}.': 'Hold out for {0}.',
+  'Raggiungi e abbatti il boss entro {0}. A mezzanotte la missione fallisce.': 'Reach and defeat the boss within {0}. At midnight the mission fails.',
+  'Supera tutte le fasi entro {0}. A mezzanotte la missione fallisce.': 'Clear every phase within {0}. At midnight the mission fails.',
+  'Proteggi {0} fino alla fine: i proiettili nemici la colpiscono, fai da scudo. Se viene distrutta, la missione fallisce.': 'Protect {0} to the end: enemy bullets hurt it, so be its shield. If it is destroyed, the mission fails.',
+  'la scorta': 'the escort',
+  '{0} Piloti il prototipo MP-01 di Bullone (arma potenziata).': '{0} You fly Bullone\'s MP-01 prototype (boosted weapon).',
+  'Il Confine regge. Ma la Voce ha promesso di tornare a mezzanotte...': 'The Border holds. But the Voice has promised to return at midnight...',
+  'Il Capitolo 2 · MEZZANOTTE ti aspetta.': 'Chapter 2 · MIDNIGHT is waiting for you.',
+  'Il prossimo capitolo arriva il {0}.': 'The next chapter arrives on {0}.',
+  '28 dicembre': 'December 28',
+  'L\'Orologio si è fermato e il Vortice si richiude.': 'The Clock has stopped and the Vortex closes.',
+  'La Voce tace... per ora.': 'The Voice is silent... for now.',
+  'Campagna non disponibile': 'Campaign not available',
+  'Pezzi raccolti': 'Parts collected',
+  'Nemici abbattuti': 'Enemies destroyed',
+  'Ondata raggiunta in una partita': 'Wave reached in one run',
+  'Boss sconfitti in FURIA': 'Bosses beaten in FURY',
+  '{0} abbattuto': '{0} defeated',
+  'Si sblocca completando la missione {0} ·': 'Unlocks by completing mission {0} ·',
+  'TUTTI GLI INCARICHI COMPLETATI': 'ALL JOBS COMPLETE',
+  'INCARICO {0}/{1}': 'JOB {0}/{1}',
+  'Errore': 'Error',
+  'CAPITOLO {0} · {1}': 'CHAPTER {0} · {1}',
+  'IN ARRIVO IL {0}': 'COMING {0}',
+  'COMPLETA IL CAPITOLO {0} PER INIZIARE': 'COMPLETE CHAPTER {0} TO START',
+  'Completa la missione': 'Complete the mission',
+  'Senza perdere vite': 'Without losing a life',
+  'Senza perdere vite, entro {0}': 'Without losing a life, within {0}',
+  'PRIMA VITTORIA{0}': 'FIRST WIN{0}',
+  '3 STELLE{0}': '3 STARS{0}',
+  'VITE PERSE': 'LIVES LOST',
+  'PEZZI': 'PARTS',
+  'RIGIOCA': 'PLAY AGAIN',
+  'TORNA ALLA MAPPA': 'BACK TO THE MAP',
+  'CAPITOLO {0} COMPLETATO': 'CHAPTER {0} COMPLETE',
+  // public/js/daily.js
+  'SFIDA · WAVE {0}/{1}{2}': 'CHALLENGE · WAVE {0}/{1}{2}',
+  '· PROVA': '· PRACTICE',
+  'VITE RIMASTE +{0}': 'LIVES LEFT +{0}',
+  'SFIDA NON SALVATA': 'CHALLENGE NOT SAVED',
+  'Sfida non disponibile': 'Challenge not available',
+  'DA OSPITE LA SFIDA È SOLO ALLENAMENTO': 'AS A GUEST THE CHALLENGE IS PRACTICE ONLY',
+  'Salva i progressi per entrare in classifica': 'Save your progress to enter the leaderboard',
+  'IL TUO TENTATIVO DI OGGI È DISPONIBILE': 'TODAY\'S ATTEMPT IS AVAILABLE',
+  'Vale solo il primo: dopo puoi allenarti': 'Only the first one counts: after that you can practise',
+  'OGGI: {0} PUNTI · {1}° SU {2}': 'TODAY: {0} POINTS · #{1} OF {2}',
+  'TENTATIVO DI OGGI USATO (NON CONCLUSO)': 'TODAY\'S ATTEMPT USED (NOT FINISHED)',
+  'Nessun pilota ancora: il primo posto è libero.': 'No pilots yet: first place is up for grabs.',
+  'RITIRA PREMI': 'CLAIM PRIZES',
+  '{0}: {1}° SU {2}': '{0}: #{1} OF {2}',
+  '{0} · {1} WAVE': '{0} · {1} WAVES',
+  'MODIFICATORI DI OGGI': 'TODAY\'S MODIFIERS',
+  'ARMAMENTO (UGUALE PER TUTTI · LV {0})': 'LOADOUT (SAME FOR EVERYONE · LV {0})',
+  'CLASSIFICA DI OGGI': 'TODAY\'S LEADERBOARD',
+  'Partecipazione: {0}': 'Taking part: {0}',
+  'Premi di classifica da ritirare qui il giorno dopo (entro 7 giorni).': 'Leaderboard prizes can be claimed here the next day (within 7 days).',
+  'NUOVA SFIDA TRA': 'NEW CHALLENGE IN',
+  'ALLENATI': 'PRACTISE',
+  'GIOCA LA SFIDA': 'PLAY THE CHALLENGE',
+  'Premi non disponibili': 'Prizes not available',
+  'PREMI RITIRATI': 'PRIZES CLAIMED',
+  'Il primo tentativo è quello che conta per la classifica. Se esci a metà, il tentativo è perso. Pronto?': 'The first attempt is the one that counts for the leaderboard. If you leave halfway, it is lost. Ready?',
+  'PARTI': 'GO',
+  'PUNTEGGIO': 'SCORE',
+  'BONUS VITE': 'LIVES BONUS',
+  '{0}° SU {1} OGGI': '#{0} OF {1} TODAY',
+  'PROVA: NON VALE PER LA CLASSIFICA': 'PRACTICE: DOESN\'T COUNT FOR THE LEADERBOARD',
+  // public/js/delete-account.js
+  'Controlla i campi e digita ELIMINA per confermare.': 'Check the fields and type ELIMINA to confirm.',
+  'Eliminazione in corso…': 'Deleting…',
+  'Non è stato possibile completare la richiesta.': 'We couldn\'t complete the request.',
+  'Account eliminato. I dati di gioco collegati sono stati rimossi dal database.': 'Account deleted. The linked game data has been removed from the database.',
+  'Errore temporaneo. Riprova più tardi.': 'Temporary error. Try again later.',
+  'Elimina definitivamente l\'account': 'Permanently delete the account',
+  // public/js/entities.js
+  'PEZZO': 'PART',
+  // public/js/game.js
+  'SCEGLI UN UPGRADE': 'CHOOSE AN UPGRADE',
+  'Dura per tutta la partita · 1 2 3 / frecce + INVIO / tocca': 'Lasts for the whole run · 1 2 3 / arrows + ENTER / tap',
+  'Vuoi arrenderti? Punteggio e progressi verranno salvati.': 'Do you want to give up? Your score and progress will be saved.',
+  'CHAIN {0} PERSA': 'CHAIN {0} LOST',
+  'SETTORE {0}: {1}': 'SECTOR {0}: {1}',
+  'TEMPO +{0}': 'TIME +{0}',
+  'ARMA MAX!': 'WEAPON MAX!',
+  'ARMA LV {0}': 'WEAPON LV {0}',
+  'PEZZO +1 ({0})': 'PART +1 ({0})',
+  'SCIAME IN ARRIVO': 'SWARM INCOMING',
+  'SQUADRA ÉLITE': 'ELITE SQUAD',
+  'TEMPESTA DI METEORE': 'METEOR STORM',
+  'IMBOSCATA DAI LATI': 'AMBUSH FROM THE SIDES',
+  'NIDO DI CECCHINI': 'SNIPER NEST',
+  'CAMPO MINATO': 'MINEFIELD',
+  'PAUSA': 'PAUSE',
+  'trascina per muovere la nave': 'drag to move the ship',
+  'tocca le abilità in basso': 'tap the abilities at the bottom',
+  'tocca la barra per l\'overdrive': 'tap the bar for overdrive',
+  'RIPRENDI o tasto indietro per tornare': 'RESUME or the back button to continue',
+  'FRECCE / WASD muovi': 'ARROWS / WASD move',
+  'SHIFT precisione': 'SHIFT precision',
+  'SPAZIO overdrive': 'SPACE overdrive',
+  'ESC riprendi': 'ESC resume',
+  'BOSS IN ARRIVO': 'BOSS INCOMING',
+  'PERFETTO!': 'PERFECT!',
+  '+{0} MONETE': '+{0} COINS',
+  'NESSUN DANNO +{0}': 'NO DAMAGE +{0}',
+  '{0} TRA {1}s': '{0} IN {1}s',
+  'UCCISIONI': 'KILLS',
+  'MEDAGLIE': 'MEDALS',
+  'WAVE PERFETTE': 'PERFECT WAVES',
+  '+{0} GEMME': '+{0} GEMS',
+  'SFIDA VINTA · {0}° SU {1}': 'CHALLENGE WON · #{0} OF {1}',
+  'SFIDA: {0}° SU {1} · DA BATTERE {2}': 'CHALLENGE: #{0} OF {1} · TO BEAT {2}',
+  'INCARICHI AGGIORNATI · CAMPAGNA': 'JOBS UPDATED · CAMPAIGN',
+  'MAESTRIA PRONTA: {0}': 'MASTERY READY: {0}',
+  'NUOVO RECORD!': 'NEW RECORD!',
+  'TROFEO: {0}': 'TROPHY: {0}',
+  '+{0} ALTRI TROFEI (PROFILO)': '+{0} MORE TROPHIES (PROFILE)',
+  'TOCCA / PREMI UN TASTO': 'TAP / PRESS ANY KEY',
+  'OFFLINE: PARTITA NON SALVATA': 'OFFLINE: RUN NOT SAVED',
+  'PARTITA NON SALVATA': 'RUN NOT SAVED',
+  // public/js/hub.js
+  'CAP. {0} ·': 'CH. {0} ·',
+  '#{0} OGGI': '#{0} TODAY',
+  'GIOCATA': 'PLAYED',
+  'PRONTA': 'READY',
+  // public/js/hud.js
+  'OVERDRIVE PRONTO · TOCCA QUI': 'OVERDRIVE READY · TAP HERE',
+  'OVERDRIVE PRONTO · SPAZIO': 'OVERDRIVE READY · SPACE',
+  'VUOTO': 'EMPTY',
+  'PRONTO · SPAZIO': 'READY · SPACE',
+  'NESSUNO': 'NONE',
+  'DOPO OGNI BOSS': 'AFTER EACH BOSS',
+  // public/js/lunarfx.js
+  'TOCCA PER LA PROSSIMA': 'TAP FOR THE NEXT ONE',
+  'TIENI PREMUTO': 'HOLD',
+  'LA LUCE SALE: {0}': 'THE LIGHT RISES: {0}',
+  'NON MOLLARE': 'DON\'T LET GO',
+  'ORA TRASCINA IN SU': 'NOW SWIPE UP',
+  'TIRA INDIETRO E LASCIA': 'PULL BACK AND LET GO',
+  'IL METEORITE SCEGLIE IL CRATERE': 'THE METEORITE PICKS THE CRATER',
+  // public/js/main.js
+  'ESCI (TIENI ESC)': 'LEAVE (HOLD ESC)',
+  'Per installare il gioco su iPhone/iPad:': 'To install the game on iPhone/iPad:',
+  '1. Apri questa pagina con Safari': '1. Open this page in Safari',
+  '2. Tocca il pulsante Condividi (il quadrato con la freccia)': '2. Tap the Share button (the square with the arrow)',
+  '3. Scegli "Aggiungi alla schermata Home"': '3. Choose "Add to Home Screen"',
+  // public/js/offline.js
+  'Userai le abilità e l\'aura della tua ultima partita online.': 'You will use the abilities and aura from your last online run.',
+  'Giocherai con la nave base, senza abilità.': 'You will play with the basic ship, without abilities.',
+  // public/js/perks.js
+  'SCAFO RINFORZATO': 'REINFORCED HULL',
+  '+25 HP massimi e cura completa': '+25 max HP and a full repair',
+  'CANNONI POTENZIATI': 'BOOSTED CANNONS',
+  '+12% danni dell\'arma': '+12% weapon damage',
+  'RAFFREDDAMENTO': 'COOLING',
+  '+8% cadenza di fuoco': '+8% fire rate',
+  'MAGNETE': 'MAGNET',
+  'Raggio di raccolta +60%': 'Pickup radius +60%',
+  'CONDENSATORI': 'CAPACITORS',
+  'Ricarica abilità -10%': 'Ability cooldown -10%',
+  'REATTORE OD': 'OD REACTOR',
+  'Overdrive si carica il 25% più in fretta': 'Overdrive charges 25% faster',
+  'CATENA LUNGA': 'LONG CHAIN',
+  'La catena dura 0.5s in più': 'The chain lasts 0.5s longer',
+  'TESORIERE': 'TREASURER',
+  'Perdere una medaglia costa 1 livello invece di 3': 'Losing a medal costs 1 level instead of 3',
+  'NAVE DI SCORTA': 'ESCORT SHIP',
+  '+1 vita': '+1 life',
+  'PILOTA AUDACE': 'DAREDEVIL PILOT',
+  'Area di graze +25% e punti graze x2': 'Graze area +25% and graze points x2',
+  'RECUPERO NUCLEI': 'CORE RECOVERY',
+  'Nuclei P +50% più frequenti, +1 livello arma subito': 'P cores +50% more often, +1 weapon level right away',
+  'SCUDO REATTIVO': 'REACTIVE SHIELD',
+  'All\'inizio di ogni ondata ottieni 3s di scudo': 'You get a 3s shield at the start of every wave',
+  // public/js/pilot.js
+  'SCHEDA PILOTA': 'PILOT CARD',
+  'PERSONALIZZA': 'CUSTOMIZE',
+  'TITOLO': 'TITLE',
+  'CORNICE': 'FRAME',
+  'STEMMA': 'EMBLEM',
+  'Le scelte col lucchetto si sbloccano giocando.': 'Choices with a padlock unlock by playing.',
+  'Ancora bloccato': 'Still locked',
+  'Non è stato possibile salvare': 'Could not save',
+  // public/js/raid.js
+  'FASE {0}': 'PHASE {0}',
+  'FASE {0} SUPERATA': 'PHASE {0} CLEARED',
+  'RAID · {0} · DANNI {1}': 'RAID · {0} · DAMAGE {1}',
+  'DANNI INFLITTI {0}': 'DAMAGE DEALT {0}',
+  'TENTATIVO NON SALVATO': 'ATTEMPT NOT SAVED',
+  'Raid non disponibile. Riprova tra poco.': 'Raid not available. Try again shortly.',
+  'SETTIMANA DEL {0}: BOSS ABBATTUTO{1}': 'WEEK OF {0}: BOSS DEFEATED{1}',
+  'Nessun colpo ancora: il primo danno è tuo.': 'No hits yet: the first damage is yours.',
+  'SETTIMANA DAL {0} · FINISCE TRA': 'WEEK FROM {0} · ENDS IN',
+  '{0} PILOTI IN CAMPO · DANNI DI TUTTI SU UNA SOLA BARRA': '{0} PILOTS IN ACTION · EVERYONE\'S DAMAGE ON ONE BAR',
+  'I TUOI DANNI': 'YOUR DAMAGE',
+  'POSTO': 'RANK',
+  'TENTATIVI OGGI': 'ATTEMPTS TODAY',
+  'PIÙ DANNI QUESTA SETTIMANA': 'MOST DAMAGE THIS WEEK',
+  '{0} tentativi al giorno, da 2 minuti l\'uno, con le tue abilità e la tua aura. Un tentativo iniziato conta anche se lo abbandoni.': '{0} attempts a day, 2 minutes each, with your abilities and your aura. An attempt counts once started, even if you leave it.',
+  'Se il boss cade entro domenica:': 'If the boss falls by Sunday:',
+  'a tutti quelli che l\'hanno colpito,': 'for everyone who hit it,',
+  'ai primi 10,': 'for the top 10,',
+  'al primo.': 'for the first.',
+  'La vita del boss dipende da quanti piloti sono attivi. Premi da ritirare qui dal lunedì dopo.': 'The boss\'s health depends on how many pilots are active. Prizes can be claimed here from the following Monday.',
+  'ABBATTUTO!': 'DEFEATED!',
+  'VITA {0} / {1}': 'HEALTH {0} / {1}',
+  'ATTACCA · {0}/{1}': 'ATTACK · {0}/{1}',
+  'TENTATIVI FINITI: TORNA DOMANI': 'NO ATTEMPTS LEFT: BACK TOMORROW',
+  'Usi 1 dei {0} tentativi di oggi: 2 minuti contro {1}. Se esci a metà il tentativo è perso. Pronto?': 'You are using 1 of today\'s {0} attempts: 2 minutes against {1}. If you leave halfway the attempt is lost. Ready?',
+  'ATTACCA': 'ATTACK',
+  'Raid non disponibile': 'Raid not available',
+  'BOSS ABBATTUTO!': 'BOSS DEFEATED!',
+  'NAVE DISTRUTTA': 'SHIP DESTROYED',
+  'DANNI INFLITTI': 'DAMAGE DEALT',
+  'FASI SUPERATE': 'PHASES CLEARED',
+  'I TUOI DANNI (SETT.)': 'YOUR DAMAGE (WEEK)',
+  'BOSS DELLA COMUNITÀ': 'COMMUNITY BOSS',
+  '{0}° PER DANNI': '#{0} BY DAMAGE',
+  'TENTATIVI RIMASTI OGGI: {0}': 'ATTEMPTS LEFT TODAY: {0}',
+  'ABBATTUTO': 'DEFEATED',
+  '{0}% · {1}/{2} OGGI': '{0}% · {1}/{2} TODAY',
+  // public/js/season_pass.js
+  'FACILE': 'EASY',
+  'MEDIO': 'MEDIUM',
+  'DIFFICILE': 'HARD',
+  'EPICA': 'EPIC',
+  'Gen': 'Jan',
+  'Mag': 'May',
+  'Giu': 'Jun',
+  'Lug': 'Jul',
+  'Ago': 'Aug',
+  'Set': 'Sep',
+  'Ott': 'Oct',
+  'Dic': 'Dec',
+  'Sette settimane di neve: calendario dell\'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive.': 'Seven weeks of snow: advent calendar, 14-day streak, 4 exclusive abilities and 5 exclusive auras.',
+  'PALLA DI NEVE': 'SNOWBALL',
+  'Una palla gigante che rotola e congela': 'A giant snowball that rolls and freezes',
+  'SLITTA COMETA': 'COMET SLEIGH',
+  'Aura con scia di comete · +15% monete': 'Aura with a comet trail · +15% coins',
+  'GHIRLANDA': 'GARLAND',
+  'AVVENTO 25': 'ADVENT 25',
+  'Luci in orbita che colpiscono i nemici': 'Orbiting lights that hit the enemies',
+  'AURORA BOREALE': 'NORTHERN LIGHTS',
+  'Aura leggendaria · scudo e vita extra': 'Legendary aura · shield and extra life',
+  'DAL {0}': 'FROM {0}',
+  'Il {0} il gioco riparte da zero con un nuovo nome: monete, gemme, abilità, aure e classifiche vengono azzerate. Il tuo account resta, e chi gioca già riceve il badge PIONIERE con un pacchetto di benvenuto. Arrivano la campagna e {1}!': 'On {0} the game starts over with a new name: coins, gems, abilities, auras and leaderboards are reset. Your account stays, and existing players receive the PIONEER badge with a welcome pack. The campaign and {1} are coming!',
+  'la nuova stagione': 'the new season',
+  '{0} sta arrivando: calendario dell\'avvento, streak da 14 giorni, 4 abilità e 5 aure esclusive. Neve in arrivo!': '{0} is coming: advent calendar, 14-day streak, 4 exclusive abilities and 5 exclusive auras. Snow on the way!',
+  'La nuova stagione': 'The new season',
+  'Dal {0}': 'From {0}',
+  'BUONE FESTE': 'HAPPY HOLIDAYS',
+  'Una casella del calendario ti aspetta! Gioca ogni giorno per la streak invernale e la Stella Polare. Felice 2027 da MoonPixels!': 'A calendar box is waiting for you! Play every day for the winter streak and the Pole Star. Happy 2027 from MoonPixels!',
+  'Buon Natale e felice 2027 da MoonPixels! Gioca ogni giorno per la streak invernale, il calendario e le aure di WELCOME 2027.': 'Merry Christmas and happy 2027 from MoonPixels! Play every day for the winter streak, the calendar and the WELCOME 2027 auras.',
+  'STAGIONE TERMINATA': 'SEASON OVER',
+  '{0} è finita: la prossima è in preparazione. Il gioco continua a ricevere aggiornamenti e i tuoi progressi restano salvati.': '{0} is over: the next one is on its way. The game keeps getting updates and your progress stays saved.',
+  'La stagione': 'The season',
+  'Stagione terminata': 'Season over',
+  'Fino al {0}': 'Until {0}',
+  'Stagione {0}': 'Season {0}',
+  'Stagione {0} · {1} giorni di gioco': 'Season {0} · {1} days of play',
+  'RISCATTA TUTTO': 'CLAIM ALL',
+  'TUTTO RISCATTATO': 'ALL CLAIMED',
+  'pronta': 'ready',
+  'pronte': 'ready',
+  'Niente da ritirare per ora': 'Nothing to claim for now',
+  'ERRORE CARICAMENTO PASS': 'COULD NOT LOAD THE PASS',
+  'Stagione {0} · inizia il {1}': 'Season {0} · starts {1}',
+  'Stagione {0} · {1} giorni rimanenti': 'Season {0} · {1} days left',
+  'Completa le MISSIONI per guadagnare Pulsar. I tier PARTE 2 si riscattano dal {0}.': 'Complete the MISSIONS to earn Pulsars. PART 2 tiers can be claimed from {0}.',
+  'RIVEDI INTRO STAGIONE': 'REPLAY THE SEASON INTRO',
+  'ricompense': 'rewards',
+  'RISCATTATO': 'CLAIMED',
+  'RISCATTA': 'CLAIM',
+  '{0} Pulsar': '{0} Pulsars',
+  'PARTE 2': 'PART 2',
+  'Ricompensa riscattata!': 'Reward claimed!',
+  'Errore nel riscattare la ricompensa': 'Could not claim the reward',
+  'Riscattati {0} tier del pass!': 'Claimed {0} pass tiers!',
+  'Niente da riscattare': 'Nothing to claim',
+  'ERRORE': 'ERROR',
+  'RENNA SPAZIALE OTTENUTA!': 'SPACE REINDEER EARNED!',
+  'Riscatta tutte le {0} missioni: {1}': 'Claim all {0} missions: {1}',
+  '{0} Pulsar totali': '{0} Pulsars in total',
+  'Le missioni partono il {0}': 'Missions start on {0}',
+  'Settimana {0} / 7': 'Week {0} / 7',
+  'missioni': 'missions',
+  'Sett. {0}': 'Wk. {0}',
+  'Si sblocca alla settimana {0}': 'Unlocks in week {0}',
+  '+{0} Pulsar!': '+{0} Pulsars!',
+  '+{0} Monete': '+{0} Coins',
+  '+{0} Gemme': '+{0} Gems',
+  'Totale: {0} Pulsar': 'Total: {0} Pulsars',
+  'TUTTE LE MISSIONI COMPLETATE!': 'ALL MISSIONS COMPLETE!',
+  'Errore nel riscattare la missione': 'Could not claim the mission',
+  'Riscattate {0} missioni!': 'Claimed {0} missions!',
+  '+{0} Pulsar': '+{0} Pulsars',
+  'Nessuna missione riscattabile': 'No missions to claim',
+  'APERTA': 'OPENED',
+  'APRI': 'OPEN',
+  'SCADUTA': 'EXPIRED',
+  '{0} DA APRIRE': '{0} TO OPEN',
+  'Il calendario apre con la stagione': 'The calendar opens with the season',
+  '{0} / {1} aperte · le caselle perse si recuperano per {2} giorni': '{0} / {1} opened · missed boxes can be opened for {2} more days',
+  'TUTTE E {0}: {1}': 'ALL {0}: {1}',
+  'Sorpresa': 'Surprise',
+  'CALENDARIO COMPLETO!': 'CALENDAR COMPLETE!',
+  'CASELLA {0}': 'BOX {0}',
+  'BENVENUTO': 'WELCOME',
+  'PIONIERE': 'PIONEER',
+  'BUON VOLO!': 'HAPPY FLYING!',
+  'GRAZIE, PIONIERE!': 'THANK YOU, PIONEER!',
+  'FELICE 2027!': 'HAPPY 2027!',
+  'REGALO': 'GIFT',
+  'GIÀ APERTO': 'ALREADY OPENED',
+  'FATTO!': 'DONE!',
+  'PROSSIMO REGALO': 'NEXT GIFT',
+  '2027 TRA': '2027 IN',
+  'BUON 2027!': 'HAPPY 2027!',
+  // public/js/skins.js
+  '+10% monete': '+10% coins',
+  '+5% punti': '+5% points',
+  '+5% gemme': '+5% gems',
+  '+5% monete': '+5% coins',
+  '+15% monete': '+15% coins',
+  '+10% punti': '+10% points',
+  '+10% gemme': '+10% gems',
+  '+25% monete, +10% gemme': '+25% coins, +10% gems',
+  '+20% punti, +1 vita': '+20% points, +1 life',
+  '+15% monete/gemme, scudo iniziale': '+15% coins/gems, starting shield',
+  '+30% monete/gemme, +25% punti, +2 vite': '+30% coins/gems, +25% points, +2 lives',
+  '+35% monete/gemme, +30% punti, +2 vite, scudo iniziale': '+35% coins/gems, +30% points, +2 lives, starting shield',
+  'Slitta Cometa': 'Comet Sleigh',
+  '+15% monete, +10% punti': '+15% coins, +10% points',
+  'Aurora Boreale': 'Northern Lights',
+  '+25% monete/gemme, scudo iniziale, +1 vita': '+25% coins/gems, starting shield, +1 life',
+  'Mezzanotte': 'Midnight',
+  '+15% gemme, +15% punti': '+15% gems, +15% points',
+  'CALENDARIO 1 GEN': 'CALENDAR JAN 1',
+  'Renna Spaziale': 'Space Reindeer',
+  '+30% monete, +20% gemme/punti, +1 vita': '+30% coins, +20% gems/points, +1 life',
+  'TUTTE LE MISSIONI': 'ALL MISSIONS',
+  'Stella Polare': 'Pole Star',
+  '+25% punti, +1 vita, scudo iniziale': '+25% points, +1 life, starting shield',
+  '14 Giorni · Inverno': '14 Days · Winter',
+  'STREAK 14 GIORNI': '14-DAY STREAK',
+  'Aura nera con distorsione spaziale pulsante': 'Black aura with a pulsing warp in space',
+  'Campagna: un prossimo capitolo': 'Campaign: a future chapter',
+  'Aura dorata con esplosioni solari agli angoli': 'Golden aura with solar bursts at the corners',
+  'Aura viola scuro con tentacoli d\'ombra animati': 'Dark violet aura with moving shadow tentacles',
+  'Doppia aura bianca e azzurra che orbita il giocatore': 'Twin white and light-blue aura orbiting the player',
+  'Campagna: finale del Capitolo 1': 'Campaign: Chapter 1 finale',
+  'Aura rossa con frammenti di boss abbattuti che orbitano': 'Red aura with orbiting fragments of defeated bosses',
+  'RARA: 35%': 'RARE: 35%',
+  'EPICA: 12%': 'EPIC: 12%',
+  'LEGGENDARIA: 3%': 'LEGENDARY: 3%',
+  'CASSA NOVA': 'NOVA CRATE',
+  'COMUNE: 15%': 'COMMON: 15%',
+  'RARA: 40%': 'RARE: 40%',
+  'EPICA: 35%': 'EPIC: 35%',
+  'LEGGENDARIA: 10%': 'LEGENDARY: 10%',
+  // public/js/social.js
+  'PILOTA': 'PILOT',
+  'PUNTI': 'POINTS',
+  'RIESCI A BATTERMI?': 'CAN YOU BEAT ME?',
+  'PREPARO LA CARD…': 'PREPARING THE CARD…',
+  'IL BOSS DELLA COMUNITÀ': 'THE COMMUNITY BOSS',
+  'DANNI AL BOSS': 'DAMAGE TO THE BOSS',
+  'TENTATIVO': 'ATTEMPT',
+  'QUESTA SETT.': 'THIS WEEK',
+  'AIUTACI A ABBATTERLO!': 'HELP US TAKE IT DOWN!',
+  'Ho inflitto {0} danni al boss della settimana su LUNABIT. Serve una mano!': 'I dealt {0} damage to the boss of the week on LUNABIT. We could use a hand!',
+  'PARTITA CLASSICA': 'CLASSIC RUN',
+  'PILOTI': 'PILOTS',
+  'Ho fatto {0} punti su LUNABIT{1}. Riesci a battermi?': 'I scored {0} points on LUNABIT{1}. Can you beat me?',
+  'nella Sfida del giorno': 'in the Daily Challenge',
+  'LINK COPIATO: INCOLLALO IN CHAT': 'LINK COPIED: PASTE IT IN A CHAT',
+  'IMMAGINE SALVATA': 'IMAGE SAVED',
+  'Non è stato possibile iniziare. Riprova.': 'Could not start. Try again.',
+  'RISULTATO NON SALVATO': 'RESULT NOT SAVED',
+  'SFIDA DI {0} SUPERATA!': '{0!}\'S CHALLENGE BEATEN!',
+  'DA BATTERE {0} · {1}': 'TO BEAT {0} · {1!}',
+  'TI SFIDA': 'CHALLENGES YOU',
+  'SFIDA DEL GIORNO · {0}': 'DAILY CHALLENGE · {0}',
+  'PUNTI · WAVE {0}': 'POINTS · WAVE {0}',
+  'ACCETTA LA SFIDA': 'ACCEPT THE CHALLENGE',
+  'SFIDANTE': 'CHALLENGER',
+  'Ancora nessun risultato.': 'No results yet.',
+  'SFIDA DEL GIORNO DEL {0}': 'DAILY CHALLENGE OF {0}',
+  'Stesse ondate, modificatori e armamento: {0}': 'Same waves, modifiers and loadout: {0}',
+  'Con le tue abilità e la tua aura: fai più punti in una partita.': 'With your own abilities and aura: score more points in one run.',
+  'È LA TUA SFIDA: MANDALA AGLI AMICI': 'THIS IS YOUR CHALLENGE: SEND IT TO YOUR FRIENDS',
+  'SFIDA VINTA · IL TUO MEGLIO {0}': 'CHALLENGE WON · YOUR BEST {0}',
+  'IL TUO MEGLIO {0} · NE MANCANO {1}': 'YOUR BEST {0} · {1} TO GO',
+  'BATTI IL SUO PUNTEGGIO': 'BEAT THEIR SCORE',
+  'CONDIVIDI LA SFIDA': 'SHARE THE CHALLENGE',
+  'CHI CI HA PROVATO · {0}': 'WHO TRIED IT · {0}',
+  'Le sfide non danno premi: solo gloria. Puoi riprovare quante volte vuoi, vale il tuo punteggio migliore.': 'Challenges give no prizes, only glory. Try as many times as you like, your best score counts.',
+  '(TU)': '(YOU)',
+  'SALVA I PROGRESSI (OSPITE)': 'SAVE PROGRESS (GUEST)',
+  'ENTRA NELLA SFIDA!': 'JOIN THE CHALLENGE!',
+  'SFIDA VINTA!': 'CHALLENGE WON!',
+  'DA BATTERE': 'TO BEAT',
+  '{0}° SU {1}': '#{0} OF {1}',
+  // public/js/tutorial.js
+  'MUOVI LA NAVE': 'MOVE THE SHIP',
+  'Trascina il dito dove vuoi sullo schermo: la nave lo segue.': 'Drag your finger anywhere on the screen: the ship follows it.',
+  'Usa WASD o le frecce. Con SHIFT vai piano e sei più preciso.': 'Use WASD or the arrows. Hold SHIFT to move slowly and more precisely.',
+  'Raggiungi i tre segnali': 'Reach the three beacons',
+  'SPARI DA SOLO': 'YOU FIRE BY YOURSELF',
+  'I tuoi colpi verdi partono sempre da soli. Tu pensa a stare sotto il bersaglio.': 'Your green shots always fire on their own. Just stay under your target.',
+  'Abbatti cinque creature': 'Destroy five creatures',
+  'SCHIVA I COLPI': 'DODGE THE SHOTS',
+  'I colpi rossi fanno male, ma conta solo il punto al centro della nave. Passa nei buchi con piccoli movimenti. Qui le tue armi sono spente.': 'Red shots hurt, but only the dot at the centre of the ship counts. Slip through the gaps with small moves. Your weapons are off here.',
+  'Schiva tre raffiche': 'Dodge three volleys',
+  'Si ferma, gira su se stesso e poi si lancia contro di te. Aspetta lo scatto e spostati di lato.': 'It stops, spins and then charges at you. Wait for the dash and step aside.',
+  'Evitane o abbattine due': 'Dodge or destroy two',
+  'CECCHINO': 'SNIPER',
+  'La linea che ti segue è la sua mira. Quando smette di seguirti sta per sparare: esci dalla linea, poi colpiscilo.': 'The line following you is its aim. When it stops following you, it is about to fire: leave the line, then hit it.',
+  'Abbatti il cecchino': 'Destroy the sniper',
+  'DIVISORE': 'SPLITTER',
+  'Quando lo distruggi si spezza in due pezzi più veloci. Resta sotto e finisci anche quelli.': 'When you destroy it, it breaks into two faster pieces. Stay under it and finish those off too.',
+  'Abbatti lui e i suoi pezzi': 'Destroy it and its pieces',
+  'POTENZIA L\'ARMA': 'POWER UP YOUR WEAPON',
+  'Le creature lasciano cadere i nuclei P. Raccogline abbastanza e l\'arma sale di livello, fino al 6. Se perdi una vita scende di uno.': 'Creatures drop P cores. Collect enough of them and your weapon levels up, up to 6. Losing a life costs one level.',
+  'Raccogli il nucleo P': 'Collect the P core',
+  'USA UN\'ABILITÀ': 'USE AN ABILITY',
+  'Ti presto Missile Salvo. Tocca il primo slot in basso: poi si ricarica e la puoi riusare. In partita ne porti tre.': 'I\'m lending you Missile Salvo. Tap the first slot at the bottom: it then recharges and you can use it again. You carry three of them in a run.',
+  'Ti presto Missile Salvo. Premi Q: poi si ricarica e la puoi riusare. In partita ne porti tre, su Q, E e R.': 'I\'m lending you Missile Salvo. Press Q: it then recharges and you can use it again. You carry three of them in a run, on Q, E and R.',
+  'Lancia Missile Salvo': 'Launch Missile Salvo',
+  'Abbattere creature e sfiorare i colpi riempie la barra. Quando è piena toccala: sei secondi di fuoco potenziato e punti doppi.': 'Destroying creatures and grazing shots fills the bar. When it\'s full, tap it: six seconds of boosted fire and double points.',
+  'Abbattere creature e sfiorare i colpi riempie la barra. Quando è piena premi SPAZIO: sei secondi di fuoco potenziato e punti doppi.': 'Destroying creatures and grazing shots fills the bar. When it\'s full, press SPACE: six seconds of boosted fire and double points.',
+  'Attiva l\'Overdrive': 'Activate Overdrive',
+  'ADDESTRAMENTO': 'TRAINING',
+  'Vuoi saltare l\'addestramento? Lo ritrovi nelle impostazioni.': 'Do you want to skip the training? You can find it again in the settings.',
+  '{0} di {1}': '{0} of {1}',
+  'FATTO': 'DONE',
+  'La tua prima cassa': 'Your first crate',
+  'Le abilità si trovano nelle casse. Questa è gratis: aprila.': 'Abilities come from crates. This one is free: open it.',
+  'Le abilità si trovano nelle casse. Aprine una con le 10': 'Abilities come from crates. Open one with the 10',
+  'che hai appena ricevuto.': 'you just received.',
+  'Monta l\'abilità': 'Equip the ability',
+  'Questo è l\'Hangar. {0} è tua: toccala.': 'This is the Hangar. {0} is yours: tap it.',
+  'Qui leggi cosa fa e quanto ci mette a ricaricarsi. Premi EQUIPAGGIA.': 'Here you can read what it does and how long it takes to recharge. Press EQUIP.',
+  'Scegli lo slot': 'Choose a slot',
+  'Sono i tre tasti che tocchi in partita. Per ora va bene il primo.': 'These are the three buttons you tap in a run. The first one is fine for now.',
+  'Sono i tre tasti che premi in partita: Q, E e R. Per ora va bene il primo.': 'These are the three keys you press in a run: Q, E and R. The first one is fine for now.',
+  'Pronta al decollo': 'Ready for take-off',
+  'Qui vedi cosa porti in partita: tre abilità e l\'aura della nave.': 'Here you see what you carry in a run: three abilities and the ship\'s aura.',
+  'Potenziala': 'Level it up',
+  'Stelle:': 'Stars:',
+  'trova altre copie nelle casse.': 'find more copies in crates.',
+  'Maestria:': 'Mastery:',
+  'usala in partita. Quando la barra è piena, confermi il livello con le monete': 'use it in runs. When the bar is full, confirm the level with coins',
+  'da questa carta.': 'from this card.',
+  'Stelle e maestria insieme fanno il livello, fino a 10.': 'Stars and mastery together make the level, up to 10.',
+  'Tocca a te': 'Your turn',
+  'Ogni 5 wave arriva un boss. Battilo e scegli 1 upgrade su 3, che dura per tutta la partita. Buon volo, pilota!': 'A boss arrives every 5 waves. Beat it and pick 1 of 3 upgrades that last for the whole run. Happy flying, pilot!',
+  '1.000 monete': '1,000 coins',
+  '10 gemme': '10 gems',
+  'Benvenuto, pilota!': 'Welcome, pilot!',
+  'Sono la comandante Irina Sol, Base Lunare Selene. Prima di mandarti là fuori facciamo un volo di prova: due minuti e sai fare tutto.': 'I\'m Commander Irina Sol, Selene Lunar Base. Before I send you out there, let\'s take a training flight: two minutes and you\'ll know it all.',
+  'INIZIA': 'START',
+  'SALTA IL TUTORIAL': 'SKIP THE TUTORIAL',
+  'Come vuoi tu': 'As you wish',
+  'Se cambi idea trovi il tutorial nelle impostazioni. Questo è il tuo pacchetto iniziale:{0}': 'If you change your mind, the tutorial is in the settings. Here is your starter pack:{0}',
+  'GRAZIE': 'THANKS',
+  'Ottimo volo!': 'Great flying!',
+  'Va bene così': 'That\'s fine',
+  '{0}Adesso ti mostro come montare le abilità sulla nave e come potenziarle.': '{0}Now I\'ll show you how to equip abilities on your ship and how to level them up.',
+  'Questo è il tuo pacchetto iniziale:{0}': 'Here is your starter pack:{0}',
+  'ANDIAMO': 'LET\'S GO',
+  'FACCIO DA SOLO': 'I\'LL MANAGE',
+  // public/js/ui.js
+  'MONETE': 'COINS',
+  'GEMME': 'GEMS',
+  'COMUNE': 'COMMON',
+  'RARA': 'RARE',
+  'CASSA': 'CRATE',
+  'ERRORE: {0}': 'ERROR: {0}',
+  'NESSUNA': 'NONE',
+  'IN SERVIZIO DAL': 'IN SERVICE SINCE',
+  'VALUTE': 'CURRENCIES',
+  'STATISTICHE': 'STATS',
+  'PARTITE': 'RUNS',
+  'RECORD PUNTI': 'BEST SCORE',
+  'RECORD WAVE': 'BEST WAVE',
+  'CASSE GRATIS': 'FREE CRATES',
+  'AURE POSSEDUTE': 'AURAS OWNED',
+  'AURA EQUIPAGGIATA': 'EQUIPPED AURA',
+  'Serve a rientrare se dimentichi la password. Generarne uno nuovo annulla il precedente.': 'It lets you back in if you forget your password. Generating a new one cancels the previous one.',
+  'GENERA NUOVO CODICE': 'GENERATE A NEW CODE',
+  'TRAGUARDI': 'ACHIEVEMENTS',
+  'GETTONI': 'TOKENS',
+  'LANCI EXTRA': 'EXTRA LAUNCHES',
+  'ESCLUSIVA STAGIONE': 'SEASON EXCLUSIVE',
+  'ESCLUSIVA STREAK': 'STREAK EXCLUSIVE',
+  '30 Giorni': '30 Days',
+  'NUOVO CODICE DI RECUPERO': 'NEW RECOVERY CODE',
+  'Il codice attuale smetterà di funzionare. Conferma con la tua password.': 'The current code will stop working. Confirm with your password.',
+  'GENERA CODICE': 'GENERATE CODE',
+  'Impossibile generare il codice': 'Could not generate the code',
+  'Primo Sangue': 'First Blood',
+  '1.000 punti': '1,000 points',
+  'Pistolero': 'Gunslinger',
+  '10.000 punti': '10,000 points',
+  'Leggenda Spaziale': 'Space Legend',
+  '100.000 punti': '100,000 points',
+  'Milionario': 'Millionaire',
+  '1.000.000 punti': '1,000,000 points',
+  'Sopravvissuto': 'Survivor',
+  'Raggiungi la wave 5': 'Reach wave 5',
+  'Veterano': 'Veteran',
+  'Raggiungi la wave 10': 'Reach wave 10',
+  'Pilota d\'Élite': 'Elite Pilot',
+  'Raggiungi la wave 25': 'Reach wave 25',
+  'Eroe di Selene': 'Hero of Selene',
+  'Raggiungi la wave 50': 'Reach wave 50',
+  'Centurione': 'Centurion',
+  'Abbatti 100 nemici': 'Destroy 100 enemies',
+  'Annientatore': 'Annihilator',
+  'Abbatti 500 nemici': 'Destroy 500 enemies',
+  'Concatenatore': 'Chainer',
+  'Catena 50 in una partita': 'Chain of 50 in one run',
+  'Reazione a Catena': 'Chain Reaction',
+  'Catena 150 in una partita': 'Chain of 150 in one run',
+  'Intoccabile': 'Untouchable',
+  '5 wave perfette in una partita': '5 perfect waves in one run',
+  'Pelo di Cometa': 'By a Comet\'s Hair',
+  '100 graze in una partita': '100 grazes in one run',
+  'Collezionista': 'Collector',
+  '50 medaglie in una partita': '50 medals in one run',
+  'Arsenale Completo': 'Full Arsenal',
+  'Porta l\'arma al massimo': 'Take your weapon to the max',
+  '{0} stelle su {1}': '{0} of {1} stars',
+  'MAESTRIA {0}/5': 'MASTERY {0}/5',
+  'SOLO DAL PASS': 'PASS ONLY',
+  'BLOCCATA': 'LOCKED',
+  'TUTTO AL MAX': 'ALL MAXED',
+  'MAESTRIA MAX': 'MASTERY MAX',
+  'Conferma la maestria {0}': 'Confirm mastery {0}',
+  'GETTONE': 'TOKEN',
+  'Usa un gettone al posto delle monete': 'Use a token instead of coins',
+  'USI {0}/{1}': 'USES {0}/{1}',
+  'Monete insufficienti!': 'Not enough coins!',
+  'Potenziamento non riuscito': 'Upgrade failed',
+  'Usare 1 gettone per confermare la maestria di {0} senza spendere monete?': 'Use 1 token to confirm {0}\'s mastery without spending coins?',
+  'USA GETTONE': 'USE TOKEN',
+  'LIBERO': 'EMPTY',
+  'Tocca un\'abilità che possiedi e scegli EQUIPAGGIA per metterla in questo slot.': 'Tap an ability you own and choose EQUIP to put it in this slot.',
+  'USA': 'USE',
+  'Sovrascrivere il SET {0} con l\'equipaggiamento attuale?': 'Overwrite SET {0} with your current loadout?',
+  'Salvataggio non riuscito': 'Save failed',
+  'Alcuni pezzi di questo set non sono più tuoi: i loro slot restano liberi.': 'Some items in this set are no longer yours: their slots stay empty.',
+  'CASSA GALACTIC': 'GALACTIC CRATE',
+  'COMUNE: 20%': 'COMMON: 20%',
+  'EPICA: 40%': 'EPIC: 40%',
+  'CASSA VOID': 'VOID CRATE',
+  'RARA: 10%': 'RARE: 10%',
+  'EPICA: 90%': 'EPIC: 90%',
+  'GRATIS x{0} · {1}': 'FREE x{0} · {1}',
+  'APRI CASSA GRATIS': 'OPEN FREE CRATE',
+  'CASSE GRATIS: {0}': 'FREE CRATES: {0}',
+  '{0} ABILITÀ PER APERTURA': '{0} ABILITIES PER CRATE',
+  'APERTURA…': 'OPENING…',
+  'Apertura della cassa non riuscita': 'Could not open the crate',
+  'CASSA GRATIS USATA': 'FREE CRATE USED',
+  'SU {0}': 'OF {0}',
+  'NON HAI ANCORA GIOCATO LA SFIDA DI OGGI': 'YOU HAVEN\'T PLAYED TODAY\'S CHALLENGE YET',
+  'NON SEI ANCORA IN CLASSIFICA: GIOCA UNA PARTITA': 'YOU\'RE NOT ON THE LEADERBOARD YET: PLAY A RUN',
+  'NESSUNO HA ANCORA FINITO LA SFIDA DI OGGI': 'NOBODY HAS FINISHED TODAY\'S CHALLENGE YET',
+  'NESSUN DATO': 'NO DATA',
+  'TI MANCANO {0} PUNTI PER IL {1}°': '{0} POINTS TO REACH #{1}',
+  '{0} WAVE PER IL {1}°': '{0} WAVES TO REACH #{1}',
+  'SEI IN TESTA!': 'YOU\'RE IN THE LEAD!',
+  'TU · {0}': 'YOU · {0}',
+  'Stai giocando come ospite: se esci perdi monete, abilità e record. Prima salva i progressi con un nickname e una password.': 'You are playing as a guest: if you sign out you lose coins, abilities and records. Save your progress first with a nickname and password.',
+  'ESCI COMUNQUE': 'SIGN OUT ANYWAY',
+  'AUDIO SPENTO': 'AUDIO OFF',
+  'MUSICA SPENTA': 'MUSIC OFF',
+  'Preparazione del file…': 'Preparing the file…',
+  'Download non riuscito. Riprova più tardi.': 'Download failed. Try again later.',
+  'File scaricato.': 'File downloaded.',
+  'LANCIO GRATIS PRONTO{0}': 'FREE LAUNCH READY{0}',
+  'LANCIO EXTRA': 'EXTRA LAUNCH',
+  'PROSSIMO LANCIO TRA {0}': 'NEXT LAUNCH IN {0}',
+  'Lancio gratis pronto.{0}': 'Free launch ready.{0}',
+  'Hai anche {0} {1}.': 'You also have {0} {1}.',
+  'lancio extra': 'extra launch',
+  'lanci extra': 'extra launches',
+  'Lancio gratis tra {0}': 'Free launch in {0}',
+  'lancio extra disponibile': 'extra launch available',
+  'lanci extra disponibili': 'extra launches available',
+  'Prossimo lancio tra': 'Next launch in',
+  'LANCIA ORA{0}': 'LAUNCH NOW{0}',
+  'LANCIO EXTRA ({0})': 'EXTRA LAUNCH ({0})',
+  'ATTENDI {0}': 'WAIT {0}',
+  'Già a 5 stelle: convertita in {0} gemme': 'Already at 5 stars: converted into {0} gems',
+  'Nuova abilità sbloccata!': 'New ability unlocked!',
+  'Sale a {0} stelle!': 'Up to {0} stars!',
+  'Frammento stella {0}/{1}': 'Star fragment {0}/{1}',
+  'Geode {0} gratis nell\'inventario': 'Free {0} geode in your inventory',
+  '+{0} aggiunte al tuo account': '+{0} added to your account',
+  'Cassa {0} gratis aggiunta all\'inventario': 'Free {0} crate added to your inventory',
+  'LANCIO…': 'LAUNCHING…',
+  'Lancio della fionda non riuscito': 'The slingshot launch failed',
+  '· Ricarica {0}s': '· Recharge {0}s',
+  '{0} — Esclusiva: {1}': '{0} — Exclusive: {1}',
+  'riscatta dal PASS': 'claim it from the PASS',
+  'LIVELLO {0} / 10': 'LEVEL {0} / 10',
+  'BLOCCATA — APRI CASSE PER SBLOCCARE': 'LOCKED — OPEN CRATES TO UNLOCK',
+  'STELLE AL MAX: i doppioni diventano gemme': 'STARS MAXED: duplicates become gems',
+  'Prossima stella: ancora {0} {1} (casse, Fionda, pass)': 'Next star: {0} more {1} (crates, Slingshot, pass)',
+  'copia': 'copy',
+  'copie': 'copies',
+  'MAESTRIA AL MAX': 'MASTERY MAXED',
+  'Maestria {0} pronta: confermala con': 'Mastery {0} ready: confirm it with',
+  'Maestria {0}: usala ancora {1} volte nelle partite di GIOCA': 'Mastery {0}: use it {1} more times in PLAY runs',
+  'RIMUOVI DA {0}': 'REMOVE FROM {0}',
+  'NESSUNA AURA': 'NO AURA',
+  'Nessun bonus': 'No bonus',
+  'EQUIPAGGIATA': 'EQUIPPED',
+  'Campagna': 'Campaign',
+  'STREAK 30 GIORNI': '30-DAY STREAK',
+  'STREAK INVERNALE': 'WINTER STREAK',
+  'Impossibile equipaggiare l\'aura': 'Could not equip the aura',
+  'APRI AURA GRATUITA': 'OPEN FREE AURA',
+  'CASSE AURA GRATIS: {0}': 'FREE AURA CRATES: {0}',
+  'Apertura della cassa aura non riuscita': 'Could not open the aura crate',
+  'NUOVA AURA SBLOCCATA!': 'NEW AURA UNLOCKED!',
+  'GIA A 5 STELLE: +{0} MONETE': 'ALREADY AT 5 STARS: +{0} COINS',
+  'SALE A {0} STELLE!': 'UP TO {0} STARS!',
+  'FRAMMENTO STELLA {0}/{1}': 'STAR FRAGMENT {0}/{1}',
+  'CASSA AURA': 'AURA CRATE',
+  'GIÀ RISCOSSO OGGI': 'ALREADY CLAIMED TODAY',
+  'STREAK INVERNALE · 14 GIORNI': 'WINTER STREAK · 14 DAYS',
+  'OGGI USI LA VITA DI SCORTA': 'TODAY YOU USE YOUR SPARE LIFE',
+  'VITA DI SCORTA PRONTA': 'SPARE LIFE READY',
+  'VITA DI SCORTA USATA': 'SPARE LIFE USED',
+  'Streak interrotta: si riparte dal giorno 1.': 'Streak broken: starting again from day 1.',
+  '{0}Oggi (G{1}): {2}': '{0}Today (D{1}): {2}',
+  'Torna domani per il giorno {0}. Giorno 14: aura STELLA POLARE + badge OG 26.': 'Come back tomorrow for day {0}. Day 14: POLE STAR aura + OG 26 badge.',
+  'Prossimo:': 'Next:',
+  'Abilità {0}': '{0} ability',
+  'AURA LEGGENDARIA ESCLUSIVA': 'EXCLUSIVE LEGENDARY AURA',
+  'Vita di scorta usata per il giorno perso': 'Spare life used for the missed day',
+  'Streak ripartita dal giorno 1': 'Streak restarted from day 1',
+  'GIORNO {0} {1}': 'DAY {0} {1}',
+  'DISPONIBILE': 'AVAILABLE',
+  // public/js/utils.js
+  'Sessione scaduta, accedi di nuovo': 'Session expired, sign in again',
+  'Connessione assente': 'No connection',
+  'LEGGENDARIA': 'LEGENDARY',
+  'Streak invernale completata · WELCOME 2027': 'Winter streak completed · WELCOME 2027',
+  'In volo prima del rilancio di dicembre 2026': 'Flying before the December 2026 relaunch',
+  'Ha colpito un boss della comunità abbattuto': 'Hit a community boss that was defeated',
+  'Tra i 10 piloti con più danni in un Raid Lunare vinto': 'Among the 10 pilots with the most damage in a won Lunar Raid',
+  'Primo per danni in un Raid Lunare vinto': 'Most damage in a won Lunar Raid',
+  // public/js/visuals.js
+  'MARE DELLA QUIETE': 'SEA OF TRANQUILITY',
+  'GHIACCIAI AZZURRI': 'BLUE GLACIERS',
+  'GROTTE DI GIADA': 'JADE CAVES',
+  'DUNE DORATE': 'GOLDEN DUNES',
+  'CUORE DELLA VOCE': 'HEART OF THE VOICE',
+  'FORESTA DI SPORE': 'SPORE FOREST',
+  'NEBBIA D\'ARGENTO': 'SILVER MIST',
+  'SETTORE INNEVATO': 'SNOWY SECTOR',
+  // lib/campaign.js
+  'COMANDANTE IRINA SOL': 'COMMANDER IRINA SOL',
+  'Base Lunare Selene': 'Selene Lunar Base',
+  'Capo meccanico': 'Chief mechanic',
+  'Cacciatrice di taglie': 'Bounty hunter',
+  'LA VOCE': 'THE VOICE',
+  'Trasmissione sconosciuta': 'Unknown transmission',
+  'TU': 'YOU',
+  'Ultimo pilota di Selene': 'Last pilot of Selene',
+  'IL CONFINE': 'THE BORDER',
+  'Ai margini della galassia si è aperto il Vortice. Da quella frattura escono sciami di navi senza pilota. La Base Lunare Selene è l\'ultima difesa prima dei mondi abitati, e tu sei l\'ultimo pilota rimasto.': 'On the edge of the galaxy the Vortex has opened. Swarms of unmanned ships pour out of the rift. Selene Lunar Base is the last line of defence before the inhabited worlds, and you are the last pilot left.',
+  'ALLARME': 'ALARM',
+  'Pilota, sveglia. I sensori a lungo raggio sono impazziti: qualcosa sta uscendo dal Vortice.': 'Pilot, wake up. The long-range sensors have gone crazy: something is coming out of the Vortex.',
+  'La tua nave è l\'unica ancora in grado di volare. Le altre sono rottami nell\'hangar.': 'Your ship is the only one that can still fly. The others are scrap in the hangar.',
+  'Respingi la prima ondata e torna intera. Ci servi viva più di quanto serva vincere.': 'Push back the first wave and come home in one piece. We need you alive more than we need a win.',
+  'Bel lavoro. Erano droni, senza pilota e senza paura.': 'Good work. They were drones, with no pilot and no fear.',
+  'Non attaccano a caso: qualcuno li sta mandando. Voglio sapere chi.': 'They aren\'t attacking at random: someone is sending them. I want to know who.',
+  'ROTTAMI': 'SCRAP',
+  'Ah, tu sei quella che ha ancora una nave tutta d\'un pezzo. Più o meno.': 'Ah, you\'re the one who still has a ship in one piece. More or less.',
+  'Quei droni hanno dentro componenti che non ho mai visto. Quelli segnati in azzurro trasportano pezzi interi.': 'Those drones carry components I\'ve never seen. The ones marked in light blue are hauling whole parts.',
+  'Abbattili e raccogli i pezzi prima che cadano nel vuoto. Sei bastano per cominciare. Niente graffi, se puoi.': 'Shoot them down and grab the parts before they drift into the void. Six will do for a start. No scratches, if you can.',
+  'Guarda qui... lega leggera, saldature perfette. Chi li costruisce sa il fatto suo.': 'Look at this... light alloy, perfect welds. Whoever builds them knows their trade.',
+  'Con abbastanza pezzi ti tiro su un prototipo che fa impallidire la tua carretta. Senza offesa.': 'Give me enough parts and I\'ll build you a prototype that puts your old crate to shame. No offence.',
+  'LINEA DI FUOCO': 'LINE OF FIRE',
+  'Kira Nyx. Caccio taglie. La Comandante mi paga per ripulire il settore, e io pago chi mi aiuta.': 'Kira Nyx. I hunt bounties. The Commander pays me to clean up the sector, and I pay whoever helps me.',
+  'Duecento droni stanno per sfondare la linea della Cintura Cremisi. Abbattili tutti.': 'Two hundred drones are about to break through the Crimson Belt line. Take them all down.',
+  'Non mi interessa come. Mi interessa quanti.': 'I don\'t care how. I care how many.',
+  'Duecento. Non male per una pilota di base.': 'Two hundred. Not bad for a base pilot.',
+  'Ho intercettato qualcosa mentre combattevi. Una voce sulle frequenze di comando. Dillo alla Comandante.': 'I picked something up while you were fighting. A voice on the command frequencies. Tell the Commander.',
+  'IL CACCIATORE': 'THE HUNTER',
+  '...piccola luna. Piccola luce. Si spegnerà.': '...little moon. Little light. It will go out.',
+  'Hai sentito anche tu. Quella trasmissione arriva da dentro il Vortice.': 'You heard it too. That transmission comes from inside the Vortex.',
+  'Una nave madre si sta avvicinando alla base. È più grande di tutto ciò che abbiamo visto. Fermala.': 'A mothership is closing in on the base. It\'s bigger than anything we\'ve seen. Stop it.',
+  'Abbattuta. Ma i suoi registri di volo dicono che non era sola.': 'It\'s down. But its flight logs say it wasn\'t alone.',
+  'Uno è caduto. Ne verranno cento.': 'One has fallen. A hundred will come.',
+  'SILENZIO RADIO': 'RADIO SILENCE',
+  'La Voce usa le nostre frequenze. Da ora in poi, silenzio radio.': 'The Voice is using our frequencies. From now on, radio silence.',
+  'Nell\'Abisso Smeraldo ci sono postazioni di cecchini che accecano i nostri radar. Smantellale.': 'There are sniper posts in the Emerald Abyss blinding our radar. Take them apart.',
+  'Sarai sola, senza supporto. Muoviti con calma e non farti inquadrare.': 'You\'ll be alone, with no support. Move calmly and don\'t let them lock on to you.',
+  'Radar di nuovo attivi. E ora vediamo meglio cosa c\'è là fuori.': 'Radar is back online. And now we can see more clearly what\'s out there.',
+  'C\'è un segnale fisso vicino al bordo del Vortice. Non è un drone. È un trasmettitore.': 'There\'s a steady signal near the edge of the Vortex. It\'s not a drone. It\'s a transmitter.',
+  'IL SEGNALE': 'THE SIGNAL',
+  'Il trasmettitore è protetto da un campo di detriti. E dentro i detriti ci sono i pezzi che mi servono.': 'The transmitter is shielded by a debris field. And inside the debris are the parts I need.',
+  'Sette componenti del ripetitore. Con quelli capisco da dove parla la Voce.': 'Seven relay components. With those I can work out where the Voice is speaking from.',
+  'Attenta alle meteore. Io i pezzi li voglio, non i frammenti di te.': 'Watch out for the meteors. I want the parts, not pieces of you.',
+  'Ce l\'ho. Il segnale non viene da una nave... viene da dentro il Vortice stesso.': 'Got it. The signal isn\'t coming from a ship... it\'s coming from inside the Vortex itself.',
+  'E c\'è di più: qualcosa lì dentro sta costruendo. In grande.': 'And there\'s more: something in there is building. Something big.',
+  'ASSEDIO': 'SIEGE',
+  'Hanno capito dove siamo. L\'intera flotta sta puntando la base.': 'They\'ve worked out where we are. The whole fleet is heading for the base.',
+  'Gli scudi di Selene si ricaricano in due minuti e mezzo. Fino ad allora, ci sei solo tu.': 'Selene\'s shields recharge in two and a half minutes. Until then, there\'s only you.',
+  'Resisti. Una taglia non si incassa da morti.': 'Hold on. You can\'t collect a bounty when you\'re dead.',
+  'Scudi al cento per cento. Hai tenuto la linea da sola, pilota.': 'Shields at one hundred percent. You held the line alone, pilot.',
+  'Non male. Ti devo da bere. Forse.': 'Not bad. I owe you a drink. Maybe.',
+  'IL GUARDIANO DEL CONFINE': 'THE BORDER GUARDIAN',
+  'Piccola luce. Hai spento i miei occhi. Ora ti mostro i miei denti.': 'Little light. You put out my eyes. Now I will show you my teeth.',
+  'Dal Vortice sta uscendo una corazzata d\'assedio. Se arriva a Selene, la base cade.': 'A siege dreadnought is coming out of the Vortex. If it reaches Selene, the base falls.',
+  'Prima la scorta, poi il Guardiano. Non abbiamo un piano B, pilota. Sei tu il piano B.': 'First the escort, then the Guardian. We have no plan B, pilot. You are the plan B.',
+  'Il Guardiano è caduto. Il Confine regge... per ora.': 'The Guardian has fallen. The Border holds... for now.',
+  'Ho analizzato i rottami. Quella nave non è stata costruita nel Vortice: è stata costruita per aprirlo.': 'I\'ve studied the wreckage. That ship wasn\'t built in the Vortex: it was built to open it.',
+  'Il Confine era solo la porta. A mezzanotte, la aprirò del tutto.': 'The Border was only the door. At midnight, I will open it wide.',
+  'MEZZANOTTE': 'MIDNIGHT',
+  'La Voce ha fissato un\'ora: mezzanotte. All\'ultimo rintocco del suo Orologio il Vortice si aprirà del tutto, e Selene sarà la prima a cadere. Bullone ha quasi finito il prototipo, Kira ha un piano, e tu hai sei ore.': 'The Voice has named an hour: midnight. At the last toll of its Clock the Vortex will open wide, and Selene will be the first to fall. Bullone has almost finished the prototype, Kira has a plan, and you have six hours.',
+  'SEI ORE': 'SIX HOURS',
+  'Il messaggio della Voce si ripete ogni minuto. Bullone l\'ha decifrato: a mezzanotte il Vortice si aprirà del tutto.': 'The Voice\'s message repeats every minute. Bullone has decoded it: at midnight the Vortex will open wide.',
+  'Mancano sei ore. Le loro pattuglie sono già sulla nostra orbita, e stavolta non sono droni da ricognizione.': 'Six hours to go. Their patrols are already in our orbit, and this time they aren\'t scout drones.',
+  'Ripulisci l\'orbita di Selene. Ci serve un corridoio libero per tutto quello che verrà dopo.': 'Clear Selene\'s orbit. We need an open corridor for everything that comes next.',
+  'Orbita libera. Ma hanno imparato dai tuoi attacchi: si muovono come te.': 'Orbit clear. But they\'ve learned from your attacks: they move like you.',
+  'Allora ti serve una nave che non si muova come te. Vieni in hangar: ho una sorpresa.': 'Then you need a ship that doesn\'t move like you. Come to the hangar: I have a surprise.',
+  'IL PROTOTIPO': 'THE PROTOTYPE',
+  'Eccolo: MP-01. Lega del Vortice, motore rodato, cannoni che sparano prima che tu ci pensi.': 'Here it is: MP-01. Vortex alloy, a broken-in engine, cannons that fire before you even think about it.',
+  'Non è finito: manca il cuore. Ma vola, e per un collaudo basta e avanza.': 'It isn\'t finished: the heart is missing. But it flies, and that\'s plenty for a test run.',
+  'Abbatti trecentocinquanta nemici e riportamelo senza ammaccature. Le ammaccature le pago io.': 'Take down three hundred and fifty enemies and bring it back without a dent. I\'m the one who pays for dents.',
+  'Trecentocinquanta! E il motore non ha nemmeno tossito. Te l\'avevo detto che cantava.': 'Three hundred and fifty! And the engine didn\'t even cough. I told you it sings.',
+  'Bella nave. Peccato che non serva a niente se Selene resta senza energia. Ho un problema, e adesso è anche vostro.': 'Nice ship. Shame it\'s useless if Selene runs out of power. I have a problem, and now it\'s yours too.',
+  'CONVOGLIO': 'CONVOY',
+  'CARGO SPARVIERO': 'CARGO SPARROWHAWK',
+  'Un cargo di celle energetiche arriva dalla Cintura Cremisi. Senza quelle celle gli scudi di Selene non reggeranno fino a mezzanotte.': 'A cargo ship full of power cells is coming from the Crimson Belt. Without those cells Selene\'s shields won\'t last until midnight.',
+  'Il cargo è lento, grosso e non sa schivare. Tu sì: mettiti tra lui e i proiettili.': 'The cargo is slow, bulky and can\'t dodge. You can: get between it and the bullets.',
+  'Se il cargo esplode la missione è fallita. E la mia paga pure.': 'If the cargo blows up, the mission fails. And so does my pay.',
+  'Il cargo è in porto. Celle intatte, paga intatta.': 'The cargo has docked. Cells intact, pay intact.',
+  'Scudi al massimo. Ma i sensori segnalano un\'anomalia: vicino al Vortice il tempo scorre più in fretta.': 'Shields at maximum. But the sensors show an anomaly: near the Vortex, time runs faster.',
+  'CONTRO IL TEMPO': 'AGAINST TIME',
+  'Piccola luce, conti i minuti? Io li possiedo.': 'Little light, do you count the minutes? I own them.',
+  'Chronos Rex sta accelerando l\'Orologio della Voce. Se non lo fermi, la mezzanotte arriverà prima del tempo.': 'Chronos Rex is speeding up the Voice\'s Clock. If you don\'t stop it, midnight will come early.',
+  'Hai tre minuti e mezzo per raggiungerlo e abbatterlo. Dopo sarà troppo tardi.': 'You have three and a half minutes to reach it and take it down. After that it will be too late.',
+  'Chronos Rex è distrutto e l\'Orologio è tornato al suo passo. Abbiamo guadagnato tempo.': 'Chronos Rex is destroyed and the Clock is back to its own pace. We\'ve gained some time.',
+  'E io ho guadagnato un\'idea: nei suoi rottami c\'è un innesco a fusione. Lo monto sulla tua nave e lo chiamiamo NUKE. Fantasia zero, lo so.': 'And I\'ve gained an idea: there\'s a fusion trigger in its wreckage. I\'ll mount it on your ship and we\'ll call it NUKE. Zero imagination, I know.',
+  'IL RELITTO': 'THE WRECK',
+  'Il relitto del Guardiano è ancora là fuori. E dentro c\'è il cuore che manca al prototipo.': 'The Guardian\'s wreck is still out there. And inside it is the heart the prototype is missing.',
+  'I droni lo stanno smontando prima di noi: quelli segnati in azzurro hanno già i pezzi a bordo.': 'The drones are stripping it before we can: the ones marked in light blue already have parts on board.',
+  'Otto pezzi. Porta l\'MP-01, così si riconosce con i parenti.': 'Eight parts. Take the MP-01, so it can meet its relatives.',
+  'Ci siamo: con questo il cuore dell\'MP-01 batte. Per mezzanotte sarà pronto.': 'That\'s it: with this, the heart of the MP-01 is beating. It\'ll be ready by midnight.',
+  '...Selene, qui Nyx. Mi hanno colpita. Motore a metà potenza e ne ho sei alle calcagna.': '...Selene, Nyx here. I\'ve been hit. Engine at half power and six of them on my tail.',
+  'NYX IN AVARIA': 'NYX ADRIFT',
+  'Non è un invito a cena. Sono in avaria nella Corona Solare e i cannoni non rispondono.': 'This isn\'t a dinner invitation. I\'m broken down in the Solar Corona and my cannons aren\'t responding.',
+  'Scortami fino a Selene. Io non posso schivare, tu sì. Non farmi pentire di averti chiamata.': 'Escort me to Selene. I can\'t dodge, you can. Don\'t make me regret calling you.',
+  'Riportala a casa, pilota. Ci serve, anche se non lo ammetterà mai.': 'Bring her home, pilot. We need her, even if she\'ll never admit it.',
+  'Grazie. Non lo ripeterò, quindi registralo.': 'Thanks. I won\'t say it twice, so record it.',
+  'Ho visto da dove partono gli ordini: c\'è un orologio enorme nel cuore del Vortice. La Voce parla da lì.': 'I saw where the orders come from: there\'s a huge clock in the heart of the Vortex. The Voice speaks from there.',
+  'UN MINUTO A MEZZANOTTE': 'ONE MINUTE TO MIDNIGHT',
+  'Sono le undici e cinquantasette. Per arrivare al cuore del Vortice devi passare l\'ultima barriera.': 'It\'s eleven fifty-seven. To reach the heart of the Vortex you have to get past the last barrier.',
+  'Hai tre minuti, non uno di più. Se a mezzanotte sei ancora fuori, la porta si apre senza di te.': 'You have three minutes, not one more. If you\'re still outside at midnight, the door opens without you.',
+  'Corri, piccola luce. Il mio Orologio non aspetta nessuno.': 'Run, little light. My Clock waits for no one.',
+  'Sei dentro. Adesso lo vedo anch\'io: un orologio grande come una luna.': 'You\'re in. Now I can see it too: a clock as big as a moon.',
+  'Il prototipo è pronto: cuore nuovo, cannoni al massimo. Riportamelo, eh.': 'The prototype is ready: new heart, cannons at maximum. Bring it back to me, alright?',
+  'Benvenuta nel cuore del tempo, piccola luce. Senti? Mancano gli ultimi rintocchi.': 'Welcome to the heart of time, little light. Do you hear it? Only the last tolls remain.',
+  'È lui: l\'Orologio di Mezzanotte. Ogni rintocco allarga il Vortice. Fermalo prima dell\'ultimo.': 'That\'s it: the Midnight Clock. Every toll widens the Vortex. Stop it before the last one.',
+  'Tutta Selene ti sta guardando, pilota. Buon anno... a modo nostro.': 'All of Selene is watching you, pilot. Happy new year... in our own way.',
+  'L\'Orologio si è fermato e il Vortice si sta richiudendo. Ce l\'hai fatta, pilota.': 'The Clock has stopped and the Vortex is closing. You did it, pilot.',
+  'Sento fuochi d\'artificio su tutte le frequenze. Per una volta non sono esplosioni nemiche.': 'I hear fireworks on every frequency. For once they aren\'t enemy explosions.',
+  'Hai fermato un orologio, piccola luce. Non il tempo. Ci rivedremo.': 'You stopped a clock, little light. Not time. We will meet again.',
+  'LA NAVE MADRE': 'THE MOTHERSHIP',
+  'LA REGINA DELL\'ALVEARE': 'THE HIVE QUEEN',
+  'I GEMELLI SIDERALI': 'THE SIDEREAL TWINS',
+  'IL LEVIATANO': 'THE LEVIATHAN',
+  'IL NUCLEO SPECCHIO': 'THE MIRROR CORE',
+  'LA STELLA NERA': 'THE BLACK STAR',
+  'LA CORAZZATA D\'ASSEDIO': 'THE SIEGE DREADNOUGHT',
+  'L\'OROLOGIO DI MEZZANOTTE': 'THE MIDNIGHT CLOCK',
+  'ROTTAMI UTILI': 'USEFUL SCRAP',
+  'In modalità classica i boss lasciano sempre un pezzo, gli élite ogni tanto. Portamene tre.': 'In classic mode bosses always drop a part, elites sometimes do. Bring me three.',
+  'Ottimo materiale. Leggero, resistente... e un po\' inquietante.': 'Excellent material. Light, tough... and a little unsettling.',
+  'COLLAUDO': 'TEST RUN',
+  'Ho rinforzato lo scafo. Arriva all\'ondata 10 in una sola partita e vediamo se regge.': 'I\'ve reinforced the hull. Reach wave 10 in a single run and let\'s see if it holds.',
+  'Regge! Non che avessi dubbi. Quasi nessuno.': 'It holds! Not that I had doubts. Hardly any.',
+  'PEZZI PREGIATI': 'FINE PARTS',
+  'Per il motore servono altri otto pezzi. Quelli dei boss sono i migliori.': 'The engine needs eight more parts. The ones from bosses are the best.',
+  'Con questi il motore canta. Tu senti? Io sì.': 'With these the engine sings. Can you hear it? I can.',
+  'PROVA SU STRADA': 'ROAD TEST',
+  'Un motore nuovo va rodato. Millecinquecento nemici dovrebbero bastare.': 'A new engine has to be broken in. Fifteen hundred enemies should do it.',
+  'Rodato a dovere. Ti sei divertita almeno?': 'Nicely broken in. Did you have fun, at least?',
+  'LEGA DEL VORTICE': 'VORTEX ALLOY',
+  'Ultimo sforzo: quindici pezzi e il prototipo MP-01 è quasi pronto.': 'One last push: fifteen parts and the MP-01 prototype is almost ready.',
+  'Ci siamo quasi. Manca solo il cuore della nave.': 'Almost there. Only the ship\'s heart is missing.',
+  'IL CUORE DELLA CORAZZATA': 'THE DREADNOUGHT\'S HEART',
+  'Il reattore della Corazzata d\'Assedio è quello che mi serve. Abbattila in modalità classica e portamelo.': 'The Siege Dreadnought\'s reactor is what I need. Take it down in classic mode and bring it to me.',
+  'Il prototipo MP-01 è pronto. Trattalo bene: è l\'unica cosa bella che ho costruito.': 'The MP-01 prototype is ready. Treat it well: it\'s the only beautiful thing I\'ve ever built.',
+  'PRIMA TAGLIA': 'FIRST BOUNTY',
+  'Quattrocento droni in modalità classica. Ti pago a pezzo, ma solo a lavoro finito.': 'Four hundred drones in classic mode. I pay by the piece, but only when the job is done.',
+  'Pagata. Puntuale, come sempre.': 'Paid. On time, as always.',
+  'LA REGINA': 'THE QUEEN',
+  'C\'è una taglia sulla Regina dell\'Alveare. Trovala in modalità classica e abbattila.': 'There\'s a bounty on the Hive Queen. Find her in classic mode and take her down.',
+  'La Regina è caduta. Il suo alveare no, ma è un inizio.': 'The Queen has fallen. Her hive hasn\'t, but it\'s a start.',
+  'DOPPIO GIOCO': 'DOUBLE DEAL',
+  'I Gemelli Siderali. Due bersagli, una sola taglia. Non chiedermi perché.': 'The Sidereal Twins. Two targets, one bounty. Don\'t ask me why.',
+  'Due al prezzo di uno. Non dirlo al cliente.': 'Two for the price of one. Don\'t tell the client.',
+  'SENZA PIETÀ': 'NO MERCY',
+  'Quando un boss entra in FURIA quasi tutti scappano. Tu finiscine tre.': 'When a boss goes into FURY almost everyone runs. You finish off three of them.',
+  'Tre su tre. Comincio a fidarmi di te.': 'Three out of three. I\'m starting to trust you.',
+  'La taglia più alta della settimana: il Leviatano. Attenta alla coda.': 'The biggest bounty of the week: the Leviathan. Watch its tail.',
+  'Il Leviatano non nuoterà più. Bel colpo.': 'The Leviathan won\'t swim again. Nice shot.',
+  'LA TAGLIA GROSSA': 'THE BIG BOUNTY',
+  'L\'ultima taglia è la più grossa: resisti fino all\'ondata 30 in una sola partita.': 'The last bounty is the biggest: hold out until wave 30 in a single run.',
+  'Sei la migliore cacciatrice che conosco. Dopo di me, ovvio.': 'You\'re the best hunter I know. After me, of course.',
+  // lib/daily.js
+  'ARSENALE': 'ARSENAL',
+  'Parti con l\'arma al livello 3.': 'You start with your weapon at level 3.',
+  'Arma bloccata al livello 1 fino al primo boss.': 'Weapon locked at level 1 until the first boss.',
+  'SCIAME': 'SWARM',
+  'Ondate più numerose del 40%.': 'Waves are 40% bigger.',
+  'NOTTE ÉLITE': 'ELITE NIGHT',
+  'Nemici élite tre volte più frequenti.': 'Elite enemies are three times more common.',
+  'GRANDINE': 'HAIL',
+  'Proiettili nemici più veloci del 25%.': 'Enemy bullets are 25% faster.',
+  'CRISTALLO': 'CRYSTAL',
+  'Metà scafo, ma punteggio x1,5.': 'Half the hull, but score x1.5.',
+  'UNA VITA': 'ONE LIFE',
+  'Una sola vita, ma punteggio x2.': 'Only one life, but score x2.',
+  'SENZA OVERDRIVE': 'NO OVERDRIVE',
+  'L\'Overdrive non si carica.': 'Overdrive doesn\'t charge.',
+  'SFIORA E VINCI': 'GRAZE AND WIN',
+  'I graze valgono il triplo.': 'Grazes are worth triple.',
+  // lib/profileStyle.js
+  'RECLUTA': 'RECRUIT',
+  'PILOTA DI SELENE': 'SELENE PILOT',
+  'CACCIATORE DI CRISTALLI': 'CRYSTAL HUNTER',
+  '50 partite giocate': '50 runs played',
+  'VETERANO': 'VETERAN',
+  'Arriva alla wave 25': 'Reach wave 25',
+  'LEGGENDA LUNARE': 'LUNAR LEGEND',
+  'Arriva alla wave 40': 'Reach wave 40',
+  'Badge PIONIERE': 'PIONEER badge',
+  'Streak invernale completata': 'Winter streak completed',
+  'Badge RAID': 'RAID badge',
+  'MVP DEL RAID': 'RAID MVP',
+  'Badge MVP RAID': 'MVP RAID badge',
+  'ARGENTO': 'SILVER',
+  'CIANO': 'CYAN',
+  'GIADA': 'JADE',
+  'VIOLA': 'VIOLET',
+  'ORO': 'GOLD',
+  'Arriva alla wave 20': 'Reach wave 20',
+  '100 partite giocate': '100 runs played',
+  'Arriva alla wave 30': 'Reach wave 30',
+  'Badge TOP 10 RAID': 'TOP 10 RAID badge',
+  'Scelta non valida': 'Invalid choice',
+  'Non l\'hai ancora sbloccato': 'You haven\'t unlocked it yet',
+  // lib/runSession.js
+  'Partita non registrata dal server: ricarica la pagina e riprova.': 'Run not registered by the server: reload the page and try again.',
+  'Partita già salvata o non valida.': 'Run already saved or not valid.',
+  'Partita scaduta.': 'Run expired.',
+  'Partita rifiutata: troppo veloce per le ondate raggiunte': 'Run rejected: too fast for the waves reached',
+  // lib/season.js
+  'Primi Fiocchi': 'First Flakes',
+  'Gioca 1 partita': 'Play 1 run',
+  'Palle di Neve': 'Snowballs',
+  'Abbatti 25 nemici': 'Destroy 25 enemies',
+  'Pista Battuta': 'Groomed Slope',
+  'Raggiungi l\'onda 3': 'Reach wave 3',
+  'Sfiorare il Gelo': 'Brush with Frost',
+  'Fai 20 graze': 'Make 20 grazes',
+  'Slittino': 'Toboggan',
+  'Gioca 5 partite': 'Play 5 runs',
+  'Bufera': 'Blizzard',
+  'Abbatti 120 nemici in totale': 'Destroy 120 enemies in total',
+  'Ghiaccio Sottile': 'Thin Ice',
+  'Completa 2 onde senza essere colpito': 'Clear 2 waves without being hit',
+  'Il Primo Gigante': 'The First Giant',
+  'Sconfiggi 1 boss in FURIA': 'Defeat 1 boss in FURY',
+  'Tredicesima': 'Christmas Bonus',
+  'Guadagna 1,000 monete in una partita': 'Earn 1,000 coins in one run',
+  'Valanga': 'Avalanche',
+  'Raggiungi l\'onda 12': 'Reach wave 12',
+  'Lista dei Regali': 'Gift List',
+  'Gioca 3 partite': 'Play 3 runs',
+  'Addobbi': 'Decorations',
+  'Abbatti 50 nemici': 'Destroy 50 enemies',
+  'Pacchetti': 'Parcels',
+  'Raccogli 10 gemme': 'Collect 10 gems',
+  'Lucine': 'Fairy Lights',
+  'Usa 3 abilità in una partita': 'Use 3 abilities in one run',
+  'Fuoco nel Camino': 'Fire in the Hearth',
+  'Abbatti 250 nemici in totale': 'Destroy 250 enemies in total',
+  'Corsa ai Regali': 'Gift Rush',
+  'Raggiungi l\'onda 8': 'Reach wave 8',
+  'Danza tra i Fiocchi': 'Dance in the Snow',
+  'Fai 100 graze in totale': 'Make 100 grazes in total',
+  'Notte Silenziosa': 'Silent Night',
+  'Completa 6 onde senza essere colpito': 'Clear 6 waves without being hit',
+  'Il Ladro di Natale': 'The Christmas Thief',
+  'Sconfiggi 3 boss in FURIA': 'Defeat 3 bosses in FURY',
+  'Vigilia di Fuoco': 'Eve of Fire',
+  'Raggiungi l\'onda 15': 'Reach wave 15',
+  'Ultimi dell\'Anno': 'Last of the Year',
+  'Coriandoli': 'Confetti',
+  'Abbatti 80 nemici': 'Destroy 80 enemies',
+  'Conto alla Rovescia': 'Countdown',
+  'Raggiungi l\'onda 5': 'Reach wave 5',
+  'Botti': 'Firecrackers',
+  'Usa 5 abilità in una partita': 'Use 5 abilities in one run',
+  'Cenone': 'New Year\'s Feast',
+  'Guadagna 1,500 monete in una partita': 'Earn 1,500 coins in one run',
+  'Lenticchie': 'Lucky Lentils',
+  'Raccogli 40 gemme in totale': 'Collect 40 gems in total',
+  'Stelle Filanti': 'Streamers',
+  'Fai 250 graze in totale': 'Make 250 grazes in total',
+  'Raggiungi l\'onda 18': 'Reach wave 18',
+  'Capodanno Pulito': 'Clean New Year',
+  'Completa 12 onde senza essere colpito': 'Clear 12 waves without being hit',
+  'Anno Nuovo, Boss Nuovo': 'New Year, New Boss',
+  'Sconfiggi 6 boss in FURIA': 'Defeat 6 bosses in FURY',
+  'Calza Piena': 'Full Stocking',
+  'Carbone': 'Coal',
+  'Scopa Volante': 'Flying Broom',
+  'Fai 60 graze': 'Make 60 grazes',
+  'Dolcetti': 'Sweets',
+  'Raccogli 20 gemme': 'Collect 20 gems',
+  'Volo Notturno': 'Night Flight',
+  'Abbatti 400 nemici in totale': 'Destroy 400 enemies in total',
+  'Camino Stretto': 'Narrow Chimney',
+  'La Calza d\'Oro': 'The Golden Stocking',
+  'Guadagna 2,000 monete in una partita': 'Earn 2,000 coins in one run',
+  'Tutte le Feste': 'All the Holidays',
+  'Completa 15 onde senza essere colpito': 'Clear 15 waves without being hit',
+  'Porta Via': 'Sweep Away',
+  'Raggiungi l\'onda 20': 'Reach wave 20',
+  'Sconfiggi 10 boss in FURIA': 'Defeat 10 bosses in FURY',
+  'Disgelo': 'Thaw',
+  'Stalattiti': 'Stalactites',
+  'Abbatti 120 nemici': 'Destroy 120 enemies',
+  'Cristalli': 'Crystals',
+  'Usa 6 abilità in una partita': 'Use 6 abilities in one run',
+  'Brina': 'Hoarfrost',
+  'Fai 100 graze': 'Make 100 grazes',
+  'Era Glaciale': 'Ice Age',
+  'Abbatti 700 nemici in totale': 'Destroy 700 enemies in total',
+  'Lago Ghiacciato': 'Frozen Lake',
+  'Raccogli 80 gemme in totale': 'Collect 80 gems in total',
+  'Raggiungi l\'onda 14': 'Reach wave 14',
+  'Zero Assoluto': 'Absolute Zero',
+  'Fai 600 graze in totale': 'Make 600 grazes in total',
+  'Cuore di Ghiaccio': 'Heart of Ice',
+  'Sconfiggi 8 boss in FURIA': 'Defeat 8 bosses in FURY',
+  'Raggiungi l\'onda 22': 'Reach wave 22',
+  'Luci del Nord': 'Lights of the North',
+  'Vento Solare': 'Solar Wind',
+  'Abbatti 150 nemici': 'Destroy 150 enemies',
+  'Cielo Verde': 'Green Sky',
+  'Polvere di Stelle': 'Stardust',
+  'Raccogli 30 gemme': 'Collect 30 gems',
+  'Tempesta Magnetica': 'Magnetic Storm',
+  'Abbatti 1,000 nemici in totale': 'Destroy 1,000 enemies in total',
+  'Danza Boreale': 'Boreal Dance',
+  'Completa 10 onde senza essere colpito': 'Clear 10 waves without being hit',
+  'Notte Polare': 'Polar Night',
+  'Gioca 20 partite in totale': 'Play 20 runs in total',
+  'Cortina di Luce': 'Curtain of Light',
+  'Guadagna 3,000 monete in una partita': 'Earn 3,000 coins in one run',
+  'Aurora Piena': 'Full Aurora',
+  'Sconfiggi 15 boss in FURIA': 'Defeat 15 bosses in FURY',
+  'Ultima Discesa': 'Last Descent',
+  'Ultima Bufera': 'Last Blizzard',
+  'Ghiaccio Vivo': 'Living Ice',
+  'Fai 150 graze': 'Make 150 grazes',
+  'Saluti': 'Farewells',
+  'Usa 8 abilità in una partita': 'Use 8 abilities in one run',
+  'Bilancio': 'Taking Stock',
+  'Abbatti 1,500 nemici in totale': 'Destroy 1,500 enemies in total',
+  'Buoni Propositi': 'Good Resolutions',
+  'Completa 20 onde senza essere colpito': 'Clear 20 waves without being hit',
+  'Calendario Nuovo': 'New Calendar',
+  'Raggiungi l\'onda 16': 'Reach wave 16',
+  'Neve Eterna': 'Eternal Snow',
+  'Raccogli 200 gemme in totale': 'Collect 200 gems in total',
+  'Leggenda d\'Inverno': 'Winter Legend',
+  'Raggiungi l\'onda 25': 'Reach wave 25',
+  'Benvenuto 2027': 'Welcome 2027',
+  'Sconfiggi 20 boss in FURIA': 'Defeat 20 bosses in FURY',
+  'PACCHETTO PIONIERE': 'PIONEER PACK',
+  'Grazie per aver volato con noi prima del rilancio.': 'Thank you for flying with us before the relaunch.',
+  'PACCHETTO DI BENVENUTO': 'WELCOME PACK',
+  'Benvenuto alla Base Lunare Selene, pilota.': 'Welcome to Selene Lunar Base, pilot.',
+  // routes/auth.js
+  'Troppi tentativi sbagliati: account bloccato per 15 minuti. Riprova più tardi oppure usa PASSWORD DIMENTICATA con il codice di recupero.': 'Too many wrong attempts: account locked for 15 minutes. Try again later or use FORGOT PASSWORD with your recovery code.',
+  'Password richiesta': 'Password required',
+  'La password deve avere almeno 8 caratteri': 'The password must have at least 8 characters',
+  'La password può avere al massimo {0} caratteri': 'The password can have at most {0} characters',
+  'Nickname richiesto': 'Nickname required',
+  'Il nickname deve avere da 3 a 20 caratteri': 'The nickname must have 3 to 20 characters',
+  'Il nickname può contenere solo lettere, numeri, spazi e . _ -': 'The nickname can only contain letters, numbers, spaces and . _ -',
+  'Il nickname contiene parole non consentite': 'The nickname contains words that aren\'t allowed',
+  'I nickname "Ospite-..." sono riservati: scegline un altro': '"Ospite-..." nicknames are reserved: choose another one',
+  'Conferma di avere almeno 14 anni (o il permesso di un genitore) e di accettare i Termini': 'Confirm that you are at least 14 (or have a parent\'s permission) and accept the Terms',
+  'Nickname e password richiesti': 'Nickname and password required',
+  'Nickname già in uso': 'Nickname already taken',
+  'Riprova tra un attimo': 'Try again in a moment',
+  'Account non trovato.': 'Account not found.',
+  'Questo account è già registrato.': 'This account is already registered.',
+  'Conferma la cancellazione.': 'Confirm the deletion.',
+  'Questo account non è un ospite: usa ELIMINA ACCOUNT con la password.': 'This account is not a guest: use DELETE ACCOUNT with your password.',
+  'Nickname o password non validi': 'Wrong nickname or password',
+  'Nickname, codice e nuova password sono richiesti': 'Nickname, code and new password are required',
+  'Nickname o codice di recupero non valido': 'Wrong nickname or recovery code',
+  'Inserisci nickname, codice di recupero e conferma ELIMINA.': 'Enter your nickname, your recovery code and the word ELIMINA.',
+  'Dati non validi o impossibili da verificare. Controlla e riprova.': 'The details are wrong or could not be verified. Check them and try again.',
+  'Non è stato possibile completare la cancellazione. Riprova.': 'The deletion could not be completed. Try again.',
+  'Account eliminato.': 'Account deleted.',
+  'Accesso richiesto': 'Sign-in required',
+  'Sessione non valida': 'Invalid session',
+  'Utente non trovato': 'User not found',
+  'Server non raggiungibile': 'Server unreachable',
+  'Inserisci la password attuale': 'Enter your current password',
+  'La nuova password deve essere diversa da quella attuale': 'The new password must be different from the current one',
+  'Password attuale non corretta': 'Wrong current password',
+  'Versione dei termini non valida. Ricarica la pagina.': 'Invalid terms version. Reload the page.',
+  'Inserisci la password e conferma la cancellazione.': 'Enter your password and confirm the deletion.',
+  'Password non corretta.': 'Wrong password.',
+  'Account non eliminato. Accedi di nuovo e riprova.': 'Account not deleted. Sign in again and retry.',
+  // routes/game.js
+  '+750 MONETE': '+750 COINS',
+  '+25 GEMME': '+25 GEMS',
+  'ABILITÀ COMUNE': 'COMMON ABILITY',
+  'Sblocca o potenzia un’abilità COMUNE': 'Unlocks or levels up a COMMON ability',
+  'ABILITÀ RARA': 'RARE ABILITY',
+  'Sblocca o potenzia un’abilità RARA': 'Unlocks or levels up a RARE ability',
+  'ABILITÀ EPICA': 'EPIC ABILITY',
+  'Sblocca o potenzia un’abilità EPICA': 'Unlocks or levels up an EPIC ability',
+  'Cassa Mystery gratis': 'Free Mystery crate',
+  'Cassa Void gratis': 'Free Void crate',
+  'Dati della partita non validi': 'Invalid run data',
+  'Partita rifiutata: punteggio non plausibile': 'Run rejected: implausible score',
+  'Partita rifiutata: nemici abbattuti non plausibili': 'Run rejected: implausible number of enemies destroyed',
+  'Partita rifiutata: gemme non plausibili': 'Run rejected: implausible gems',
+  'ABILITÀ {0}': '{0} ABILITY',
+  'Sbloccata: {0}': 'Unlocked: {0}',
+  'è già al MAX': 'is already at MAX',
+  'ha già 5 stelle': 'already has 5 stars',
+  '{0} {1}: convertita in': '{0} {1}: converted into',
+  '{0} sale a {1} stelle': '{0} goes up to {1} stars',
+  '{0}: frammento {1}/{2} per la stella {3}': '{0}: fragment {1}/{2} for star {3}',
+  'PALLA DI NEVE COSMICA': 'COSMIC SNOWBALL',
+  'GHIRLANDA ORBITALE': 'ORBITAL GARLAND',
+  'FUOCHI DI MEZZANOTTE': 'MIDNIGHT FIREWORKS',
+  'BRINDISI STELLARE': 'STELLAR TOAST',
+  '{0}x CASSA {1}': '{0}x {1} CRATE',
+  '+{0} {1} FIONDA': '+{0} SLINGSHOT {1}',
+  'LANCIO': 'LAUNCH',
+  'LANCI': 'LAUNCHES',
+  '+{0} {1} POTENZIAMENTO': '+{0} UPGRADE {1}',
+  'ABILITÀ: {0}': 'ABILITY: {0}',
+  'già a 5 stelle ·': 'already at 5 stars ·',
+  '· {0} stelle': '· {0} stars',
+  '· frammento stella': '· star fragment',
+  'Premio del tutorial già riscattato': 'Tutorial reward already claimed',
+  'Già riscattato oggi': 'Already claimed today',
+  'AURA LEGGENDARIA ESCLUSIVA: STREAK INFERNO': 'EXCLUSIVE LEGENDARY AURA: STREAK INFERNO',
+  'Streak Inferno già posseduta —': 'Streak Inferno already owned —',
+  'Password non corretta': 'Wrong password',
+  'Abilità sconosciuta': 'Unknown ability',
+  'Abilità non sbloccata': 'Ability not unlocked',
+  'Maestria già al massimo': 'Mastery already at the maximum',
+  'Usa ancora l\'abilità in partita ({0}/{1})': 'Use the ability more in runs ({0}/{1})',
+  'Nessun gettone disponibile': 'No tokens available',
+  'Monete insufficienti': 'Not enough coins',
+  'Tipo di cassa non valido': 'Invalid crate type',
+  'Gemme insufficienti (servono {0})': 'Not enough gems ({0} needed)',
+  'La fionda non è ancora pronta': 'The slingshot isn\'t ready yet',
+  'Tipo di cassa aura non valido': 'Invalid aura crate type',
+  'Monete insufficienti (servono {0})': 'Not enough coins ({0} needed)',
+  'Aura sconosciuta': 'Unknown aura',
+  'Aura non posseduta': 'You don\'t own this aura',
+  'Riscatto già in corso': 'Claim already in progress',
+  'Missione sconosciuta': 'Unknown mission',
+  'Missione non ancora sbloccata': 'Mission not unlocked yet',
+  'Missione non completata': 'Mission not complete',
+  'Premio già riscattato': 'Reward already claimed',
+  'Nessun premio missione da riscattare': 'No mission rewards to claim',
+  'Livello del pass non valido': 'Invalid pass tier',
+  'Disponibile dal 28 dicembre': 'Available from December 28',
+  'Nessun dato del pass': 'No pass data',
+  'Livello del pass già riscattato': 'Pass tier already claimed',
+  'Pulsar insufficienti': 'Not enough Pulsars',
+  'Nessun livello del pass da riscattare': 'No pass tiers to claim',
+  'La stagione non è attiva': 'The season isn\'t active',
+  'Casella non valida': 'Invalid box',
+  'Casella già aperta': 'Box already opened',
+  'Non ancora disponibile': 'Not available yet',
+  'Casella scaduta': 'Box expired',
+  'Regalo non disponibile': 'Gift not available',
+  'Regalo già riscattato': 'Gift already claimed',
+  'Incarico sconosciuto': 'Unknown job',
+  'Incarichi ancora bloccati': 'Jobs still locked',
+  'Hai già completato tutti gli incarichi': 'You have already completed all the jobs',
+  'Incarico non ancora completato': 'Job not complete yet',
+  'Livello sconosciuto': 'Unknown level',
+  'Dati della missione non validi': 'Invalid mission data',
+  'Livello ancora bloccato': 'Level still locked',
+  'Missione rifiutata: tempi non validi': 'Mission rejected: invalid timing',
+  'Missione rifiutata: dati non validi': 'Mission rejected: invalid data',
+  'Obiettivo non raggiunto': 'Objective not reached',
+  'Obiettivo non raggiunto: tempo scaduto': 'Objective not reached: time\'s up',
+  'Obiettivo non raggiunto: scorta distrutta': 'Objective not reached: escort destroyed',
+  'Sfida non registrata dal server.': 'Challenge not registered by the server.',
+  'Dati della sfida non validi': 'Invalid challenge data',
+  'Sfida rifiutata: punteggio non plausibile': 'Challenge rejected: implausible score',
+  'Sfida rifiutata: nemici abbattuti non plausibili': 'Challenge rejected: implausible number of enemies destroyed',
+  'Sfida già salvata o non valida.': 'Challenge already saved or not valid.',
+  'Sfida scaduta: va conclusa entro un\'ora.': 'Challenge expired: it must be finished within an hour.',
+  'Sfida rifiutata: troppo veloce per le ondate raggiunte': 'Challenge rejected: too fast for the waves reached',
+  // routes/leaderboard.js
+  'Codice sfida non valido': 'Invalid challenge code',
+  'Sfida non trovata': 'Challenge not found',
+  // routes/social.js
+  'Gioca una partita prima di lanciare una sfida': 'Play a run before sending a challenge',
+  'Sfida del giorno troppo vecchia': 'This daily challenge is too old',
+  'Concludi la sfida del giorno prima di condividerla': 'Finish the daily challenge before sharing it',
+  'Sfida non valida': 'Invalid challenge',
+  'Sfida non trovata: forse è stata cancellata': 'Challenge not found: it may have been deleted',
+  'Hai usato i {0} tentativi di oggi: torna domani!': 'You have used today\'s {0} attempts: come back tomorrow!',
+  'Tentativo non registrato dal server.': 'Attempt not registered by the server.',
+  'Dati del tentativo non validi': 'Invalid attempt data',
+  'Tentativo già salvato o non valido.': 'Attempt already saved or not valid.',
+  'Tentativo scaduto.': 'Attempt expired.',
+  'Tentativo rifiutato: danni non plausibili': 'Attempt rejected: implausible damage',
+  // middleware/auth.js
+  'Accesso temporaneamente non disponibile': 'Sign-in is temporarily unavailable',
+  'Account sospeso': 'Account suspended',
+  // middleware/userLock.js
+  'Richiesta già in corso, riprova tra un attimo': 'A request is already in progress, try again in a moment',
+  // server.js
+  'Richiesta non valida': 'Invalid request',
+  'Non trovato': 'Not found',
+  'Qualcosa è andato storto. Riprova.': 'Something went wrong. Try again.',
+  'LINGUA': 'LANGUAGE',
+  'ITALIANO E INGLESE': 'ITALIAN AND ENGLISH',
+  'Tutto il gioco è anche in inglese: la lingua si sceglie al primo accesso e si cambia quando vuoi dalle Opzioni': 'The whole game is now in English too: pick your language on your first visit and change it any time in Options',
+  // popups on the playfield
+  'PROTOTIPO MP-01': 'MP-01 PROTOTYPE',
+  'SCORTA IN PERICOLO!': 'ESCORT IN DANGER!',
+  'PEZZO!': 'PART!',
+  'PEZZO PERSO': 'PART LOST',
+  'GRAFICA ALLEGGERITA PER LA FLUIDITÀ': 'LIGHTER GRAPHICS FOR A SMOOTHER GAME',
+  'OVERDRIVE PRONTO!': 'OVERDRIVE READY!',
+  'RINASCITA!': 'REBORN!',
+  'ARMA -1': 'WEAPON -1',
+  'FURIA!': 'FURY!',
+  'ARMA+': 'WEAPON+',
+  'RICERCA': 'HOMING',
+  'PERFORANTI': 'PIERCING',
+  'IN PARTITA QUI PERDI UNA VITA': 'IN A RUN YOU LOSE A LIFE HERE',
+  // the icon sits before the number: "+1 GETTONE"
+  '{0} GETTONE POTENZIAMENTO': '{0} UPGRADE TOKEN',
+  '{0} GETTONI POTENZIAMENTO': '{0} UPGRADE TOKENS',
+  '{0}G {1}H': '{0}D {1}H',
+  // sandbox only
+  'Non disponibile nella sandbox': 'Not available in the sandbox',
+  'Tutto sbloccato · dati salvati solo in questo browser · aggiungi ?reset all\'indirizzo per ricominciare': 'Everything unlocked · data saved only in this browser · add ?reset to the address to start over',
+  // dates as the season pass writes them ("11 Dic")
+  '{0} Gen': '{0} Jan',
+  '{0} Mag': '{0} May',
+  '{0} Giu': '{0} Jun',
+  '{0} Lug': '{0} Jul',
+  '{0} Ago': '{0} Aug',
+  '{0} Set': '{0} Sep',
+  '{0} Ott': '{0} Oct',
+  '{0} Dic': '{0} Dec',
+};
+
+</script>
+  <script>
+'use strict';
+
+// ===== LANGUAGE (Italian / English) =====
+// The game is written in Italian. In English every text is translated on its
+// way to the player, wherever it comes from (page, scripts, server answers):
+//   - DOM: a MutationObserver translates new text nodes and attributes. It is
+//     created before the one in icons.js, so it sees "[[coin]] MONETE" whole.
+//   - Canvas: fillText/strokeText/measureText are wrapped. Code that wraps or
+//     types a text word by word must call tr() on the whole text first.
+// The dictionary is lang_en.js. Put data-no-i18n on what players write.
+// The choice lives on the device (gs_lang); ?lang=en|it forces it.
+const I18N = (() => {
+  const LANGS = ['it', 'en'];
+  const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  const PAGES = { '/privacy': '/en/privacy', '/termini': '/en/terms', '/delete-account': '/en/delete-account' };
+  const store = {
+    get() { try { return localStorage.getItem('gs_lang'); } catch (_) { return null; } },
+    set(v) { try { localStorage.setItem('gs_lang', v); } catch (_) { /* private mode */ } }
+  };
+  const root = document.documentElement;
+  const forced = root.dataset.lang || (/[?&]lang=(it|en)\b/.exec(location.search) || [])[1];
+  if (forced && !root.dataset.lang) store.set(forced);
+  let lang = LANGS.includes(forced || store.get()) ? forced || store.get() : 'it';
+
+  // ---- lookup ----
+  const exact = new Map(), folded = new Map(), patterns = [];
+  const cache = new Map();
+  const produced = new Set(); // our own English texts, when icons cut them into new nodes
+  const missing = new Set(); // texts seen without a translation (development)
+  const LETTERS = /[A-Za-zÀ-ÿ]{2}|\d°/;
+  const TOKENS = /(\[\[[^\]]*\]\])/;
+  let ready = false;
+
+  function load() {
+    if (ready) return;
+    ready = true;
+    for (const [it, en] of Object.entries(window.LANG_EN || {})) {
+      if (!/\{\d\}/.test(it)) {
+        for (const [a, b] of [[it, en], [bare(it), bare(en)]]) {
+          if (!exact.has(a)) exact.set(a, b);
+          if (!folded.has(a.toLowerCase())) folded.set(a.toLowerCase(), b);
+        }
+        continue;
+      }
+      if (/^· | ·$/.test(it)) add(bare(it), bare(en));
+      add(it, en);
+    }
+    patterns.sort((a, b) => b.size - a.size); // the most specific first
+  }
+  // without the separators around it: the page may add or cut them
+  const bare = s => s.replace(/^[·+:—\s]+(?=\D)|[·+:,—\s]+$/g, '');
+  function add(it, en) {
+    const parts = it.split(/\{\d\}/);
+    patterns.push({
+      en,
+      order: [...it.matchAll(/\{(\d)\}/g)].map(m => +m[1]),
+      words: parts.map(x => x.trim()),
+      size: parts.join('').length,
+      probe: parts.reduce((a, b) => (b.length > a.length ? b : a)).trim().toLowerCase(),
+      re: new RegExp('^' + parts.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]*?)') + '$', 'i')
+    });
+  }
+
+  const isUpper = s => s === s.toUpperCase();
+  // the English text in the letter case of the Italian one
+  function likeCase(en, it) {
+    if (isUpper(it)) return en.toUpperCase();
+    return isUpper(en) && en.length > 3 ? en[0] + en.slice(1).toLowerCase() : en;
+  }
+
+  // one text without icon tokens or outer spaces; null = no translation
+  function lookup(text) {
+    if (/^[\d°–:\s]+$/.test(text)) return text.replace(/(\d+)°/g, '#$1'); // "3°" is a rank
+    const hit = exact.get(text);
+    if (hit !== undefined) return hit;
+    const low = text.toLowerCase();
+    const fold = folded.get(low);
+    if (fold !== undefined) return likeCase(fold, text);
+    let found = null;
+    for (const p of patterns) {
+      if (found && p.size < found.p.size) break;
+      if (!low.includes(p.probe)) continue;
+      const m = p.re.exec(text) || p.re.exec(text + ' ') || p.re.exec(' ' + text);
+      if (!m) continue;
+      // "{0} di {1}" is a count, not any two words
+      if (p.probe.length < 4 && !m.slice(1).some(g => /\d/.test(g))) continue;
+      // "Dal {0}" and "DAL {0}" both match: the one in the same case wins
+      const sameCase = p.words.every(w => text.includes(w));
+      if (!found || sameCase) found = { p, m };
+      if (sameCase) break;
+    }
+    if (found) {
+      const { p, m } = found;
+      const upper = isUpper(text) && !isUpper(p.en.replace(/\{\d!?\}/g, ''));
+      return (upper ? p.en.toUpperCase() : p.en).replace(/\{(\d)(!?)\}/g, (_, n, raw) => {
+        const v = m[p.order.indexOf(+n) + 1];
+        return raw ? v : convert(v);
+      });
+    }
+    const inner = bare(text);
+    if (inner !== text && inner) {
+      const en = lookup(inner);
+      if (en !== null) return text.replace(inner, () => en);
+    }
+    // lists put together by the code: "+500 MONETE · +10 GEMME"
+    for (const sep of [' · ', ', ', ' + ', ' — ', ': ']) {
+      if (!text.includes(sep)) continue;
+      const bits = text.split(sep), done = bits.map(convert);
+      if (done.some((d, i) => d !== bits[i])) return done.join(sep);
+    }
+    return null;
+  }
+
+  function convert(s) {
+    if (!LETTERS.test(s)) return s;
+    if (TOKENS.test(s)) return s.split(TOKENS).map(p => (p.startsWith('[[') ? p : convert(p))).join('');
+    const core = s.replace(/\s+/g, ' ').trim();
+    if (produced.has(core)) return s;
+    if (s.includes('\n') && !exact.has(core)) return s.split('\n').map(convert).join('\n');
+    const hit = lookup(core);
+    const en = hit === null ? null : hit.trim().replace(/\b\d{1,3}(?:\.\d{3})+\b/g, n => n.replace(/\./g, ',')) + (/ $/.test(hit) ? ' ' : '');
+    if (en === null) {
+      if (missing.size < 2000) missing.add(core);
+      return s;
+    }
+    if (produced.size > 4000) produced.clear();
+    produced.add(en.trim());
+    return /^\s*/.exec(s)[0] + en + /\s*$/.exec(s)[0];
+  }
+
+  // The text in the player's language; anything unknown comes back untouched
+  function tr(s) {
+    if (lang === 'it' || typeof s !== 'string' || !LETTERS.test(s)) return s;
+    let out = cache.get(s);
+    if (out === undefined) {
+      load();
+      out = convert(s);
+      if (cache.size > 4000) cache.clear(); // counters make new texts all the time
+      cache.set(s, out);
+    }
+    return out;
+  }
+
+  // ---- page ----
+  const written = new WeakMap(); // node -> what we wrote, so it isn't translated twice
+  function textNode(t) {
+    const v = t.nodeValue;
+    if (!v || written.get(t) === v || !LETTERS.test(v)) return;
+    const p = t.parentElement;
+    if (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || p.closest('[data-no-i18n]'))) return;
+    const out = tr(v);
+    if (out === v) return;
+    written.set(t, out);
+    t.nodeValue = out;
+  }
+  function attrs(el) {
+    if (el.tagName === 'A') {
+      const to = PAGES[el.getAttribute('href')];
+      if (to) el.setAttribute('href', to);
+    }
+    for (const a of ATTRS) {
+      const v = el.getAttribute(a);
+      if (!v || el.closest('[data-no-i18n]')) continue;
+      const seen = written.get(el) || {};
+      if (seen[a] === v) continue;
+      const out = tr(v);
+      if (out === v) continue;
+      seen[a] = out;
+      written.set(el, seen);
+      el.setAttribute(a, out);
+    }
+  }
+  function tree(node) {
+    if (node.nodeType === 3) return textNode(node);
+    if (node.nodeType !== 1 && node.nodeType !== 11) return;
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    const list = node.nodeType === 1 ? [node] : [];
+    while (w.nextNode()) list.push(w.currentNode);
+    list.forEach(n => (n.nodeType === 3 ? textNode(n) : attrs(n)));
+  }
+  function watchPage() {
+    tree(document.body);
+    new MutationObserver(muts => {
+      for (const m of muts) {
+        if (m.type === 'characterData') textNode(m.target);
+        else if (m.type === 'attributes') attrs(m.target);
+        else m.addedNodes.forEach(tree);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+
+  // ---- canvas ----
+  function wrapCanvas() {
+    const proto = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+    if (!proto) return;
+    for (const name of ['fillText', 'strokeText', 'measureText']) {
+      const draw = proto[name];
+      proto[name] = function (text, ...rest) { return draw.call(this, tr(text), ...rest); };
+    }
+  }
+
+  let on = false;
+  function start() {
+    root.lang = lang;
+    if (lang === 'it' || on) return;
+    on = true;
+    wrapCanvas();
+    if (document.body) watchPage(); else document.addEventListener('DOMContentLoaded', watchPage);
+  }
+  start();
+
+  // Into English live; back to Italian the page starts again, its texts are gone
+  function set(next) {
+    if (!LANGS.includes(next)) return;
+    store.set(next);
+    if (next === lang) return;
+    if (next === 'it') {
+      if (/[?&]lang=/.test(location.search)) location.replace(location.pathname);
+      else location.reload();
+      return;
+    }
+    lang = next;
+    start();
+    syncButtons();
+  }
+
+  // ---- choice ----
+  function syncButtons() {
+    document.querySelectorAll('[data-set-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setLang === lang)));
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-set-lang]');
+    if (b) set(b.dataset.setLang);
+  });
+  if (document.body) syncButtons(); else document.addEventListener('DOMContentLoaded', syncButtons);
+
+  // First visit ever: the player picks the language before anything else.
+  // Whoever already has an account here keeps Italian (Opzioni changes it).
+  function askOnFirstVisit() {
+    const box = document.getElementById('lang-screen');
+    if (!box || store.get()) return Promise.resolve();
+    if (typeof getToken === 'function' && getToken()) { store.set('it'); return Promise.resolve(); }
+    return new Promise(done => {
+      box.classList.remove('hidden');
+      const own = /^it\b/i.test(navigator.language || '') ? 'it' : 'en';
+      const first = box.querySelector(`[data-set-lang="${own}"]`);
+      if (first) first.focus({ preventScroll: true });
+      box.addEventListener('click', e => {
+        if (!e.target.closest('[data-set-lang]')) return;
+        box.classList.add('hidden');
+        done();
+      });
+    });
+  }
+
+  return { tr, set, askOnFirstVisit, missing, get lang() { return lang; }, get locale() { return lang === 'it' ? 'it-IT' : 'en-GB'; } };
+})();
+const tr = I18N.tr;
+
+</script>
   <script>
 // ===== API HELPERS =====
 const API_BASE = '/api';
@@ -8663,7 +10568,7 @@ const LunarStage = (function () {
   // word-wrapped centred text, returns the y after the last line
   function wrap(ctx, s, x, y, px, col, maxW, lh) {
     ctx.font = FONT(px);
-    const words = String(s).split(' ');
+    const words = String(tr(s)).split(' ');
     let line = '';
     for (const w of words) {
       const t = line ? line + ' ' + w : w;
@@ -14304,7 +16209,7 @@ class HUD {
     ctx.fillStyle = HUDC.cyan;
     ctx.fillText(gs.waveName || `WAVE ${gs.wave}`, W / 2, 13);
     ctx.font = gameFont(11);
-    const scoreText = Math.round(this.shownScore).toLocaleString('it-IT');
+    const scoreText = Math.round(this.shownScore).toLocaleString(I18N.locale);
     ctx.fillStyle = HUDC.ink;
     ctx.fillText(scoreText, W / 2 + 1, 30);
     ctx.fillStyle = gs.odTimer > 0 ? '#ffe9a8' : '#ffffff';
@@ -14399,8 +16304,9 @@ class HUD {
         ctx.fillStyle = HUDC.silver;
         // cut at a word, never mid-word (wider slots on phones fit 12)
         const maxCh = L.touch ? 12 : 10;
-        const name = ability.name.length <= maxCh ? ability.name
-          : (ability.name.split(' ').reduce((acc, w) => ((acc ? acc + ' ' + w : w).length <= maxCh ? (acc ? acc + ' ' + w : w) : acc), '') || ability.name.slice(0, maxCh));
+        const full = tr(ability.name);
+        const name = full.length <= maxCh ? full
+          : (full.split(' ').reduce((acc, w) => ((acc ? acc + ' ' + w : w).length <= maxCh ? (acc ? acc + ' ' + w : w) : acc), '') || full.slice(0, maxCh));
         ctx.fillText(name.toUpperCase(), slotX + slotW / 2, slotY + slotH - 14);
         ctx.fillStyle = HUDC.gold;
         ctx.fillText(`LV${ability.level || 1}`, slotX + slotW / 2, slotY + slotH - 6);
@@ -14555,7 +16461,7 @@ const SideHud = (() => {
     else if (prop === 'color') el.style.color = val;
     else if (prop === 'style') el.setAttribute('style', val);
   };
-  const fmt = n => Math.round(n).toLocaleString('it-IT');
+  const fmt = n => Math.round(n).toLocaleString(I18N.locale);
   const time = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
   function init() {
@@ -15040,7 +16946,7 @@ class GalacticGame {
   }
 
   _wrapText(ctx, text, cx, y, maxW, lineH) {
-    const words = String(text).split(' ');
+    const words = String(tr(text)).split(' ');
     let line = '';
     for (const w of words) {
       const test = line ? line + ' ' + w : w;
@@ -17756,7 +19662,7 @@ const CampaignUI = (() => {
     return lv.ship === 'mp01' ? `${text} Piloti il prototipo MP-01 di Bullone (arma potenziata).` : text;
   };
   const chapterOf = lv => data.chapters.findIndex(ch => ch.levels.some(l => l.id === lv.id));
-  const openDate = iso => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  const openDate = iso => new Date(iso).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
   // Text of the "chapter complete" window
   const CHAPTER_DONE = {
     1: ch2 => 'Il Confine regge. Ma la Voce ha promesso di tornare a mezzanotte...<br>' +
@@ -17817,7 +19723,7 @@ const CampaignUI = (() => {
       card.className = 'cmp-task' + (st.unlocked ? '' : ' is-locked') + (done && st.unlocked ? ' is-ready' : '');
       let body;
       if (!st.unlocked) {
-        body = `<div class="cmp-task-lock"><i class="pxi pxi-lock" aria-hidden="true"></i> Si sblocca completando la missione ${st.unlockAfter.n} · ${escapeHtml(st.unlockAfter.title)}</div>`;
+        body = `<div class="cmp-task-lock"><i class="pxi pxi-lock" aria-hidden="true"></i> Si sblocca completando la missione ${st.unlockAfter.n} · <span>${escapeHtml(st.unlockAfter.title)}</span></div>`;
       } else if (!t) {
         body = '<div class="cmp-task-title">TUTTI GLI INCARICHI COMPLETATI</div>';
       } else {
@@ -17947,7 +19853,7 @@ const CampaignUI = (() => {
         $('cmp-dlg-name').style.color = ch.color;
         $('cmp-dlg-role').textContent = ch.role;
         box.classList.toggle('is-voce', id === 'voce');
-        full = line; typed = 0; text.textContent = '';
+        full = tr(line); typed = 0; // whole text first, then typed out text.textContent = '';
         playTone(id === 'voce' ? 110 : 520, 'square', 0.03, 0.04);
       };
       const finish = () => {
@@ -18299,7 +20205,7 @@ const DailyUI = (() => {
     const s = Math.max(0, Math.floor(ms / 1000));
     return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
-  const dayLabel = day => new Date(`${day}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
+  const dayLabel = day => new Date(`${day}T12:00:00Z`).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
 
   async function open() {
     showScreen('daily');
@@ -18330,7 +20236,7 @@ const DailyUI = (() => {
     else if (me.finished) status = `<div class="dly-status is-done">OGGI: ${formatNumber(me.score)} PUNTI · ${me.rank}° SU ${me.total}</div>`;
     else status = '<div class="dly-status">TENTATIVO DI OGGI USATO (NON CONCLUSO)</div>';
     const board = d.board.length
-      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
+      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick" data-no-i18n>${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
       : '<div class="dly-empty">Nessun pilota ancora: il primo posto è libero.</div>';
     const prizes = d.prizes.length
       ? `<div class="dly-prize">${d.prizes.map(p => `<div>${dayLabel(p.day)}: ${p.rank}° SU ${p.total} [[arrowRight]] ${p.rewards.map(r => escapeHtml(r.description)).join(' + ')}</div>`).join('')}<button class="btn btn-primary" id="daily-claim">RITIRA PREMI</button></div>`
@@ -18466,8 +20372,8 @@ function siteBase() {
   return real ? location.origin : SITE_URL;
 }
 function challengeLink(code) { return `${siteBase()}/?sfida=${encodeURIComponent(code)}`; }
-const thousandsIt = n => String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-const itDay = day => new Date(`${day}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
+const thousandsIt = n => String(Math.floor(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, I18N.lang === 'it' ? '.' : ',');
+const itDay = day => new Date(`${day}T12:00:00Z`).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
 
 // ── The card ─────────────────────────────────────────────────────────────────
 const ShareCard = (() => {
@@ -18685,7 +20591,7 @@ const ShareUI = (() => {
 
   async function shareNative() {
     const file = blob ? new File([blob], 'lunabit.png', { type: 'image/png' }) : null;
-    const data = { title: 'LUNABIT', text: `${shareText} ${link}` };
+    const data = { title: 'LUNABIT', text: `${tr(shareText)} ${link}` };
     try {
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ ...data, files: [file] });
@@ -18696,7 +20602,7 @@ const ShareUI = (() => {
       if (e && e.name === 'AbortError') return;
     }
     // No share sheet (most desktops): copy the text with the link
-    await copy(`${shareText} ${link}`);
+    await copy(`${tr(shareText)} ${link}`);
   }
 
   async function copy(value = link) {
@@ -18888,7 +20794,7 @@ const ChallengeUI = (() => {
     const res = await apiFetch(`/leaderboard/challenge?code=${code}`);
     if (!res.success) { box.classList.add('hidden'); return; }
     const c = res.data;
-    box.innerHTML = `<div class="ci-k">${escapeHtml(c.nickname)} TI SFIDA</div>
+    box.innerHTML = `<div class="ci-k"><span data-no-i18n>${escapeHtml(c.nickname)}</span> TI SFIDA</div>
       <div class="ci-v">${thousandsIt(c.score)}</div>
       <div class="ci-s">${c.kind === 'daily' ? `SFIDA DEL GIORNO · ${itDay(c.day)}` : `PUNTI · WAVE ${c.wave}`}</div>`;
     box.classList.remove('hidden');
@@ -18913,7 +20819,7 @@ const ChallengeUI = (() => {
   function render() {
     const d = data;
     const board = d.board.length
-      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}${r.owner ? ' <span class="chl-owner">SFIDANTE</span>' : ''}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
+      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick"><span data-no-i18n>${escapeHtml(r.nickname)}</span>${r.owner ? ' <span class="chl-owner">SFIDANTE</span>' : ''}</span><span class="dly-score">${formatNumber(r.score)}</span></li>`).join('')}</ol>`
       : '<div class="dly-empty">Ancora nessun risultato.</div>';
     const what = d.kind === 'daily'
       ? `<div class="chl-what">SFIDA DEL GIORNO DEL ${itDay(d.day)}<br><span class="arc-dim">Stesse ondate, modificatori e armamento: ${d.daily.modifiers.map(m => escapeHtml(m.name)).join(' + ')}</span></div>`
@@ -18925,7 +20831,7 @@ const ChallengeUI = (() => {
     else status = '<div class="dly-status is-ready">BATTI IL SUO PUNTEGGIO</div>';
     $('challenge-body').innerHTML = `
       <div class="chl-head">
-        <div class="cmp-kicker">${escapeHtml(d.nickname)} ${d.mine ? '(TU)' : 'TI SFIDA'}</div>
+        <div class="cmp-kicker"><span data-no-i18n>${escapeHtml(d.nickname)}</span> ${d.mine ? '(TU)' : 'TI SFIDA'}</div>
         <div class="chl-target">${thousandsIt(d.score)}</div>
         <div class="chl-sub">PUNTI · WAVE ${d.wave}</div>
       </div>
@@ -19216,7 +21122,7 @@ const RaidUI = (() => {
     return d ? `${d}G ${String(Math.floor(s / 3600) % 24)}H` : hms;
   };
   const dots = (left, max) => Array.from({ length: max }, (_, i) => `<i class="raid-pip${i < left ? ' is-on' : ''}"></i>`).join('');
-  const weekLabel = week => new Date(`${week}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
+  const weekLabel = week => new Date(`${week}T12:00:00Z`).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' }).toUpperCase();
 
   async function fetchData() {
     const res = await apiFetch('/game/raid');
@@ -19263,7 +21169,7 @@ const RaidUI = (() => {
       ? `<div class="dly-prize">${d.prizes.map(p => `<div>SETTIMANA DEL ${weekLabel(p.week)}: BOSS ABBATTUTO${p.rank ? ` · ${p.rank}°` : ''} [[arrowRight]] ${p.rewards.map(r => escapeHtml(r.description)).join(' + ')}</div>`).join('')}<button class="btn btn-primary" id="raid-claim">RITIRA PREMI</button></div>`
       : '';
     const board = d.board.length
-      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick">${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.damage)}</span></li>`).join('')}</ol>`
+      ? `<ol class="dly-board">${d.board.map(r => `<li class="${r.me ? 'is-me' : ''}"><span class="dly-rank">${r.rank}</span><span class="dly-nick" data-no-i18n>${escapeHtml(r.nickname)}</span><span class="dly-score">${formatNumber(r.damage)}</span></li>`).join('')}</ol>`
       : '<div class="dly-empty">Nessun colpo ancora: il primo danno è tuo.</div>';
     const canPlay = d.attemptsLeft > 0;
     $('raid-body').innerHTML = `
@@ -19286,7 +21192,7 @@ const RaidUI = (() => {
       ${board}
       <div class="dly-rules">
         <div>${d.attemptsPerDay} tentativi al giorno, da 2 minuti l'uno, con le tue abilità e la tua aura. Un tentativo iniziato conta anche se lo abbandoni.</div>
-        <div>Se il boss cade entro domenica: ${escapeHtml(d.rewards.hit)} a tutti quelli che l'hanno colpito, ${escapeHtml(d.rewards.top)} ai primi 10, ${escapeHtml(d.rewards.mvp)} al primo.</div>
+        <div>Se il boss cade entro domenica: <b>${escapeHtml(d.rewards.hit)}</b> a tutti quelli che l'hanno colpito, <b>${escapeHtml(d.rewards.top)}</b> ai primi 10, <b>${escapeHtml(d.rewards.mvp)}</b> al primo.</div>
         <div>La vita del boss dipende da quanti piloti sono attivi. Premi da ritirare qui dal lunedì dopo.</div>
       </div>`;
     $('raid-portrait').appendChild(portrait(d.boss.id));
@@ -20042,7 +21948,7 @@ async function updateCurrency() {
     document.getElementById('menu-gems').textContent = formatNumber(res.data.gems || 0);
     _profileData = res.data;
     const nickEl = document.getElementById('menu-nickname');
-    if (nickEl && res.data.nickname) nickEl.innerHTML = escapeHtml(res.data.nickname) + badgeHtml(res.data.badges);
+    if (nickEl && res.data.nickname) nickEl.innerHTML = `<span data-no-i18n>${escapeHtml(res.data.nickname)}</span>` + badgeHtml(res.data.badges);
     refreshWheelStatus();
     updateStreakButton();
   }
@@ -20072,8 +21978,8 @@ async function loadProfile() {
   content.innerHTML = (typeof PilotStyle !== 'undefined' ? PilotStyle.cardHtml(d) : '') + `
     <div class="profile-card">
       <h3>PILOTA</h3>
-      <div class="stat-row"><span>NICKNAME</span><span class="val">${escapeHtml(d.nickname)}${badgeHtml(d.badges)}</span></div>
-      <div class="stat-row"><span>IN SERVIZIO DAL</span><span class="val">${new Date(d.created_at).toLocaleDateString('it-IT')}</span></div>
+      <div class="stat-row"><span>NICKNAME</span><span class="val"><span data-no-i18n>${escapeHtml(d.nickname)}</span>${badgeHtml(d.badges)}</span></div>
+      <div class="stat-row"><span>IN SERVIZIO DAL</span><span class="val">${new Date(d.created_at).toLocaleDateString(I18N.locale)}</span></div>
     </div>
     <div class="profile-card">
       <h3>VALUTE</h3>
@@ -20773,7 +22679,7 @@ async function loadLeaderboard() {
     // podium: 2nd, 1st, 3rd
     const place = (r, n) => r ? `<div class="lb-pod lb-pod--${n}${r.isMe ? ' is-me' : ''}">
         <div class="lb-pod-ship">${daily ? `<span class="lb-pod-medal">[[medal]]</span>` : `<img alt="" src="${lbShip(r.skin)}">`}</div>
-        <div class="lb-pod-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}${escapeHtml(r.nickname)}${badgeHtml(r.badges)}</div>
+        <div class="lb-pod-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}<span data-no-i18n>${escapeHtml(r.nickname)}</span>${badgeHtml(r.badges)}</div>
         ${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}
         <div class="lb-pod-val">${fmt(r.value)}</div>
         <div class="lb-pod-step">${n}</div>
@@ -20781,7 +22687,7 @@ async function loadLeaderboard() {
     podium.innerHTML = place(rows[1], 2) + place(rows[0], 1) + place(rows[2], 3);
     list.innerHTML = rows.slice(3, 50).map((r, i) => `<li class="lb-row${r.isMe ? ' is-me' : ''}">
         <span class="lb-rank">${i + 4}</span>
-        <span class="lb-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}${escapeHtml(r.nickname)}${badgeHtml(r.badges)}${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}</span>
+        <span class="lb-name">${typeof PilotStyle !== 'undefined' ? PilotStyle.emblemHtml(r.style) : ''}<span data-no-i18n>${escapeHtml(r.nickname)}</span>${badgeHtml(r.badges)}${typeof PilotStyle !== 'undefined' ? PilotStyle.titleHtml(r.style) : ''}</span>
         <span class="lb-sub">${r.sub}</span>
         <span class="lb-val">${fmt(r.value)}</span>
       </li>`).join('');
@@ -21818,7 +23724,7 @@ const PilotStyle = (() => {
         <div class="pilot-card-avatar">${ship}<span class="pilot-card-emblem">${pxi(s.emblem || 'moon')}</span></div>
         <div class="pilot-card-who">
           <div class="pilot-card-kicker">SCHEDA PILOTA</div>
-          <div class="pilot-card-nick">${escapeHtml(d.nickname)}</div>
+          <div class="pilot-card-nick" data-no-i18n>${escapeHtml(d.nickname)}</div>
           <div class="pilot-card-title">${escapeHtml(title)}</div>
           ${badgeHtml(d.badges)}
         </div>
@@ -23803,6 +25709,9 @@ async function init() {
 
   // Init login starfield
   initStarField('loginStars');
+
+  // The language comes first (only on the first visit ever)
+  await I18N.askOnFirstVisit();
 
   // Show intro animation first
   await showIntro();

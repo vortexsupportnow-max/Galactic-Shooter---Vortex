@@ -58,7 +58,7 @@ const LunarStage = (function () {
   // word-wrapped centred text, returns the y after the last line
   function wrap(ctx, s, x, y, px, col, maxW, lh) {
     ctx.font = FONT(px);
-    const words = String(s).split(' ');
+    const words = String(tr(s)).split(' ');
     let line = '';
     for (const w of words) {
       const t = line ? line + ' ' + w : w;

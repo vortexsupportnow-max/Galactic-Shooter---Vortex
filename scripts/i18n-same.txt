@@ -1,0 +1,195 @@
++{0} COINS
++{0} GEMS
++{0} coins
++{0} gems
+1ST
+2ND
+3RD
+4TH
+5TH
+ACCOUNT
+AGGIORNA
+APP
+ASTRAL SENTINEL
+AUDIO
+AURA
+AURA: {0}
+Ability Slot 1
+Ability Slot 2
+Ability Slot 3
+Afterburner
+Apr
+Aurora Drift
+BADGE: {0}
+BASE
+BEST
+BINARY STAR
+BIT
+BONUS
+BONUS: {0} [F]
+BOOST
+BOSS
+Black Hole
+Bonus ability
+Boss
+CERCA
+CERCA UN PILOTA
+CHAIN
+CHAIN MAX
+CHAIN {0}
+CHAIN {0} x{1}
+CHAIN ½
+CHOOSE YOUR LANGUAGE
+CHRONOS REX
+COSMIC BOSS
+Celestial Dragon
+Chain Lightning
+Clone
+Corona Boreale
+Crimson Nova
+Drone
+EMP
+ENGLISH
+ETERNAL NEMESIS
+Feb
+Frag Bomb
+GALACTIC
+GAME OVER
+GEODE
+GRAZE
+GRAZE {0}
+Galactic Overlord
+God Mode
+HANGAR
+Homing
+IN {0}
+ITALIANO
+Ice Storm
+Iceberg
+KAMIKAZE
+KIRA NYX
+LASER
+LUNA
+LUNABIT
+LUNABIT – Lunar Mission
+LUNAR MISSION
+LV {0}
+LV {0}/10
+LV{0}
+La Befana
+Laser
+Lingua / Language
+MAX
+MISS
+MOTHERSHIP
+MVP RAID
+MYSTERY
+Mar
+Missile Salvo
+NEBULOX
+NICKNAME
+NICKNAME (3-20)
+NOVA
+NOVA CROWN
+NYX-7
+Nebula Ghost
+Nov
+Nuke
+OD
+OFFLINE
+OG 26
+OK
+OTTAVIO "BULLONE" FERRI
+OVERCHARGE
+OVERDRIVE
+OVERDRIVE +30%
+OVERDRIVE x2
+OVERDRIVE!
+Ospite-{0}
+Overcharge
+Overdrive
+PANNELLO ADMIN
+PASS
+PASSWORD
+PASSWORD (8+)
+PRIVACY
+PULSAR
+PULSAR:
+Permafrost
+Phantom Eclipse
+Phoenix
+Piercing
+Power Surge
+Privacy
+Pulsar
+Quantum Rift
+RAID
+RAIDER
+RAPID
+RARE
+REFLECT
+RESET {0}
+Rain of Fire
+Rapid Fire
+Reflector
+Repair
+SCEGLI LA LINGUA
+SCORE
+SEASON PASS
+SELENE
+SET 1 · 2 · 3
+SET {0}{1}
+SHOP
+SINGULARITY
+SITUAZIONE
+SLOT E
+SLOT Q
+SLOT R
+SLOT {0}
+SLOW
+SPACE PASS
+SPREAD
+STANDARD
+STAR CRUSHER
+STELLAR
+STREAK
+Season Pass
+Shield
+Si cambia quando vuoi dalle Opzioni
+Solar Flare
+Spread Shot
+Start shielded
+Storm
+Streak Inferno
+TIER 12
+TIER 30
+TIER 6
+TIER {0}{1}
+TOP 10 RAID
+TUTORIAL
+Thunder Strike
+Time Slow
+Time Warp
+Toxic Drift
+Tractor Beam
+UPGRADE
+VOID
+VOID TYRANT
+VOID WRAITH
+VOLUME
+VRTX-----
+Void Wraith
+Vortex Blade
+WAVE
+WAVE 1
+WAVE CLEAR!
+WAVE {0}
+WAVE {0}/{1}
+WELCOME 2027
+WINTER SEASON
+You can change it any time in Options
+x{0} CHAIN
+{0} EXTRA
+© 2026 MOONPIXELS
+· +{0} EXTRA
+— LUNAR MISSION —

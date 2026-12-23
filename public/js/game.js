@@ -379,7 +379,7 @@ class GalacticGame {
   }
 
   _wrapText(ctx, text, cx, y, maxW, lineH) {
-    const words = String(text).split(' ');
+    const words = String(tr(text)).split(' ');
     let line = '';
     for (const w of words) {
       const test = line ? line + ' ' + w : w;

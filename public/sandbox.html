@@ -93,6 +93,10 @@
           <button class="btn btn-cyan" id="login-btn">ENTRA</button>
           <button class="btn btn-ghost" id="goto-register">NUOVO PILOTA</button>
           <button class="btn btn-ghost btn-tiny" id="goto-recover">PASSWORD DIMENTICATA?</button>
+          <div class="lang-switch" role="group" aria-label="Lingua / Language" data-no-i18n>
+            <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+            <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+          </div>
           <nav class="legal-links" aria-label="Informazioni legali">
             <a href="/privacy">Privacy</a>
             <a href="/termini">Termini</a>
@@ -127,6 +131,10 @@
           </label>
           <button class="btn btn-purple" id="register-btn">CREA</button>
           <button class="btn btn-ghost" id="goto-login">INDIETRO</button>
+          <div class="lang-switch" role="group" aria-label="Lingua / Language" data-no-i18n>
+            <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+            <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+          </div>
         </div>
       </div>
     </div>
@@ -169,7 +177,7 @@
       <header class="hub-top" id="menu-top">
         <div class="hub-avatar" id="menu-avatar" aria-hidden="true">[[moon]]</div>
         <div class="hub-who">
-          <b class="hub-nick" id="menu-nickname">-</b>
+          <b class="hub-nick" id="menu-nickname" data-no-i18n>-</b>
           <span class="hub-title" id="menu-title"></span>
           <span class="hub-sub">BEST <span id="menu-best">000000</span></span>
           <button class="hub-guest hidden" id="btn-guest-save" type="button">SALVA I PROGRESSI</button>
@@ -358,6 +366,12 @@
             <div class="patchnotes-section-title">TUTORIAL</div>
             <ul>
               <li>Chi inizia fa un volo di prova con la comandante Irina, poi apre la prima cassa e monta la prima abilità. Lo rivedi quando vuoi dalle impostazioni</li>
+            </ul>
+          </div>
+          <div class="patchnotes-section">
+            <div class="patchnotes-section-title">ITALIANO E INGLESE</div>
+            <ul>
+              <li>Tutto il gioco è anche in inglese: la lingua si sceglie al primo accesso e si cambia quando vuoi dalle Opzioni</li>
             </ul>
           </div>
           <div class="patchnotes-section">
@@ -941,6 +955,11 @@
         </div>
         <button class="btn btn-red" id="settings-mute-btn">[[soundOn]] AUDIO ACCESO</button>
         <button class="btn btn-ghost btn-small" id="settings-music-btn">[[note]] MUSICA ACCESA</button>
+        <div class="settings-section-title">LINGUA</div>
+        <div class="lang-switch lang-switch--wide" role="group" aria-label="Lingua / Language" data-no-i18n>
+          <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+          <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+        </div>
         <div class="settings-section-title">GIOCO</div>
         <label class="settings-check"><input type="checkbox" id="settings-shake"> Scossa dello schermo</label>
         <label class="settings-check"><input type="checkbox" id="settings-lowfx"> Effetti ridotti (dispositivi lenti)</label>
@@ -1209,6 +1228,19 @@
 
   </div>
 
+  <!-- First visit ever: the language, before anything else (i18n.js) -->
+  <div id="lang-screen" class="hidden" role="dialog" aria-modal="true" aria-labelledby="lang-ask" data-no-i18n>
+    <div class="lang-logo" aria-hidden="true">LUNA<span>BIT</span></div>
+    <p class="lang-ask" id="lang-ask">SCEGLI LA LINGUA<br><span lang="en">CHOOSE YOUR LANGUAGE</span></p>
+    <div class="lang-pick">
+      <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
+      <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
+    </div>
+    <p class="lang-note">Si cambia quando vuoi dalle Opzioni<br><span lang="en">You can change it any time in Options</span></p>
+  </div>
+
+  <script src="/js/lang_en.js"></script>
+  <script src="/js/i18n.js"></script>
   <script src="/js/utils.js"></script>
   <script src="/sandbox/server.js"></script>
   <script src="/sandbox/client.js"></script>
