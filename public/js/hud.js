@@ -1,5 +1,4 @@
 // ===== HUD =====
-const HUD_SLOT_KEYS = ['Q', 'E', 'R'];
 
 // The HUD speaks the menu's language: solid ink, bone type, no boxes, no neon.
 // On a PC it lives beside the playfield (SideHud). On phones the room left by
@@ -11,15 +10,184 @@ const HUDC = {
   cyan: '#7fe0d2', gold: '#ffc24d', violet: '#a596f2', magenta: '#d8a8b8', green: '#9fcf8d', low: '#f3ecdf'
 };
 
-// Bottom row: Q, E, R, bonus F and Overdrive as five round buttons. Shared by
-// the drawing and the touch hit-test (game.js).
+// Where the console's pieces go: four ability bays and the Overdrive tube.
+// Shared by the drawing, the touch hit-test (game.js) and the tutorial.
+//   tall band (most phones): the tube across the screen, big bays under it
+//   short band: small bays in a row, a short tube beside them
 function hudSlotLayout(padB = 0) {
-  const touch = typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE;
   const barH = padB || 74, top = 700 + padB - barH;
-  const d = Math.min(74, barH - 30), roomy = barH >= 118;
-  const cy = top + 13 + d / 2 + (roomy ? Math.min(26, (barH - 13 - d - 30) / 2) : 0);
-  return { touch, top, barH, d, cy, cx: i => 48 + i * 96, colW: 96, names: roomy };
+  if (barH >= 184) {
+    const y = top + 17 + Math.round((barH - 184) / 3);
+    return { top, barH, names: true, od: { x: 12, y, w: 456, h: 44 }, bays: [0, 1, 2, 3].map(i => ({ x: 12 + Math.round(i * 121.3), y: y + 51, s: 92 })) };
+  }
+  const y = top + 11 + Math.round((barH - 11 - 60) / 2);
+  return { top, barH, names: false, od: { x: 250, y: y + 8, w: 228, h: 44 }, bays: [0, 1, 2, 3].map(i => ({ x: 3 + i * 61, y, s: 60 })) };
 }
+
+// Which piece of the console is under a point: 0-3 a bay, 4 the tube, -1 none
+function consoleHit(L, x, y, pad = 6) {
+  const inside = (r, w, h) => x >= r.x - pad && x <= r.x + w + pad && y >= r.y - pad && y <= r.y + h + pad;
+  const i = L.bays.findIndex(b => inside(b, b.s, b.s));
+  return i >= 0 ? i : inside(L.od, L.od.w, L.od.h) ? 4 : -1;
+}
+
+// ── The ship's console ───────────────────────────────────────────────────────
+// Steel bays with sliding doors and a glass tube of plasma, baked by
+// art/console.py. The frames have a hole: what is inside is painted here first,
+// then the frame goes on top. The phone draws it under the playfield, the PC on
+// its own canvas in the right panel, with the same code.
+const ShipConsole = (() => {
+  const LIGHT = { common: '#a9c0d8', rare: '#4fb6d8', epic: '#a596f2', legendary: '#ffc24d' };
+  const DARK = [10, 18, 48];
+  const cache = new Map();
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const bayer = (x, y) => [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] / 16;
+  const make = (key, w, h, paint) => {
+    let c = cache.get(key);
+    if (c) return c;
+    c = document.createElement('canvas'); c.width = w; c.height = h;
+    paint(c.getContext('2d'), c);
+    cache.set(key, c);
+    return c;
+  };
+
+  // light rising from the floor of a bay, in dithered steps of the rarity colour
+  const floor = (color, n) => make(`floor${color}${n}`, n, n, x => {
+    const im = x.createImageData(n, n), c = rgb(color);
+    for (let py = 0; py < n; py++) for (let px = 0; px < n; px++) {
+      const d = Math.hypot((px - n / 2) / n, (py - n * 1.02) / n * 0.9);
+      const k = Math.min(4, Math.floor(Math.max(0, 1 - d * 1.05) * 4.6 + bayer(px, py))) / 4 * 0.8, i = (py * n + px) * 4;
+      for (let j = 0; j < 3; j++) im.data[i + j] = DARK[j] + (c[j] - DARK[j]) * k;
+      im.data[i + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+  });
+
+  // the icon switched off: only a blue shape is left
+  function off(id) {
+    const src = GameAssets.drawAbilityIcon(id), key = `off${id}`;
+    if (cache.has(key)) return cache.get(key);
+    const x = src.getContext('2d'), d = x.getImageData(0, 0, 44, 44);
+    if (!d.data.some((v, i) => i % 4 === 3 && v)) return src;       // not decoded yet
+    return make(key, 44, 44, o => {
+      for (let i = 0; i < d.data.length; i += 4) {
+        const l = (d.data[i] * 0.3 + d.data[i + 1] * 0.59 + d.data[i + 2] * 0.11) / 255;
+        d.data[i] = 20 + l * 34; d.data[i + 1] = 32 + l * 52; d.data[i + 2] = 74 + l * 80;
+      }
+      o.putImageData(d, 0, 0);
+    });
+  }
+
+  // a tile of plasma, repeated along the tube; hot = Overdrive running
+  const PLASMA_W = 96;
+  const plasma = hot => make(`plasma${hot}`, PLASMA_W, 32, x => {
+    const im = x.createImageData(PLASMA_W, 32);
+    const tones = (hot ? ['#c9780f', '#ffc24d', '#ffe08a', '#fff4c8', '#ffffff'] : ['#7a3f14', '#b96a10', '#e39a26', '#ffc24d', '#ffe9ad']).map(rgb);
+    for (let py = 0; py < 32; py++) for (let px = 0; px < PLASMA_W; px++) {
+      const at = (px + Math.abs(py - 15) + 32) % 32, arrow = at < 13 ? 1.1 : at < 15 ? 0.5 : 0;      // arrowheads running to the right
+      const pipe = 1 - Math.abs(py - 11) / 21;                                                        // round, lit from above
+      const c = tones[Math.max(0, Math.min(4, Math.floor(pipe * 3.1 + arrow + bayer(px, py) * 0.7)))], i = (py * PLASMA_W + px) * 4;
+      im.data[i] = c[0]; im.data[i + 1] = c[1]; im.data[i + 2] = c[2]; im.data[i + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+  });
+
+  const text = (ctx, str, x, y, color, edge) => {
+    if (edge) { ctx.lineJoin = 'round'; ctx.lineWidth = edge; ctx.strokeStyle = HUDC.ink; ctx.strokeText(str, x, y); }
+    ctx.fillStyle = color; ctx.fillText(str, x, y);
+  };
+
+  // doors and flashes move with time, one state per run
+  function motion(gs, now) {
+    const m = gs.console || (gs.console = { t: now, door: [0, 0, 0, 0], was: [], flash: [0, 0, 0, 0] });
+    const dt = Math.min(60, now - m.t); m.t = now;
+    [0, 1, 2, 3].forEach(i => {
+      const a = i < 3 ? gs.abilitySlots[i] : gs.bonusSlot, ready = !!a && !(a.cooldown > 0);
+      m.door[i] = Math.max(0, Math.min(1, m.door[i] + (a ? dt : -dt) / 260));
+      if (ready && m.was[i] === false) m.flash[i] = 1;
+      m.was[i] = ready;
+      m.flash[i] = Math.max(0, m.flash[i] - dt / 320);
+      if (a) m[`last${i}`] = a;            // still inside while the doors close
+    });
+    return m;
+  }
+
+  function bay(ctx, b, i, gs, m, key, names) {
+    const big = b.s > 70, rim = big ? 8 : 5, n = b.s - rim * 2, ix = b.x + rim, iy = b.y + rim, cx = b.x + b.s / 2;
+    const live = i < 3 ? gs.abilitySlots[i] : gs.bonusSlot, a = live || m[`last${i}`], open = m.door[i];
+    const ready = !!live && !(live.cooldown > 0), color = a ? LIGHT[a.rarity] || LIGHT.common : LIGHT.common;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#0a1230'; ctx.fillRect(ix, iy, n, n);
+    if (open > 0 && a) {
+      if (ready) ctx.drawImage(floor(color, n), ix, iy);
+      const z = big ? 66 : 44, px = Math.round(cx - z / 2), py = Math.round(b.y + b.s / 2 - z / 2), icon = GameAssets.drawAbilityIcon(a.id);
+      if (ready || !live) ctx.drawImage(icon, px, py, z, z);
+      else {
+        // recharging: the colour climbs back up the icon, row by row
+        const rows = Math.round(44 * (1 - a.cooldown / (a.cooldownMax || 1))), k = z / 44;
+        ctx.drawImage(off(a.id), px, py, z, z);
+        if (rows > 0) ctx.drawImage(icon, 0, 44 - rows, 44, rows, px, py + (44 - rows) * k, z, rows * k);
+        ctx.fillStyle = color; ctx.fillRect(ix, Math.round(py + (44 - rows) * k) - 1, n, 1.5);
+        ctx.font = gameFont(big ? 22 : 16); ctx.textAlign = 'center';
+        text(ctx, String(Math.ceil(a.cooldown / 1000)), cx, b.y + b.s / 2 + (big ? 15 : 11), '#ffffff', big ? 6 : 5);
+      }
+      if (m.flash[i] > 0) { ctx.globalAlpha = m.flash[i] * 0.85; ctx.fillStyle = '#ffffff'; ctx.fillRect(ix, iy, n, n); ctx.globalAlpha = 1; }
+    }
+    SpriteBook.draw(ctx, big ? 'bay' : 'bayS', Math.round(open * 3), cx, b.y + b.s / 2);
+    // the lamp on the lower rim
+    const lw = big ? 34 : 22, ly = b.y + b.s - (big ? 6 : 4.5);
+    ctx.fillStyle = '#0a1230'; ctx.fillRect(cx - lw / 2 - 1, ly - 1, lw + 2, big ? 5 : 4);
+    ctx.fillStyle = ready ? color : '#24417c'; ctx.fillRect(cx - lw / 2, ly, lw, big ? 3 : 2);
+    if (key) {
+      ctx.fillStyle = HUDC.ink; ctx.fillRect(b.x - 3, b.y - 3, 23, 23);
+      ctx.fillStyle = HUDC.silver; ctx.fillRect(b.x - 1, b.y - 1, 19, 19);
+      ctx.font = gameFont(9); ctx.textAlign = 'center'; text(ctx, key, b.x + 8.5, b.y + 15, HUDC.ink);
+    }
+    if (names) {
+      ctx.font = gameFont(9); ctx.textAlign = 'center';
+      text(ctx, live ? fit(ctx, live.name, b.s + 24) : i === 3 ? 'Bonus' : 'Vuoto', cx, b.y + b.s + 18, live ? HUDC.silver : HUDC.dust);
+    }
+  }
+
+  // cut at a word, never mid-word
+  function fit(ctx, name, w) {
+    let out = '';
+    for (const part of name.split(' ')) { const t = out ? `${out} ${part}` : part; if (out && ctx.measureText(t).width > w) break; out = t; }
+    return out;
+  }
+
+  function tube(ctx, r, gs, now, keys) {
+    const on = gs.odTimer > 0, full = gs.od >= 100 && !on, k = Math.max(0, Math.min(1, on ? gs.odTimer / OVERDRIVE_DURATION : gs.od / 100));
+    const x = r.x + 18, y = r.y + 7, w = r.w - 36, h = r.h - 14, fw = Math.round(w * k), blink = full && Math.sin(now * 0.009) > 0;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#0a1230'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#1b2f66'; for (let i = 1; i < 4; i++) ctx.fillRect(Math.round(x + w * i / 4), y, 2, h);      // quarter marks
+    const word = on ? 'OVERDRIVE x2' : full ? (keys ? 'PREMI SPAZIO' : 'OVERDRIVE PRONTO') : 'OVERDRIVE', cx = x + w / 2, ty = y + h / 2 + 9;
+    ctx.font = gameFont(13); ctx.textAlign = 'center';
+    text(ctx, word, cx, ty, HUDC.dim);
+    if (fw > 0) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, y, fw, h); ctx.clip();
+      const tile = plasma(on || blink), shift = Math.floor(now * (on ? 0.12 : 0.03)) % PLASMA_W;
+      for (let px = x - shift; px < x + fw; px += PLASMA_W) ctx.drawImage(tile, px, y);
+      text(ctx, word, cx, ty, HUDC.ink);
+      ctx.restore();
+      if (k < 1) { ctx.fillStyle = '#fff4c8'; ctx.fillRect(x + fw - 2, y, 2, h); }
+    }
+    ctx.globalAlpha = 0.28; ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 4, y + 3, w - 8, 2); ctx.globalAlpha = 1;    // the glass
+    SpriteBook.draw(ctx, r.w > 300 ? 'odTube' : 'odTubeS', 0, r.x + r.w / 2, r.y + r.h / 2);
+  }
+
+  function draw(ctx, L, gs, now, keys) {
+    const m = motion(gs, now);
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+    tube(ctx, L.od, gs, now, keys);
+    L.bays.forEach((b, i) => bay(ctx, b, i, gs, m, keys && keys[i], L.names));
+    ctx.restore();
+  }
+  return { draw };
+})();
 
 // Centred strip under the top edge: mission objective, daily, raid, challenge
 function drawObjective(ctx, gs, text, color = HUDC.silver, row = 0) {
@@ -119,7 +287,7 @@ class HUD {
     }
   }
 
-  // hull line, then the five round buttons
+  // hull line, weapon steps, then the console
   _bottom(ctx, gs, B) {
     const p = gs.player, now = performance.now(), L = hudSlotLayout(B);
     ctx.fillStyle = HUDC.ink;
@@ -135,62 +303,7 @@ class HUD {
     if (p.weaponLevel < WEAPON_MAX_LEVEL && lvl === p.weaponLevel) {
       ctx.fillStyle = '#8a7a54'; ctx.fillRect(lvl * 80 + 1, L.top + 9, Math.round(79 * p.cores / p.coresForNext), 2);
     }
-    for (let i = 0; i < 3; i++) this._ability(ctx, L, i, gs.abilitySlots[i], HUD_SLOT_KEYS[i], 'Vuoto');
-    this._ability(ctx, L, 3, gs.bonusSlot, 'F', 'Bonus');
-    this._overdrive(ctx, L, gs, now);
-  }
-
-  // Ready = a full moon in the rarity colour; recharging = the moon waxes.
-  _ability(ctx, L, i, a, key, empty) {
-    const x = L.cx(i), y = L.cy, r = L.d / 2;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#152a5c'; ctx.fill();
-    ctx.lineWidth = 2;
-    const ready = a && !(a.cooldown > 0), col = a ? RARITY_COLORS[a.rarity] || HUDC.dim : HUDC.line;
-    ctx.strokeStyle = ready ? col : HUDC.line; ctx.stroke();
-    ctx.textAlign = 'center';
-    if (a) {
-      const sz = Math.round(L.d * 0.56);
-      ctx.globalAlpha = ready ? 1 : 0.35;
-      ctx.drawImage(GameAssets.drawAbilityIcon(a.id, a.rarity), x - sz / 2, y - sz / 2, sz, sz);
-      ctx.globalAlpha = 1;
-      if (!ready) {
-        const k = 1 - a.cooldown / (a.cooldownMax || 1);
-        ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
-        ctx.strokeStyle = HUDC.silver; ctx.lineWidth = 3; ctx.stroke();
-        ctx.font = gameFont(L.d > 56 ? 17 : 13);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(Math.ceil(a.cooldown / 1000), x, y + L.d * 0.17);
-      }
-    }
-    if (L.names) {
-      ctx.font = gameFont(6);
-      ctx.fillStyle = a ? HUDC.silver : HUDC.dust;
-      ctx.fillText(this._short(ctx, a ? a.name : empty, 90), x, y + r + 17);
-    } else if (!a) { ctx.font = gameFont(5); ctx.fillStyle = HUDC.dust; ctx.fillText(empty, x, y + 3); }
-    if (!L.touch) { ctx.font = gameFont(6); ctx.fillStyle = HUDC.dim; ctx.fillText(key, x - r - 2, y - r + 8); }
-  }
-
-  _overdrive(ctx, L, gs, now) {
-    const x = L.cx(4), y = L.cy, r = L.d / 2, on = gs.odTimer > 0, full = gs.od >= 100 && !on;
-    const k = on ? gs.odTimer / OVERDRIVE_DURATION : gs.od / 100;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = full || on ? HUDC.gold : '#152a5c'; ctx.fill();
-    ctx.strokeStyle = HUDC.line; ctx.lineWidth = 3; ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
-    ctx.strokeStyle = full && Math.sin(now * 0.012) > 0 ? '#ffffff' : HUDC.gold; ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.font = gameFont(L.d > 56 ? 16 : 13);
-    ctx.fillStyle = full || on ? HUDC.ink : HUDC.dim;
-    ctx.fillText('x2', x, y + L.d * 0.16);
-    if (L.names) { ctx.font = gameFont(6); ctx.fillStyle = full ? HUDC.gold : HUDC.silver; ctx.fillText('Overdrive', x, y + r + 17); }
-  }
-
-  // cut at a word, never mid-word
-  _short(ctx, name, w) {
-    let out = '';
-    for (const part of name.split(' ')) { const t = out ? `${out} ${part}` : part; if (out && ctx.measureText(t).width > w) break; out = t; }
-    return out;
+    ShipConsole.draw(ctx, L, gs, now, typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE ? null : ['Q', 'E', 'R', 'F']);
   }
 
   // running effects (left) and the upgrades of this run (right)
@@ -260,6 +373,7 @@ const SideHud = (() => {
   const SHIP_SVG = '<svg class="hs-ship" viewBox="0 0 18 20"><path d="M9 0l2 7 6 6v5l-5-1-1 3H7l-1-3-5 1v-5l6-6z"/></svg>';
   let els = null, game = null;
   const last = {};
+  const DESK = { w: 228, h: 304, names: true, od: { x: 0, y: 4, w: 228, h: 44 }, bays: [0, 1, 2, 3].map(i => ({ x: 4 + (i % 2) * 128, y: 60 + (i >> 1) * 124, s: 92 })) };
   const $ = id => document.getElementById(id);
   const set = (key, el, prop, val) => {
     if (last[key] === val) return;
@@ -280,23 +394,16 @@ const SideHud = (() => {
       wave: $('hs-wave'), waveBar: $('hs-wave-bar'), mult: $('hs-mult'), chain: $('hs-chain'), chainBar: $('hs-chain-bar'),
       medal: $('hs-medal'), time: $('hs-time'), kills: $('hs-kills'),
       hp: $('hs-hp'), hpBar: $('hs-hp-bar'), lives: $('hs-lives'), weapon: $('hs-weapon'), cores: $('hs-cores'),
-      od: $('hs-od'), odBar: $('hs-od-bar'), slots: $('hs-slots'), effects: $('hs-effects'), perks: $('hs-perks')
+      desk: $('hs-console'), effects: $('hs-effects'), perks: $('hs-perks')
     };
-    // abilities are clickable too
-    els.slots.addEventListener('click', e => {
-      const b = e.target.closest('[data-slot]');
-      if (b && game && game.gs && !game.gs.gameOver) game._useAbility(+b.dataset.slot);
+    // the console: two bays by two under the tube, a click works like the key
+    els.desk.width = DESK.w * 2; els.desk.height = DESK.h * 2;
+    els.ctx = els.desk.getContext('2d');
+    els.desk.addEventListener('click', e => {
+      if (!game || !game.gs || game.gs.gameOver) return;
+      const r = els.desk.getBoundingClientRect(), i = consoleHit(DESK, (e.clientX - r.left) / r.width * DESK.w, (e.clientY - r.top) / r.height * DESK.h);
+      if (i === 4) game._activateOverdrive(); else if (i >= 0) game._useAbility(i);
     });
-    $('hs-od-box').addEventListener('click', () => { if (game && game.gs) game._activateOverdrive(); });
-  }
-
-  function slotHtml(a, i, key) {
-    if (!a) return `<div class="hs-slot is-empty" data-slot="${i}"><span class="hs-key">${key}</span><span class="hs-slot-name">${i === 3 ? 'Bonus' : 'Vuoto'}</span></div>`;
-    const col = RARITY_COLORS[a.rarity] || '#aaa';
-    return `<div class="hs-slot" data-slot="${i}" style="--c:${col}"><span class="hs-key">${key}</span>` +
-      `<img src="${GameAssets.abilityIconURL(a.id, a.rarity)}" alt="">` +
-      `<span class="hs-slot-name">${escapeHtml(a.name)}</span><span class="hs-slot-lv">${i === 3 ? 'x1' : 'LV' + (a.level || 1)}</span>` +
-      `<i class="hs-cd"></i><b class="hs-cd-s"></b></div>`;
   }
 
   function update(gs, g) {
@@ -332,31 +439,9 @@ const SideHud = (() => {
     for (let i = 0; i < WEAPON_MAX_LEVEL; i++) pips += `<i class="${i < lvl ? (i >= p.weaponLevel ? 'is-boost' : 'is-on') : ''}"></i>`;
     set('weapon', els.weapon, 'html', pips);
     set('cores', els.cores, 'style', `width:${p.weaponLevel >= WEAPON_MAX_LEVEL ? 100 : (100 * p.cores / p.coresForNext).toFixed(0)}%`);
-    const odRatio = gs.odTimer > 0 ? gs.odTimer / OVERDRIVE_DURATION : gs.od / 100;
-    const odFull = gs.od >= 100 && gs.odTimer <= 0;
-    set('odBar', els.odBar, 'style', `width:${(odRatio * 100).toFixed(1)}%`);
-    set('od', els.od, 'text', gs.odTimer > 0 ? 'attivo, x2' : odFull ? 'pronto, SPAZIO' : `${Math.floor(gs.od)}%`);
-    set('odC', els.od, 'class', odFull ? 'hs-val is-blink' : 'hs-val');
-
-    // abilities: rebuild when the loadout changes, then only the cooldowns
-    const slots = [0, 1, 2].map(i => gs.abilitySlots[i]).concat([gs.bonusSlot]);
-    const sig = slots.map(a => a ? a.id + (a.level || 1) : '-').join('|');
-    if (last.slotsSig !== sig) {
-      last.slotsSig = sig;
-      els.slots.innerHTML = slots.map((a, i) => slotHtml(a, i, i < 3 ? HUD_SLOT_KEYS[i] : 'F')).join('');
-      els.slotEls = [...els.slots.children];
-    }
-    slots.forEach((a, i) => {
-      if (!a || i === 3) return;
-      const el = els.slotEls[i];
-      const k = a.cooldown > 0 ? a.cooldown / (a.cooldownMax || 1) : 0;
-      const v = k > 0 ? `${(k * 360).toFixed(0)}|${Math.ceil(a.cooldown / 1000)}` : 'ready';
-      if (last['cd' + i] === v) return;
-      last['cd' + i] = v;
-      el.classList.toggle('is-ready', !k);
-      el.querySelector('.hs-cd').style.setProperty('--k', `${(k * 360).toFixed(0)}deg`);
-      el.querySelector('.hs-cd-s').textContent = k ? Math.ceil(a.cooldown / 1000) : '';
-    });
+    els.ctx.setTransform(2, 0, 0, 2, 0, 0);
+    els.ctx.clearRect(0, 0, DESK.w, DESK.h);
+    ShipConsole.draw(els.ctx, DESK, gs, now, ['Q', 'E', 'R', 'F']);
 
     // active effects and upgrades
     const fx = activeEffects(gs).map(e => [e.name, e.color, e.t]);

@@ -1798,7 +1798,7 @@ html, body {
 .tutor-panel.is-done { background: rgba(18, 58, 44, 0.95); }
 .tutor-panel.is-done .tutor-check { display: inline; }
 .tutor-panel.is-done .tutor-goal { color: #8dffc0; }
-body.tut-ability .hs-slot[data-slot="0"], body.tut-od #hs-od-box { animation: tut-pulse 0.8s steps(4) infinite alternate; }
+body.tut-ability #hs-console, body.tut-od #hs-console { animation: tut-pulse 0.8s steps(4) infinite alternate; }
 @keyframes tut-pulse { from { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2); } to { box-shadow: 0 0 0 5px #fff; } }
 
 .tour { position: fixed; inset: 0; z-index: 900; pointer-events: none; }

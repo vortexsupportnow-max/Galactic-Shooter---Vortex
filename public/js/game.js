@@ -409,7 +409,8 @@ class GalacticGame {
     const { x, y } = this._toField(clientX, clientY);
     const L = hudSlotLayout(this.padB);
     if (y < L.top + 4 || x < 0 || x > 480) return null;
-    const i = Math.min(4, Math.floor(x / L.colW));
+    const i = consoleHit(L, x, y, 9);
+    if (i < 0) return null;
     if (i === 4) return gs.od >= 100 && gs.odTimer <= 0 ? () => this._activateOverdrive() : null;
     if (i === 3) return gs.bonusSlot ? () => this._useAbility(3) : null;
     const a = gs.abilitySlots[i];

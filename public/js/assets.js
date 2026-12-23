@@ -328,116 +328,34 @@ const GameAssets = (function() {
     return c;
   }
 
-  // Ability icons - simple pixel art per ability
-  // Icons are drawn once at 3× (72px backing store, 24-unit coordinates) and
-  // cached. Callers must not resize or mutate the returned canvas — for DOM use
-  // abilityIconImg(), which hands out a fresh <img> every time.
+  // Ability icons: 44x44 pixel sprites baked by art/abilities.py (ABILITY_SPRITES
+  // in sprites.js). The canvas is painted as soon as the picture is decoded.
+  // Show them at 44 px or a multiple of it.
   const _iconCache = new Map();
-  const _iconUrlCache = new Map();
 
-  function drawAbilityIcon(abilityId, rarity) {
-    const key = abilityId + '|' + rarity;
-    let c = _iconCache.get(key);
-    if (!c) { c = _renderAbilityIcon(abilityId, rarity); _iconCache.set(key, c); }
+  function drawAbilityIcon(abilityId) {
+    let c = _iconCache.get(abilityId);
+    if (c) return c;
+    c = makeCanvas(44, 44);
+    _iconCache.set(abilityId, c);
+    const img = new Image();
+    img.onload = () => c.getContext('2d').drawImage(img, 0, 0);
+    img.src = abilityIconURL(abilityId);
     return c;
   }
+  // decode them all now: an icon is often drawn once, right after it is asked for
+  document.addEventListener('DOMContentLoaded', () => Object.keys(ABILITY_SPRITES).forEach(drawAbilityIcon));   // sprites.js loads after this file
 
-  function abilityIconURL(abilityId, rarity) {
-    const key = abilityId + '|' + rarity;
-    let u = _iconUrlCache.get(key);
-    if (!u) { u = drawAbilityIcon(abilityId, rarity).toDataURL(); _iconUrlCache.set(key, u); }
-    return u;
-  }
+  function abilityIconURL(abilityId) { return ABILITY_SPRITES[abilityId] || ABILITY_SPRITES.shield; }
 
-  function abilityIconImg(abilityId, rarity, px = 32) {
+  function abilityIconImg(abilityId, rarity, px = 44) {
     const img = document.createElement('img');
     img.className = 'ability-icon-img';
     img.alt = '';
-    img.src = abilityIconURL(abilityId, rarity);
+    img.src = abilityIconURL(abilityId);
     img.style.width = px + 'px';
     img.style.height = px + 'px';
     return img;
-  }
-
-  function _renderAbilityIcon(abilityId, rarity) {
-    const c = makeCanvas(72, 72);
-    const ctx = c.getContext('2d');
-    ctx.scale(3, 3);
-    const color = RARITY_COLORS[rarity] || '#aaaaaa';
-
-    ctx.fillStyle = color;
-
-    const icons = {
-      shield:         () => { ctx.beginPath(); ctx.arc(12,11,8,Math.PI,0); ctx.lineTo(12,20); ctx.closePath(); ctx.fill(); },
-      speed_boost:    () => { ctx.fillRect(4,10,6,4); ctx.fillRect(10,7,4,10); ctx.fillRect(14,10,6,4); },
-      triple_shot:    () => { ctx.fillRect(11,4,2,16); ctx.fillRect(5,6,2,14); ctx.fillRect(17,6,2,14); },
-      frag_bomb:      () => { ctx.beginPath(); ctx.arc(12,13,6,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#000'; ctx.fillRect(11,4,2,5); },
-      rapid_fire:     () => { for(let i=0;i<4;i++) ctx.fillRect(6,4+i*5,12,2); },
-      heal:           () => { ctx.fillRect(10,5,4,14); ctx.fillRect(5,10,14,4); },
-      spread_shot:    () => { [-8,-4,0,4,8].forEach(a=>{ ctx.save(); ctx.translate(12,20); ctx.rotate(a*Math.PI/180*10); ctx.fillRect(-1,-14,2,14); ctx.restore(); }); },
-      missile_salvo:  () => { ctx.fillStyle='#ffd0a0'; [[6,14],[12,8],[18,14]].forEach(([x,y])=>{ ctx.fillRect(x-1.5,y,3,8); ctx.beginPath(); ctx.moveTo(x-1.5,y); ctx.lineTo(x,y-3); ctx.lineTo(x+1.5,y); ctx.fill(); }); ctx.fillStyle='#d98a3c'; [[6,22],[12,16],[18,22]].forEach(([x,y])=>ctx.fillRect(x-1,y,2,2)); },
-      tractor_beam:   () => { ctx.fillStyle=color; ctx.fillRect(5,4,4,10); ctx.fillRect(15,4,4,10); ctx.beginPath(); ctx.arc(12,14,7,0,Math.PI); ctx.lineWidth=4; ctx.strokeStyle=color; ctx.stroke(); ctx.fillStyle='#ffffff'; ctx.fillRect(5,4,4,3); ctx.fillRect(15,4,4,3); },
-      homing:         () => { ctx.beginPath(); ctx.arc(12,12,8,0,Math.PI*2); ctx.lineWidth=2; ctx.strokeStyle=color; ctx.stroke(); ctx.fillRect(10,4,4,6); },
-      laser:          () => { ctx.fillStyle='#e3d3b9'; for(let i=0;i<3;i++) ctx.fillRect(11-i,4,2+i*2,16); },
-      magnetic_field: () => { ctx.beginPath(); ctx.arc(12,12,8,0,Math.PI*2); ctx.lineWidth=3; ctx.strokeStyle=color; ctx.stroke(); ctx.fillRect(10,10,4,4); },
-      clone:          () => { ctx.globalAlpha=0.6; ctx.fillRect(3,8,6,12); ctx.globalAlpha=1; ctx.fillRect(15,6,6,14); },
-      time_slow:      () => { ctx.beginPath(); ctx.arc(12,12,8,0,Math.PI*2); ctx.lineWidth=2; ctx.strokeStyle=color; ctx.stroke(); ctx.fillRect(11,5,2,8); ctx.fillRect(12,12,6,2); },
-      piercing:       () => { ctx.save(); ctx.translate(12,12); ctx.rotate(Math.PI/4); ctx.fillRect(-2,-10,4,20); ctx.fillRect(-1,-11,2,4); ctx.restore(); },
-      overcharge:     () => { ctx.fillStyle='#e6c46a'; ctx.beginPath(); ctx.moveTo(14,4); ctx.lineTo(8,13); ctx.lineTo(12,13); ctx.lineTo(10,20); ctx.lineTo(18,11); ctx.lineTo(14,11); ctx.closePath(); ctx.fill(); },
-      drone:          () => { ctx.beginPath(); ctx.arc(12,12,9,0,Math.PI*2); ctx.lineWidth=2; ctx.strokeStyle=color; ctx.stroke(); ctx.fillRect(10,10,4,4); ctx.fillRect(5,10,4,4); ctx.fillRect(15,10,4,4); },
-      black_hole:     () => { for(let r=8;r>1;r-=2) { ctx.globalAlpha=1-r/10; ctx.beginPath(); ctx.arc(12,12,r,0,Math.PI*2); ctx.fill(); } ctx.globalAlpha=1; },
-      emp:            () => { [4,8,12,16,20].forEach(x=>{ ctx.fillRect(x,8,2,8); }); ctx.fillRect(4,6,16,2); },
-      rain_of_fire:   () => { [6,10,14,18].forEach((x,i)=>{ ctx.fillStyle=color; ctx.fillRect(x,4+(i%2)*4,3,12); }); },
-      chain_lightning:() => { ctx.beginPath(); ctx.moveTo(6,4); ctx.lineTo(14,10); ctx.lineTo(8,14); ctx.lineTo(18,20); ctx.lineWidth=2; ctx.strokeStyle='#e6c46a'; ctx.stroke(); },
-      vortex:         () => { ctx.beginPath(); ctx.arc(12,12,8,0,Math.PI*1.8); ctx.lineWidth=3; ctx.strokeStyle=color; ctx.stroke(); ctx.fillRect(10,4,4,4); },
-      snowball:       () => { ctx.fillStyle='#e8f6ff'; ctx.beginPath(); ctx.arc(12,13,8,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#9cc8ee'; [[9,10],[14,15],[15,9]].forEach(([x,y])=>{ ctx.beginPath(); ctx.arc(x,y,1.6,0,Math.PI*2); ctx.fill(); }); ctx.fillStyle='#ffffff'; [[4,4],[20,5],[19,20]].forEach(([x,y])=>{ ctx.fillRect(x-1,y,3,1); ctx.fillRect(x,y-1,1,3); }); },
-      orbit_garland:  () => { ctx.strokeStyle='#2e8b57'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(12,12,8,0,Math.PI*2); ctx.stroke(); ['#d9a441','#e6c46a','#7fb8a4','#8fc3cf','#d9a441','#e6c46a'].forEach((c,i)=>{ const a=i*Math.PI/3; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(12+Math.cos(a)*8,12+Math.sin(a)*8,2.2,0,Math.PI*2); ctx.fill(); }); ctx.fillStyle='#ffffff'; ctx.fillRect(10,10,4,4); },
-      midnight_fireworks: () => { ['#e6c46a','#a98bc9','#8fc3cf'].forEach((c,k)=>{ const cx=[8,16,12][k], cy=[9,8,15][k]; ctx.strokeStyle=c; ctx.lineWidth=1.2; for(let i=0;i<8;i++){ const a=i*Math.PI/4; ctx.beginPath(); ctx.moveTo(cx+Math.cos(a)*1.5,cy+Math.sin(a)*1.5); ctx.lineTo(cx+Math.cos(a)*5,cy+Math.sin(a)*5); ctx.stroke(); } }); ctx.fillStyle='#ffffff'; ctx.fillRect(11,19,2,4); },
-      stellar_toast:  () => { ctx.fillStyle='#e6c46a'; ctx.beginPath(); ctx.moveTo(5,5); ctx.lineTo(11,5); ctx.lineTo(9,12); ctx.lineTo(7,12); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(13,5); ctx.lineTo(19,5); ctx.lineTo(17,12); ctx.lineTo(15,12); ctx.closePath(); ctx.fill(); ctx.fillRect(7.5,12,1,6); ctx.fillRect(15.5,12,1,6); ctx.fillRect(5,18,6,1.5); ctx.fillRect(13,18,6,1.5); ctx.fillStyle='#ffffff'; [[8,2],[12,3],[16,1]].forEach(([x,y])=>{ ctx.beginPath(); ctx.arc(x,y+1,1,0,Math.PI*2); ctx.fill(); }); },
-      god_mode:       () => { ctx.fillStyle='#e6c46a'; ctx.beginPath(); ctx.moveTo(12,2); for(let i=0;i<5;i++){ const a=i*Math.PI*2/5-Math.PI/2; ctx.lineTo(12+9*Math.cos(a),12+9*Math.sin(a)); ctx.lineTo(12+4*Math.cos(a+Math.PI/5),12+4*Math.sin(a+Math.PI/5)); } ctx.closePath(); ctx.fill(); },
-      nuke:           () => { ctx.beginPath(); ctx.arc(12,12,8,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(12,12,4,0,Math.PI*2); ctx.fill(); ctx.fillStyle=color; ctx.fillRect(11,3,2,4); },
-      time_warp:      () => { ctx.beginPath(); ctx.arc(12,12,8,0,Math.PI*2); ctx.lineWidth=2; ctx.strokeStyle=color; ctx.stroke(); ctx.fillRect(8,10,4,2); ctx.fillRect(12,10,2,4); },
-      phoenix:        () => { ctx.fillStyle='#d98a3c'; ctx.beginPath(); ctx.moveTo(12,4); ctx.lineTo(20,18); ctx.lineTo(12,14); ctx.lineTo(4,18); ctx.closePath(); ctx.fill(); ctx.fillStyle='#e6c46a'; ctx.fillRect(10,14,4,6); },
-      storm:          () => { ctx.fillStyle='#e6c46a'; [5,9,15,19].forEach((x,i)=>{ ctx.fillRect(x,4+i%2*4,2,16-i%2*4); }); },
-    };
-
-    const draw = icons[abilityId];
-    if (draw) draw();
-    else {
-      ctx.fillStyle = color;
-      ctx.fillRect(4,4,16,16);
-    }
-
-    return _pixelizeIcon(c);
-  }
-
-  // Fauna Selenita: the vector drawing becomes a 24×24 pixel sprite with a
-  // dark outline and a lit top edge, on a dark tile (3× backing pixels).
-  function _pixelizeIcon(src) {
-    const N = 24;
-    const small = makeCanvas(N, N);
-    const sx = small.getContext('2d');
-    sx.drawImage(src, 0, 0, N, N);
-    const d = sx.getImageData(0, 0, N, N).data;
-    const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && d[(y * N + x) * 4 + 3] >= 110;
-    const out = makeCanvas(72, 72);
-    const o = out.getContext('2d');
-    o.fillStyle = 'rgba(12,22,56,0.6)';
-    o.fillRect(0, 0, 72, 72);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const i = (y * N + x) * 4;
-      if (on(x, y)) {
-        const a = d[i + 3] / 255;
-        let r = d[i] / a, g = d[i + 1] / a, b = d[i + 2] / a;
-        if (!on(x, y - 1)) { r = r + (255 - r) * 0.45; g = g + (255 - g) * 0.45; b = b + (255 - b) * 0.45; }
-        else if (!on(x, y + 1) || !on(x + 1, y)) { r *= 0.62; g *= 0.62; b *= 0.62; }
-        o.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
-      } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) {
-        o.fillStyle = '#07080b';
-      } else continue;
-      o.fillRect(x * 3, y * 3, 3, 3);
-    }
-    return out;
   }
 
   // Shield effect overlay (for player)

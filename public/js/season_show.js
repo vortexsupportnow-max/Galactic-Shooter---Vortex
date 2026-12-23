@@ -72,7 +72,7 @@ const SeasonShow = (function () {
       const z = portrait ? 2 : 3;
       ctx.save(); ctx.translate(x, y); ctx.scale(z, z);
       if (p.skin) ShipRenderer.draw(ctx, 0, 0, getSkinVisual(p.skin), { time: now, thrust: 1.2 });
-      else { const im = GameAssets.drawAbilityIcon(p.ability, p.rarity), q = portrait ? 48 : 40; ctx.drawImage(im, -q / 2, -q / 2, q, q); }
+      else { const im = GameAssets.drawAbilityIcon(p.ability, p.rarity), q = 44; ctx.drawImage(im, -q / 2, -q / 2, q, q); }
       ctx.restore();
     }
     if (page < last() && !calm() && t > PAGE_MS) go(page + 1);

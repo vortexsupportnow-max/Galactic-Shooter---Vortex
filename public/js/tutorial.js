@@ -274,10 +274,10 @@ class TutorialGame extends GalacticGame {
     super._renderAnnouncements(ctx, gs, now);
     if (!this._marked || document.body.classList.contains('hud-wide')) return;
     const H = hudSlotLayout(this.padB), a = 0.5 + Math.sin(now * 0.008) * 0.5;
-    const x = H.cx(this._marked === 'ability' ? 0 : 4), r = H.d / 2 + 4 + a * 4;
+    const b = this._marked === 'ability' ? H.bays[0] : H.od, w = b.s || b.w, h = b.s || b.h, x = b.x + w / 2, o = 3 + Math.round(a * 3);
     ctx.save();
     ctx.strokeStyle = ctx.fillStyle = '#ffffff'; ctx.lineWidth = 3; ctx.globalAlpha = 0.4 + a * 0.6;
-    ctx.beginPath(); ctx.arc(x, H.cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeRect(b.x - o, b.y - o, w + o * 2, h + o * 2);
     // an arrow dropping onto it
     const ay = H.top - 26 + a * 8;
     ctx.beginPath(); ctx.moveTo(x - 13, ay); ctx.lineTo(x + 13, ay); ctx.lineTo(x, ay + 15); ctx.fill();

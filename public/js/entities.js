@@ -165,7 +165,7 @@ class PowerUp {
     FX.glow(ctx, x, y, 22 + Math.sin(this.age * 0.006) * 3, col, 0.8);
     PX.disc(ctx, x, y, 14, '#0c1638');
     PX.ring(ctx, x, y, 13, col, 2, [9, 5], this.age * 0.02);
-    ctx.drawImage(GameAssets.drawAbilityIcon(this.abilityId, getAbilityRarity(this.abilityId)), x - 9, y - 9, 18, 18);
+    ctx.drawImage(GameAssets.drawAbilityIcon(this.abilityId, getAbilityRarity(this.abilityId)), x - 11, y - 11, 22, 22);
   }
 
   checkCollision(player) {
