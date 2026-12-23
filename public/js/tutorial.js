@@ -122,7 +122,7 @@ const TUTORIAL_LESSONS = [
   },
   {
     title: 'Overdrive', mark: 'od',
-    touch: 'Abbattere creature e sfiorare i colpi carica l\'ultimo tasto in basso. Quando è pieno toccalo: sei secondi di fuoco potenziato e punti doppi.',
+    touch: 'Abbattere creature e sfiorare i colpi carica il tubo Overdrive in basso. Quando è pieno toccalo: sei secondi di fuoco potenziato e punti doppi.',
     pc: 'Abbattere creature e sfiorare i colpi carica l\'Overdrive. Quando è pieno premi SPAZIO: sei secondi di fuoco potenziato e punti doppi.',
     goal: 'Attiva l\'Overdrive',
     enter(g, t) { t.total = 1; g.gs.od = 100; g.squad(600); },
