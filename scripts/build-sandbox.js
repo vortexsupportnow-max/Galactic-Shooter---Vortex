@@ -72,6 +72,10 @@ async function main() {
   // The standalone site has no /fonts folder: embed the self-hosted fonts.
   single = single.replace(/url\('\/fonts\/([^']+\.woff2)'\)/g, (_, f) =>
     `url('data:font/woff2;base64,${fs.readFileSync(path.join(PUB, 'fonts', f)).toString('base64')}')`);
+  // Same for the film scenes: cinema.js looks in window.CINEMA_FILES first.
+  const films = Object.fromEntries(fs.readdirSync(path.join(PUB, 'cinema')).map(f =>
+    [f, `data:${f.endsWith('.mp3') ? 'audio/mpeg' : 'image/png'};base64,${fs.readFileSync(path.join(PUB, 'cinema', f)).toString('base64')}`]));
+  single = single.replace('<script src="/js/cinema.js">', () => `<script>window.CINEMA_FILES = ${JSON.stringify(films)};</script>\n  <script src="/js/cinema.js">`);
   single = single.replace(/<script src="\/(js|sandbox)\/([^"]+)"><\/script>/g, (_, dir, f) => {
     const code = fs.readFileSync(path.join(PUB, dir, f), 'utf8').replace(/<\/script/gi, '<\\/script');
     return `<script>\n${code}\n</script>`;

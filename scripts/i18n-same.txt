@@ -185,3 +185,5 @@ You can change it any time in Options
 x{0} CHAIN
 © 2026 MoonPixels
 · +{0} EXTRA
+ALBA
+MIRA

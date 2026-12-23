@@ -489,3 +489,17 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
 .lang-pick button + button { width: min(500px, 78vw); background: var(--aqua); }
 .lang-pick button:hover { background: var(--bone); }
 .lang-note { margin: 0; text-align: center; color: var(--ash); font: 400 14px/1.6 var(--text); }
+
+/* ── Film scenes (cinema.js): the picture, words under it on a tall screen, over it on a wide one ── */
+.cinema { position: fixed; inset: 0; z-index: 115; background: #04060f; display: flex; align-items: center; justify-content: center; }
+.cinema.hidden { display: none; }
+.cinema canvas { display: block; }
+.cinema-sub { position: absolute; left: 50%; bottom: max(2.6vh, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 44em); margin: 0; text-align: center; text-wrap: balance; font: 400 clamp(16px, 2.3vh, 28px)/1.45 var(--text); color: #fff; opacity: 0; text-shadow: 0 0 3px #04060f, 0 1px 3px #04060f, 0 0 12px #04060f; }
+.cinema-sub.is-on { opacity: 1; transition: opacity .25s; }
+.cinema.is-tall .cinema-sub { top: calc(50% + var(--film) / 2 + 22px); bottom: auto; width: 86vw; }
+.cinema-skip { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(1.2vh, env(safe-area-inset-top)); padding: 11px 18px; border: 0; background: rgba(12, 22, 56, .82); color: var(--bone); font: 800 20px/1 var(--title); letter-spacing: .02em; cursor: pointer; }
+.cinema-skip:hover, .cinema-skip:focus-visible { background: var(--brass); color: var(--ink); }
+.cinema.is-still .cinema-skip, .cinema.is-still .cinema-sub { display: none; }
+.cmp-film { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 12px; padding: 10px 16px; border: 0; background: var(--ink3); color: var(--bone); font: 800 18px/1 var(--title); cursor: pointer; }
+.cmp-film.hidden { display: none; }
+.cmp-film:hover, .cmp-film:focus-visible { background: var(--brass); color: var(--ink); }

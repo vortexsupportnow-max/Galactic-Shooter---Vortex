@@ -1580,4 +1580,16 @@ window.LANG_EN = {
   '{0} Set': '{0} Sep',
   '{0} Ott': '{0} Oct',
   '{0} Dic': '{0} Dec',
+  // film scenes (cinema.js): the narrator's own words
+  'Scena della campagna': 'Campaign scene',
+  "GUARDA LA SCENA D'APERTURA": 'WATCH THE OPENING SCENE',
+  'SPARVIERO': 'HAWK',
+  'ORSO': 'BEAR',
+  'LANTERNA': 'LANTERN',
+  'Hanno acceso la prima luce sulla Luna per non sentirsi soli.': 'They lit the first lamp on the Moon so they would not feel alone.',
+  'Poi, una notte, qualcosa ha risposto.': 'Then, one night, something answered.',
+  'Ricordo ogni nave che è partita da Selene.': 'I remember every ship that ever left Selene.',
+  'Ricordo i nomi, le voci, il rumore dei motori.': 'The names, the voices, the sound of the engines.',
+  'E ricordo te.': 'And I remember you.',
+  "L'ultima nave rimasta. Quella che non doveva partire.": 'The last ship left. The one that was never meant to fly.',
 };

@@ -593,6 +593,7 @@
             <button class="cmp-ch-arrow" id="cmp-ch-next" aria-label="Capitolo successivo">[[play]]</button>
           </div>
           <p class="cmp-intro" id="campaign-intro"></p>
+          <button class="cmp-film hidden" id="cmp-film">[[play]] GUARDA LA SCENA D'APERTURA</button>
           <div class="cmp-ch-note hidden" id="cmp-ch-note"></div>
           <div class="cmp-levels" id="campaign-levels"></div>
         </div>
@@ -1018,6 +1019,11 @@
     </div>
 
     <!-- Campaign: dialogue -->
+    <div id="cinema" class="cinema hidden" role="dialog" aria-label="Scena della campagna">
+      <canvas id="cinema-film" aria-hidden="true"></canvas>
+      <p class="cinema-sub" id="cinema-sub" aria-live="polite"></p>
+      <button class="cinema-skip" id="cinema-skip">SALTA</button>
+    </div>
     <div id="campaign-dialog" class="cmp-dialog hidden" role="dialog" aria-live="polite">
       <div class="cmp-dlg-box">
         <canvas class="cmp-face cmp-face--big" id="cmp-dlg-face" aria-hidden="true"></canvas>
@@ -1234,6 +1240,7 @@
   <script src="/js/boosters.js"></script>
   <script src="/js/hud.js"></script>
   <script src="/js/game.js"></script>
+  <script src="/js/cinema.js"></script>
   <script src="/js/campaign.js"></script>
   <script src="/js/daily.js"></script>
   <script src="/js/social.js"></script>

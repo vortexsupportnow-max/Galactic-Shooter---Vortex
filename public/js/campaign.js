@@ -700,6 +700,8 @@ const CampaignUI = (() => {
     $('campaign-intro').classList.toggle('hidden', !intro);
     $('cmp-ch-note').textContent = note;
     $('cmp-ch-note').classList.toggle('hidden', !note);
+    const film = Cinema.sceneFor(ch.levels[0].id);
+    $('cmp-film').classList.toggle('hidden', !film || !Cinema.seen(film));
     const totalStars = ch.levels.reduce((n, l) => n + l.stars, 0);
     $('campaign-stars').innerHTML = `[[star]] ${totalStars}/${ch.levels.length * 3}`;
     const list = $('campaign-levels');
@@ -805,10 +807,13 @@ const CampaignUI = (() => {
   async function play(lv, withDialog = true) {
     $('campaign-brief').classList.add('hidden');
     $('campaign-result').classList.add('hidden');
+    const scene = withDialog && Cinema.sceneFor(lv.id);
+    if (scene && !Cinema.seen(scene)) { await Cinema.play(scene); Cinema.markSeen(scene); }
     if (withDialog) await dialog(lv.before);
     const lo = await loadout();
     if (!campaignInstance) campaignInstance = new CampaignGame();
     showScreen('game');
+    Cinema.close();
     campaignInstance.startLevel(lv, lo);
   }
 
@@ -866,6 +871,7 @@ const CampaignUI = (() => {
     const fail = () => $('campaign-result').dataset.mode === 'fail';
     $('cmp-res-retry').addEventListener('click', () => { if (fail()) afterResult(); else if (current) play(current, false); });
     $('cmp-res-continue').addEventListener('click', () => { if (fail()) { if (current) play(current, false); } else afterResult(); });
+    $('cmp-film').addEventListener('click', async () => { await Cinema.play(Cinema.sceneFor(data.chapters[chIdx].levels[0].id)); Cinema.close(); });
     $('campaign-chapter-done-close').addEventListener('click', () => $('campaign-chapter-done').classList.add('hidden'));
     $('cmp-reward-close').addEventListener('click', () => $('campaign-reward').classList.add('hidden'));
     for (const t of ['levels', 'tasks']) $(`cmp-tab-btn-${t}`).addEventListener('click', () => setTab(t));
