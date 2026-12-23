@@ -48,6 +48,7 @@ describe('tr()', () => {
     ['ONDATA 7', 'WAVE 7'],
     ['3° SU 41', '#3 OF 41'],
     ['2°', '#2'],
+    ['4G 10H', '4D 10H'],
     ['Password richiesta', 'Password required'],
     ['PROGRESSI SALVATI\n\nOra ti chiami ORO.', 'PROGRESS SAVED\n\nYou are now called ORO.'],
     ['Palla di Neve Cosmica sale a 3 stelle', 'Cosmic Snowball goes up to 3 stars'],

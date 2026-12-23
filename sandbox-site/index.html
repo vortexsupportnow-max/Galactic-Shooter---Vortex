@@ -6732,7 +6732,7 @@ const I18N = (() => {
   const cache = new Map();
   const produced = new Set(); // our own English texts, when icons cut them into new nodes
   const missing = new Set(); // texts seen without a translation (development)
-  const LETTERS = /[A-Za-zÀ-ÿ]{2}|\d°/;
+  const LETTERS = /[A-Za-zÀ-ÿ]{2}|\d°|\dG\b/; // "4G 10H" is days and hours
   const TOKENS = /(\[\[[^\]]*\]\])/;
   let ready = false;
 
