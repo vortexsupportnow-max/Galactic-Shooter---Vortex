@@ -187,3 +187,6 @@ x{0} CHAIN
 · +{0} EXTRA
 ALBA
 MIRA
+"Super Dialogue Audio Pack V1",
+Dillon Becker
+CC BY 4.0

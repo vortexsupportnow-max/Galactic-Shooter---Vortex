@@ -309,10 +309,8 @@ const Cinema = (function () {
         s.tone(q.off, 1.1, f, { type: 'sawtooth', to: f / 4, vol: 0.020, attack: 0.005, release: 1.0, lp: 300, verb: 0.6 });
       });
       [[19.0, 74], [20.35, 77], [21.7, 76], [23.4, 72], [25.0, 69]].forEach(([t, n]) => s.note(t, n, 0.04, 3));
-      // you: only a heart, and air in the helmet
+      // you: only a heart (the breath in the helmet is in the recording)
       s.beat(26.3, 0.26); s.beat(27.35, 0.28); s.beat(28.4, 0.30); s.beat(29.35, 0.32);
-      s.air(26.5, 1.3, 900, { type: 'bandpass', q: 1.2, vol: 0.018, attack: 0.7, release: 0.5, verb: 0 });
-      s.air(28.3, 1.5, 700, { type: 'bandpass', q: 1.2, vol: 0.016, attack: 0.5, release: 0.9, verb: 0 });
       // the hangar: lamps, the gate, then the whole chord when she leaves
       s.switch(31.0, 0.16); s.switch(31.26, 0.12);
       s.air(32.6, 1.5, 130, { vol: 0.20, attack: 0.15, release: 0.3 }); s.tone(32.6, 1.45, 41, { type: 'sawtooth', to: 55, vol: 0.05, attack: 0.1, release: 0.2, lp: 240 }); s.boom(34.02, 0.28);

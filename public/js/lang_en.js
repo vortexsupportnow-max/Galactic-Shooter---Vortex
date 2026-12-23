@@ -1592,4 +1592,6 @@ window.LANG_EN = {
   'Ricordo i nomi, le voci, il rumore dei motori.': 'The names, the voices, the sound of the engines.',
   'E ricordo te.': 'And I remember you.',
   "L'ultima nave rimasta. Quella che non doveva partire.": 'The last ship left. The one that was never meant to fly.',
+  'Voci di sottofondo della campagna:': 'Background voices in the campaign:',
+  '(modificate)': '(modified)',
 };
