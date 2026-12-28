@@ -589,7 +589,7 @@ const CampaignUI = (() => {
     return lv.ship === 'mp01' ? `${text} Piloti il prototipo MP-01 di Bullone (arma potenziata).` : text;
   };
   const chapterOf = lv => data.chapters.findIndex(ch => ch.levels.some(l => l.id === lv.id));
-  const openDate = iso => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  const openDate = iso => new Date(iso).toLocaleDateString(I18N.locale, { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
   // Text of the "chapter complete" window
   const CHAPTER_DONE = {
     1: ch2 => 'Il Confine regge. Ma la Voce ha promesso di tornare a mezzanotte...<br>' +
@@ -650,7 +650,7 @@ const CampaignUI = (() => {
       card.className = 'cmp-task' + (st.unlocked ? '' : ' is-locked') + (done && st.unlocked ? ' is-ready' : '');
       let body;
       if (!st.unlocked) {
-        body = `<div class="cmp-task-lock"><i class="pxi pxi-lock" aria-hidden="true"></i> Si sblocca completando la missione ${st.unlockAfter.n} · ${escapeHtml(st.unlockAfter.title)}</div>`;
+        body = `<div class="cmp-task-lock"><i class="pxi pxi-lock" aria-hidden="true"></i> Si sblocca completando la missione ${st.unlockAfter.n} · <span>${escapeHtml(st.unlockAfter.title)}</span></div>`;
       } else if (!t) {
         body = '<div class="cmp-task-title">TUTTI GLI INCARICHI COMPLETATI</div>';
       } else {
@@ -780,7 +780,7 @@ const CampaignUI = (() => {
         $('cmp-dlg-name').style.color = ch.color;
         $('cmp-dlg-role').textContent = ch.role;
         box.classList.toggle('is-voce', id === 'voce');
-        full = line; typed = 0; text.textContent = '';
+        full = tr(line); typed = 0; // whole text first, then typed out text.textContent = '';
         playTone(id === 'voce' ? 110 : 520, 'square', 0.03, 0.04);
       };
       const finish = () => {

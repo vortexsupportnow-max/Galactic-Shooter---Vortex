@@ -11,6 +11,10 @@ const D = require('../lib/daily');
 const RUN_SESSION = require('../lib/runSession');
 const Social = require('./social');
 const PS = require('../lib/profileStyle');
+const Mastery = require('../lib/mastery');
+
+const ABILITY_COLUMNS = 'ability_id, level, stars, fragments, mastery, mastery_xp';
+const AURA_COLUMNS = 'skin_id, stars, fragments';
 
 const router = express.Router();
 
@@ -71,7 +75,6 @@ const WHEEL_REWARDS = [
   { id: 'crate_void', kind: 'crate', crateType: 'void', weight: 3, title: 'CASSA VOID', description: '[[ring]] Cassa Void gratis' }
 ];
 const RARITY_IT = { common: 'COMUNE', rare: 'RARA', epic: 'EPICA', legendary: 'LEGGENDARIA' };
-const MAXED_ABILITY_COMPENSATION = { common: 1000, rare: 2500, epic: 6000, legendary: 15000 };
 
 // ── Skin system ───────────────────────────────────────────────────────────────
 
@@ -348,61 +351,74 @@ function pickWheelReward() {
   return WHEEL_REWARDS[0];
 }
 
-async function grantAbilityReward(supabase, userId, rarity) {
-  const abilityId = pickRandom(dropPool(rarity));
+// One copy of an ability: unlock it, add a star fragment/star, or (fully
+// maxed: 5 stars + mastery 5) convert it into gems. Writes the ability row;
+// the caller adds `gemsCompensation` to the user's gems.
+async function grantAbilityCopy(supabase, userId, abilityId) {
+  const rarity = getAbilityRarity(abilityId);
   const { data: existing, error: existingErr } = await supabase
     .from('user_abilities')
-    .select('level')
+    .select(ABILITY_COLUMNS)
     .eq('user_id', userId)
     .eq('ability_id', abilityId)
     .maybeSingle();
-
   if (existingErr) throw new Error(existingErr.message);
 
+  const title = `ABILITÀ ${RARITY_IT[rarity] || rarity.toUpperCase()}`;
   if (!existing) {
-    const { error: insertErr } = await supabase.from('user_abilities').insert({ user_id: userId, ability_id: abilityId, level: 1 });
+    const { error: insertErr } = await supabase.from('user_abilities')
+      .insert({ user_id: userId, ability_id: abilityId, level: 1, stars: 1, mastery: 0, fragments: 0, mastery_xp: 0 });
     if (insertErr) throw new Error(insertErr.message);
-    return {
-      abilityId,
-      rarity,
-      level: 1,
-      alreadyOwned: false,
-      maxedOut: false,
-      title: `ABILITÀ ${RARITY_IT[rarity] || rarity.toUpperCase()}`,
-      description: `Sbloccata: ${abilityLabel(abilityId)} (LV 1)`
-    };
+    return { abilityId, rarity, level: 1, stars: 1, alreadyOwned: false, maxedOut: false, starUp: false, title,
+      description: `Sbloccata: ${abilityLabel(abilityId)}` };
   }
 
-  if (existing.level < 10) {
-    const { error: updateErr } = await supabase
-      .from('user_abilities')
-      .update({ level: existing.level + 1 })
-      .eq('user_id', userId)
-      .eq('ability_id', abilityId);
-    if (updateErr) throw new Error(updateErr.message);
-
-    return {
-      abilityId,
-      rarity,
-      level: existing.level + 1,
-      alreadyOwned: true,
-      maxedOut: false,
-      title: `ABILITÀ ${RARITY_IT[rarity] || rarity.toUpperCase()}`,
-      description: `${abilityLabel(abilityId)} sale al LV ${existing.level + 1}`
-    };
+  const state = Mastery.abilityState(existing, rarity);
+  const next = Mastery.addCopy(state);
+  if (next.maxed) {
+    // Already at 5 stars: a copy has nothing left to add, so it becomes gems.
+    const gems = Mastery.MAXED_ABILITY_GEMS[rarity] || 1;
+    const why = Mastery.abilityMaxed(state) ? 'è già al MAX' : 'ha già 5 stelle';
+    return { abilityId, rarity, level: state.level, stars: state.stars, alreadyOwned: true, maxedOut: true,
+      starUp: false, gemsCompensation: gems, title,
+      description: `${abilityLabel(abilityId)} ${why}: convertita in [[gem]] ${gems}` };
   }
+  const level = next.stars + state.mastery;
+  const { error: updateErr } = await supabase.from('user_abilities')
+    .update({ stars: next.stars, fragments: next.fragments, mastery: state.mastery, mastery_xp: state.mastery_xp, level })
+    .eq('user_id', userId).eq('ability_id', abilityId);
+  if (updateErr) throw new Error(updateErr.message);
+  return { abilityId, rarity, level, stars: next.stars, fragments: next.fragments, alreadyOwned: true, maxedOut: false,
+    starUp: next.starUp, title,
+    description: next.starUp
+      ? `${abilityLabel(abilityId)} sale a ${next.stars} stelle`
+      : `${abilityLabel(abilityId)}: frammento ${next.fragments}/${next.stars} per la stella ${next.stars + 1}` };
+}
 
-  const compensation = MAXED_ABILITY_COMPENSATION[rarity] || 1000;
-  return {
-    abilityId,
-    rarity,
-    level: existing.level,
-    alreadyOwned: true,
-    maxedOut: true,
-    coinsCompensation: compensation,
-    title: `ABILITÀ ${RARITY_IT[rarity] || rarity.toUpperCase()}`,
-    description: `${abilityLabel(abilityId)} è già al MAX: convertita in [[coin]] ${compensation}`
-  };
+async function grantAbilityReward(supabase, userId, rarity) {
+  return grantAbilityCopy(supabase, userId, pickRandom(dropPool(rarity)));
+}
+
+// One copy of an aura: unlock it, add a fragment/star, or (5 stars) convert
+// it into coins. Writes the user_skins row; the caller adds the coins.
+async function grantAuraCopy(supabase, userId, skinId) {
+  const rarity = SKINS[skinId]?.rarity || 'common';
+  const { data: owned, error } = await supabase.from('user_skins')
+    .select(AURA_COLUMNS).eq('user_id', userId).eq('skin_id', skinId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!owned) {
+    const { error: insErr } = await supabase.from('user_skins').insert({ user_id: userId, skin_id: skinId, stars: 1, fragments: 0 });
+    if (insErr) throw new Error(insErr.message);
+    return { skinId, rarity, newSkin: true, stars: 1, starUp: false };
+  }
+  const next = Mastery.addCopy(Mastery.auraState(owned));
+  if (next.maxed) {
+    return { skinId, rarity, newSkin: false, stars: next.stars, coinsCompensation: Mastery.MAXED_AURA_COINS[rarity] || 500 };
+  }
+  const { error: upErr } = await supabase.from('user_skins').update({ stars: next.stars, fragments: next.fragments })
+    .eq('user_id', userId).eq('skin_id', skinId);
+  if (upErr) throw new Error(upErr.message);
+  return { skinId, rarity, newSkin: false, stars: next.stars, fragments: next.fragments, starUp: next.starUp };
 }
 
 // Dates and state of the running season, shared by /profile and /season-pass.
@@ -434,7 +450,6 @@ function seasonMeta() {
 // Callers hold the per-user lock, so read-modify-write on the user row is safe.
 
 const FREE_CRATE_COLUMNS = { mystery: 'free_mystery_crates', void: 'free_void_crates' };
-const DUPLICATE_SKIN_COINS = { common: 500, rare: 1500, epic: 5000, legendary: 20000 };
 const SEASON_ABILITY_NAMES = {
   snowball: 'PALLA DI NEVE COSMICA',
   orbit_garland: 'GHIRLANDA ORBITALE',
@@ -479,36 +494,26 @@ async function grantRewards(supabase, userId, rewards) {
     else if (r.type === 'tokens') add('upgrade_tokens', r.amount);
     else if (r.type === 'crate') add(FREE_CRATE_COLUMNS[r.crateType], r.amount);
     else if (r.type === 'ability') {
-      const { data: existing, error: abErr } = await supabase.from('user_abilities')
-        .select('level').eq('user_id', userId).eq('ability_id', r.abilityId).maybeSingle();
-      if (abErr) throw new Error(abErr.message);
-      if (!existing) {
-        const { error: insErr } = await supabase.from('user_abilities').insert({ user_id: userId, ability_id: r.abilityId, level: 1 });
-        if (insErr) throw new Error(insErr.message);
-        item.level = 1;
-      } else if (existing.level < 10) {
-        const { error: upErr } = await supabase.from('user_abilities').update({ level: existing.level + 1 })
-          .eq('user_id', userId).eq('ability_id', r.abilityId);
-        if (upErr) throw new Error(upErr.message);
-        item.level = existing.level + 1;
-        item.description += ` · LV ${item.level}`;
-      } else {
-        item.coinsCompensation = MAXED_ABILITY_COMPENSATION[getAbilityRarity(r.abilityId)] || 1000;
-        add('coins', item.coinsCompensation);
-        item.description += ` già al MAX · [[coin]] +${thousands(item.coinsCompensation)}`;
+      const copy = await grantAbilityCopy(supabase, userId, r.abilityId);
+      item.level = copy.level;
+      item.stars = copy.stars;
+      if (copy.gemsCompensation) {
+        item.gemsCompensation = copy.gemsCompensation;
+        add('gems', copy.gemsCompensation);
+        item.description += ` già a 5 stelle · [[gem]] +${copy.gemsCompensation}`;
+      } else if (copy.alreadyOwned) {
+        item.description += copy.starUp ? ` · ${copy.stars} stelle` : ` · frammento stella`;
       }
     } else if (r.type === 'skin') {
-      const { data: owned, error: skErr } = await supabase.from('user_skins')
-        .select('skin_id').eq('user_id', userId).eq('skin_id', r.skinId).maybeSingle();
-      if (skErr) throw new Error(skErr.message);
-      if (!owned) {
-        const { error: insErr } = await supabase.from('user_skins').insert({ user_id: userId, skin_id: r.skinId });
-        if (insErr) throw new Error(insErr.message);
-        item.newSkin = true;
-      } else {
-        item.coinsCompensation = DUPLICATE_SKIN_COINS[SKINS[r.skinId]?.rarity] || 5000;
-        add('coins', item.coinsCompensation);
-        item.description += ` già posseduta · [[coin]] +${thousands(item.coinsCompensation)}`;
+      const copy = await grantAuraCopy(supabase, userId, r.skinId);
+      if (copy.newSkin) item.newSkin = true;
+      item.stars = copy.stars;
+      if (copy.coinsCompensation) {
+        item.coinsCompensation = copy.coinsCompensation;
+        add('coins', copy.coinsCompensation);
+        item.description += ` già a 5 stelle · [[coin]] +${thousands(copy.coinsCompensation)}`;
+      } else if (!copy.newSkin) {
+        item.description += copy.starUp ? ` · ${copy.stars} stelle` : ` · frammento stella`;
       }
     } else if (r.type === 'badge') {
       const badges = patch.badges || user.badges || [];
@@ -528,12 +533,12 @@ async function fetchUserProfileData(supabase, userId) {
   const [userResult, abilitiesResult, achievementsResult, skinsResult, passResult, missionsResult] = await Promise.all([
     supabase
       .from('users')
-      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, campaign, profile_style, ${STREAK_USER_COLUMNS}`)
+      .select(`id, nickname, coins, gems, games_played, max_score, max_wave, created_at, last_wheel_spin_at, free_mystery_crates, free_void_crates, equipped_skin, free_skin_crates, role, bonus_wheel_spins, upgrade_tokens, badges, campaign, profile_style, loadouts, ${STREAK_USER_COLUMNS}`)
       .eq('id', userId)
       .maybeSingle(),
     supabase
       .from('user_abilities')
-      .select('ability_id, level')
+      .select(ABILITY_COLUMNS)
       .eq('user_id', userId),
     supabase
       .from('achievements')
@@ -541,7 +546,7 @@ async function fetchUserProfileData(supabase, userId) {
       .eq('user_id', userId),
     supabase
       .from('user_skins')
-      .select('skin_id')
+      .select(AURA_COLUMNS)
       .eq('user_id', userId),
     supabase
       .from('user_season_pass')
@@ -568,6 +573,7 @@ async function fetchUserProfileData(supabase, userId) {
     bonus_wheel_spins: userResult.data.bonus_wheel_spins || 0,
     upgrade_tokens: userResult.data.upgrade_tokens || 0,
     badges: userResult.data.badges || [],
+    loadouts: cleanLoadouts(userResult.data.loadouts),
     style: PS.resolve(userResult.data.profile_style, userResult.data),
     style_options: PS.options(userResult.data),
     // Classic runs drop ship parts once Bullone's tasks are open and unfinished
@@ -575,9 +581,16 @@ async function fetchUserProfileData(supabase, userId) {
       && C.taskOf(userResult.data.campaign, 'bullone').i < C.TASKS.bullone.chain.length,
     wheel_available: getWheelAvailability(userResult.data.last_wheel_spin_at),
     streak: getStreakStatus(userResult.data),
-    abilities: abilitiesResult.data || [],
+    abilities: (abilitiesResult.data || []).map(r => {
+      const rarity = getAbilityRarity(r.ability_id);
+      return Mastery.abilityView(r.ability_id, Mastery.abilityState(r, rarity), rarity);
+    }),
     achievements: achievementsResult.data || [],
     skins: (skinsResult.data || []).map(s => s.skin_id),
+    skin_stars: Object.fromEntries((skinsResult.data || []).map(s => {
+      const st = Mastery.auraState(s);
+      return [s.skin_id, { stars: st.stars, fragments: st.fragments, copies_next: Mastery.copiesToNextStar(st) }];
+    })),
     season_pass: {
       ...seasonMeta(),
       pulsar: passResult.data?.pulsar || 0,
@@ -596,6 +609,49 @@ router.post('/start-run', userLock('start-run'), async (req, res) => {
     return fail(res, err, `game${req.path}`);
   }
 });
+
+// Per-ability uses sent with a run ({ abilityId: n }): only owned abilities,
+// at most one use every MASTERY_MIN_MS of real run time each, and never more
+// than the run's total ability count. Returns the abilities whose XP changed.
+const MASTERY_MIN_MS = 4000;
+const MASTERY_MIN_RUN_MS = 60000;   // shorter runs give no MAESTRIA XP
+const MASTERY_MAX_IDS = 4;          // Q/E/R + the bonus slot F
+const MIN_PAID_RUN_MS = 15000;      // shorter runs pay no coins/gems
+const MAX_PAID_KILLS_PER_SEC = 4;
+const MAX_PAID_COINS_PER_SEC = 3;
+async function applyMasteryXp(supabase, userId, rawUses, totalUsed, elapsedMs, wave) {
+  if (!rawUses || typeof rawUses !== 'object' || Array.isArray(rawUses)) return [];
+  if (elapsedMs != null && elapsedMs < MASTERY_MIN_RUN_MS) return [];
+  const perAbilityCap = Math.floor((elapsedMs == null ? 600000 : elapsedMs) / MASTERY_MIN_MS);
+  let budget = Math.max(0, Math.min(Math.floor(totalUsed), wave * 6));
+  const uses = {};
+  for (const [id, n] of Object.entries(rawUses).slice(0, MASTERY_MAX_IDS)) {
+    if (!KNOWN_ABILITY_IDS.has(id)) continue;
+    const k = Math.min(toCount(n), perAbilityCap, budget);
+    if (k > 0) { uses[id] = k; budget -= k; }
+  }
+  const ids = Object.keys(uses);
+  if (!ids.length) return [];
+  const { data: rows, error } = await supabase.from('user_abilities')
+    .select(ABILITY_COLUMNS).eq('user_id', userId).in('ability_id', ids);
+  if (error) throw new Error(error.message);
+  const changed = [];
+  for (const row of rows || []) {
+    const rarity = getAbilityRarity(row.ability_id);
+    const state = Mastery.abilityState(row, rarity);
+    const xp = Mastery.addMasteryXp(state, uses[row.ability_id]);
+    if (xp === state.mastery_xp && row.stars != null) continue;
+    const { error: upErr } = await supabase.from('user_abilities')
+      .update({ stars: state.stars, fragments: state.fragments, mastery: state.mastery, mastery_xp: xp, level: state.level })
+      .eq('user_id', userId).eq('ability_id', row.ability_id);
+    if (upErr) throw new Error(upErr.message);
+    const view = Mastery.abilityView(row.ability_id, { ...state, mastery_xp: xp }, rarity);
+    view.ready = view.mastery_need > 0 && xp >= view.mastery_need;
+    view.gained = xp - state.mastery_xp;
+    changed.push(view);
+  }
+  return changed;
+}
 
 router.post('/save-score', userLock('save-score'), async (req, res) => {
   try {
@@ -633,17 +689,32 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
     // Coins follow progress (waves, kills) more than raw score: the chain
     // multiplier and medals make score swing by 10× between runs, and paying
     // coins on score alone would flood the upgrade economy.
-    const coinsEarned = Math.floor((wave * 40 + (enemiesKilled || 0) * 2 + score / 500) * coinsMult);
+    // Payouts only trust what the server can bound: a run shorter than
+    // MIN_PAID_RUN_MS pays nothing (start-run + save-score in a loop used to
+    // mint currency), kills are capped by real time, the score part is capped
+    // per wave and gems by the kills that could have dropped them.
+    const runSecs = run.elapsed == null ? Infinity : run.elapsed / 1000;
+    const paid = runSecs * 1000 >= MIN_PAID_RUN_MS;
+    const killsPaid = Math.min(enemiesKilled || 0, Math.floor(runSecs * MAX_PAID_KILLS_PER_SEC) + 20);
+    // and the total never outruns real play time (an idle start-run/save loop
+    // earns no more per minute than honest play)
+    const coinsEarned = paid
+      ? Math.floor(Math.min(wave * 40 + killsPaid * 2 + Math.min(score / 500, wave * 40), 60 + runSecs * MAX_PAID_COINS_PER_SEC) * coinsMult)
+      : 0;
 
-    let gemsEarned = Math.max(0, Math.floor(gemsCollected));
-    gemsEarned += Math.floor(wave / 5);
-    const milestoneWaves = [3, 5, 10, 20];
-    for (const mw of milestoneWaves) {
-      if (wave >= mw && user.max_wave < mw) {
-        gemsEarned += 5;
+    let gemsEarned = 0;
+    if (paid) {
+      const gemsCap = Math.min(Math.floor(killsPaid * 0.2) + Math.floor(wave / 5) + 3, 3 + Math.floor(runSecs / 20));
+      gemsEarned = Math.min(Math.max(0, Math.floor(gemsCollected)), gemsCap);
+      gemsEarned += Math.floor(wave / 5);
+      const milestoneWaves = [3, 5, 10, 20];
+      for (const mw of milestoneWaves) {
+        if (wave >= mw && user.max_wave < mw) {
+          gemsEarned += 5;
+        }
       }
+      gemsEarned = Math.floor(gemsEarned * gemsMult);
     }
-    gemsEarned = Math.floor(gemsEarned * gemsMult);
 
     const { error: updateErr } = await supabase
       .from('users')
@@ -679,6 +750,14 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
       console.warn('campaign task update failed (non-fatal):', e.message);
     }
 
+    // MAESTRIA: each use of an owned ability in the run is 1 XP (non-fatal)
+    let mastery = null;
+    try {
+      mastery = await applyMasteryXp(supabase, userId, req.body.abilityUses, abilitiesUsed || 0, run.elapsed, wave);
+    } catch (e) {
+      console.warn('mastery xp update failed (non-fatal):', e.message);
+    }
+
     const { error: trimErr } = await supabase.rpc('trim_user_scores', { p_user_id: userId, p_keep: 10 });
     if (trimErr) console.warn('trim_user_scores failed (non-fatal):', trimErr.message);
 
@@ -702,7 +781,7 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
       }
     }
 
-    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged, challenge } });
+    res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged, challenge, mastery } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
@@ -813,8 +892,8 @@ router.post('/claim-streak', userLock('claim-streak'), async (req, res) => {
       const abilityResult = await grantAbilityReward(supabase, userId, rewardDef.rarity);
       rewardResult.abilityData = abilityResult;
       rewardResult.description = abilityResult.description;
-      if (abilityResult.coinsCompensation) {
-        userUpdate.coins = (user.coins || 0) + abilityResult.coinsCompensation;
+      if (abilityResult.gemsCompensation) {
+        userUpdate.gems = (user.gems || 0) + abilityResult.gemsCompensation;
       }
     } else if (rewardDef.type === 'skin') {
       // Grant the exclusive streak skin
@@ -920,58 +999,92 @@ router.get('/profile', async (req, res) => {
   }
 });
 
-router.post('/upgrade-ability', userLock('upgrade-ability'), async (req, res) => {
+// MAESTRIA: confirm the next mastery level once its XP (uses in runs) is
+// full, paying coins — or an upgrade token instead (`useToken: true`).
+async function confirmMastery(req, res) {
+  const { abilityId } = req.body || {};
+  const useToken = req.path === '/use-upgrade-token' || req.body?.useToken === true;
+  if (typeof abilityId !== 'string' || !KNOWN_ABILITY_IDS.has(abilityId)) {
+    return res.json({ success: false, error: 'Abilità sconosciuta' });
+  }
+  const supabase = getDB();
+  const userId = req.user.userId;
+
+  const { data: row, error: abErr } = await supabase.from('user_abilities')
+    .select(ABILITY_COLUMNS).eq('user_id', userId).eq('ability_id', abilityId).maybeSingle();
+  if (abErr) throw new Error(abErr.message);
+  if (!row) return res.json({ success: false, error: 'Abilità non sbloccata' });
+
+  const rarity = getAbilityRarity(abilityId);
+  const state = Mastery.abilityState(row, rarity);
+  if (state.mastery >= Mastery.MAX_MASTERY) return res.json({ success: false, error: 'Maestria già al massimo' });
+  const need = Mastery.masteryXpNeeded(state.mastery);
+  if (state.mastery_xp < need) {
+    return res.json({ success: false, error: `Usa ancora l'abilità in partita (${state.mastery_xp}/${need})` });
+  }
+
+  const { data: user, error: userErr } = await supabase.from('users')
+    .select('coins, upgrade_tokens').eq('id', userId).single();
+  if (userErr) throw new Error(userErr.message);
+  const cost = Mastery.masteryCost(state.mastery, rarity);
+  const tokens = Number(user.upgrade_tokens || 0);
+  let userPatch;
+  if (useToken) {
+    if (tokens < 1) return res.json({ success: false, error: 'Nessun gettone disponibile' });
+    userPatch = { upgrade_tokens: tokens - 1 };
+  } else {
+    if ((user.coins || 0) < cost) return res.json({ success: false, error: 'Monete insufficienti' });
+    userPatch = { coins: user.coins - cost };
+  }
+  const { error: payErr } = await supabase.from('users').update(userPatch).eq('id', userId);
+  if (payErr) throw new Error(payErr.message);
+
+  const mastery = state.mastery + 1;
+  const level = state.stars + mastery;
+  const { error: upErr } = await supabase.from('user_abilities')
+    .update({ stars: state.stars, fragments: state.fragments, mastery, mastery_xp: 0, level })
+    .eq('user_id', userId).eq('ability_id', abilityId);
+  if (upErr) throw new Error(upErr.message);
+
+  const view = Mastery.abilityView(abilityId, { ...state, mastery, mastery_xp: 0, level }, rarity);
+  res.json({ success: true, data: {
+    abilityId, newLevel: level, mastery, ability: view,
+    coinsSpent: useToken ? 0 : cost,
+    tokensLeft: useToken ? tokens - 1 : tokens
+  } });
+}
+
+// SET 1/2/3: saved aura + Q/E/R loadouts (applied on the client: the aura via
+// /equip-skin, the abilities into the local loadout). Only known ids are kept.
+const LOADOUT_SETS = 3;
+function cleanLoadouts(raw) {
+  const list = Array.isArray(raw) ? raw.slice(0, LOADOUT_SETS) : [];
+  const out = [];
+  for (let i = 0; i < LOADOUT_SETS; i++) {
+    const set = list[i];
+    if (!set || typeof set !== 'object') { out.push(null); continue; }
+    const skin = typeof set.skin === 'string' && (set.skin === 'default' || SKINS[set.skin]) ? set.skin : 'default';
+    const abilities = (Array.isArray(set.abilities) ? set.abilities : []).slice(0, 3)
+      .map(id => (typeof id === 'string' && KNOWN_ABILITY_IDS.has(id) ? id : null));
+    while (abilities.length < 3) abilities.push(null);
+    out.push({ skin, abilities });
+  }
+  return out;
+}
+
+router.post('/loadouts', userLock('loadouts'), async (req, res) => {
   try {
-    const { abilityId } = req.body || {};
-    if (typeof abilityId !== 'string' || !KNOWN_ABILITY_IDS.has(abilityId)) {
-      return res.json({ success: false, error: 'Abilità sconosciuta' });
-    }
-
-    const supabase = getDB();
-    const userId = req.user.userId;
-
-    const { data: existing } = await supabase
-      .from('user_abilities')
-      .select('level')
-      .eq('user_id', userId)
-      .eq('ability_id', abilityId)
-      .maybeSingle();
-
-    if (!existing) return res.json({ success: false, error: 'Abilità non sbloccata' });
-
-    const currentLevel = existing.level;
-    const maxLevel = 10;
-    if (currentLevel >= maxLevel) return res.json({ success: false, error: 'Livello massimo già raggiunto' });
-
-    const rarityMultipliers = { common: 1, rare: 2, epic: 4, legendary: 8 };
-    const rarity = getAbilityRarity(abilityId);
-    const cost = (currentLevel + 1) * 500 * rarityMultipliers[rarity];
-
-    const { data: user } = await supabase
-      .from('users')
-      .select('coins')
-      .eq('id', userId)
-      .single();
-
-    if (user.coins < cost) return res.json({ success: false, error: 'Monete insufficienti' });
-
-    const { error: deductResult } = await supabase
-      .from('users')
-      .update({ coins: user.coins - cost })
-      .eq('id', userId);
-    if (deductResult) throw new Error(deductResult.message);
-
-    const { error: upgradeResult } = await supabase
-      .from('user_abilities')
-      .update({ level: currentLevel + 1 })
-      .eq('user_id', userId)
-      .eq('ability_id', abilityId);
-    if (upgradeResult) throw new Error(upgradeResult.message);
-
-    res.json({ success: true, data: { newLevel: currentLevel + 1, coinsSpent: cost } });
+    const sets = cleanLoadouts(req.body?.sets);
+    const { error } = await getDB().from('users').update({ loadouts: sets }).eq('id', req.user.userId);
+    if (error) throw new Error(error.message);
+    res.json({ success: true, data: { loadouts: sets } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
+});
+
+router.post('/upgrade-ability', userLock('upgrade-ability'), async (req, res) => {
+  try { await confirmMastery(req, res); } catch (err) { return fail(res, err, `game${req.path}`); }
 });
 
 router.post('/open-crate', userLock('open-crate'), async (req, res) => {
@@ -1008,56 +1121,23 @@ router.post('/open-crate', userLock('open-crate'), async (req, res) => {
 
     const abilitiesCount = crate.abilitiesCount || 1;
     const results = [];
-    let totalCoinsCompensation = 0;
-    let totalGemRefund = 0;
-    // Use cached coins value; sufficient since gem deduction is tracked separately
-    let currentCoins = user.coins || 0;
-    const gemRefundPerAbility = Math.floor(crate.cost / abilitiesCount / 2);
+    let totalGems = 0;
 
     for (let i = 0; i < abilitiesCount; i++) {
       const rarity = crate.pool[Math.floor(Math.random() * crate.pool.length)];
-      const pool = dropPool(rarity);
-      const abilityId = pool[Math.floor(Math.random() * pool.length)];
-
-      const { data: existing } = await supabase
-        .from('user_abilities')
-        .select('level')
-        .eq('user_id', userId)
-        .eq('ability_id', abilityId)
-        .maybeSingle();
-
-      let newLevel = 1;
-      let coinsCompensation = 0;
-      if (existing) {
-        if (existing.level < 10) {
-          await supabase
-            .from('user_abilities')
-            .update({ level: existing.level + 1 })
-            .eq('user_id', userId)
-            .eq('ability_id', abilityId);
-          newLevel = existing.level + 1;
-        } else if (usingFreeCrate) {
-          coinsCompensation = MAXED_ABILITY_COMPENSATION[rarity] || 1000;
-          currentCoins += coinsCompensation;
-          totalCoinsCompensation += coinsCompensation;
-          newLevel = existing.level;
-        } else {
-          // Accumulate gem refund; applied in a single update after the loop
-          totalGemRefund += gemRefundPerAbility;
-          newLevel = existing.level;
-        }
-      } else {
-        await supabase.from('user_abilities').insert({ user_id: userId, ability_id: abilityId, level: 1 });
-      }
-
-      results.push({ abilityId, rarity, level: newLevel, alreadyOwned: !!existing, coinsCompensation });
+      const copy = await grantAbilityCopy(supabase, userId, pickRandom(dropPool(rarity)));
+      totalGems += copy.gemsCompensation || 0;
+      results.push({
+        abilityId: copy.abilityId, rarity, level: copy.level, stars: copy.stars, fragments: copy.fragments || 0,
+        starUp: !!copy.starUp, alreadyOwned: copy.alreadyOwned, maxedOut: copy.maxedOut,
+        gemsCompensation: copy.gemsCompensation || 0
+      });
     }
 
-    if (totalCoinsCompensation > 0) {
-      await supabase.from('users').update({ coins: currentCoins }).eq('id', userId);
-    }
-    if (totalGemRefund > 0) {
-      await supabase.from('users').update({ gems: user.gems - crate.cost + totalGemRefund }).eq('id', userId);
+    if (totalGems > 0) {
+      const gemsNow = usingFreeCrate ? user.gems : user.gems - crate.cost;
+      const { error: gemErr } = await supabase.from('users').update({ gems: gemsNow + totalGems }).eq('id', userId);
+      if (gemErr) throw new Error(gemErr.message);
     }
 
     res.json({ success: true, data: { results, usedFreeCrate: usingFreeCrate } });
@@ -1114,8 +1194,8 @@ router.post('/spin-wheel', userLock('spin-wheel'), async (req, res) => {
       rewardData.crateType = reward.crateType;
     } else if (reward.kind === 'ability') {
       rewardData = { ...rewardData, ...(await grantAbilityReward(supabase, userId, reward.rarity)) };
-      if (rewardData.coinsCompensation) {
-        userUpdate.coins = (user.coins || 0) + rewardData.coinsCompensation;
+      if (rewardData.gemsCompensation) {
+        userUpdate.gems = (user.gems || 0) + rewardData.gemsCompensation;
       }
     }
 
@@ -1200,23 +1280,12 @@ router.post('/open-skin-crate', userLock('open-skin-crate'), async (req, res) =>
     const pool = SKINS_BY_RARITY[rarity];
     const skinId = pool[Math.floor(Math.random() * pool.length)];
 
-    // Check if already owned
-    const { data: existing } = await supabase
-      .from('user_skins')
-      .select('skin_id')
-      .eq('user_id', userId)
-      .eq('skin_id', skinId)
-      .maybeSingle();
-
-    let coinsCompensation = 0;
-    if (existing) {
-      // Already owned – compensate with coins
-      const compensation = { common: 500, rare: 1500, epic: 5000, legendary: 20000 };
-      coinsCompensation = compensation[rarity] || 500;
+    const copy = await grantAuraCopy(supabase, userId, skinId);
+    const existing = !copy.newSkin;
+    const coinsCompensation = copy.coinsCompensation || 0;
+    if (coinsCompensation) {
       const { data: userData } = await supabase.from('users').select('coins').eq('id', userId).single();
       await supabase.from('users').update({ coins: (userData?.coins || 0) + coinsCompensation }).eq('id', userId);
-    } else {
-      await supabase.from('user_skins').insert({ user_id: userId, skin_id: skinId });
     }
 
     const skinDef = SKINS[skinId];
@@ -1228,6 +1297,9 @@ router.post('/open-skin-crate', userLock('open-skin-crate'), async (req, res) =>
         skinName: skinDef?.name || skinId,
         alreadyOwned: !!existing,
         coinsCompensation,
+        stars: copy.stars,
+        fragments: copy.fragments || 0,
+        starUp: !!copy.starUp,
         usedFreeCrate: usingFreeCrate
       }
     });
@@ -1422,7 +1494,7 @@ async function maybeGrantAllMissionsReward(supabase, userId) {
   return item;
 }
 
-router.post('/claim-mission-reward', async (req, res) => {
+router.post('/claim-mission-reward', userLock('missions'), async (req, res) => {
   const userId = req.user.userId;
   const { missionId } = req.body;
   const lockKey = `${userId}:${missionId}`;
@@ -1498,7 +1570,7 @@ router.post('/claim-mission-reward', async (req, res) => {
   }
 });
 
-router.post('/claim-all-mission-rewards', async (req, res) => {
+router.post('/claim-all-mission-rewards', userLock('missions'), async (req, res) => {
   const userId = req.user.userId;
   if (CLAIM_ALL_MISSIONS_LOCKS.has(userId)) {
     return res.json({ success: false, error: 'Riscatto già in corso' });
@@ -1698,36 +1770,7 @@ router.post('/open-advent', userLock('open-advent'), async (req, res) => {
 // ── Upgrade tokens (14-day streak) ────────────────────────────────────────────
 // +1 level to an owned ability the player picks.
 router.post('/use-upgrade-token', userLock('use-upgrade-token'), async (req, res) => {
-  try {
-    const { abilityId } = req.body || {};
-    if (typeof abilityId !== 'string' || !KNOWN_ABILITY_IDS.has(abilityId)) {
-      return res.json({ success: false, error: 'Abilità sconosciuta' });
-    }
-    const supabase = getDB();
-    const userId = req.user.userId;
-
-    const { data: user, error: userErr } = await supabase.from('users')
-      .select('upgrade_tokens').eq('id', userId).single();
-    if (userErr) throw new Error(userErr.message);
-    const tokens = Number(user.upgrade_tokens || 0);
-    if (tokens < 1) return res.json({ success: false, error: 'Nessun gettone disponibile' });
-
-    const { data: ability, error: abErr } = await supabase.from('user_abilities')
-      .select('level').eq('user_id', userId).eq('ability_id', abilityId).maybeSingle();
-    if (abErr) throw new Error(abErr.message);
-    if (!ability) return res.json({ success: false, error: 'Abilità non sbloccata' });
-    if (ability.level >= 10) return res.json({ success: false, error: 'Livello massimo già raggiunto' });
-
-    const { error: tokErr } = await supabase.from('users').update({ upgrade_tokens: tokens - 1 }).eq('id', userId);
-    if (tokErr) throw new Error(tokErr.message);
-    const { error: upErr } = await supabase.from('user_abilities').update({ level: ability.level + 1 })
-      .eq('user_id', userId).eq('ability_id', abilityId);
-    if (upErr) throw new Error(upErr.message);
-
-    res.json({ success: true, data: { abilityId, newLevel: ability.level + 1, tokensLeft: tokens - 1 } });
-  } catch (err) {
-    return fail(res, err, `game${req.path}`);
-  }
+  try { await confirmMastery(req, res); } catch (err) { return fail(res, err, `game${req.path}`); }
 });
 
 // ── Event gifts (welcome pack, PIONIERE pack, New Year) ───────────────────────

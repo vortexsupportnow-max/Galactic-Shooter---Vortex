@@ -47,7 +47,7 @@ const PilotStyle = (() => {
         <div class="pilot-card-avatar">${ship}<span class="pilot-card-emblem">${pxi(s.emblem || 'moon')}</span></div>
         <div class="pilot-card-who">
           <div class="pilot-card-kicker">SCHEDA PILOTA</div>
-          <div class="pilot-card-nick">${escapeHtml(d.nickname)}</div>
+          <div class="pilot-card-nick" data-no-i18n>${escapeHtml(d.nickname)}</div>
           <div class="pilot-card-title">${escapeHtml(title)}</div>
           ${badgeHtml(d.badges)}
         </div>

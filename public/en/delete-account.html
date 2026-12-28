@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000011">
+  <title>Account deletion – LUNABIT – Lunar Mission</title>
+  <link rel="stylesheet" href="/css/delete-account.css">
+  <!-- the messages of the form come in Italian from the script and the server -->
+  <script src="/js/lang_en.js" defer></script>
+  <script src="/js/i18n.js" defer></script>
+  <script src="/js/delete-account.js" defer></script>
+</head>
+<body>
+  <main class="panel">
+    <p class="eyebrow">LUNABIT · LUNAR MISSION</p>
+    <h1>Account deletion</h1>
+    <p>From this page you can ask for the permanent deletion of your game account even if you can no longer sign in.</p>
+    <section class="warning" aria-labelledby="warning-title">
+      <h2 id="warning-title">Warning: this cannot be undone</h2>
+      <p>Deletion removes the account and its linked game data, including progress, scores and statistics. They cannot be restored.</p>
+      <p>To check that the account is yours, you need the recovery code shown when you created the account or after a password recovery.</p>
+    </section>
+    <form id="delete-form" novalidate>
+      <label for="nickname">Nickname</label>
+      <input id="nickname" name="nickname" type="text" minlength="3" maxlength="20" autocomplete="username" required>
+      <label for="code">Recovery code</label>
+      <input id="code" name="code" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="VRTX-XXXX-XXXX-XXXX" required>
+      <p class="hint">The code is not saved on this page. Enter it exactly as you stored it.</p>
+      <label for="confirmation">To confirm, type the Italian word <strong data-no-i18n>ELIMINA</strong></label>
+      <input id="confirmation" name="confirmation" type="text" maxlength="10" autocomplete="off" required>
+      <p id="form-message" class="message" role="status" aria-live="polite"></p>
+      <button id="submit-button" type="submit">Permanently delete the account</button>
+    </form>
+    <p class="footer">If you no longer have your recovery code, contact <a href="mailto:vortex.supportnow@gmail.com">vortex.supportnow@gmail.com</a> with your nickname and ask for help with the deletion. Do not send your password.</p>
+    <a class="back" href="/">Back to the game</a> · <a class="back" href="/en/privacy">Privacy notice</a> · <a class="back" href="/en/terms">Terms</a>
+  </main>
+</body>
+</html>

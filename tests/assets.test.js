@@ -18,8 +18,8 @@ describe('joined client files', () => {
       expect(i).toBeGreaterThan(at);
       at = i;
     }
-    expect(a.scripts[0]).toBe('/js/utils.js');
-    expect(a.scripts[a.scripts.length - 1]).toBe('/js/hub.js');
+    expect(a.scripts.slice(0, 3)).toEqual(['/js/lang_en.js', '/js/i18n.js', '/js/utils.js']); // the language comes first
+    expect(a.scripts[a.scripts.length - 1]).toBe('/js/backnav.js');
   });
 
   it('is valid JavaScript as a whole', () => {

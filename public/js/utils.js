@@ -40,7 +40,12 @@ async function apiFetch(path, options = {}) {
       return { success: false, error: 'Sessione scaduta, accedi di nuovo' };
     }
 
-    return await res.json();
+    const body = await res.json();
+    // every fresh profile refreshes what the run needs to know (aura stars)
+    if (path === '/game/profile' && body && body.success && typeof onProfileLoaded === 'function') {
+      try { onProfileLoaded(body.data); } catch (e) {}
+    }
+    return body;
   } catch (e) {
     // no connection (or the server is unreachable): callers can tell this
     // apart from a refused request and must never log the player out for it

@@ -28,6 +28,7 @@
 
   // A page may close only a window it opened (or an installed app window), so
   // try that first and otherwise stop everything behind a goodbye screen.
+  window.quitGame = quitGame;
   function quitGame() {
     if (window.Fullscreen) Fullscreen.exit();
     if (typeof Music !== 'undefined') Music.stop();
