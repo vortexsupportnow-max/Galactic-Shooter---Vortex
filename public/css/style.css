@@ -3822,3 +3822,20 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .lang-pick button + button { background: #7ef0ff; box-shadow: 0 0 0 4px #04040f, 0 0 0 6px #7ef0ff; }
 .lang-pick button:hover { filter: brightness(1.12); }
 .lang-note { margin: 0; font-size: 7px; line-height: 2.2; color: #8f97cf; text-align: center; }
+
+/* Donation button (menu + settings) and popup */
+.donate-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 11px 10px; cursor: pointer;
+  font: 8px/1.4 'Press Start 2P', monospace; color: #f2c14e;
+  background: rgba(18, 14, 48, 0.92); border: 2px solid #f2c14e; border-radius: 0; box-shadow: 0 0 0 2px #0c0a1f;
+}
+.donate-btn:hover, .donate-btn:focus-visible { color: #7ef0ff; border-color: #7ef0ff; outline: none; }
+.donate-btn .pxi { width: 12px; height: 12px; }
+.donate-box p { font: 14px/1.5 'Chakra Petch', system-ui, sans-serif; color: #c9d3ff; margin: 0; }
+.donate-box a.btn { text-decoration: none; }
+.donate-box a.btn { text-align: center; line-height: 1.5; }
+
+/* Long popups (settings) scroll inside the screen instead of being cut off */
+.overlay-box { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.overlay-box > * { flex-shrink: 0; }

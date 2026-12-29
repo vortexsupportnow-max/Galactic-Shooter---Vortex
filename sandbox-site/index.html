@@ -3897,6 +3897,23 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .lang-pick button:hover { filter: brightness(1.12); }
 .lang-note { margin: 0; font-size: 7px; line-height: 2.2; color: #8f97cf; text-align: center; }
 
+/* Donation button (menu + settings) and popup */
+.donate-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 11px 10px; cursor: pointer;
+  font: 8px/1.4 'Press Start 2P', monospace; color: #f2c14e;
+  background: rgba(18, 14, 48, 0.92); border: 2px solid #f2c14e; border-radius: 0; box-shadow: 0 0 0 2px #0c0a1f;
+}
+.donate-btn:hover, .donate-btn:focus-visible { color: #7ef0ff; border-color: #7ef0ff; outline: none; }
+.donate-btn .pxi { width: 12px; height: 12px; }
+.donate-box p { font: 14px/1.5 'Chakra Petch', system-ui, sans-serif; color: #c9d3ff; margin: 0; }
+.donate-box a.btn { text-decoration: none; }
+.donate-box a.btn { text-align: center; line-height: 1.5; }
+
+/* Long popups (settings) scroll inside the screen instead of being cut off */
+.overlay-box { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.overlay-box > * { flex-shrink: 0; }
+
 </style>
   <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px Orbitron,monospace;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
@@ -4121,6 +4138,8 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
               <button class="arc-chip arc-chip--gift hidden" id="btn-newyear-gift">REGALO 2027 <span class="arc-tag">[[dot]] DA APRIRE</span></button>
             </div>
           </div>
+
+          <button class="donate-btn" data-donate type="button">[[heart]] <span>SOSTIENI IL GIOCO</span></button>
 
           <div class="arc-hiscores">
             <div class="arc-hs-title arc-red">MIGLIORI PUNTEGGI</div>
@@ -4819,6 +4838,18 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
       </div>
     </div>
 
+    <!-- Donation: a free gift through PayPal, never tied to anything in the game -->
+    <div id="donate-overlay" class="overlay hidden">
+      <div class="overlay-box donate-box" role="dialog" aria-modal="true" aria-labelledby="donate-title">
+        <h3 id="donate-title">[[heart]] SOSTIENI IL GIOCO</h3>
+        <p>LUNABIT è gratis e senza pubblicità. Se ti diverte puoi fare un'offerta libera, dell'importo che vuoi.</p>
+        <p>È un regalo: non dà monete, gemme, skin o vantaggi nel gioco. Se sei minorenne chiedi prima a un genitore.</p>
+        <a class="btn btn-primary" id="donate-link" href="https://www.paypal.me/MoonPixelsTips" target="_blank" rel="noopener noreferrer">DONA CON PAYPAL</a>
+        <p class="settings-hint">Si apre il sito di PayPal in una nuova scheda.</p>
+        <button class="btn btn-ghost" id="donate-close" type="button">CHIUDI</button>
+      </div>
+    </div>
+
     <!-- Settings Overlay -->
     <div id="settings-overlay" class="overlay hidden">
       <div class="overlay-box">
@@ -4856,6 +4887,7 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
         <button class="btn btn-ghost btn-small" id="btn-export-data">SCARICA I MIEI DATI</button>
         <p id="export-data-status" class="settings-hint" role="status" aria-live="polite"></p>
         <button class="btn btn-red btn-small" id="btn-delete-account">ELIMINA ACCOUNT</button>
+        <button class="donate-btn" data-donate type="button">[[heart]] <span>SOSTIENI IL GIOCO</span></button>
         <nav class="legal-links" aria-label="Informazioni legali">
           <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
           <a href="/termini" target="_blank" rel="noopener">Termini</a>
@@ -5177,6 +5209,11 @@ window.LANG_EN = {
   'MIGLIORI PUNTEGGI': 'HIGH SCORES',
   'CARICAMENTO…': 'LOADING…',
   'PREMI START': 'PRESS START',
+  'SOSTIENI IL GIOCO': 'SUPPORT THE GAME',
+  'LUNABIT è gratis e senza pubblicità. Se ti diverte puoi fare un\'offerta libera, dell\'importo che vuoi.': 'LUNABIT is free and has no ads. If you enjoy it you can make a voluntary donation of any amount.',
+  'È un regalo: non dà monete, gemme, skin o vantaggi nel gioco. Se sei minorenne chiedi prima a un genitore.': 'It is a gift: it gives no coins, gems, skins or advantages in the game. If you are a minor, ask a parent first.',
+  'DONA CON PAYPAL': 'DONATE WITH PAYPAL',
+  'Si apre il sito di PayPal in una nuova scheda.': 'The PayPal website opens in a new tab.',
   'PROFILO': 'PROFILE',
   'NOVITÀ': 'WHAT\'S NEW',
   'OPZIONI': 'OPTIONS',
@@ -22769,6 +22806,13 @@ function initMenuHandlers() {
   document.getElementById('btn-topbar-profile').addEventListener('click', showProfile);
   document.getElementById('btn-topbar-settings').addEventListener('click', openSettings);
   document.getElementById('btn-topbar-news').addEventListener('click', openPatchNotes);
+  // Donation popup (menu and settings); the PayPal link inside is a plain anchor
+  const donate = document.getElementById('donate-overlay');
+  document.querySelectorAll('[data-donate]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('settings-overlay').classList.add('hidden');
+    donate.classList.remove('hidden');
+  }));
+  document.getElementById('donate-close').addEventListener('click', () => donate.classList.add('hidden'));
 
   document.getElementById('profile-back').addEventListener('click', showMainMenu);
   document.getElementById('collection-back').addEventListener('click', showMainMenu);
