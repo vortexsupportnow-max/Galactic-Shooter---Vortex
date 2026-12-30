@@ -30,6 +30,13 @@ const Scenes = (() => {
       if (this.to) { this.k += dt; if (this.k >= FLY) { this.at = this.to; this.to = null; this.k = 0; this.here = 0; } }
       const v = this.to ? Math.sin(Math.PI * clamp(this.k / FLY, 0, 1)) : this.warp * 0.12; this.v = v; this.s += dt * (1 + v * v * 22 + v * 3);
     }
+    // star clouds move 7 px a second: painted on their own canvas about ten times a second, copied in between
+    clouds(ctx, r, id) {
+      const w = this.cv.width, h = this.cv.height, all = this.sky || (this.sky = {}); let c = all[id];
+      if (!c || c.cv.width !== w || c.cv.height !== h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; c = all[id] = { cv, x: cv.getContext('2d'), s: null }; }
+      if (c.s === null || Math.abs(this.s - c.s) > (this.to ? 0.3 : 0.1)) { c.s = this.s; c.x.setTransform(1, 0, 0, 1, -r.x0, -r.y0); c.x.imageSmoothingEnabled = false; SPACE.clouds(c.x, r.x0, r.y0, r.x1, r.y1, this.s * 7, PLACES[id].light); }
+      ctx.drawImage(c.cv, r.x0, r.y0);
+    }
     stars(ctx, r) {
       const w = r.x1 - r.x0, h = r.y1 - r.y0 + 260, n = Math.min(stars.length, Math.round(w / 480 * 130));
       for (let i = 0; i < n; i++) { const s = stars[i], y = Math.round(r.y0 - 20 + mod(s.y * h + this.s * SPEED[s.k], h)), x = Math.round(r.x0 + s.x * w), l = Math.round(this.v * this.v * 190 * SPEED[s.k] / 70); ctx.fillStyle = INK[s.k]; ctx.fillRect(x, y - l, s.k === 2 ? 2 : 1, (s.k === 2 ? 2 : 1) + l); if (s.big && l < 3) { ctx.fillRect(x - 2, y, 6, 1); ctx.fillRect(x, y - 2, 1, 6); } }
@@ -41,10 +48,10 @@ const Scenes = (() => {
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this.x = c.getContext('2d'); fresh = true; }
       if (!fresh && this.tick++ % this.rate) return; this.r = r;
       const ctx = this.x, a = PLACES[this.at], y = drift(this.here); ctx.setTransform(1, 0, 0, 1, -r.x0, -r.y0); ctx.imageSmoothingEnabled = false;
-      SPACE.clouds(ctx, r.x0, r.y0, r.x1, r.y1, this.s * 7, a.light); this.dim = a.dim; this.shade = a.shade;
+      this.clouds(ctx, r, this.at); this.dim = a.dim; this.shade = a.shade;
       if (!this.to) { this.stars(ctx, r); a.far(ctx, y); return this.globe(ctx, this.at, a.x, y, 200); }
       const k = this.k, b = PLACES[this.to], f = clamp((k - 1.1) / 1.4, 0, 1);
-      if (f > 0) { ctx.globalAlpha = f; SPACE.clouds(ctx, r.x0, r.y0, r.x1, r.y1, this.s * 7, b.light); ctx.globalAlpha = 1; }
+      if (f > 0) { ctx.globalAlpha = f; this.clouds(ctx, r, this.to); ctx.globalAlpha = 1; }
       this.dim = lerp(a.dim, b.dim, f); if (f > 0.5) this.shade = b.shade; this.stars(ctx, r);
       if (k < 1.5) { const q = k * k * 520; a.far(ctx, y + q * 0.8); this.globe(ctx, this.at, a.x, y + q, 200); }
       if (k > 0.7) { const q = clamp((k - 0.7) / (FLY - 0.7), 0, 1), e = q * q * (3 - 2 * q); this.globe(ctx, this.to, lerp(240, b.x, e), lerp(300, drift(0), e), 2 * Math.round(4 + 96 * q * q)); if (q > 0.75) { ctx.globalAlpha = (q - 0.75) * 4; b.far(ctx, drift(0)); ctx.globalAlpha = 1; } }
