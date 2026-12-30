@@ -1,0 +1,261 @@
+// ===== DRAWING AND INPUT =====
+// Everything the pilot must know sits on the ship; score, wave and rival are three
+// plain lines at the top. No boxes, no panels, no pop-ups.
+
+const cv = document.getElementById('field'), ctx = cv.getContext('2d'), skyCv = document.getElementById('sky'), skyCtx = skyCv.getContext('2d');
+const View = { s: 1, sr: 2, top: 0, bot: 0, w: W, side: 0 };
+function resize() {
+  const ww = innerWidth, wh = innerHeight; View.s = Math.min(ww / W, wh / H);
+  const vis = wh / View.s, extra = Math.max(0, vis - H); View.top = Math.min(110, Math.round(extra * 0.42)); View.bot = extra - View.top;
+  View.sr = Math.min(TOUCH ? 1.5 : 2, Math.max(1, View.s * (devicePixelRatio || 1)));
+  if (R.lowRes) View.sr = 1;
+  cv.width = Math.round(W * View.sr); cv.height = Math.round(vis * View.sr);
+  cv.style.width = `${W * View.s}px`; cv.style.height = `${wh}px`; cv.style.left = `${(ww - W * View.s) / 2}px`;
+  View.side = Math.max(0, (ww / View.s - W) / 2); skyCv.style.display = View.side > 4 ? 'block' : 'none';
+  skyCv.width = Math.ceil(ww / View.s); skyCv.height = Math.ceil(vis);
+}
+addEventListener('resize', resize);
+// loose rocks look like things to dodge: not here
+{ const tinted = SpriteBook.tinted; SpriteBook.tinted = (n, c) => (n === 'rock' ? null : tinted(n, c)); }
+
+const outline = (text, x, y, size, color = C.bone, align = 'center', edge) => {
+  ctx.font = gameFont(size); ctx.textAlign = align; ctx.lineJoin = 'round'; ctx.lineWidth = edge || Math.max(3, size * 0.42);
+  ctx.strokeStyle = C.ink; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
+};
+
+function drawFoe(e) {
+  const n = SPRITE_SHEETS[e.sprite][2], sc = e.boss ? 1 : 1, f = e.t * 11 + (e.idx || 0) * 2;
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); if (e.a) ctx.rotate(e.a * 0.6);
+  if (e.boss && e.state === 'open') ctx.translate(Math.round(Math.sin(e.t * 34) * 1.2), 0);
+  SpriteBook.draw(ctx, e.sprite, f, 0, 0, sc);
+  if (e.flash > 0.12) { ctx.globalAlpha = Math.min(0.75, e.flash); SpriteBook.draw.call(null, ctx, e.sprite, f, 0, 0, sc); ctx.globalCompositeOperation = 'lighter'; SpriteBook.draw(ctx, e.sprite, f, 0, 0, sc); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+  ctx.restore();
+  if (e.state === 'charge' && e.h < 0.55 && e.aim != null) { ctx.globalAlpha = 0.4 + 0.5 * (Math.floor(e.h * 24) % 2); PX.line(ctx, e.x, e.y, e.x + Math.cos(e.aim) * 760, e.y + Math.sin(e.aim) * 760, C.gold, 1, [8, 7], -Math.floor(e.h * 90)); ctx.globalAlpha = 1; }
+  if (e.boss && e.id === 'scorza') {
+    if (e.state === 'shut' || (e.state === 'slam' && e.st < 0.22)) { ctx.globalAlpha = 0.45 + 0.45 * (Math.floor(e.t * 16) % 2); for (const k of [-1, 1]) PX.line(ctx, e.x + k * 50, e.y + 30, e.x + k * 50, 560, C.gold, 2, [10, 8], -Math.floor(e.t * 80)); ctx.globalAlpha = 1; }
+    if (e.armour) plates(e);
+  }
+}
+// Scorza shut: two bone half-shells over the body
+function plates(e) {
+  const k = e.state === 'shut' ? Math.min(1, e.st * 6) : 1, y = e.y + 8;
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
+    const a0 = Math.PI / 2 + s * (0.08 + i * 0.27), a1 = a0 + s * 0.24, r = 60 + (1 - k) * 26;
+    PX.arc(ctx, e.x, y, r + 3, a0, a1, C.ink, 13); PX.arc(ctx, e.x, y, r + 2, a0, a1, i % 2 ? '#dcc9bb' : '#fff3e2', 8); PX.arc(ctx, e.x, y, r + 5, a0, a1, C.gold, 2);
+  }
+}
+
+function drawShot(b) {
+  if (b.wave) {                                                      // a crescent that opens as it climbs
+    const w = b.w, n = Math.ceil(w / 3); for (let i = -n; i <= n; i++) { const u = i / n, x = Math.round(b.x + u * w), y = Math.round(b.y + u * u * 26), h = Math.round(9 * (1 - Math.abs(u) * 0.75)); ctx.fillStyle = '#0f7a34'; ctx.fillRect(x - 2, y, 4, h + 4); ctx.fillStyle = PLAYER_SHOT; ctx.fillRect(x - 2, y, 4, h); ctx.fillStyle = '#eaffef'; ctx.fillRect(x - 2, y, 4, Math.max(1, h >> 1)); }
+    return;
+  }
+  if (b.shuttle) { drawShuttle(b.x, b.y, b.t * 16); return; }
+  const a = Math.atan2(b.vx, -b.vy), x = Math.round(b.x * 2) / 2, y = Math.round(b.y * 2) / 2, tilt = Math.abs(a) > 0.04;
+  if (tilt) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); }
+  const ox = tilt ? 0 : x, oy = tilt ? 0 : y, od = R.odT > 0;
+  ctx.fillStyle = '#0f7a34'; ctx.fillRect(ox - 1.5, oy + 4, 3, 6); ctx.fillStyle = od ? PLAYER_SHOT_OD : PLAYER_SHOT; ctx.fillRect(ox - 1.5, oy - 9, 3, 14); ctx.fillStyle = '#eaffef'; ctx.fillRect(ox - 0.5, oy - 10, 1, 11);
+  if (tilt) ctx.restore();
+}
+function drawShuttle(x, y, a, big) {
+  const l = big ? 17 : 11; for (let k = -l; k <= l; k++) { const w = Math.max(1, Math.round((1 - Math.abs(k) / l) * (big ? 9 : 6))); PX.dot(ctx, x + Math.cos(a) * k, y + Math.sin(a) * k, w, '#0f7a34'); }
+  for (let k = -l + 2; k <= l - 2; k++) { const w = Math.max(1, Math.round((1 - Math.abs(k) / l) * (big ? 6 : 4))); PX.dot(ctx, x + Math.cos(a) * k, y + Math.sin(a) * k, w, Math.abs(k) < l * 0.4 ? '#eaffef' : PLAYER_SHOT); }
+}
+
+const GLYPH = {
+  lancia: ['....g....', '....w....', '....w....', '....w....', '....w....', '....w....', '...gwg...', '...ggg...', '...ggg...'],
+  ventaglio: ['g...w...g', 'w...w...w', '.w..w..w.', '.w..w..w.', '..w.w.w..', '..w.w.w..', '...www...', '...ggg...', '....g....'],
+  spola: ['....g....', '..wwgww..', '.w..g..w.', 'w...g...w', 'w...g...w', 'w...g...w', '.w..g..w.', '..wwgww..', '....g....']
+};
+function glyph(x, y, w, scale = 2) { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(scale, scale); PX.art(ctx, 0, 0, GLYPH[w], { g: PLAYER_SHOT, w: '#eaffef' }); ctx.restore(); }
+
+function drawItem(it) {
+  const w = WKEYS[it.k], x = Math.round(it.x), y = Math.round(it.y), same = w === R.ship.weapon, left = 1 - (it.t % 1.25) / 1.25;
+  // a cut shell with the weapon inside; the lit corners count down to the next one
+  const r = 19; for (let j = -r; j <= r; j++) { const h = r - Math.abs(j) + 5; ctx.fillStyle = C.ink; ctx.fillRect(x - h - 2, y + j, h * 2 + 4, 1); }
+  for (let j = -r + 2; j <= r - 2; j++) { const h = r - Math.abs(j) + 3; ctx.fillStyle = same ? '#1f5a3c' : '#1c3f6d'; ctx.fillRect(x - h, y + j, h * 2, 1); }
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) PX.line(ctx, x + sx * 5, y + sy * r, x + sx * (r + 5), y + sy * 1, (sy < 0 ? left > 0.5 : left > 0.02) ? C.gold : '#6f5a34', 2);
+  glyph(x, y, w, 2);
+  outline(WEAPONS[w], x, y - 27, 9, same ? C.gold : C.bone); if (same && R.ship.level < 4) outline('+1', x + 36, y + 6, 9, C.gold);
+}
+
+function drawShip() {
+  const s = R.ship; if (s.dead > 0 && s.lives >= 0) return;
+  const inY = Math.pow(s.in, 3) * 240, x = s.x, y = s.y + inY, od = R.odT > 0;
+  if (s.beam && !s.in) {
+    const w = Math.round(s.beamW + Math.sin(R.t * 50) * 1.5), h = Math.round(y - 20); ctx.fillStyle = '#0f7a34'; ctx.fillRect(Math.round(x) - w - 2, -View.top, w * 2 + 4, h + View.top); ctx.fillStyle = od ? PLAYER_SHOT_OD : PLAYER_SHOT; ctx.fillRect(Math.round(x) - w, -View.top, w * 2, h + View.top); ctx.fillStyle = '#eaffef'; ctx.fillRect(Math.round(x) - (w >> 1), -View.top, (w >> 1) * 2, h + View.top);
+    for (let q = h - (R.t * 1500) % 54; q > -View.top; q -= 54) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(x) - w, Math.round(q) - 9, w * 2, 3); }
+  }
+  if (s.weapon === 'spola' && s.level >= 4 && (R.phase === 'wave' || R.phase === 'boss')) for (const side of [0, Math.PI]) { const a = (R.weave || 0) + side; for (let k = 5; k >= 0; k--) { const q = a - k * 0.11; if (k) PX.dot(ctx, x + Math.cos(q) * 118, y - 46 + Math.sin(q * 2) * 62, 5 - (k >> 1), '#178a48'); else drawShuttle(x + Math.cos(a) * 118, y - 46 + Math.sin(a * 2) * 62, R.t * 14, true); } }
+  if (!(s.inv > 0 && s.inv < 1.7 && Math.floor(s.inv * 14) % 2)) {
+    if (od) for (let k = 3; k > 0; k--) { ctx.globalAlpha = 0.16 * (4 - k); ShipRenderer.draw(ctx, x - s.vx * 0.016 * k, y - s.vy * 0.016 * k + k * 3, null, { alpha: 0.2 * (4 - k), noAura: true }); ctx.globalAlpha = 1; }
+    ShipRenderer.draw(ctx, x, y, null, { time: R.t * 1000, bank: s.bank, thrust: s.vy < -30 ? 1.6 : s.vy > 30 ? 0.6 : 1 });
+  }
+  // hull: three notches under the ship, only when they matter
+  const show = s.showHull > 0 || s.hull === 1;
+  if (show && !s.in) {
+    ctx.globalAlpha = s.hull === 1 ? 1 : Math.min(1, s.showHull * 2);
+    for (let i = 0; i < s.hullMax; i++) { const wide = 0.52, mid = Math.PI / 2 + ((s.hullMax - 1) / 2 - i) * 0.66, on = i < s.hull, blink = s.hull === 1 && on && Math.floor(R.t * 6) % 2; PX.arc(ctx, x, y, 38, mid - wide / 2, mid + wide / 2, C.ink, 6); PX.arc(ctx, x, y, 38, mid - wide / 2 + 0.03, mid + wide / 2 - 0.03, on ? (blink ? C.gold : C.bone) : '#3b5388', on ? 4 : 2); }
+    ctx.globalAlpha = 1;
+  }
+  // Overdrive: fills over the wings while grazing, a full crown when it can be fired
+  const full = R.od >= 100, g = od ? R.odT / R.odMax : R.od / 100;
+  if ((full || od || R.grazeT > 0) && !s.in) {
+    const a0 = -Math.PI * 0.86, a1 = -Math.PI * 0.14, w = full && Math.floor(R.t * 5) % 2 ? 4 : 3; if (!full && !od) ctx.globalAlpha = Math.min(1, R.grazeT * 5);
+    PX.arc(ctx, x, y, 38, a0, a1, C.ink, 6); if (!full) PX.arc(ctx, x, y, 38, a0, a1, '#3b5388', 1); PX.arc(ctx, x, y, 38, a0, a0 + (a1 - a0) * g, C.gold, w); ctx.globalAlpha = 1;
+  }
+  if (R.grazeT > 0) R.grazeT -= 1 / 60;
+  if (R.bullets.some(b => Math.abs(b.x - s.x) < 62 && Math.abs(b.y - s.y) < 62) || R.keys.slow) { PX.disc(ctx, x, y, 6, C.ink); PX.disc(ctx, x, y, 4, '#ffffff'); }
+}
+
+function drawTop() {
+  const y0 = -View.top + (View.top > 40 ? Math.max(30, View.top * 0.45) : 30), s = R.ship, goal = rivalScore();
+  outline(fmt(R.shown), 16, y0 + 4, 14, C.bone, 'left');
+  if (R.mult > 1) outline(`x${R.mult}`, 16, y0 + 30, R.multT > 0 ? 14 : 11, C.gold, 'left');
+  outline(R.passed ? (R.best ? 'NUOVO RECORD' : 'PRIMO') : (R.best ? 'RECORD' : RIVAL.name), W - 16, y0 - 7, 6.5, C.dim, 'right');
+  if (!R.passed) outline(fmt(goal), W - 16, y0 + 15, 10, C.dim, 'right');
+  // where you are: ten marks, the bosses taller
+  for (let i = 0; i < 10; i++) { const boss = i % 5 === 4, x = 184 + i * 12, h = boss ? 16 : 8, on = i < R.wave; ctx.fillStyle = C.ink; ctx.fillRect(x - 2, y0 - h / 2 - 2, 9, h + 4); ctx.fillStyle = i === R.wave - 1 ? C.gold : on ? C.bone : '#4a649a'; ctx.fillRect(x, y0 - h / 2, 5, h); }
+  for (let i = 0; i < s.lives - (s.dead > 0 ? 0 : 1); i++) ShipRenderer.draw(ctx, W - 24 - i * 22, y0 + (R.passed ? 24 : 38), null, { scale: 0.42, noAura: true, thrust: 0 });
+}
+
+function drawBossBar(b) {
+  const k = Math.max(0, b.hp / b.max), y = -View.top + (View.top > 40 ? Math.max(30, View.top * 0.45) : 30) + 30, w = 190; if (R.phase !== 'boss') return;
+  ctx.fillStyle = C.ink; ctx.fillRect(240 - w / 2 - 2, y - 2, w + 4, 8); ctx.fillStyle = '#4a649a'; ctx.fillRect(240 - w / 2, y, w, 4); ctx.fillStyle = b.soft ? C.gold : C.bone; ctx.fillRect(240 - w / 2, y, Math.round(w * k), 4);
+}
+
+function wrap(text, max) { const out = ['']; for (const w of text.split(' ')) { const t = out[out.length - 1] + (out[out.length - 1] ? ' ' : '') + w; if (ctx.measureText(t).width > max && out[out.length - 1]) out.push(w); else out[out.length - 1] = t; } return out; }
+
+function render() {
+  ctx.setTransform(View.sr, 0, 0, View.sr, 0, View.top * View.sr); ctx.imageSmoothingEnabled = false; ctx.textBaseline = 'alphabetic';
+  const rect = { x0: 0, y0: -View.top, x1: W, y1: H + View.bot };
+  R.bg.draw(ctx, rect);
+  ctx.globalAlpha = R.state === 'title' ? 0.12 : 0.42; ctx.fillStyle = C.ink; ctx.fillRect(0, -View.top, W, H + View.top + View.bot); ctx.globalAlpha = 1;
+  if (R.state === 'title') return drawTitle();
+  ctx.save();
+  if (R.shakeT > 0) { const k = R.shake * R.shakeT / R.shakeD; ctx.translate(Math.round((Math.random() * 2 - 1) * k), Math.round((Math.random() * 2 - 1) * k)); }
+  if (R.shadow >= 0) { const im = SpriteBook.tinted('hive', '#26386a'); if (im) { const [w, h, n] = SPRITE_SHEETS.hive, z = 4.4, f = Math.floor(R.t * 6) % n; ctx.globalAlpha = 0.5; ctx.drawImage(im, f * w, 0, w, h, Math.round(240 - w * z / 2 + Math.sin(R.shadow * 0.5) * 40), Math.round(lerp(-h * z, H + 160, R.shadow / 14)), w * z, h * z); ctx.globalAlpha = 1; } }
+  for (const l of R.lines) if (l.x) { const on = l.t > l.warn, x1 = l.x + Math.cos(l.a) * 900, y1 = l.y + Math.sin(l.a) * 900; if (on) { if (l.t < l.warn + l.live) drawEnemyBeam(ctx, l.x, l.y, x1, y1, 5); } else { ctx.globalAlpha = 0.35 + 0.6 * l.t / l.warn; PX.line(ctx, l.x, l.y, x1, y1, C.gold, 1, [7, 7], -Math.floor(l.t * 60)); ctx.globalAlpha = 1; } }
+  for (const it of R.items) drawItem(it);
+  for (const e of R.foes) drawFoe(e);
+  if (R.boss) drawFoe(R.boss);
+  for (const b of R.shots) drawShot(b);
+  for (const c of R.chunks) {
+    const k = c.t / c.life; if (k > 0.7 && Math.floor(c.t * 30) % 2) continue;
+    if (c.bit) { PX.dot(ctx, c.x, c.y, 5, C.ink); PX.dot(ctx, c.x, c.y, 3, C.bone); continue; }
+    ctx.save(); ctx.translate(Math.round(c.x + c.c.cx), Math.round(c.y + c.c.cy)); ctx.rotate(Math.round(c.a * 4) / 4); ctx.drawImage(c.c.c, -c.c.w / 2 - c.c.cx, -c.c.h / 2 - c.c.cy); ctx.restore();
+  }
+  for (const f of R.slashes) { const k = f.t / 0.2, r = f.r * (0.5 + k * 0.7); for (let i = 0; i < 4; i++) { const a = f.a + i * Math.PI / 2, l = r * (i % 2 ? 0.55 : 1); PX.line(ctx, f.x + Math.cos(a) * l * k, f.y + Math.sin(a) * l * k, f.x + Math.cos(a) * l, f.y + Math.sin(a) * l, '#fff3d2', k < 0.4 ? 3 : 1); } }
+  for (const p of R.sparks) PX.dot(ctx, p.x, p.y, p.t / p.life < 0.5 ? 2 : 1, p.color);
+  for (const g of R.gems) if (g.t >= 0 || R.odT > 0) { PX.dot(ctx, g.x, g.y, 6, C.ink); PX.dot(ctx, g.x, g.y, 4, C.gold); PX.dot(ctx, g.x - 1, g.y - 1, 1, '#ffffff'); }
+  if (R.choices) for (const c of R.choices) drawChoice(c);
+  if (!R.won || R.endT > 0) drawShip();
+  for (const b of R.bullets) { const spr = enemyOrbSprite(b.r), d = spr.logical; ctx.drawImage(spr, Math.round((b.x - d / 2) * 2) / 2, Math.round((b.y - d / 2) * 2) / 2, d, d); }
+  ctx.textBaseline = 'middle';
+  for (const f of R.floats) { ctx.globalAlpha = Math.min(1, (f.life - f.t) * 4); outline(f.text, f.x, f.y, f.size * (f.t < 0.1 ? 1.25 : 1), f.color); } ctx.globalAlpha = 1;
+  if (R.hint && R.hintT > 0 && !R.words && R.state === 'play' && !R.paused) { const p = R.hint.on(); if (p) { ctx.globalAlpha = Math.min(1, R.hintT * 3); ctx.font = gameFont(8.5); const lines = wrap(R.hint.text, 230), wmax = Math.max(...lines.map(l => ctx.measureText(l).width)) / 2 + 10; lines.forEach((l, i) => outline(l, clamp(p[0], wmax, W - wmax), Math.min(H + View.bot - 30, p[1] + 14) + i * 17, 8.5, C.bone)); ctx.globalAlpha = 1; } }
+  ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+
+  if (R.flash > 0) { ctx.globalAlpha = Math.min(0.55, R.flash * 0.5); ctx.fillStyle = C.bone; ctx.fillRect(0, -View.top, W, H + View.top + View.bot); ctx.globalAlpha = 1; }
+  if (R.hurtT > 0) { ctx.fillStyle = C.ink; for (let i = 0; i < 4; i++) { ctx.globalAlpha = R.hurtT * [0.85, 0.6, 0.4, 0.2][i]; const o = i * 14, h = H + View.top + View.bot; ctx.fillRect(o, -View.top, 14, h); ctx.fillRect(W - 14 - o, -View.top, 14, h); } ctx.globalAlpha = 1; }
+  if (R.odT > 0) { ctx.fillStyle = C.gold; ctx.globalAlpha = 0.5; ctx.fillRect(0, -View.top, 3, H + View.top + View.bot); ctx.fillRect(W - 3, -View.top, 3, H + View.top + View.bot); ctx.globalAlpha = 1; }
+  if (R.state === 'over') return drawOver();
+  drawTop(); if (R.boss) drawBossBar(R.boss);
+  if (R.title && !R.words) { const t = R.title.t, k = ease(t / 0.25), out = clamp((t - 1.6) / 0.3, 0, 1); ctx.globalAlpha = Math.min(k, 1 - out); outline(R.title.text, 240, 262 - (1 - k) * 24 - out * 20, 25); if (R.title.sub) outline(R.title.sub, 240, 290 - (1 - k) * 24, 9, C.gold); ctx.globalAlpha = 1; }
+  if (R.words && R.words.t > 0) {
+    const w = R.words, k = ease(w.t / 0.35); ctx.globalAlpha = k; outline(w.name, 240, 330 - (1 - k) * 30, 40); outline(w.title, 240, 356, 9, C.gold);
+    ctx.font = gameFont(9.6); const full = wrap(`«${w.text}»`, 380); let n = w.n + 1; full.forEach((l, i) => { const x = 240 - ctx.measureText(l).width / 2; outline(l.slice(0, Math.max(0, n)), x, 402 + i * 24, 9.6, C.bone, 'left'); n -= l.length; ctx.font = gameFont(9.6); }); ctx.globalAlpha = 1;
+  }
+  if (R.paused) { ctx.globalAlpha = 0.72; ctx.fillStyle = C.ink; ctx.fillRect(0, -View.top, W, H + View.top + View.bot); ctx.globalAlpha = 1; outline('PAUSA', 240, 330, 34); outline(TOUCH ? 'Tocca per continuare' : 'Esc per continuare', 240, 362, 8.5, C.dim); }
+}
+
+function drawChoice(c) {
+  const x = Math.round(c.x), y = Math.round(c.y + Math.sin(R.t * 2 + c.x) * 4), near = Math.abs(c.x - R.ship.x) < 78;
+  SpriteBook.draw(ctx, 'pod', R.t * 10, x, y, 1); 
+  // the words sit above: the ship comes from below and must not cover them
+  ctx.font = gameFont(8); const plus = wrap(c.plus, 136), minus = wrap(c.minus, 136); let yy = y - 58 - (minus.length - 1) * 17;
+  minus.forEach((l, i) => outline(l, x, yy + i * 17, 8, C.dim)); yy -= 22 + (plus.length - 1) * 17; plus.forEach((l, i) => outline(l, x, yy + i * 17, 8, C.bone));
+  outline(c.name, x, y - 142, 16, near ? C.gold : C.bone);
+  if (c.id === 'echo' && R.choiceT > 2.4) outline('Vola dentro a uno dei tre', 240, y + 78, 11, C.gold);
+}
+
+function drawTitle() {
+  const cy = H + View.bot, t = R.t;
+  SpriteBook.draw(ctx, 'hive', t * 7, 240, 210 + Math.sin(t) * 8, 1);
+  for (let i = 0; i < 7; i++) { const a = t * 0.8 + i * 0.35; SpriteBook.draw(ctx, 'drone', t * 11 + i, 240 + Math.cos(a) * 180, 230 + Math.sin(a * 2) * 70, 1); }
+  outline('LUNABIT', 240, 410, 50); outline('Dieci ondate di prova', 240, 440, 9.5, C.dim);
+  if (R.best) outline(`Il tuo record: ${fmt(R.best)}`, 240, 466, 9, C.gold);
+  ShipRenderer.draw(ctx, 240, 560 + Math.sin(t * 1.7) * 5, null, { time: t * 1000, bank: Math.sin(t * 0.9) * 0.5, thrust: 1.2, scale: 1.25 });
+  if (SpriteBook.loaded && Math.floor(t * 1.6) % 4) outline(TOUCH ? 'Tocca per partire' : 'Premi un tasto per partire', 240, Math.min(cy - 34, 650), 13, C.gold);
+}
+
+function drawOver() {
+  const age = R.t - R.overAt, k = ease(age / 1); ctx.globalAlpha = Math.min(0.86, age * 3); ctx.fillStyle = C.ink; ctx.fillRect(0, -View.top, W, H + View.top + View.bot); ctx.globalAlpha = 1;
+  const line = R.won ? 'Ce l’hai fatta' : `Ondata ${R.wave} su 10`; outline(line, 240, 150, 17, R.won ? C.gold : C.dim);
+  outline(fmt(R.score * k), 240, 232, 50);
+  const st = R.stats, rows = [['Colpi subiti', st.hits], ['Da vicino', `${st.near} su ${st.kills}`], ['Formazioni complete', st.forms], ['Colpi sfiorati', st.grazes]];
+  if (age > 0.6) {
+    const goal = R.record && !R.prev ? (R.score > RIVAL.score ? `${RIVAL.name} superata: ne aveva ${fmt(RIVAL.score)}` : `${RIVAL.name} ne ha fatti ${fmt(RIVAL.score)}`) : R.record ? `Nuovo record, prima era ${fmt(R.prev)}` : `Ti mancavano ${fmt(R.best - R.score)} al record`;
+    outline(goal, 240, 268, 9.5, C.gold);
+    rows.forEach(([a, b], i) => { outline(a, 110, 326 + i * 30, 9, C.dim, 'left', 1); outline(String(b), 370, 327 + i * 30, 11, C.bone, 'right', 1); });
+    if (R.tip) { ctx.font = gameFont(9); wrap(R.tip, 340).forEach((l, i) => outline(l, 240, 482 + i * 20, 9, C.bone, 'center', 1)); }
+  }
+  if (age > 1.1 && Math.floor(R.t * 1.6) % 4) outline(TOUCH ? 'Tocca per riprovare' : 'Premi un tasto per riprovare', 240, 590, 14, C.gold);
+}
+
+// ── Input: physical keys, a finger that drags, a second one for the Overdrive ──
+const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'slow', ShiftRight: 'slow' };
+function press() {
+  unlockAudio();
+  if (R.paused) { R.paused = false; Music.setDuck(1); return true; }
+  if ((R.state === 'title' && SpriteBook.loaded) || (R.state === 'over' && R.t - R.overAt > 1.1)) { newRun(); return true; }
+  return false;
+}
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (KEYMAP[e.code]) { R.keys[KEYMAP[e.code]] = true; e.preventDefault(); }
+  if (e.repeat) return;
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (R.state === 'play') { R.paused = !R.paused; Music.setDuck(R.paused ? 0.3 : 1); } return; }
+  if (e.code === 'Space') e.preventDefault();
+  if (KEYMAP[e.code] === 'slow') return;
+  if (press()) return;
+  if (e.code === 'Space') overdrive();
+});
+addEventListener('keyup', e => { if (KEYMAP[e.code]) R.keys[KEYMAP[e.code]] = false; });
+const pause = () => { R.keys = {}; if (R.state === 'play' && !R.paused && !R.silent) { R.paused = true; Music.setDuck(0.3); } };
+addEventListener('blur', () => { R.keys = {}; if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+let finger = null;
+addEventListener('touchstart', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (press()) { finger = { id: t.identifier, x: t.clientX, y: t.clientY }; continue; }
+    if (finger) overdrive(); else finger = { id: t.identifier, x: t.clientX, y: t.clientY };
+  }
+}, { passive: false });
+addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) if (finger && t.identifier === finger.id) { const k = 1.25 / View.s; R.drag[0] += (t.clientX - finger.x) * k; R.drag[1] += (t.clientY - finger.y) * k; finger.x = t.clientX; finger.y = t.clientY; }
+}, { passive: false });
+const lift = e => { for (const t of e.changedTouches) if (finger && t.identifier === finger.id) finger = null; };
+addEventListener('touchend', lift); addEventListener('touchcancel', lift);
+addEventListener('mousedown', () => { if (!press() && R.state === 'play' && !R.paused) overdrive(); });
+let padWas = [];
+function pad() {
+  const p = navigator.getGamepads && [...navigator.getGamepads()].find(q => q && q.connected); if (!p) { R.stick = null; return; }
+  const d = v => (Math.abs(v) < 0.22 ? 0 : v), on = p.buttons.map(b => b.pressed); R.stick = [d(p.axes[0]) + (on[15] ? 1 : 0) - (on[14] ? 1 : 0), d(p.axes[1]) + (on[13] ? 1 : 0) - (on[12] ? 1 : 0)];
+  if (on[0] && !padWas[0] && !press()) overdrive(); if (on[9] && !padWas[9] && R.state === 'play' && !R.paused) R.paused = !R.paused; padWas = on;
+}
+
+// ── Loop: fixed steps, drawing at most 60 times a second ─────────────────────
+let acc = 0, prev = 0, slowMs = 0, skyTick = 0; const due = createFrameLimiter(60);
+function frame(now) {
+  requestAnimationFrame(frame); if (R.manual || !due(now)) return;
+  const dt = Math.min(0.05, (now - prev) / 1000 || 0); prev = now; pad();
+  if (R.state === 'play' && dt > 0.026) { slowMs += dt; if (slowMs > 3 && !R.lowRes) { R.lowRes = true; resize(); } } else slowMs = Math.max(0, slowMs - dt * 0.5);
+  if (!R.paused) { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } }
+  render();
+  if (View.side > 4 && skyTick++ % 2 === 0) { skyCtx.setTransform(1, 0, 0, 1, View.side, View.top); skyCtx.imageSmoothingEnabled = false; R.bg.draw(skyCtx, { x0: -View.side, y0: -View.top, x1: W + View.side, y1: H + View.bot }); }
+}
+R.bg = new SpaceBackground(); R.bg.snow = []; resize(); Music.play('menu'); requestAnimationFrame(frame);

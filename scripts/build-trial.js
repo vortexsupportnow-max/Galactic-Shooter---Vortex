@@ -1,0 +1,19 @@
+'use strict';
+// Builds the ten-wave trial (trial/) as one self-contained page: dist/prova.html.
+// It is not part of the site: nothing in public/ links to it.
+//   node scripts/build-trial.js [output file]
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const SCRIPTS = ['utils', 'audio', 'visuals', 'pixelart', 'sprites', 'spritebook', 'entities'].map(f => `public/js/${f}.js`).concat('trial/waves.js', 'trial/run.js', 'trial/screen.js');
+// strips this page never draws
+const SKIP = /^(ab_|ability|sling|geode|odTube|bay|tumble|crater|ground|ship_(?!selene))/;
+const css = read('public/css/fonts.css').replace(/url\('\/fonts\/([^']+)'\)/g, (_, f) => `url('data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'public/fonts', f)).toString('base64')}')`);
+let html = read('trial/index.html').replace(/<link rel="stylesheet"[^>]*>/, () => `<style>\n${css}</style>`);
+html = html.replace('<!-- scripts -->', () => SCRIPTS.map(f => {
+  let code = read(f);
+  if (f.endsWith('/sprites.js')) code = code.split('\n').filter(l => !SKIP.test(l.trim())).join('\n');
+  return `<script>\n${code.replace(/<\/script/gi, '<\\/script')}\n</script>`;
+}).join('\n'));
+const out = path.resolve(process.argv[2] || path.join(ROOT, 'dist/prova.html'));
+fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html);
+console.log(`Trial: ${path.relative(ROOT, out)} (${Math.round(html.length / 1024)} KB)`);
