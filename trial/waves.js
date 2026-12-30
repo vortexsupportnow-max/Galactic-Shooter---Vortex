@@ -20,9 +20,9 @@ const PATHS = {
   eight: [[-30, 200], [90, 110], [240, 220], [390, 330], [450, 220], [390, 110], [240, 220], [90, 330], [30, 440], [160, 520], [330, 470], [510, 560]]
 };
 
-// Creatures. One world: things with shells and wings born inside the Moon.
-// The shape says what it does: small wings fly in flocks, moths shoot, horned
-// ones charge, the plated one covers the others.
+// The enemy fleet (art/fleet.py): machines in dark steel, violet lamps, gold marks.
+// The shape says what it does: small wings fly in flocks, rotor drones shoot, the
+// ones with a gold spear charge, the one with a blast shield covers the others.
 const KIND = {
   wing:    { sprite: 'drone',    hp: 22,  r: 13, pts: 100 },
   fly:     { sprite: 'flanker',  hp: 34,  r: 17, pts: 150 },
@@ -48,14 +48,14 @@ const WAVES = [
     { t: 10.6, kind: 'fly', n: 7, gap: 0.12, slots: V(240, 120, 7, 48, 20), from: [240, -40], speed: 330, stay: 2.6, exit: 'dive' }
   ] },
   // 2 · the first big one: slow flowers of bullets with wide petals to cross
-  { name: 'La matrona', groups: [
+  { name: 'La cannoniera', groups: [
     { t: 0.4, kind: 'moth', n: 2, gap: 0.3, slots: [[120, 150], [360, 150]], from: [240, -40], speed: 300, stay: 6, fire: ['aim2', 1.0, 1.7, 3], exit: 'up' },
     { t: 3.2, kind: 'matron', n: 1, slots: [[240, 150]], from: [240, -70], speed: 120, stay: 15, fire: ['flower', 0.9, 2.3, 6], exit: 'up', drop: 'P' },
     { t: 7.0, kind: 'wing', n: 6, gap: 0.2, path: 'hairpin', speed: 240 },
     { t: 11.0, kind: 'wing', n: 6, gap: 0.2, path: 'hairpin', mirror: true, speed: 240 }
   ] },
   // 3 · peak: charges between two streams, moths above
-  { name: 'Corna', groups: [
+  { name: 'Speroni', groups: [
     { t: 0.4, kind: 'horn', n: 3, gap: 0.9, slots: [[90, 110], [240, 90], [390, 110]], from: [240, -40], speed: 360, stay: 1.3, exit: 'charge' },
     { t: 3.8, kind: 'moth', n: 3, gap: 0.2, slots: ARC(240, 250, 150, 3, 0.2, 0.8), from: [-40, 60], speed: 320, stay: 7, fire: ['fan5', 0.9, 2.2, 3], exit: 'up', drop: 'P' },
     { t: 6.4, kind: 'wing', n: 7, gap: 0.16, path: 'loop', speed: 270 },
@@ -64,7 +64,7 @@ const WAVES = [
     { t: 12.6, kind: 'fly', n: 8, gap: 0.14, path: 'snake', mirror: true, speed: 270, fire: ['drip', 0.9, 9, 1] }
   ] },
   // 4 · breath: nobody shoots, everything is points
-  { name: 'Migrazione', calm: true, groups: [
+  { name: 'Parata', calm: true, groups: [
     { t: 0.6, kind: 'wing', n: 10, gap: 0.16, path: 'eight', speed: 270 },
     { t: 1.4, kind: 'wing', n: 10, gap: 0.16, path: 'eight', mirror: true, speed: 270 },
     { t: 6.6, kind: 'fly', n: 6, gap: 0.16, path: 'fall', speed: 240 },
@@ -73,7 +73,7 @@ const WAVES = [
   // 5 · boss
   { name: 'Scorza', boss: 'scorza' },
   // 6 · learn: plates stop what comes from below
-  { name: 'Piastre', groups: [
+  { name: 'Scudi', groups: [
     { t: 0.5, kind: 'plate', n: 2, gap: 0.2, slots: [[150, 210], [330, 210]], from: [240, -40], speed: 260, stay: 8.5, exit: 'dive' },
     { t: 1.2, kind: 'moth', n: 2, gap: 0.2, slots: [[150, 130], [330, 130]], from: [240, -40], speed: 260, stay: 8, fire: ['aim3', 1.0, 1.8, 4], exit: 'up', drop: 'P' },
     { t: 5.0, kind: 'fly', n: 6, gap: 0.18, path: 'climb', speed: 270, fire: ['aim2', 1.0, 9, 1] },
@@ -89,7 +89,7 @@ const WAVES = [
     { t: 11.6, kind: 'fly', n: 8, gap: 0.14, path: 'loop', speed: 290, fire: ['drip', 0.8, 9, 1] }
   ] },
   // 8 · peak
-  { name: 'Due matrone', groups: [
+  { name: 'Due cannoniere', groups: [
     { t: 0.4, kind: 'matron', n: 2, gap: 0.3, slots: [[120, 140], [360, 140]], from: [240, -70], speed: 170, stay: 15, fire: ['flower', 0.8, 2.3, 6], exit: 'up', drop: 'P' },
     { t: 4.4, kind: 'horn', n: 3, gap: 0.6, slots: [[60, 80], [420, 80], [240, 60]], from: [240, -40], speed: 380, stay: 1.0, exit: 'charge' },
     { t: 7.6, kind: 'wing', n: 8, gap: 0.14, path: 'climb', speed: 290 },
@@ -109,7 +109,7 @@ const WAVES = [
 
 // Bosses: a name, a sentence, one idea to understand.
 const BOSSES = {
-  scorza:     { name: 'SCORZA', title: 'Guardia della Soglia', line: 'Nessuno torna su con la mia porta alle spalle.', hint: 'Il guscio si apre dopo la carica', sprite: 'boss', hp: 3300, r: 52, pts: 20000 },
+  scorza:     { name: 'SCORZA', title: 'Guardia della Soglia', line: 'Nessuno torna su con la mia porta alle spalle.', hint: 'La corazza si apre dopo la carica', sprite: 'boss', hp: 3300, r: 52, pts: 20000 },
   tessitrice: { name: 'TESSITRICE', title: 'Filava prima della Luna', line: 'Ti ho già contato i fili. Resta fermo.', hint: 'Cerca lo spicchio senza fili', sprite: 'hive', hp: 6600, r: 48, pts: 50000 }
 };
 

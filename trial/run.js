@@ -97,7 +97,7 @@ const Snd = (() => {
   };
 })();
 
-// ── Creatures break into pieces of themselves: no rings, no circles ──────────
+// ── Machines break into pieces of themselves: no rings, no circles ──────────
 const chunkCache = {};
 function chunksOf(name, parts) {
   if (chunkCache[name]) return chunkCache[name];
@@ -132,7 +132,7 @@ function newRun() {
   Object.assign(R, {
     state: 'play', time: 0, wave: 0, waveT: 0, phase: 'gap', gapT: 0.5,
     ship: { x: 240, y: 575, vx: 0, vy: 0, bank: 0, hull: HULL, hullMax: HULL, lives: LIVES, inv: 1.5, weapon: 'lancia', level: 1, cool: 0, alt: 0, in: 1, dead: 0, showHull: 2.5, noseY: 0 },
-    foes: [], shots: [], bullets: [], items: [], chunks: [], sparks: [], floats: [], gems: [], lines: [], choices: null, slashes: [],
+    foes: [], shots: [], bullets: [], items: [], chunks: [], sparks: [], floats: [], gems: [], lines: [], choices: null, slashes: [], booms: [],
     score: 0, shown: 0, mult: 1, steps: 0, peak: 1, od: 0, odT: 0, odFlash: 0, boss: null, groups: [], perk: null,
     stop: 0, slow: 0, shake: 0, flash: 0, hurtT: 0, waveHit: false, waveLost: 0, shuttleT: 0,
     lost: { far: 0, hit: 0, form: 0 }, stats: { hits: 0, grazes: 0, near: 0, forms: 0, kills: 0, perfect: 0, foes: 0 }, passed: false,
@@ -228,6 +228,7 @@ function startBoss(id) {
 }
 
 function bossStep(b, dt) {
+  b.fold = lerp(b.fold || 0, b.armour ? 1 : 0, Math.min(1, dt * 9));      // the armoured wings of SCORZA
   b.t += dt; b.st += dt; b.flash = Math.max(0, b.flash - dt * 8);
   const go = s => { b.state = s; b.st = 0; b.i = 0; };
   const each = (every, from = 0) => { if (b.st >= from + b.i * every) { b.i++; return true; } return false; };
@@ -237,7 +238,7 @@ function bossStep(b, dt) {
     return;
   }
   b.life += dt;
-  if (!b.rage && b.hp < b.max * 0.45) { b.rage = true; b.turn = 0; float(b.x, b.y + 80, b.id === 'scorza' ? 'IL GUSCIO SI CREPA' : 'I FILI SI STRINGONO', C.gold, 10, 1.4); shake(6, 0.4); Snd.breath(0.7); }
+  if (!b.rage && b.hp < b.max * 0.45) { b.rage = true; b.turn = 0; float(b.x, b.y + 80, b.id === 'scorza' ? 'LA CORAZZA CEDE' : 'I FILI SI STRINGONO', C.gold, 10, 1.4); shake(6, 0.4); Snd.breath(0.7); }
   const hard = b.rage || b.life > 50;
 
   if (b.id === 'scorza') {
@@ -449,6 +450,7 @@ function spark(x, y, n, color) { for (let i = 0; i < n && R.sparks.length < (R.l
 function shatter(e, p) {
   const list = chunksOf(e.sprite, e.boss ? 16 : e.big ? 11 : 6), k = e.boss ? 1.1 : 1, push = (p || 1) * 22;
   for (const c of list) { const a = Math.atan2(c.cy, c.cx) + (Math.random() - 0.5) * 0.5, v = 70 + push + Math.random() * 110; R.chunks.push({ c, x: e.x, y: e.y, vx: Math.cos(a) * v * k, vy: Math.sin(a) * v * k - 40, a: 0, va: (Math.random() - 0.5) * 11, t: 0, life: e.boss ? 1.5 : 0.45 + Math.random() * 0.35 }); }
+  if (e.boss) for (let i = 0; i < 9; i++) R.booms.push({ x: e.x + Math.cos(i * 2.4) * (i ? 14 + i * 6 : 0), y: e.y + Math.sin(i * 2.4) * (i ? 10 + i * 4 : 0), t: -i * 0.09 }); else if (e.big || e.ship) R.booms.push({ x: e.x, y: e.y, t: 0 });
   R.slashes.push({ x: e.x, y: e.y, t: 0, r: (e.boss ? 150 : e.big ? 70 : 20 + p * 7), a: Math.random() * TAU });
   spark(e.x, e.y, e.big || e.boss ? 26 : 4 + p, C.gold); spark(e.x, e.y, 4, C.bone);
 }
@@ -527,6 +529,7 @@ function step(dt) {
   for (const c of R.chunks) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= 0.985; c.vy = c.vy * 0.985 + 60 * dt; c.a += c.va * dt; } R.chunks = R.chunks.filter(c => c.t < c.life);
   for (const p of R.sparks) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; } R.sparks = R.sparks.filter(p => p.t < p.life);
   for (const f of R.floats) { f.t += dt; f.y -= 26 * dt; } R.floats = R.floats.filter(f => f.t < f.life);
+  for (const f of R.booms) f.t += dt; R.booms = R.booms.filter(f => f.t < 0.6);
   for (const f of R.slashes) f.t += dt; R.slashes = R.slashes.filter(f => f.t < 0.2);
   R.shown = R.score - R.shown < 2 ? R.score : lerp(R.shown, R.score, 0.2);
   const goal = rivalScore(); if (!R.passed && R.score > goal) { R.passed = true; float(240, 120, R.best ? 'NUOVO RECORD' : `${RIVAL.name} SUPERATA`, C.gold, 14, 2); Snd.form(240); }

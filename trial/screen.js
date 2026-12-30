@@ -35,7 +35,7 @@ const outline = (text, x, y, size, color = C.bone, align = 'center', edge) => {
 };
 
 function drawFoe(e) {
-  const n = SPRITE_SHEETS[e.sprite][2], sc = e.boss ? 1 : 1, f = e.t * 11 + (e.idx || 0) * 2;
+  const n = SPRITE_SHEETS[e.sprite][2], sc = e.boss ? 1 : 1, shut = e.id === 'scorza', f = shut ? Math.round((e.fold || 0) * (n - 1)) : e.id ? e.t * (e.state === 'web' ? 3 : 9) : e.t * 14 + (e.idx || 0) * 2;
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); if (e.a) ctx.rotate(e.a * 0.6);
   if (e.boss && e.state === 'open') ctx.translate(Math.round(Math.sin(e.t * 34) * 1.2), 0);
   SpriteBook.draw(ctx, e.sprite, f, 0, 0, sc);
@@ -44,18 +44,8 @@ function drawFoe(e) {
   if (e.state === 'charge' && e.h < 0.55 && e.aim != null) { ctx.globalAlpha = 0.4 + 0.5 * (Math.floor(e.h * 24) % 2); PX.line(ctx, e.x, e.y, e.x + Math.cos(e.aim) * 760, e.y + Math.sin(e.aim) * 760, C.gold, 1, [8, 7], -Math.floor(e.h * 90)); ctx.globalAlpha = 1; }
   if (e.boss && e.id === 'scorza') {
     if (e.state === 'shut' || (e.state === 'slam' && e.st < 0.22)) { ctx.globalAlpha = 0.45 + 0.45 * (Math.floor(e.t * 16) % 2); for (const k of [-1, 1]) PX.line(ctx, e.x + k * 50, e.y + 30, e.x + k * 50, 560, C.gold, 2, [10, 8], -Math.floor(e.t * 80)); ctx.globalAlpha = 1; }
-    if (e.armour) plates(e);
   }
 }
-// Scorza shut: two bone half-shells over the body
-function plates(e) {
-  const k = e.state === 'shut' ? Math.min(1, e.st * 6) : 1, y = e.y + 8;
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
-    const a0 = Math.PI / 2 + s * (0.08 + i * 0.27), a1 = a0 + s * 0.24, r = 60 + (1 - k) * 26;
-    PX.arc(ctx, e.x, y, r + 3, a0, a1, C.ink, 13); PX.arc(ctx, e.x, y, r + 2, a0, a1, i % 2 ? '#dcc9bb' : '#fff3e2', 8); PX.arc(ctx, e.x, y, r + 5, a0, a1, C.gold, 2);
-  }
-}
-
 function drawShot(b) {
   if (b.wave) {                                                      // a crescent that opens as it climbs
     const w = b.w, n = Math.ceil(w / 3); for (let i = -n; i <= n; i++) { const u = i / n, x = Math.round(b.x + u * w), y = Math.round(b.y + u * u * 26), h = Math.round(9 * (1 - Math.abs(u) * 0.75)); ctx.fillStyle = '#0f7a34'; ctx.fillRect(x - 2, y, 4, h + 4); ctx.fillStyle = PLAYER_SHOT; ctx.fillRect(x - 2, y, 4, h); ctx.fillStyle = '#eaffef'; ctx.fillRect(x - 2, y, 4, Math.max(1, h >> 1)); }
@@ -184,6 +174,7 @@ function field() {
     if (c.bit) { PX.dot(ctx, c.x, c.y, 5, C.ink); PX.dot(ctx, c.x, c.y, 3, C.bone); continue; }
     ctx.save(); ctx.translate(Math.round(c.x + c.c.cx), Math.round(c.y + c.c.cy)); ctx.rotate(Math.round(c.a * 4) / 4); ctx.drawImage(c.c.c, -c.c.w / 2 - c.c.cx, -c.c.h / 2 - c.c.cy); ctx.restore();
   }
+  for (const f of R.booms) if (f.t >= 0) SpriteBook.draw(ctx, 'blast', f.t / 0.6 * SPRITE_SHEETS.blast[2], f.x, f.y);
   for (const f of R.slashes) { const k = f.t / 0.2, r = f.r * (0.5 + k * 0.7); for (let i = 0; i < 4; i++) { const a = f.a + i * Math.PI / 2, l = r * (i % 2 ? 0.55 : 1); PX.line(ctx, f.x + Math.cos(a) * l * k, f.y + Math.sin(a) * l * k, f.x + Math.cos(a) * l, f.y + Math.sin(a) * l, '#fff3d2', k < 0.4 ? 3 : 1); } }
   for (const p of R.sparks) PX.dot(ctx, p.x, p.y, p.t / p.life < 0.5 ? 2 : 1, p.color);
   for (const g of R.gems) if (g.t >= 0 || R.odT > 0) { PX.dot(ctx, g.x, g.y, 6, C.ink); PX.dot(ctx, g.x, g.y, 4, C.gold); PX.dot(ctx, g.x - 1, g.y - 1, 1, '#ffffff'); }
