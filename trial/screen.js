@@ -202,7 +202,7 @@ function field() {
   if (R.state === 'over') return drawOver();
   if (!View.pw) drawTop(); if (R.boss) drawBossBar(R.boss);
   if (R.title && !R.words) { const t = R.title.t, k = ease(t / 0.25), out = clamp((t - 1.6) / 0.3, 0, 1); ctx.globalAlpha = Math.min(k, 1 - out); outline(R.title.text, 240, 262 - (1 - k) * 24 - out * 20, R.title.big ? 38 : 25); if (R.title.sub) outline(R.title.sub, 240, 290 - (1 - k) * 24, R.title.big ? 12 : 9, C.gold); ctx.globalAlpha = 1; }
-  { const a = R.bg.arriving; if (a) { ctx.globalAlpha = ease(a.k); outline(a.name, 240, 130, 58); ctx.globalAlpha = 1; } }
+  { const a = R.bg.arriving; if (a) { ctx.globalAlpha = ease(a.k); outline(a.name, 240, 430, 58); ctx.globalAlpha = 1; } }
   if (R.words && R.words.t > 0) {
     const w = R.words, k = ease(w.t / 0.35); ctx.globalAlpha = k; outline(w.name, 240, 330 - (1 - k) * 30, 40); outline(w.title, 240, 356, 9, C.gold);
     ctx.font = textFont(9.6); const full = wrap(`«${w.text}»`, 380); let n = w.n + 1; full.forEach((l, i) => { const x = 240 - ctx.measureText(l).width / 2; outline(l.slice(0, Math.max(0, n)), x, 402 + i * 24, 9.6, C.bone, 'left'); n -= l.length; ctx.font = textFont(9.6); }); ctx.globalAlpha = 1;
