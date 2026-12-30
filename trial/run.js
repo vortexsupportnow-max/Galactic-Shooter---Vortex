@@ -138,7 +138,7 @@ function newRun() {
     lost: { far: 0, hit: 0, form: 0 }, stats: { hits: 0, grazes: 0, near: 0, forms: 0, kills: 0, perfect: 0, foes: 0 }, passed: false,
     shadow: -1, title: null, words: null, hints: { ...R.seen }, hint: null, hintT: 0
   });
-  R.bg = new SpaceBackground(); R.bg.snow = [];
+  R.bg = new Scenes.Journey();
   Music.play('game'); Music.setDuck(1);
   hint('move', TOUCH ? 'Trascina il dito' : 'Muoviti con WASD o le frecce', 4.5);
 }
@@ -153,17 +153,17 @@ const float = (x, y, text, color = C.bone, size = 8, life = 0.8) => { if (R.floa
 const shake = (m, t) => { if (m * t >= R.shake * 0.3) { R.shake = m; R.shakeT = R.shakeD = t; } };
 
 // ── Bullets: every pattern is a drawing with a way through ───────────────────
-function bullet(x, y, a, v, r = 4, o = {}) { v *= 0.97 + R.wave * 0.042; if (R.bullets.length < 420) R.bullets.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, t: 0, grazed: false, ...o }); }
+function bullet(x, y, a, v, r = 4, o = {}) { v *= 0.9 + R.wave * 0.012; if (R.bullets.length < 700) R.bullets.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, t: 0, grazed: false, ...o }); }
 const aimAt = (x, y) => Math.atan2(R.ship.y - y, R.ship.x - x);
 const PATTERN = {
-  aim2(e) { const a = aimAt(e.x, e.y); for (const k of [0, 1]) bullet(e.x, e.y + 12, a, 175 + k * 32, 4); },
-  aim3(e) { const a = aimAt(e.x, e.y); for (const k of [0, 1, 2]) bullet(e.x, e.y + 12, a, 165 + k * 30, 4); },
-  fan5(e) { const a = aimAt(e.x, e.y); for (const k of [-2, -1, 0, 1, 2]) bullet(e.x, e.y + 12, a + k * 0.2, 165 - Math.abs(k) * 12, 4); },
-  drip(e) { bullet(e.x, e.y + 8, Math.PI / 2, 150, 4); },
+  aim2(e) { const a = aimAt(e.x, e.y); for (const k of [0, 1]) bullet(e.x, e.y + 12, a, 128 + k * 24, 4); },
+  aim3(e) { const a = aimAt(e.x, e.y); for (const w of [-0.32, 0, 0.32]) for (const k of [0, 1, 2]) bullet(e.x, e.y + 12, a + w, 100 + k * 18, 4); },
+  fan5(e) { const a = aimAt(e.x, e.y); for (const k of [-4, -3, -2, -1, 0, 1, 2, 3, 4]) for (const v of [0, 20]) bullet(e.x, e.y + 12, a + k * 0.22, 84 + v - Math.abs(k) * 4, 4); },
+  drip(e) { for (const k of [-1, 0, 1]) bullet(e.x, e.y + 8, Math.PI / 2 + k * 0.3, 80 - Math.abs(k) * 6, 4); },
   // six petals: the bullets of a petal leave together at different speeds
-  flower(e, i) { const n = 48, off = Math.PI / 2 + (i % 2 ? TAU / 12 : 0); for (let k = 0; k < n; k++) { const a = k / n * TAU, s = Math.abs(Math.cos(a * 3)); if (s < 0.34) continue; bullet(e.x, e.y + 10, off + a, 78 + 62 * s, 4.5); } },
+  flower(e, i) { const n = 60, off = Math.PI / 2 + (i % 2 ? TAU / 12 : 0); for (let k = 0; k < n; k++) { const a = k / n * TAU, s = Math.abs(Math.cos(a * 3)); if (s < 0.34) continue; for (const v of [1, 0.72]) bullet(e.x, e.y + 10, off + a, (46 + 48 * s) * v, 4.5); } },
   // the five moths draw one falling curtain; the door moves one step at a time
-  curtain(e, i) { const door = [2, 0, 3][i % 3]; if (e.idx === door) return; for (const k of [-1, 0, 1]) { bullet(e.x + k * 24, e.y + 14, Math.PI / 2 + (k + 0.0) * 0.05, 135, 4.5); bullet(e.x + k * 24, e.y - 4, Math.PI / 2 + k * 0.05, 135, 4.5); } }
+  curtain(e, i) { const door = [2, 0, 3][i % 3]; if (e.idx === door) return; for (const k of [-2, -1, 0, 1, 2]) { bullet(e.x + k * 17, e.y + 34, Math.PI / 2 - k * 0.03, 88, 4.5); bullet(e.x + k * 17, e.y + 14, Math.PI / 2 - k * 0.03, 88, 4.5); bullet(e.x + k * 17, e.y - 6, Math.PI / 2 - k * 0.03, 88, 4.5); } }
 };
 
 // ── Waves ────────────────────────────────────────────────────────────────────
@@ -244,8 +244,8 @@ function bossStep(b, dt) {
       b.armour = false; b.x = lerp(b.x, 240 + Math.sin(b.t * 0.9) * 90, dt * 2); b.y = lerp(b.y, 140, dt * 2);
       if (each(hard ? 1.0 : 1.25, 0.5) && b.i <= 4) {
         const a = Math.PI / 2 + (b.i % 2 ? 0.09 : -0.09), n = hard ? 13 : 11;
-        for (let k = 0; k < n; k++) for (const v of [0, 1]) bullet(b.x, b.y + 46, a + (k - (n - 1) / 2) * 0.235, 132 + v * 26, 4.5);
-        if (hard) { const p = aimAt(b.x, b.y); for (const v of [0, 1, 2]) bullet(b.x, b.y + 46, p, 200 + v * 30, 4); }
+        for (let k = 0; k < n; k++) for (const v of [0, 1, 2]) bullet(b.x, b.y + 46, a + (k - (n - 1) / 2) * 0.235, 88 + v * 20, 4.5);
+        if (hard) { const p = aimAt(b.x, b.y); for (const v of [0, 1, 2]) bullet(b.x, b.y + 46, p, 138 + v * 22, 4); }
         Snd.clang(b.x);
       }
       if (b.st > (hard ? 4.8 : 5.6)) go('shut');
@@ -258,7 +258,7 @@ function bossStep(b, dt) {
       if (b.y >= 520) {
         b.y = 520; shake(11, 0.5); Snd.big(b.x);
         const n = hard ? 22 : 18;
-        for (let k = 0; k < n; k++) { const a = k / n * TAU + 0.09; bullet(b.x, b.y, a, 120 + 40 * Math.abs(Math.cos(a * 2)), 4.5); }
+        for (let k = 0; k < n; k++) { const a = k / n * TAU + 0.09; for (const v of [1, 0.75, 0.5]) bullet(b.x, b.y, a + (v === 0.75 ? 0.12 : 0), (84 + 34 * Math.abs(Math.cos(a * 2))) * v, 4.5); }
         go('open');
       }
     } else {                                // stuck with the shell open: get close
@@ -272,14 +272,14 @@ function bossStep(b, dt) {
     b.x = lerp(b.x, 240 + (b.state === 'web' ? 0 : Math.sin(b.t * 0.55) * 70), dt * 1.6); b.y = lerp(b.y, b.state === 'web' ? 180 : 145, dt * 1.6);
     if (b.state === 'spiral') {
       b.ang += dt * (hard ? 1.25 : 1.0) * ((b.dir = b.dir || 1));
-      if (each(hard ? 0.1 : 0.13, 0.6)) for (let k = 0; k < (hard ? 5 : 4); k++) bullet(b.x, b.y + 14, b.ang + k * TAU / (hard ? 5 : 4), 122, 4.5);
+      if (each(hard ? 0.1 : 0.13, 0.6)) for (let k = 0; k < (hard ? 7 : 6); k++) { bullet(b.x, b.y + 14, b.ang + k * TAU / (hard ? 7 : 6), 84, 4.5); if (hard && b.i % 3 === 0) bullet(b.x, b.y + 14, -b.ang * 0.7 + k * TAU / 7, 62, 4.5); }
       if (b.st > 5) { b.dir *= -1; b.R = R.bullets.length; go('web'); }
     } else if (b.state === 'web') {
       if (b.st - dt < 0.7 && b.st >= 0.7) {
         const n = hard ? 7 : 6, base = aimAt(b.x, b.y) + (b.dir > 0 ? 0.5 : -0.5) * TAU / n;   // you stand in the middle of a slice
         for (let k = 0; k < n; k++) R.lines.push({ a: base + k * TAU / n, w: b.dir * (hard ? 0.3 : 0.22), t: 0, warn: 1.1, live: 3.2, b });
       }
-      if (b.st > 2.2 && b.st < 5 && each(hard ? 0.85 : 1.1, 2.2)) { const n = 30, off = b.i * 0.35; for (let k = 0; k < n; k++) if (k % 5 > 1) bullet(b.x, b.y, off + k / n * TAU, 112, 4); }
+      if (b.st > 2.2 && b.st < 5 && each(hard ? 0.85 : 1.1, 2.2)) { const n = 40, off = b.i * 0.35; for (let k = 0; k < n; k++) if (k % 5 > 1) bullet(b.x, b.y, off + k / n * TAU, 78, 4); }
       if (b.st > 5.6) go('brood');
     } else {
       if (each(0.28, 0.3) && b.i <= (hard ? 8 : 6)) hatch(b, b.i);
@@ -485,7 +485,7 @@ function step(dt) {
   R.drag[0] = R.drag[1] = 0;
 
   // waves
-  if (R.phase === 'gap') { R.gapT -= dt; if (R.gapT <= 0 && R.state === 'play') startWave(); }
+  if (R.phase === 'gap') { R.gapT -= dt; if (R.gapT < 1.7 && R.wave < 10) R.bg.go(PLACE_OF[R.wave]); if (R.gapT <= 0 && R.state === 'play') startWave(); }
   else if (R.phase === 'wave') {
     let left = 0;
     for (const gr of R.groups) { while (gr.sent < gr.g.n && R.waveT >= gr.g.t + gr.sent * (gr.g.gap || 0)) spawn(gr); left += gr.g.n - gr.sent; }
@@ -555,7 +555,7 @@ function choiceStep(dt) {
     if (R.choiceT > 3 && s.dead <= 0 && Math.abs(c.x - s.x) < 44 && Math.abs(c.y - s.y) < 40) {
       R.perk = c.id; if (c.id === 'double') { s.hullMax = 2; s.hull = Math.min(2, s.hull); s.showHull = 3; }
       float(s.x, s.y - 50, c.name, C.gold, 15, 1.6); Snd.burst(); R.flash = 0.5; R.choices = null; R.phase = 'gap'; R.gapT = 2; Music.play('game'); Music.setDuck(1);
-      R.bg.setSector(1); return;
+ return;
     }
   }
 }

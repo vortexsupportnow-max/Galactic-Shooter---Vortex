@@ -4,7 +4,7 @@
 //   node scripts/build-trial.js [output file]
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const SCRIPTS = ['utils', 'audio', 'visuals', 'pixelart', 'sprites', 'spritebook', 'entities'].map(f => `public/js/${f}.js`).concat('trial/waves.js', 'trial/run.js', 'trial/screen.js');
+const SCRIPTS = ['utils', 'audio', 'visuals', 'pixelart', 'sprites', 'spritebook', 'entities'].map(f => `public/js/${f}.js`).concat('trial/waves.js', 'trial/scenes.js', 'trial/run.js', 'trial/screen.js');
 // strips this page never draws
 const SKIP = /^(ab_|ability|sling|geode|odTube|bay|tumble|crater|ground|ship_(?!selene))/;
 const css = read('public/css/fonts.css').replace(/url\('\/fonts\/([^']+)'\)/g, (_, f) => `url('data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'public/fonts', f)).toString('base64')}')`);

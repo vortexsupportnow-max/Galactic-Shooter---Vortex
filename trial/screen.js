@@ -2,16 +2,20 @@
 // Everything the pilot must know sits on the ship; score, wave and rival are three
 // plain lines at the top. No boxes, no panels, no pop-ups.
 
-const cv = document.getElementById('field'), ctx = cv.getContext('2d'), skyCv = document.getElementById('sky'), skyCtx = skyCv.getContext('2d');
-const View = { s: 1, sr: 2, top: 0, bot: 0, w: W, side: 0 };
+const cv = document.getElementById('field'), fieldCtx = cv.getContext('2d'), skyCv = document.getElementById('sky'), skyCtx = skyCv.getContext('2d'), colCv = document.getElementById('col'), colCtx = colCv.getContext('2d');
+let ctx = fieldCtx;
+const PANEL = 210, View = { s: 1, sr: 2, top: 0, bot: 0, w: W, side: 0, pw: 0 };
 function resize() {
   const ww = innerWidth, wh = innerHeight; View.s = Math.min(ww / W, wh / H);
   const vis = wh / View.s, extra = Math.max(0, vis - H); View.top = Math.min(110, Math.round(extra * 0.42)); View.bot = extra - View.top;
   View.sr = Math.min(TOUCH ? 1.5 : 2, Math.max(1, View.s * (devicePixelRatio || 1)));
   if (R.lowRes) View.sr = 1;
+  // on a wide screen the numbers move to a column on the right: the field holds only the fight
+  View.pw = ww / View.s >= W + PANEL + 20 ? PANEL : 0;
   cv.width = Math.round(W * View.sr); cv.height = Math.round(vis * View.sr);
-  cv.style.width = `${W * View.s}px`; cv.style.height = `${wh}px`; cv.style.left = `${(ww - W * View.s) / 2}px`;
-  View.side = Math.max(0, (ww / View.s - W) / 2); skyCv.style.display = View.side > 4 ? 'block' : 'none';
+  cv.style.width = `${W * View.s}px`; cv.style.height = `${wh}px`; cv.style.left = `${(ww - (W + View.pw) * View.s) / 2}px`;
+  colCv.style.display = View.pw ? 'block' : 'none'; colCv.width = Math.round(PANEL * View.sr); colCv.height = cv.height; colCv.style.width = `${PANEL * View.s}px`; colCv.style.height = `${wh}px`;
+  View.side = Math.max(0, (ww / View.s - W - View.pw) / 2); skyCv.style.display = View.side > 4 ? 'block' : 'none';
   skyCv.width = Math.ceil(ww / View.s); skyCv.height = Math.ceil(vis);
 }
 addEventListener('resize', resize);
@@ -120,17 +124,36 @@ function drawTop() {
 }
 
 function drawBossBar(b) {
-  const k = Math.max(0, b.hp / b.max), y = -View.top + (View.top > 40 ? Math.max(30, View.top * 0.45) : 30) + 30, w = 190; if (R.phase !== 'boss') return;
+  const k = Math.max(0, b.hp / b.max), y = -View.top + (View.top > 40 ? Math.max(30, View.top * 0.45) : 30) + (View.pw ? -8 : 30), w = View.pw ? 420 : 190; if (R.phase !== 'boss') return;
   ctx.fillStyle = C.ink; ctx.fillRect(240 - w / 2 - 2, y - 2, w + 4, 8); ctx.fillStyle = '#4a649a'; ctx.fillRect(240 - w / 2, y, w, 4); ctx.fillStyle = b.soft ? C.gold : C.bone; ctx.fillRect(240 - w / 2, y, Math.round(w * k), 4);
 }
 
 function wrap(text, max) { const out = ['']; for (const w of text.split(' ')) { const t = out[out.length - 1] + (out[out.length - 1] ? ' ' : '') + w; if (ctx.measureText(t).width > max && out[out.length - 1]) out.push(w); else out[out.length - 1] = t; } return out; }
 
+let colTick = 0;
 function render() {
   ctx.setTransform(View.sr, 0, 0, View.sr, 0, View.top * View.sr); ctx.imageSmoothingEnabled = false; ctx.textBaseline = 'alphabetic';
+  field(); if (View.pw && colTick++ % 4 === 0) { ctx = colCtx; panel(); ctx = fieldCtx; }
+}
+
+// The column on the right: score, what to beat, multiplier, lives, weapon, the way so far
+function panel() {
+  const x = 26, y0 = -View.top; ctx.setTransform(View.sr, 0, 0, View.sr, 0, View.top * View.sr); ctx.imageSmoothingEnabled = false; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.ink; ctx.fillRect(0, y0, PANEL, H + View.top + View.bot); ctx.fillStyle = '#1c2c56'; ctx.fillRect(0, y0, 3, H + View.top + View.bot);
+  const label = (t, y) => outline(t, x, y, 9, C.dim, 'left'), run = R.state !== 'title';
+  label('Punti', 52); outline(run ? fmt(R.shown) : '0', x, 88, 25, C.bone, 'left');
+  const goal = run ? rivalScore() : (R.best || RIVAL.score); label(R.passed && run ? 'Sei davanti' : R.best ? 'Il tuo record' : `Da battere: ${RIVAL.name}`, 130); outline(fmt(goal), x, 156, 16, R.passed && run ? C.gold : C.dim, 'left');
+  if (!run) return;
+  label('Moltiplicatore', 206); outline(`x${R.mult}`, x, 240, R.multT > 0 ? 27 : 23, R.mult > 1 ? C.gold : C.bone, 'left');
+  label('Vite', 290); for (let i = 0; i < R.ship.lives; i++) ShipRenderer.draw(ctx, x + 14 + i * 34, 314, null, { scale: 0.6, noAura: true, thrust: 0 });
+  label('Arma', 366); glyph(x + 10, 390, R.ship.weapon, 2); outline(WEAPONS[R.ship.weapon], x + 30, 397, 14, C.bone, 'left'); for (let i = 0; i < 4; i++) { ctx.fillStyle = i < R.ship.level ? C.gold : '#33477c'; ctx.fillRect(x + i * 22, 412, 17, 5); }
+  label(`Ondata ${Math.max(1, R.wave)} su 10`, 462); for (let i = 0; i < 10; i++) { const boss = i % 5 === 4, h = boss ? 20 : 10; ctx.fillStyle = i === R.wave - 1 ? C.gold : i < R.wave ? C.bone : '#33477c'; ctx.fillRect(x + i * 15, 494 - h, 8, h); }
+  if (R.wave) outline(WAVES[R.wave - 1].name, x, 522, 11, C.bone, 'left');
+}
+
+function field() {
   const rect = { x0: 0, y0: -View.top, x1: W, y1: H + View.bot };
   R.bg.draw(ctx, rect);
-  ctx.globalAlpha = R.state === 'title' ? 0.12 : 0.42; ctx.fillStyle = C.ink; ctx.fillRect(0, -View.top, W, H + View.top + View.bot); ctx.globalAlpha = 1;
+  ctx.globalAlpha = R.state === 'title' ? 0.12 : 0.34; ctx.fillStyle = C.ink; ctx.fillRect(0, -View.top, W, H + View.top + View.bot); ctx.globalAlpha = 1;
   if (R.state === 'title') return drawTitle();
   ctx.save();
   if (R.shakeT > 0) { const k = R.shake * R.shakeT / R.shakeD; ctx.translate(Math.round((Math.random() * 2 - 1) * k), Math.round((Math.random() * 2 - 1) * k)); }
@@ -161,7 +184,7 @@ function render() {
   if (R.hurtT > 0) { ctx.fillStyle = C.ink; for (let i = 0; i < 4; i++) { ctx.globalAlpha = R.hurtT * [0.85, 0.6, 0.4, 0.2][i]; const o = i * 14, h = H + View.top + View.bot; ctx.fillRect(o, -View.top, 14, h); ctx.fillRect(W - 14 - o, -View.top, 14, h); } ctx.globalAlpha = 1; }
   if (R.odT > 0) { ctx.fillStyle = C.gold; ctx.globalAlpha = 0.5; ctx.fillRect(0, -View.top, 3, H + View.top + View.bot); ctx.fillRect(W - 3, -View.top, 3, H + View.top + View.bot); ctx.globalAlpha = 1; }
   if (R.state === 'over') return drawOver();
-  drawTop(); if (R.boss) drawBossBar(R.boss);
+  if (!View.pw) drawTop(); if (R.boss) drawBossBar(R.boss);
   if (R.title && !R.words) { const t = R.title.t, k = ease(t / 0.25), out = clamp((t - 1.6) / 0.3, 0, 1); ctx.globalAlpha = Math.min(k, 1 - out); outline(R.title.text, 240, 262 - (1 - k) * 24 - out * 20, 25); if (R.title.sub) outline(R.title.sub, 240, 290 - (1 - k) * 24, 9, C.gold); ctx.globalAlpha = 1; }
   if (R.words && R.words.t > 0) {
     const w = R.words, k = ease(w.t / 0.35); ctx.globalAlpha = k; outline(w.name, 240, 330 - (1 - k) * 30, 40); outline(w.title, 240, 356, 9, C.gold);
@@ -256,6 +279,6 @@ function frame(now) {
   if (R.state === 'play' && dt > 0.026) { slowMs += dt; if (slowMs > 3 && !R.lowRes) { R.lowRes = true; resize(); } } else slowMs = Math.max(0, slowMs - dt * 0.5);
   if (!R.paused) { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } }
   render();
-  if (View.side > 4 && skyTick++ % 2 === 0) { skyCtx.setTransform(1, 0, 0, 1, View.side, View.top); skyCtx.imageSmoothingEnabled = false; R.bg.draw(skyCtx, { x0: -View.side, y0: -View.top, x1: W + View.side, y1: H + View.bot }); }
+  if (View.side > 4 && skyTick++ % 2 === 0) { skyCtx.setTransform(1, 0, 0, 1, View.side, View.top); skyCtx.imageSmoothingEnabled = false; R.bg.draw(skyCtx, { x0: -View.side, y0: -View.top, x1: W + View.pw + View.side, y1: H + View.bot }); }
 }
-R.bg = new SpaceBackground(); R.bg.snow = []; resize(); Music.play('menu'); requestAnimationFrame(frame);
+R.bg = new Scenes.Journey(); resize(); Music.play('menu'); requestAnimationFrame(frame);
