@@ -22,9 +22,16 @@ addEventListener('resize', resize);
 // loose rocks look like things to dodge: not here
 { const tinted = SpriteBook.tinted; SpriteBook.tinted = (n, c) => (n === 'rock' ? null : tinted(n, c)); }
 
+// Two typefaces, chosen by the owner: Russo One, leaning forward, for titles, numbers and names;
+// Barlow for anything you read as a sentence.
+const titleFont = px => `400 ${(px * 1.3 + 2).toFixed(1)}px "Russo One", Impact, sans-serif`;
+const textFont = px => `600 ${(px * 1.7 + 1.2).toFixed(1)}px Barlow, Verdana, sans-serif`;
+const isTitle = (text, size) => size >= 15 || /^\d/.test(text) || !/[a-z\u00e0-\u00ff]/.test(text.replace(/^x(?=\d)/, ''));
 const outline = (text, x, y, size, color = C.bone, align = 'center', edge) => {
-  ctx.font = gameFont(size); ctx.textAlign = align; ctx.lineJoin = 'round'; ctx.lineWidth = edge || Math.max(3, size * 0.42);
+  const title = isTitle(text, size); ctx.font = title ? titleFont(size) : textFont(size); ctx.textAlign = align; ctx.lineJoin = 'round'; ctx.lineWidth = edge || Math.max(3, size * 0.36);
+  if (title) { ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, -0.17, 1, 0, 0); x = y = 0; }
   ctx.strokeStyle = C.ink; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
+  if (title) ctx.restore();
 };
 
 function drawFoe(e) {
@@ -92,8 +99,8 @@ function drawShip() {
   }
   if (s.weapon === 'spola' && s.level >= 4 && (R.phase === 'wave' || R.phase === 'boss')) for (const side of [0, Math.PI]) { const a = (R.weave || 0) + side; for (let k = 5; k >= 0; k--) { const q = a - k * 0.11; if (k) PX.dot(ctx, x + Math.cos(q) * 118, y - 46 + Math.sin(q * 2) * 62, 5 - (k >> 1), '#178a48'); else drawShuttle(x + Math.cos(a) * 118, y - 46 + Math.sin(a * 2) * 62, R.t * 14, true); } }
   if (!(s.inv > 0 && s.inv < 1.7 && Math.floor(s.inv * 14) % 2)) {
-    if (od) for (let k = 3; k > 0; k--) { ctx.globalAlpha = 0.16 * (4 - k); ShipRenderer.draw(ctx, x - s.vx * 0.016 * k, y - s.vy * 0.016 * k + k * 3, null, { alpha: 0.2 * (4 - k), noAura: true }); ctx.globalAlpha = 1; }
-    ShipRenderer.draw(ctx, x, y, null, { time: R.t * 1000, bank: s.bank, thrust: s.vy < -30 ? 1.6 : s.vy > 30 ? 0.6 : 1 });
+    if (od) for (let k = 3; k > 0; k--) { Fighter.draw(ctx, 'falco', x - s.vx * 0.016 * k, y - s.vy * 0.016 * k + k * 3, { bank: s.bank, alpha: 0.13 * (4 - k), bare: true }); }
+    Fighter.draw(ctx, 'falco', x, y, { t: R.t, bank: s.bank, level: s.level, thrust: s.vy < -30 ? 1.7 : s.vy > 30 ? 0.5 : 1 });
   }
   // hull: three notches under the ship, only when they matter
   const show = s.showHull > 0 || s.hull === 1;
@@ -103,7 +110,7 @@ function drawShip() {
     ctx.globalAlpha = 1;
   }
   // lives left: small ships under the hull notches, for the same few seconds
-  if (show && !s.in && s.showHull > 0) { ctx.globalAlpha = Math.min(1, s.showHull * 2); const n = s.lives, up = y > H - 70 ? -1 : 1; for (let i = 0; i < n; i++) ShipRenderer.draw(ctx, x + (i - (n - 1) / 2) * 25, y + up * 62, null, { scale: 0.42, noAura: true, thrust: 0, alpha: ctx.globalAlpha }); ctx.globalAlpha = 1; }
+  if (show && !s.in && s.showHull > 0) { ctx.globalAlpha = Math.min(1, s.showHull * 2); const n = s.lives, up = y > H - 70 ? -1 : 1; for (let i = 0; i < n; i++) Fighter.draw(ctx, 'falco', x + (i - (n - 1) / 2) * 25, y + up * 62, { scale: 0.42, bare: true }); ctx.globalAlpha = 1; }
   // the weapon and its level, when it changes
   if (s.showGun > 0 && !s.in) { ctx.globalAlpha = Math.min(1, s.showGun * 2); const side = x > 380 ? -1 : 1, gx = x + side * 60; glyph(gx, y - 6, s.weapon, 2); for (let i = 0; i < 4; i++) { ctx.fillStyle = C.ink; ctx.fillRect(Math.round(gx) - 19 + i * 10, Math.round(y) + 10, 9, 7); ctx.fillStyle = i < s.level ? C.gold : '#3b5388'; ctx.fillRect(Math.round(gx) - 18 + i * 10, Math.round(y) + 11, 7, 5); } ctx.globalAlpha = 1; }
   // Overdrive: fills over the wings while grazing, a full crown when it can be fired
@@ -154,7 +161,7 @@ function render() {
 function panel() {
   const x = 26, y0 = -View.top; ctx.setTransform(View.sr, 0, 0, View.sr, 0, View.top * View.sr); ctx.imageSmoothingEnabled = false; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.ink; ctx.fillRect(0, y0, PANEL, H + View.top + View.bot); ctx.fillStyle = '#1c2c56'; ctx.fillRect(0, y0, 3, H + View.top + View.bot);
   const label = (t, y) => outline(t, x, y, 10, C.dim, 'left'), run = R.state !== 'title', goal = run ? rivalScore() : (R.best || RIVAL.score);
-  label('Punti', 70); outline(run ? fmt(R.shown) : '0', x, 110, 27, C.bone, 'left');
+  label('Punti', 70); outline(run ? fmt(R.shown) : '0', x, 108, 24, C.bone, 'left');
   label(R.passed && run ? 'Sei davanti' : R.best ? 'Il tuo record' : `Da battere: ${RIVAL.name}`, 176); outline(fmt(goal), x, 206, 18, R.passed && run ? C.gold : C.dim, 'left');
   if (run) { label('Moltiplicatore', 272); outline(`x${R.mult}`, x, 318, R.multT > 0 ? 36 : 31, R.mult > 1 ? C.gold : C.bone, 'left'); }
 }
@@ -185,7 +192,7 @@ function field() {
   drawBullets();
   ctx.textBaseline = 'middle';
   for (const f of R.floats) { ctx.globalAlpha = Math.min(1, (f.life - f.t) * 4); outline(f.text, f.x, f.y, f.size * (f.t < 0.1 ? 1.25 : 1), f.color); } ctx.globalAlpha = 1;
-  if (R.hint && R.hintT > 0 && !R.words && R.state === 'play' && !R.paused) { const p = R.hint.on(); if (p) { ctx.globalAlpha = Math.min(1, R.hintT * 3); ctx.font = gameFont(8.5); const lines = wrap(R.hint.text, 230), wmax = Math.max(...lines.map(l => ctx.measureText(l).width)) / 2 + 10; lines.forEach((l, i) => outline(l, clamp(p[0], wmax, W - wmax), Math.min(H + View.bot - 30, p[1] + 14) + i * 17, 8.5, C.bone)); ctx.globalAlpha = 1; } }
+  if (R.hint && R.hintT > 0 && !R.words && R.state === 'play' && !R.paused) { const p = R.hint.on(); if (p) { ctx.globalAlpha = Math.min(1, R.hintT * 3); ctx.font = textFont(8.5); const lines = wrap(R.hint.text, 230), wmax = Math.max(...lines.map(l => ctx.measureText(l).width)) / 2 + 10; lines.forEach((l, i) => outline(l, clamp(p[0], wmax, W - wmax), Math.min(H + View.bot - 30, p[1] + 14) + i * 17, 8.5, C.bone)); ctx.globalAlpha = 1; } }
   ctx.textBaseline = 'alphabetic';
   ctx.restore();
 
@@ -198,7 +205,7 @@ function field() {
   { const a = R.bg.arriving; if (a) { ctx.globalAlpha = ease(a.k); outline(a.name, 240, 130, 58); ctx.globalAlpha = 1; } }
   if (R.words && R.words.t > 0) {
     const w = R.words, k = ease(w.t / 0.35); ctx.globalAlpha = k; outline(w.name, 240, 330 - (1 - k) * 30, 40); outline(w.title, 240, 356, 9, C.gold);
-    ctx.font = gameFont(9.6); const full = wrap(`«${w.text}»`, 380); let n = w.n + 1; full.forEach((l, i) => { const x = 240 - ctx.measureText(l).width / 2; outline(l.slice(0, Math.max(0, n)), x, 402 + i * 24, 9.6, C.bone, 'left'); n -= l.length; ctx.font = gameFont(9.6); }); ctx.globalAlpha = 1;
+    ctx.font = textFont(9.6); const full = wrap(`«${w.text}»`, 380); let n = w.n + 1; full.forEach((l, i) => { const x = 240 - ctx.measureText(l).width / 2; outline(l.slice(0, Math.max(0, n)), x, 402 + i * 24, 9.6, C.bone, 'left'); n -= l.length; ctx.font = textFont(9.6); }); ctx.globalAlpha = 1;
   }
   if (R.paused) { ctx.globalAlpha = 0.72; ctx.fillStyle = C.ink; ctx.fillRect(0, -View.top, W, H + View.top + View.bot); ctx.globalAlpha = 1; outline('PAUSA', 240, 330, 34); outline(TOUCH ? 'Tocca per continuare' : 'Esc per continuare', 240, 362, 8.5, C.dim); }
 }
@@ -207,7 +214,7 @@ function drawChoice(c) {
   const x = Math.round(c.x), y = Math.round(c.y + Math.sin(R.t * 2 + c.x) * 4), near = Math.abs(c.x - R.ship.x) < 78;
   SpriteBook.draw(ctx, 'pod', R.t * 10, x, y, 1); 
   // the words sit above: the ship comes from below and must not cover them
-  ctx.font = gameFont(8); const plus = wrap(c.plus, 136), minus = wrap(c.minus, 136); let yy = y - 58 - (minus.length - 1) * 17;
+  ctx.font = textFont(8); const plus = wrap(c.plus, 136), minus = wrap(c.minus, 136); let yy = y - 58 - (minus.length - 1) * 17;
   minus.forEach((l, i) => outline(l, x, yy + i * 17, 8, C.dim)); yy -= 22 + (plus.length - 1) * 17; plus.forEach((l, i) => outline(l, x, yy + i * 17, 8, C.bone));
   outline(c.name, x, y - 142, 16, near ? C.gold : C.bone);
   if (c.id === 'echo' && R.choiceT > 2.4) outline('Vola dentro a uno dei tre', 240, y + 78, 11, C.gold);
@@ -219,7 +226,7 @@ function drawTitle() {
   for (let i = 0; i < 7; i++) { const a = t * 0.8 + i * 0.35; SpriteBook.draw(ctx, 'drone', t * 11 + i, 240 + Math.cos(a) * 180, 230 + Math.sin(a * 2) * 70, 1); }
   outline('LUNABIT', 240, 410, 50); outline('Dieci ondate di prova', 240, 440, 9.5, C.dim);
   if (R.best) outline(`Il tuo record: ${fmt(R.best)}`, 240, 466, 9, C.gold);
-  ShipRenderer.draw(ctx, 240, 560 + Math.sin(t * 1.7) * 5, null, { time: t * 1000, bank: Math.sin(t * 0.9) * 0.5, thrust: 1.2, scale: 1.25 });
+  Fighter.draw(ctx, 'falco', 240, 560 + Math.sin(t * 1.7) * 5, { t, bank: Math.sin(t * 0.9), thrust: 1.3, scale: 2 });
   if (SpriteBook.loaded && Math.floor(t * 1.6) % 4) outline(TOUCH ? 'Tocca per partire' : 'Premi un tasto per partire', 240, Math.min(cy - 34, 650), 13, C.gold);
 }
 
@@ -232,9 +239,9 @@ function drawOver() {
     const goal = R.record && !R.prev ? (R.score > RIVAL.score ? `${RIVAL.name} superata: ne aveva ${fmt(RIVAL.score)}` : `${RIVAL.name} ne ha fatti ${fmt(RIVAL.score)}`) : R.record ? `Nuovo record, prima era ${fmt(R.prev)}` : `Ti mancavano ${fmt(R.best - R.score)} al record`;
     outline(goal, 240, 268, 9.5, C.gold);
     rows.forEach(([a, b], i) => { outline(a, 110, 326 + i * 30, 9, C.dim, 'left', 1); outline(String(b), 370, 327 + i * 30, 11, C.bone, 'right', 1); });
-    if (R.tip) { ctx.font = gameFont(9); wrap(R.tip, 340).forEach((l, i) => outline(l, 240, 482 + i * 20, 9, C.bone, 'center', 1)); }
+    if (R.tip) { ctx.font = textFont(9); wrap(R.tip, 340).forEach((l, i) => outline(l, 240, 482 + i * 20, 9, C.bone, 'center', 1)); }
   }
-  if (age > 0.6 && R.pace) outline(`Fluidità: ${R.pace.fps} immagini al secondo con ${R.pace.bullets} proiettili${R.lean ? ', sfondo alleggerito' : ''}`, 240, 650, 7.5, C.dim, 'center', 1);
+  if (age > 0.6 && R.pace) { outline(`Fluidità: ${R.pace.fps} immagini al secondo con ${R.pace.bullets} proiettili`, 240, 640, 7.5, C.dim, 'center', 1); if (R.lean) outline('Sfondo alleggerito per questo dispositivo', 240, 660, 7.5, C.dim, 'center', 1); }
   if (age > 1.1 && Math.floor(R.t * 1.6) % 4) outline(TOUCH ? 'Tocca per riprovare' : 'Premi un tasto per riprovare', 240, 590, 14, C.gold);
 }
 

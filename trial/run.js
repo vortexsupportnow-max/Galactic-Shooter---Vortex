@@ -102,10 +102,10 @@ const chunkCache = {};
 function chunksOf(name, parts) {
   if (chunkCache[name]) return chunkCache[name];
   if (!SpriteBook.loaded) return [];
-  const [w, h] = SPRITE_SHEETS[name], z = 1, src = document.createElement('canvas');
+  const ship = name === 'falco', [w, h] = ship ? [Fighter.W, Fighter.H] : SPRITE_SHEETS[name], z = 1, src = document.createElement('canvas');
   src.width = w; src.height = h;
   const x = src.getContext('2d', { willReadFrequently: true });
-  SpriteBook.draw(x, name, 0, w / 2, h / 2);
+  if (ship) Fighter.draw(x, name, w / 2, h / 2, { bare: true }); else SpriteBook.draw(x, name, 0, w / 2, h / 2);
   const d = x.getImageData(0, 0, w, h), seeds = Array.from({ length: parts }, (_, i) => [w * (0.5 + 0.34 * Math.cos(i * 2.4) * Math.sqrt((i + 0.5) / parts) * 1.3), h * (0.5 + 0.34 * Math.sin(i * 2.4) * Math.sqrt((i + 0.5) / parts) * 1.3)]);
   const outs = seeds.map(() => x.createImageData(w, h));
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
@@ -439,7 +439,7 @@ function hitShip(x, y, r = 0) {
 }
 function die() {
   const s = R.ship; s.lives--; s.dead = 1.5; Snd.dead(s.x); shake(14, 0.7); R.slow = 0.7; R.od = Math.max(0, R.od - 40); R.odT = 0;
-  shatter({ x: s.x, y: s.y, ship: true, sprite: 'ship_selene', r: 24 }, 3);
+  shatter({ x: s.x, y: s.y, ship: true, sprite: 'falco', r: 24 }, 3);
   R.bullets.forEach(b => { b.dead = true; spark(b.x, b.y, 1, C.bone); }); R.lines = [];
   if (s.lives <= 0) { R.state = 'ending'; R.endT = 1.6; Music.stop(); }
 }

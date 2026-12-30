@@ -4,11 +4,11 @@
 //   node scripts/build-trial.js [output file]
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const SCRIPTS = ['utils', 'audio', 'visuals', 'pixelart', 'sprites', 'spritebook', 'entities'].map(f => `public/js/${f}.js`).concat('trial/art.js', 'trial/waves.js', 'trial/scenes.js', 'trial/run.js', 'trial/screen.js');
+const SCRIPTS = ['utils', 'audio', 'visuals', 'pixelart', 'sprites', 'spritebook', 'entities'].map(f => `public/js/${f}.js`).concat('trial/art.js', 'trial/waves.js', 'trial/ship.js', 'trial/scenes.js', 'trial/run.js', 'trial/screen.js');
 // strips this page never draws
-const SKIP = /^(ab_|ability|sling|geode|odTube|bay|tumble|crater|ground|ship_(?!selene))/;
-const LATER = /^  (falco|artiglio|maglio):/;             // the ships wait for the owner's choice
-const css = read('public/css/fonts.css').replace(/url\('\/fonts\/([^']+)'\)/g, (_, f) => `url('data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'public/fonts', f)).toString('base64')}')`);
+const SKIP = /^(ab_|ability|sling|geode|odTube|bay|tumble|crater|ground|ship_)/;
+const LATER = /^  (artiglio|maglio):/;                   // the owner chose Falco
+const css = read('trial/fonts/fonts.css').replace(/url\('([^']+)'\)/g, (_, f) => `url('data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'trial/fonts', f)).toString('base64')}')`);
 let html = read('trial/index.html').replace(/<link rel="stylesheet"[^>]*>/, () => `<style>\n${css}</style>`);
 html = html.replace('<!-- scripts -->', () => SCRIPTS.map(f => {
   let code = read(f);
