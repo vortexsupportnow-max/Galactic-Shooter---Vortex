@@ -1,104 +1,98 @@
 // ===== THE JOURNEY BEHIND THE FIGHT =====
-// Six places, each one clearly another place: orbit, the lunar ground, a gorge, an
-// ice cave, a sea of clouds, the web. A bank of cloud sweeps down between them.
-// Ground and clouds are drawn once by code into tiles that repeat, then scrolled.
+// One place every five waves. A place is a self-contained entry of PLACES: its name, its sky, its ground, what stands
+// on it and the planet you see while flying there; campaign and missions can use the same entries.
+// Between two places the ship leaves: the ground falls away, stars stretch, the next planet grows with its name.
+// Everything is painted once per frame, at 1 pixel per unit, on one canvas shared by the field and the sides.
 
-const TILE_W = 480, TILE_H = 720;
 const Scenes = (() => {
-  const mod = (v, m) => ((v % m) + m) % m, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
-  const rand = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const mod = (v, m) => ((v % m) + m) % m, img = {};
+  for (const k in JOURNEY_ART) { img[k] = new Image(); img[k].src = JOURNEY_ART[k][1]; }
+  const ready = i => i && i.complete && i.naturalWidth, half = {};
+  // a smooth half-size copy for the far rows, or they shimmer
+  const small = k => { if (!half[k] && ready(img[k])) { const c = half[k] = document.createElement('canvas'); c.width = img[k].width / 2; c.height = img[k].height / 2; const x = c.getContext('2d'); x.drawImage(img[k], 0, 0, c.width, c.height); } return half[k]; };
 
-  // noise that repeats on the tile: `nx` by `ny` cells
-  function noise(nx, ny, seed) {
-    const r = rand(seed), g = Array.from({ length: nx * ny }, r);
-    return (x, y) => {
-      const u = x / TILE_W * nx, v = y / TILE_H * ny, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b);
-      const at = (m, n) => g[(n % ny) * nx + (m % nx)];
-      return lerp(lerp(at(i, j), at(i + 1, j), p), lerp(at(i, j + 1), at(i + 1, j + 1), p), q);
-    };
-  }
-  const layers = (seed, list) => { const ns = list.map(([n, k], i) => [noise(n * 2, n * 3, seed + i * 91), k]); return (x, y) => { let s = 0; for (const [f, k] of ns) s += f(x, y) * k; return s; }; };
-
-  // height(x, y) lit from the upper left, in the colours of `ramp`; alpha(x, y) cuts holes
-  function tile(height, ramp, { relief = 10, base = 0.42, lift = 0, alpha = null } = {}) {
-    const c = document.createElement('canvas'); c.width = TILE_W; c.height = TILE_H;
-    const x = c.getContext('2d'), im = x.createImageData(TILE_W, TILE_H), h = new Float32Array(TILE_W * TILE_H), cols = ramp.map(rgb), n = cols.length;
-    for (let j = 0, k = 0; j < TILE_H; j++) for (let i = 0; i < TILE_W; i++, k++) h[k] = height(i, j);
-    for (let j = 0, k = 0; j < TILE_H; j++) for (let i = 0; i < TILE_W; i++, k++) {
-      const d = BAYER[(j & 3) * 4 + (i & 3)]; if (alpha && alpha(i, j, h[k]) + d * 0.22 < 0.5) continue;
-      const up = h[mod(j - 2, TILE_H) * TILE_W + mod(i - 2, TILE_W)], light = base + (h[k] - up) * relief + (h[k] - 0.5) * lift;
-      const q = cols[clamp(Math.floor(light * n + d * 0.9), 0, n - 1)], o = k * 4; im.data[o] = q[0]; im.data[o + 1] = q[1]; im.data[o + 2] = q[2]; im.data[o + 3] = 255;
+  // The ground lies tilted: rows near the horizon are small and slow, rows near you large and fast
+  const S0 = 0.34, K = 0.00135, scaleAt = d => S0 + d * K, depthAt = d => Math.log(scaleAt(d) / S0) / K, yOf = v => (S0 * Math.exp(K * v) - S0) / K;
+  function ground(ctx, r, name, hy, dist) {
+    const im = img[name], sm = small(name); if (!ready(im)) return; const tw = im.width, th = im.height, y0 = Math.max(r.y0, Math.floor(hy));
+    for (let y = y0; y < r.y1; y += 2) {
+      const d = y + 1 - hy, s = scaleAt(d), v = Math.floor(mod(depthAt(d) - dist, th)), far = s < 0.62, src = far ? sm : im, q = far ? 0.5 : 1;
+      let u = 480 + (r.x0 - 240) / s, x = r.x0; const sh = Math.max(1, Math.round(2 / s * q));
+      while (x < r.x1) { const a = mod(u, tw), n = Math.min(tw - a, (r.x1 - x) / s), w = n * s; ctx.drawImage(src, a * q, Math.min(v * q, th * q - sh), Math.max(0.5, n * q), sh, x, y, w + 0.5, 2); x += w; u += n; if (n <= 0.01) break; }
     }
-    x.putImageData(im, 0, 0); return c;
+  }
+  function line(ctx, r, name, hy) { const im = img[name]; if (!ready(im)) return; const y = Math.round(hy) - im.height + 2; for (let x = Math.floor((r.x0 + 240) / im.width) * im.width - 240; x < r.x1; x += im.width) ctx.drawImage(im, x, y); }
+  function haze(ctx, r, hy, color, n = 5, step = 9, a = 0.5) { ctx.fillStyle = color; for (let i = 0; i < n; i++) { ctx.globalAlpha = a / n; ctx.fillRect(r.x0, Math.round(hy), r.x1 - r.x0, (i + 1) * step); } ctx.globalAlpha = 1; }
+  // things standing on the ground: [picture, across, along], repeated every `every`
+  function stand(ctx, r, hy, dist, every, list) {
+    for (const [name, u, at, z = 1] of list) { const im = img[name]; if (!ready(im)) continue; const v = mod(dist - at, every), y = hy + yOf(v), s = scaleAt(y - hy) * z; if (y - 60 > r.y1 || v < 30) continue; const w = Math.round(im.width * s), h = Math.round(im.height * s); ctx.drawImage(im, Math.round(240 + u * scaleAt(y - hy) - w / 2), Math.round(y - h / 2), w, h); }
+  }
+  const bands = (ctx, r, y0, y1, cols) => { ctx.fillStyle = cols[0]; ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, Math.max(0, y0 - r.y0)); const h = (y1 - y0) / cols.length; cols.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(r.x0, Math.floor(y0 + i * h), r.x1 - r.x0, Math.ceil(h) + 1); }); };
+
+  // a veil of blown sand: long dashes in three depths
+  const grains = Array.from({ length: 120 }, (_, i) => ({ x: (i * 397) % 1400, y: (i * 613) % 900, z: i % 3, l: 14 + (i * 31) % 46 }));
+  function sand(ctx, r, t, force) {
+    const w = r.x1 - r.x0 + 120, h = r.y1 - r.y0;
+    for (const g of grains) { const v = [300, 470, 700][g.z], x = r.x0 - 60 + mod(g.x * w / 1400 - t * v * 0.55, w), y = r.y0 + mod(g.y * h / 900 + t * v * 0.62, h); ctx.globalAlpha = [0.3, 0.38, 0.46][g.z] * force; ctx.fillStyle = ['#7d3f34', '#945642', '#ad7555'][g.z]; const n = Math.ceil(g.l * (0.6 + g.z * 0.4) / 5); for (let i = 0; i < n; i++) ctx.fillRect(Math.round(x + i * 5), Math.round(y - i * 5.6), 5, 2); }
+    // slow walls of dust crossing the canyon
+    ctx.fillStyle = '#8a5140'; for (let b = 0; b < 3; b++) { const y = r.y0 - 260 + mod(t * 130 + b * 460, h + 520); for (let i = 0; i < 9; i++) { ctx.globalAlpha = 0.075 * force; const q = i * 14; ctx.fillRect(r.x0, Math.round(y + q), r.x1 - r.x0, 250 - q * 2); } }
+    ctx.globalAlpha = 1;
   }
 
-  const MAKE = {
-    ground() {
-      const f = layers(11, [[3, 0.5], [7, 0.28], [18, 0.14], [48, 0.07]]), r = rand(77), holes = Array.from({ length: 34 }, (_, i) => ({ x: r() * TILE_W, y: r() * TILE_H, r: i < 4 ? 46 + r() * 34 : i < 13 ? 16 + r() * 16 : 5 + r() * 7 }));
-      return tile((x, y) => {
-        let h = f(x, y);
-        for (const o of holes) { let dx = Math.abs(x - o.x), dy = Math.abs(y - o.y); dx = Math.min(dx, TILE_W - dx); dy = Math.min(dy, TILE_H - dy); const lim = o.r * 1.5; if (dx > lim || dy > lim) continue; const d = Math.hypot(dx, dy) / o.r; if (d < 1) h -= (1 - d * d * d) * Math.min(0.5, o.r * 0.011) - 0.1 * d; else if (d < 1.5) h += (1.5 - d) * 0.2; }
-        return h;
-      }, ['#111a3a', '#1b274b', '#2a375f', '#3d4a73', '#545f85', '#727a99', '#989aab'], { relief: 7, base: 0.42 });
+  const PLACES = {
+    luna: {
+      name: 'LUNA', horizon: 74, ground: 'moonGround', line: 'moonLine', dim: 0.3, shade: '#0c1638',
+      sky(ctx, r, bg) { ctx.save(); ctx.beginPath(); ctx.rect(r.x0, r.y0, r.x1 - r.x0, Math.max(0, bg.hy - r.y0)); ctx.clip(); if (SpriteBook.loaded) SpriteBook.draw(ctx, 'earth', 0, 356, bg.hy - 34 , 1.5); ctx.restore(); },
+      props: [2600, [['selene', -150, 700, 1.15], ['selene', 210, 2000, 0.95]]],
+      air: null
     },
-    floor() { const f = layers(29, [[2, 0.5], [6, 0.3], [20, 0.2]]); return tile(f, ['#0a1230', '#0e183a', '#142147', '#1c2c56'], { relief: 7, base: 0.36 }); },
-    // the walls of the gorge: open in the middle, terraces towards the edge
-    wall() {
-      const edge = layers(41, [[3, 0.65], [9, 0.35]]), f = layers(53, [[8, 0.5], [26, 0.5]]);
-      return tile((x, y) => { const t = clamp((330 + edge(0, y) * 150 - x) / 60, 0, 6), k = Math.floor(t), s = t - k; return k * 0.05 + (k + Math.min(1, s * 5)) * 0.07 + f(x, y) * 0.3; },
-        ['#0d1534', '#1e294f', '#35416a', '#525d84', '#777e9b', '#a19f9f'], { relief: 5, base: 0.38, lift: 0.3, alpha: (x, y) => (x < 330 + edge(0, y) * 150 ? 1 : 0) });
-    },
-    // sharp folds: where the noise crosses its middle the ice shines
-    ice() {
-      const a = layers(61, [[2, 0.75], [5, 0.25]]), b = layers(67, [[3, 0.75], [8, 0.25]]);
-      return tile((x, y) => 1 - Math.min(Math.abs(a(x, y) - 0.5) * 5, Math.abs(b(x, y) - 0.5) * 6) , ['#07202e', '#0a2c3a', '#0f3f4a', '#17585f', '#2a7a78', '#55a69b'], { relief: 2.6, base: 0.22, lift: 0.42 });
-    },
-    cloud() { const f = layers(83, [[2, 0.5], [5, 0.28], [12, 0.15], [30, 0.07]]); return tile(f, ['#28325f', '#323e70', '#414f84', '#566498', '#7480ae'], { relief: 13, base: 0.5, lift: 1.4, alpha: (x, y, h) => 0.5 + (h - 0.545) * 7 }); },
-    puff() { const f = layers(97, [[3, 0.6], [9, 0.28], [26, 0.12]]); return tile(f, ['#8fa9cf', '#b8cce4', '#dbe7f2', '#f4f7f8'], { relief: 11, base: 0.6, lift: 1 }); }
+    marte: {
+      name: 'MARTE', horizon: 84, ground: 'marsGround', line: 'marsLine', ball: 'marsBall', dim: 0.34, shade: '#1b0b18',
+      sky(ctx, r, bg) { bands(ctx, r, -60, bg.hy, ['#1c0f1e', '#231222', '#2d1725', '#391d28', '#47252b', '#562e2f', '#663a35']); PX.disc(ctx, 130, bg.hy - 78, 9, '#c79a78'); PX.disc(ctx, 130, bg.hy - 78, 6, '#f0d9b8'); },
+      haze: '#663a35',
+      air(ctx, r, bg) { sand(ctx, r, bg.t, 0.7 + 0.3 * Math.sin(bg.t * 0.23)); }
+    }
   };
-  const cache = {}, get = n => cache[n] || (cache[n] = MAKE[n]());
 
-  function carpet(ctx, r, name, off, dx = 0) {
-    const im = get(name), y0 = Math.floor(mod(off, TILE_H)) - TILE_H;
-    for (let y = y0; y < r.y1; y += TILE_H) if (y + TILE_H > r.y0) for (let x = Math.floor(r.x0 / TILE_W) * TILE_W + Math.floor(mod(dx, TILE_W)) - TILE_W; x < r.x1; x += TILE_W) if (x + TILE_W > r.x0) ctx.drawImage(im, x, y);
-  }
-  // both walls: the tile's opaque side points outwards
-  function walls(ctx, r, off, out) {
-    const im = get('wall'), y0 = Math.floor(mod(off, TILE_H)) - TILE_H;
-    for (let y = y0; y < r.y1; y += TILE_H) if (y + TILE_H > r.y0) { ctx.drawImage(im, -330 - out, y); ctx.save(); ctx.translate(W + 330 + out, y - 260); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0); if (y - 260 + TILE_H < r.y1) ctx.drawImage(im, 0, TILE_H); ctx.restore(); }
-    ctx.fillStyle = '#35416a'; if (r.x0 < -330 - out) ctx.fillRect(r.x0, r.y0, -330 - out - r.x0, r.y1 - r.y0); if (r.x1 > W + 330 + out) ctx.fillRect(W + 330 + out, r.y0, r.x1 - W - 330 - out, r.y1 - r.y0);
-  }
-  const PLACES = [
-    (ctx, r, d, bg) => bg.space.draw(ctx, r),
-    (ctx, r, d) => carpet(ctx, r, 'ground', d * 1.1),
-    (ctx, r, d) => { carpet(ctx, r, 'floor', d * 0.9); walls(ctx, r, d * 2.1, 10); },
-    (ctx, r, d) => { carpet(ctx, r, 'ice', d * 1.2); },
-    (ctx, r, d) => { const g = ['#141c47', '#1a2452', '#212d5e', '#2a386b'], h = (r.y1 - r.y0) / 4; g.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(r.x0, r.y0 + Math.floor(i * h), r.x1 - r.x0, Math.ceil(h) + 1); }); carpet(ctx, r, 'cloud', d * 0.8, d * 0.1); carpet(ctx, r, 'cloud', d * 2 + 300, 210 - d * 0.2); },
-    // flying down a funnel of threads: the rings grow past you
-    (ctx, r, d) => {
-      carpet(ctx, r, 'floor', d * 0.25); const cx = 240, cy = 170, n = 12, turn = d * 0.0011, pt = (k, q) => [cx + Math.cos(turn + k / n * TAU) * q, cy + Math.sin(turn + k / n * TAU) * q];
-      for (let k = 0; k < n; k++) { const [a, b] = pt(k, 26), [c, e] = pt(k, 760); PX.line(ctx, a, b, c, e, '#2f3f78', 2); }
-      for (let i = 0; i < 9; i++) { const u = mod(i / 9 + d * 0.00075, 1), q = 26 + 720 * u * u; for (let k = 0; k < n; k++) { const [a, b] = pt(k, q), [c, e] = pt(k + 1, q), mx = lerp((a + c) / 2, cx, 0.12), my = lerp((b + e) / 2, cy, 0.12), col = u > 0.55 ? '#4a5c9c' : '#36478a'; PX.line(ctx, a, b, mx, my, col, u > 0.5 ? 2 : 1); PX.line(ctx, mx, my, c, e, col, u > 0.5 ? 2 : 1); } }
-    }
-  ];
-
+  const FLY = 3.3, stars = Array.from({ length: 150 }, (_, i) => { const r = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }; return { x: r(1), y: r(2), z: 0.3 + r(3) * 0.65 }; });
   class Journey {
-    constructor() { this.space = new SpaceBackground(); this.space.snow = []; this.d = 0; this.warp = 0; this.at = 0; this.from = 0; this.k = 1; }
-    go(i) { if (i === this.at) return; this.from = this.at; this.at = i; this.k = 0; }
-    update(ms) { const dt = ms / 1000; this.space.warp = this.warp; this.space.update(ms * 1.8); this.d += dt * 74 * (1 + this.warp * 2.2); if (this.k < 1) this.k = Math.min(1, this.k + dt / 1.5); }
-    draw(ctx, r) {
-      if (this.k >= 1) return PLACES[this.at](ctx, r, this.d, this);
-      const band = 330, h = r.y1 - r.y0, y = r.y0 - band + (h + band * 2) * this.k, clip = (y0, y1, f) => { if (y1 <= y0) return; ctx.save(); ctx.beginPath(); ctx.rect(r.x0, y0, r.x1 - r.x0, y1 - y0); ctx.clip(); f(); ctx.restore(); };
-      clip(Math.max(r.y0, y), r.y1, () => PLACES[this.from](ctx, r, this.d, this)); clip(r.y0, Math.min(r.y1, y), () => PLACES[this.at](ctx, r, this.d, this));
-      clip(Math.max(r.y0, y - band / 2), Math.min(r.y1, y + band / 2), () => carpet(ctx, r, 'puff', y * 1.4));
-      // ragged edges, in steps
-      for (let i = 0; i < 7; i++) for (const s of [-1, 1]) for (let x = Math.floor(r.x0 / 24) * 24; x < r.x1; x += 24) { const q = Math.abs(Math.sin(x * 0.013 + s) + Math.sin(x * 0.031 + 2 * s)) * 34 - i * 10; if (q <= 0) continue; ctx.fillStyle = i > 3 ? '#dbe7f2' : '#b8cce4'; const e = y + s * band / 2; ctx.fillRect(x + i * 2, s > 0 ? e : e - q, 24 - i * 4, q); }
+    constructor(at = 'luna') { this.at = at; this.to = null; this.k = 0; this.d = 0; this.t = 0; this.s = 0; this.warp = 0; this.hy = 0; this.cv = document.createElement('canvas'); this.rate = 1; this.tick = 0; this.dim = PLACES[at].dim; this.shade = PLACES[at].shade; }
+    get flying() { return !!this.to; }
+    fly(id) { if (id === this.at || this.to) return false; this.to = id; this.k = 0; return true; }
+    // the name to show: big while the planet grows
+    get arriving() { return this.to && this.k > 0.9 ? { name: PLACES[this.to].name, k: Math.min(1, (this.k - 0.9) / 0.4, (FLY - this.k) / 0.4) } : null; }
+    update(ms) {
+      const dt = ms / 1000; this.t += dt; this.d += dt * 105 * (1 + this.warp * 0.9);
+      if (this.to) { this.k += dt; if (this.k >= FLY) { this.at = this.to; this.to = null; this.k = 0; } }
+      const v = this.to ? Math.sin(Math.PI * clamp(this.k / FLY, 0, 1)) : 0; this.v = v; this.s += dt * (10 + v * v * 1500);
+    }
+    space(ctx, r) {
+      const w = r.x1 - r.x0, h = r.y1 - r.y0; ctx.fillStyle = '#070d24'; ctx.fillRect(r.x0, r.y0, w, h);
+      for (const s of stars) { const y = mod(s.y * h * 1.3 + this.s * s.z, h * 1.3) - h * 0.15, l = 2 + this.v * this.v * 170 * s.z; ctx.fillStyle = s.z > 0.7 ? '#dfe8f5' : '#7f95c4'; ctx.fillRect(Math.round(r.x0 + s.x * w), Math.round(r.y0 + y - l), s.z > 0.75 ? 2 : 1, Math.round(l)); }
+    }
+    place(ctx, r, id, drop, sky) {
+      const p = PLACES[id]; this.hy = p.horizon + drop;
+      if (sky > 0) { ctx.globalAlpha = sky; p.sky(ctx, r, this); ctx.globalAlpha = 1; }
+      if (this.hy > r.y1 + 60) return;
+      line(ctx, r, p.line, this.hy); ground(ctx, r, p.ground, this.hy, this.d); if (p.haze) haze(ctx, r, this.hy, p.haze);
+      if (p.props) stand(ctx, r, this.hy, this.d, p.props[0], p.props[1]);
+      if (p.air && this.rate < 3 && sky >= 1) p.air(ctx, r, this);
+    }
+    // r is the whole window in field units; repainted every `rate` frames when the device struggles
+    paint(r) {
+      const c = this.cv, w = Math.ceil(r.x1 - r.x0), h = Math.ceil(r.y1 - r.y0); let fresh = false;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this.x = c.getContext('2d'); fresh = true; }
+      if (!fresh && this.tick++ % this.rate) return; this.r = r;
+      const ctx = this.x; ctx.setTransform(1, 0, 0, 1, -r.x0, -r.y0); ctx.imageSmoothingEnabled = false; this.space(ctx, r);
+      const far = r.y1 - 40;
+      if (!this.to) { this.dim = PLACES[this.at].dim; this.shade = PLACES[this.at].shade; return this.place(ctx, r, this.at, 0, 1); }
+      const k = this.k, p = PLACES[this.to], b = img[p.ball]; this.dim = lerp(this.dim, 0, 0.1); if (k > 2.6) this.shade = p.shade;
+      if (k > 0.6 && ready(b)) { const q = clamp((k - 0.6) / (FLY - 0.6), 0, 1), s = Math.round(lerp(16, 620, q * q) / 2) * 2, y = lerp(250, 380, q); ctx.drawImage(b, Math.round(240 - s / 2), Math.round(y - s / 2), s, s); }
+      if (k < 1.3) { const q = k / 1.3; this.place(ctx, r, this.at, q * q * far, 1 - q * 0.9); }
+      if (k > 2.35) { const q = 1 - (k - 2.35) / (FLY - 2.35); this.place(ctx, r, this.to, q * q * far, Math.min(0.99, 1 - q)); }
     }
   }
-  // one tile per idle moment while the title is up
-  const names = Object.keys(MAKE); const warm = () => { const n = names.shift(); if (!n) return; get(n); setTimeout(warm, 60); }; setTimeout(warm, 300);
-  return { Journey, get };
+  return { Journey, PLACES, FLY };
 })();
-// the place of each wave: 1-2 orbit, 3-4 ground, 5 gorge, 6-7 ice, 8-9 clouds, 10 web
-const PLACE_OF = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5];
+// the place of each wave: five waves each, and it always changes after a boss
+const PLACE_OF = w => ['luna', 'marte'][Math.floor(w / 5)];

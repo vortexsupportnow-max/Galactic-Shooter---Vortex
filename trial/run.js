@@ -136,9 +136,9 @@ function newRun() {
     score: 0, shown: 0, mult: 1, steps: 0, peak: 1, od: 0, odT: 0, odFlash: 0, boss: null, groups: [], perk: null,
     stop: 0, slow: 0, shake: 0, flash: 0, hurtT: 0, waveHit: false, waveLost: 0, shuttleT: 0,
     lost: { far: 0, hit: 0, form: 0 }, stats: { hits: 0, grazes: 0, near: 0, forms: 0, kills: 0, perfect: 0, foes: 0 }, passed: false,
-    shadow: -1, title: null, words: null, hints: { ...R.seen }, hint: null, hintT: 0
+    shadow: -1, guilty: null, title: null, words: null, hints: { ...R.seen }, hint: null, hintT: 0
   });
-  R.bg = new Scenes.Journey();
+  R.bg = new Scenes.Journey(); if (R.lean) R.bg.rate = R.lean;
   Music.play('game'); Music.setDuck(1);
   hint('move', TOUCH ? 'Trascina il dito' : 'Muoviti con WASD o le frecce', 4.5);
 }
@@ -147,13 +147,15 @@ function newRun() {
 function hint(id, text, secs = 4, on = null) {
   if (R.seen[id]) return;
   R.seen[id] = 1; if (!R.silent) store.set('seen', R.seen);
-  R.hint = { text, on: on || (() => [R.ship.x, R.ship.y + 46]) }; R.hintT = secs;
+  R.hint = { text, on: on || (() => [R.ship.x, R.ship.y + (R.ship.showHull > 0 ? 84 : 46)]) }; R.hintT = secs;
 }
 const float = (x, y, text, color = C.bone, size = 8, life = 0.8) => { if (R.floats.length < 40) R.floats.push({ x: clamp(x, 50, 430), y, text, color, size, t: 0, life }); };
 const shake = (m, t) => { if (m * t >= R.shake * 0.3) { R.shake = m; R.shakeT = R.shakeD = t; } };
 
 // ── Bullets: every pattern is a drawing with a way through ───────────────────
-function bullet(x, y, a, v, r = 4, o = {}) { v *= 0.9 + R.wave * 0.012; if (R.bullets.length < 700) R.bullets.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, t: 0, grazed: false, ...o }); }
+// one pace for the whole run: later waves weave more drawings, they never fly faster
+const BULLET_PACE = 0.95;
+function bullet(x, y, a, v, r = 4, o = {}) { v *= BULLET_PACE; if (R.bullets.length < 700) R.bullets.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, t: 0, grazed: false, ...o }); }
 const aimAt = (x, y) => Math.atan2(R.ship.y - y, R.ship.x - x);
 const PATTERN = {
   aim2(e) { const a = aimAt(e.x, e.y); for (const k of [0, 1]) bullet(e.x, e.y + 12, a, 128 + k * 24, 4); },
@@ -168,11 +170,11 @@ const PATTERN = {
 
 // ── Waves ────────────────────────────────────────────────────────────────────
 function startWave() {
-  const w = WAVES[R.wave];
+  const w = WAVES[R.wave], s = R.ship;
   R.wave++; R.waveT = 0; R.waveHit = false; R.waveLost = 0;
   if (w.boss) return startBoss(w.boss);
   R.phase = 'wave';
-  R.title = { text: w.name, t: 0 };
+  R.title = { text: `ONDATA ${R.wave}`, sub: w.name, big: true, t: 0 }; s.showHull = Math.max(s.showHull, 2.4);
   R.groups = w.groups.map(g => ({ g, sent: 0, down: 0, gone: 0 }));
   if (R.wave === 1) R.shadow = 0;       // something enormous passes behind the first flocks
 }
@@ -414,7 +416,7 @@ function drop(x, y) {
   hint('p', 'Cambia arma mentre scende: prendila quando ti piace', 5, () => (R.items.includes(it) ? [it.x, it.y + 34] : null));
 }
 function take(it) {
-  const s = R.ship, w = WKEYS[it.k]; Snd.take(s.x);
+  const s = R.ship, w = WKEYS[it.k]; Snd.take(s.x); s.showGun = 2.6;
   // every core is worth a level, whichever weapon you catch: the choice is how to shoot, not whether to grow
   const full = s.level >= 4; if (w !== s.weapon) { s.weapon = w; s.beamW = 0; }
   if (full) { R.score += 5000 * R.mult; charge(30); float(s.x, s.y - 44, fmt(5000 * R.mult), C.gold, 10, 1); return; }
@@ -424,10 +426,10 @@ function take(it) {
 }
 
 // ── Getting hit: always a loss, always felt ──────────────────────────────────
-function hitShip(x, y) {
+function hitShip(x, y, r = 0) {
   const s = R.ship; if (s.inv > 0 || s.dead > 0 || R.state !== 'play') return false;
-  s.hull--; s.inv = 1.6; s.showHull = 3; R.stats.hits++; R.waveHit = true;
-  R.stop = 0.11; R.flash = 0; R.hurtT = 1; shake(9, 0.35);
+  R.guilty = { x, y, r, t: 1.1 }; s.hull--; s.inv = 1.6; s.showHull = 3; R.stats.hits++; R.waveHit = true;
+  R.stop = 0.24; R.flash = 0; R.hurtT = 1; shake(9, 0.35);
   if (R.mult > 1) float(s.x, s.y - 46, `x${R.mult} > x${Math.max(1, Math.floor(R.mult / 2))}`, C.bone, 11, 1.2);
   R.mult = Math.max(1, Math.floor(R.mult / 2)); R.steps = 0;
   for (let i = 0; i < 5; i++) R.chunks.push({ bit: true, x: s.x, y: s.y, vx: (Math.random() - 0.5) * 380, vy: (Math.random() - 0.7) * 320, a: 0, va: 0, t: 0, life: 0.7 });
@@ -443,7 +445,7 @@ function die() {
 }
 
 // ── Effects ──────────────────────────────────────────────────────────────────
-function spark(x, y, n, color) { for (let i = 0; i < n && R.sparks.length < 260; i++) { const a = Math.random() * TAU, v = 60 + Math.random() * 170; R.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.18 + Math.random() * 0.25, color }); } }
+function spark(x, y, n, color) { for (let i = 0; i < n && R.sparks.length < (R.lean ? 90 : 260); i++) { const a = Math.random() * TAU, v = 60 + Math.random() * 170; R.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.18 + Math.random() * 0.25, color }); } }
 function shatter(e, p) {
   const list = chunksOf(e.sprite, e.boss ? 16 : e.big ? 11 : 6), k = e.boss ? 1.1 : 1, push = (p || 1) * 22;
   for (const c of list) { const a = Math.atan2(c.cy, c.cx) + (Math.random() - 0.5) * 0.5, v = 70 + push + Math.random() * 110; R.chunks.push({ c, x: e.x, y: e.y, vx: Math.cos(a) * v * k, vy: Math.sin(a) * v * k - 40, a: 0, va: (Math.random() - 0.5) * 11, t: 0, life: e.boss ? 1.5 : 0.45 + Math.random() * 0.35 }); }
@@ -456,6 +458,7 @@ function step(dt) {
   R.t += dt;
   if (R.bg) R.bg.update(dt * 1000);
   if (R.state !== 'play' && R.state !== 'ending') return;
+  if (R.guilty && (R.guilty.t -= dt) <= 0) R.guilty = null;
   if (R.stop > 0) { R.stop -= dt; return; }
   if (R.slow > 0) { R.slow -= dt; dt *= 0.35; }
   R.time += dt; R.waveT += dt;
@@ -464,6 +467,7 @@ function step(dt) {
   for (const k of ['flash', 'hurtT', 'odFlash', 'multT']) R[k] = Math.max(0, (R[k] || 0) - dt * (k === 'hurtT' ? 1.1 : 2));
   if (R.shakeT > 0) R.shakeT -= dt;
   if (R.hintT > 0) R.hintT -= dt;
+  if (R.ship.showGun > 0) R.ship.showGun -= dt;
   if (R.odT > 0) R.odT -= dt;
   if (R.shadow >= 0) { if (R.shadow < 3.4 && R.shadow + dt >= 3.4) Snd.breath(0.9); R.shadow += dt; if (R.shadow > 14) R.shadow = -1; }
   if (R.title) { R.title.t += dt; if (R.title.t > 1.9) R.title = null; }
@@ -473,7 +477,7 @@ function step(dt) {
   s.inv = Math.max(0, s.inv - dt); s.showHull = Math.max(0, s.showHull - dt); s.in = Math.max(0, s.in - dt * 1.4);
   if (s.dead > 0) {
     s.dead -= dt;
-    if (s.dead <= 0 && s.lives > 0) { s.hull = s.hullMax; s.inv = 2.6; s.x = 240; s.y = 575; s.in = 1; s.level = Math.max(1, s.level - 1); s.showHull = 3; R.mult = 1; R.steps = 0; }
+    if (s.dead <= 0 && s.lives > 0) { s.hull = s.hullMax; s.inv = 2.6; s.x = 240; s.y = 575; s.in = 1; s.level = Math.max(1, s.level - 1); s.showHull = 3; s.showGun = 2.6; R.mult = 1; R.steps = 0; }
   } else {
     const K = R.keys; let dx = (K.right ? 1 : 0) - (K.left ? 1 : 0), dy = (K.down ? 1 : 0) - (K.up ? 1 : 0);
     if (R.stick) { dx += R.stick[0]; dy += R.stick[1]; }
@@ -485,7 +489,7 @@ function step(dt) {
   R.drag[0] = R.drag[1] = 0;
 
   // waves
-  if (R.phase === 'gap') { R.gapT -= dt; if (R.gapT < 1.7 && R.wave < 10) R.bg.go(PLACE_OF[R.wave]); if (R.gapT <= 0 && R.state === 'play') startWave(); }
+  if (R.phase === 'gap') { R.gapT -= dt; if (R.wave < 10 && R.gapT < Scenes.FLY && R.bg.fly(PLACE_OF(R.wave))) R.gapT = Scenes.FLY + 0.3; if (R.gapT <= 0 && R.state === 'play') startWave(); }
   else if (R.phase === 'wave') {
     let left = 0;
     for (const gr of R.groups) { while (gr.sent < gr.g.n && R.waveT >= gr.g.t + gr.sent * (gr.g.gap || 0)) spawn(gr); left += gr.g.n - gr.sent; }
@@ -506,7 +510,7 @@ function step(dt) {
     if (b.x < -20 || b.x > W + 20 || b.y < -40 || b.y > H + 30) { b.dead = true; continue; }
     if (s.dead > 0) continue;
     const d = Math.hypot(b.x - s.x, b.y - s.y);
-    if (d < 4.5 + b.r) { if (hitShip(b.x, b.y)) { b.dead = true; if (R.stop) break; } else if (s.inv > 0 && s.inv < 1.7) b.dead = true; }
+    if (d < 4.5 + b.r) { if (hitShip(b.x, b.y, b.r)) { b.dead = true; if (R.stop) break; } else if (s.inv > 0 && s.inv < 1.7) b.dead = true; }
     else if (!b.grazed && d < 27 && s.inv <= 0) graze(b);
   }
   R.bullets = R.bullets.filter(b => !b.dead);
@@ -554,14 +558,14 @@ function choiceStep(dt) {
     c.y = lerp(-240, 330, ease((R.choiceT - 1.6) / 1.2));
     if (R.choiceT > 3 && s.dead <= 0 && Math.abs(c.x - s.x) < 44 && Math.abs(c.y - s.y) < 40) {
       R.perk = c.id; if (c.id === 'double') { s.hullMax = 2; s.hull = Math.min(2, s.hull); s.showHull = 3; }
-      float(s.x, s.y - 50, c.name, C.gold, 15, 1.6); Snd.burst(); R.flash = 0.5; R.choices = null; R.phase = 'gap'; R.gapT = 2; Music.play('game'); Music.setDuck(1);
+      float(s.x, s.y - 50, c.name, C.gold, 15, 1.6); Snd.burst(); R.flash = 0.5; R.choices = null; R.phase = 'gap'; R.gapT = 0.7 + Scenes.FLY; Music.play('game'); Music.setDuck(1);
  return;
     }
   }
 }
 
 function finish() {
-  R.state = 'over'; R.overAt = R.t; R.score = Math.round(R.score); R.record = R.score > R.best; R.prev = R.best;
+  R.state = 'over'; R.overAt = R.t; R.pace = Pace.best; Pace.best = null; R.score = Math.round(R.score); R.record = R.score > R.best; R.prev = R.best;
   if (R.record) { R.best = R.score; if (!R.silent) store.set('best', R.best); }
   const L = R.lost, all = [[L.far, 'Hai lasciato punti colpendo da lontano'], [L.hit, 'I colpi subiti ti hanno tolto il moltiplicatore'], [L.form * 4, 'Troppe formazioni sono scappate']].sort((a, b) => b[0] - a[0]);
   R.tip = all[0][0] > 0 ? all[0][1] : ''; Music.play('menu'); Music.setDuck(1);
