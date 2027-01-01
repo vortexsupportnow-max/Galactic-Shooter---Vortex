@@ -635,6 +635,24 @@ async function maybeShowNewYearGift() {
   return true;
 }
 
+// The pass is gone: the server hands over what was earned and never claimed
+// (once: then it has nothing left) and this window lists it. Resolves when the
+// window is closed. A failed call is tried again at the next sign-in.
+async function maybeDeliverPass() {
+  const overlay = document.getElementById('farewell-overlay');
+  const btn = document.getElementById('farewell-close');
+  const res = await apiFetch('/game/deliver-pass', { method: 'POST' });
+  if (!res.success || !res.data.delivered) return false;
+  updateCurrency();
+  document.getElementById('farewell-rewards').innerHTML = res.data.rewards.map(r => `<div>${rewardText(r)}</div>`).join('');
+  overlay.classList.remove('hidden');
+  btn.focus({ preventScroll: true });
+  try { Sounds.levelup(); } catch (e) {}
+  await new Promise(done => btn.addEventListener('click', done, { once: true }));
+  overlay.classList.add('hidden');
+  return true;
+}
+
 // Countdown on 31 Dec, BUON 2027 on 1 Jan. Ticks only while the menu shows.
 function updateNewYearCountdown() {
   const el = document.getElementById('arc-countdown');
@@ -678,6 +696,7 @@ function initPassHandlers() {
 window.initPassHandlers      = initPassHandlers;
 window.updateMenuPassPanel   = updateMenuPassPanel;
 window.fetchPassData         = fetchPassData;
+window.maybeDeliverPass       = maybeDeliverPass;
 window.maybeShowNewYearGift  = maybeShowNewYearGift;
 window.refreshNewYearGift    = refreshNewYearGift;
 window.showSeasonIntro       = showSeasonIntro;

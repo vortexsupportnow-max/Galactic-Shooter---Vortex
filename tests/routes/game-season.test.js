@@ -253,27 +253,12 @@ describe('wheel bonus spins', () => {
 });
 
 describe('missions', () => {
-  it('count FURIA boss kills, grazes and no-hit waves', async () => {
-    setDay('2026-12-21'); // week 2
-    const res = await post('/save-score', {
-      runId: '0'.repeat(32), score: 50000, wave: 11, enemiesKilled: 200, gemsCollected: 5,
-      grazes: 120, perfectWaves: 4, furyKills: 2
-    });
-    expect(res.body.success).toBe(true);
-    const { data: rows } = await db.from('user_mission_progress').select('mission_id, progress').eq('user_id', userId);
-    const p = Object.fromEntries(rows.map(r => [r.mission_id, r.progress]));
-    expect(p.w27_w1_8).toBe(1);   // 1 FURIA kill needed
-    expect(p.w27_w2_9).toBe(2);   // of 3
-    expect(p.w27_w2_7).toBe(100); // grazes, capped at target
-    expect(p.w27_w2_8).toBe(4);   // no-hit waves
-    expect(p.w27_w3_1).toBeUndefined(); // week 3 still locked
-  });
-
-  it('ignores more FURIA kills than boss waves', async () => {
+  it('runs no longer feed them: the pass is gone', async () => {
     setDay('2026-12-21');
-    await post('/save-score', { runId: '0'.repeat(32), score: 1000, wave: 6, enemiesKilled: 40, furyKills: 9 });
-    const { data: row } = await db.from('user_mission_progress').select('progress').eq('user_id', userId).eq('mission_id', 'w27_w1_8').maybeSingle();
-    expect(row).toBeNull();
+    const res = await post('/save-score', { runId: '0'.repeat(32), score: 50000, wave: 11, enemiesKilled: 200, grazes: 120, furyKills: 2 });
+    expect(res.body.success).toBe(true);
+    const { data: rows } = await db.from('user_mission_progress').select('mission_id').eq('user_id', userId);
+    expect(rows).toEqual([]);
   });
 
   it('claiming the last mission gives Renna Spaziale', async () => {
@@ -286,6 +271,62 @@ describe('missions', () => {
     const res = await post('/claim-mission-reward', { missionId: 'w27_w7_10' });
     expect(res.body.success).toBe(true);
     expect(res.body.data.allMissionsReward).toMatchObject({ type: 'skin', skinId: 'space_reindeer', newSkin: true });
+  });
+});
+
+describe('delivery of what the pass still owed', () => {
+  const mission = (m, extra = {}) => db.from('user_mission_progress').insert({
+    user_id: userId, mission_id: m.id, progress: m.target, completed: true, reward_claimed: false, ...extra
+  });
+  const pass = row => db.from('user_season_pass').insert({ user_id: userId, season_id: 'winter_2027', pulsar: 0, claimed_tiers: [], ...row });
+  const sum = (list, type) => list.filter(r => r.type === type).reduce((n, r) => n + r.amount, 0);
+
+  it('has nothing for who earned nothing', async () => {
+    setDay('2027-01-05');
+    const before = await user();
+    expect((await post('/deliver-pass')).body).toEqual({ success: true, data: { delivered: false } });
+    const m = S.MISSIONS[0];
+    await mission(m, { completed: false, progress: 1 });
+    expect((await post('/deliver-pass')).body.data.delivered).toBe(false);
+    expect(await user()).toMatchObject({ coins: before.coins, gems: before.gems });
+  });
+
+  it('pays missions and the tiers they reach, once, without the claimed ones', async () => {
+    setDay('2027-01-05');
+    const before = await user();
+    const [m1, m2, m3] = S.MISSIONS;
+    const base = S.PASS_TIERS[3].pulsar - m1.pulsar; // tier 4 is reached only with the mission's Pulsar
+    await pass({ pulsar: base, claimed_tiers: ['tier_1'] });
+    await mission(m1);
+    await mission(m2, { reward_claimed: true });
+    await mission(m3, { completed: false, progress: 1 });
+    const owed = S.PASS_TIERS.filter(t => t.tier !== 1 && t.pulsar <= base + m1.pulsar);
+    expect(owed.map(t => t.tier)).toContain(4);
+
+    const [one, two] = await Promise.all([post('/deliver-pass'), post('/deliver-pass')]);
+    const paid = [one, two].filter(r => r.body.data && r.body.data.delivered);
+    expect(paid).toHaveLength(1);
+    expect(paid[0].body.data).toMatchObject({ missions: 1, tiers: owed.length });
+    const after = await user();
+    const rewards = owed.map(t => t.reward);
+    expect(after.coins - before.coins).toBe(sum(rewards, 'coins') + m1.reward_coins);
+    expect(after.gems - before.gems).toBe(sum(rewards, 'gems') + m1.reward_gems);
+    expect((await post('/deliver-pass')).body.data.delivered).toBe(false);
+    expect((await post('/claim-mission-reward', { missionId: m1.id })).body.success).toBe(false);
+    expect((await post('/claim-pass-tier', { tier: 4 })).body.success).toBe(false);
+  });
+
+  it('gives the whole pass, also after the season, one line per kind of prize', async () => {
+    setDay('2027-03-10');
+    for (const m of S.MISSIONS) await mission(m);
+    const { data } = (await post('/deliver-pass')).body;
+    expect(data).toMatchObject({ delivered: true, missions: 70, tiers: 30 });
+    expect(data.rewards.filter(r => r.type === 'coins')).toHaveLength(1);
+    expect(data.rewards.filter(r => r.type === 'gems')).toHaveLength(1);
+    const ids = data.rewards.map(r => r.abilityId || r.skinId).filter(Boolean);
+    expect(ids).toEqual(expect.arrayContaining(['snowball', 'midnight_fireworks', 'stellar_toast', 'aurora_borealis', 'space_reindeer']));
+    const { data: skins } = await db.from('user_skins').select('skin_id').eq('user_id', userId);
+    expect(skins.map(s => s.skin_id)).toEqual(expect.arrayContaining(['aurora_borealis', 'space_reindeer']));
   });
 });
 

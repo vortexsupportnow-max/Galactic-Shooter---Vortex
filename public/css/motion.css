@@ -199,7 +199,8 @@
 .newyear-panel h3 { order: 0; margin: 0; font: 800 20px/1 var(--title); letter-spacing: 0; color: var(--brass); text-align: left; }
 .newyear-panel .advent-sub { order: 2; font: 400 13px/1.5 var(--text); text-align: left; color: var(--ash); }
 .newyear-panel .newyear-rewards { order: 3; font: 400 15px/2 var(--text); text-align: left; padding: 6px 0 10px; color: var(--bone); }
-.newyear-panel .btn { order: 4; }
+.newyear-panel .btn { order: 4; flex: none; }
+@media (max-height: 700px) { .newyear-panel .farewell-rewards { line-height: 1.6; } }
 @media (orientation: portrait) and (max-height: 720px) {
   .season-show-text.is-end h2 { font-size: 2.6em; }
   .season-show-text ul { grid-template-columns: repeat(3, 1fr); }

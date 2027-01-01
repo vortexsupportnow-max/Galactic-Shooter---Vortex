@@ -1190,6 +1190,7 @@ window.showMainMenu = showMainMenu;
 async function runWelcomeFlow() {
   await maybeShowTermsNotice();
   await Tutorial.maybeRun();
+  if (window.maybeDeliverPass) await window.maybeDeliverPass();
   if (window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
 }
 

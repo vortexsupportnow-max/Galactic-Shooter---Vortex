@@ -762,26 +762,6 @@ router.post('/save-score', userLock('save-score'), async (req, res) => {
     const { error: trimErr } = await supabase.rpc('trim_user_scores', { p_user_id: userId, p_keep: 10 });
     if (trimErr) console.warn('trim_user_scores failed (non-fatal):', trimErr.message);
 
-    // Update season mission progress (non-fatal). Awaited: a serverless
-    // function may be frozen as soon as the response is sent.
-    if (isSeasonActive()) {
-      try {
-        await updateMissionProgress(supabase, userId, {
-          score,
-          wave,
-          enemiesKilled: enemiesKilled || 0,
-          gemsCollected: gemsCollected || 0,
-          coinsEarned,
-          abilitiesUsed: abilitiesUsed || 0,
-          grazes: runStats.grazes,
-          perfectWaves: runStats.perfectWaves,
-          furyKills: runStats.furyKills
-        });
-      } catch (e) {
-        console.warn('mission progress update failed (non-fatal):', e.message);
-      }
-    }
-
     res.json({ success: true, data: { coinsEarned, gemsEarned, newMaxScore, newMaxWave, newAchievements, tasksChanged, challenge, mastery } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
@@ -1375,65 +1355,6 @@ router.post('/equip-skin', async (req, res) => {
   }
 });
 
-async function updateMissionProgress(supabase, userId, { score, wave, enemiesKilled, gemsCollected, coinsEarned, abilitiesUsed, grazes = 0, perfectWaves = 0, furyKills = 0 }) {
-  const currentWeek = getCurrentSeasonWeek();
-  const availableMissions = SEASON_MISSIONS.filter(m => m.week <= currentWeek);
-
-  // Fetch existing progress
-  const { data: existing } = await supabase
-    .from('user_mission_progress')
-    .select('mission_id, progress, completed')
-    .eq('user_id', userId)
-    .in('mission_id', availableMissions.map(m => m.id));
-
-  const existingMap = {};
-  for (const row of (existing || [])) existingMap[row.mission_id] = row;
-
-  for (const mission of availableMissions) {
-    const prev = existingMap[mission.id];
-    if (prev?.completed) continue;
-
-    let increment = 0;
-    let isSingle = false;
-
-    switch (mission.type) {
-      case 'games_played':         increment = 1; break;
-      case 'enemies_killed':       increment = enemiesKilled; break;
-      case 'gems_collected':       increment = gemsCollected; break;
-      case 'coins_earned_session': isSingle = true; increment = coinsEarned >= mission.target ? mission.target : 0; break;
-      case 'max_wave_single':      isSingle = true; increment = wave >= mission.target ? mission.target : 0; break;
-      case 'abilities_used_single':isSingle = true; increment = abilitiesUsed >= mission.target ? mission.target : 0; break;
-      case 'score_single':         isSingle = true; increment = score >= mission.target ? mission.target : 0; break;
-      case 'grazes_total':         increment = grazes; break;
-      case 'perfect_waves':        increment = perfectWaves; break;
-      case 'fury_boss_kills':      increment = furyKills; break;
-    }
-
-    if (increment === 0 && !isSingle) continue;
-
-    const newProgress = isSingle
-      ? (increment >= mission.target ? mission.target : (prev?.progress || 0))
-      : Math.min(mission.target, (prev?.progress || 0) + increment);
-
-    const completed = newProgress >= mission.target;
-
-    if (!prev) {
-      await supabase.from('user_mission_progress').insert({
-        user_id: userId,
-        mission_id: mission.id,
-        progress: newProgress,
-        completed,
-        reward_claimed: false
-      });
-    } else if (newProgress > prev.progress) {
-      await supabase.from('user_mission_progress')
-        .update({ progress: newProgress, completed })
-        .eq('user_id', userId)
-        .eq('mission_id', mission.id);
-    }
-  }
-}
-
 // ── Season Pass routes ────────────────────────────────────────────────────────
 
 router.get('/season-pass', async (req, res) => {
@@ -1757,6 +1678,81 @@ router.post('/claim-all-pass-tiers', userLock('claim-pass-tier'), async (req, re
       success: true,
       data: { tiers: ready.map(t => t.tier), rewards: items, rewardDescs: items.map(i => i.description) }
     });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// ── The pass is gone: what was earned in it is delivered by itself ────────────
+// The client calls this after every sign-in. It pays the completed missions and
+// the reached tiers nobody claimed, in one go, and answers `delivered: false`
+// when there is nothing left. Runs no longer feed the missions, so each pilot
+// gets one delivery; `reward_claimed` and `claimed_tiers` are what makes sure
+// of it. No end date: who comes back in months still finds theirs.
+function mergeRewards(list) {
+  const out = [];
+  for (const r of list) {
+    const same = r.amount && out.find(o => o.type === r.type && o.crateType === r.crateType);
+    if (same) same.amount += r.amount;
+    else out.push({ ...r });
+  }
+  const order = ['coins', 'gems', 'tokens', 'spins', 'crate', 'ability', 'skin', 'badge'];
+  return out.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+}
+
+router.post('/deliver-pass', userLock('deliver-pass'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const [passResult, doneResult] = await Promise.all([
+      supabase.from('user_season_pass')
+        .select('pulsar, claimed_tiers')
+        .eq('user_id', userId).eq('season_id', SEASON_ID).maybeSingle(),
+      supabase.from('user_mission_progress')
+        .select('mission_id, reward_claimed')
+        .eq('user_id', userId).eq('completed', true)
+        .in('mission_id', SEASON_MISSIONS.map(m => m.id))
+    ]);
+    if (passResult.error) throw new Error(passResult.error.message);
+    if (doneResult.error) throw new Error(doneResult.error.message);
+
+    const done = doneResult.data || [];
+    const waiting = new Set(done.filter(p => !p.reward_claimed).map(p => p.mission_id));
+    const missions = SEASON_MISSIONS.filter(m => waiting.has(m.id));
+    const pulsar = (passResult.data?.pulsar || 0) + missions.reduce((n, m) => n + (m.pulsar || 0), 0);
+    const claimedTiers = passResult.data?.claimed_tiers || [];
+    const part2 = S.isPart2();
+    const tiers = PASS_TIERS.filter(t =>
+      !claimedTiers.includes(`tier_${t.tier}`) && pulsar >= t.pulsar && (t.part !== 2 || part2));
+    if (!missions.length && !tiers.length) return res.json({ success: true, data: { delivered: false } });
+
+    const rewards = [];
+    for (const m of missions) {
+      if (m.reward_coins > 0) rewards.push({ type: 'coins', amount: m.reward_coins });
+      if (m.reward_gems > 0) rewards.push({ type: 'gems', amount: m.reward_gems });
+    }
+    rewards.push(...tiers.map(t => t.reward));
+    if (missions.length && done.length >= SEASON_MISSIONS.length) {
+      const { data: owned, error } = await supabase.from('user_skins')
+        .select('skin_id').eq('user_id', userId).eq('skin_id', S.ALL_MISSIONS_REWARD.skinId).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!owned) rewards.push(S.ALL_MISSIONS_REWARD);
+    }
+
+    // Marked as claimed before paying, like the single claims: never paid twice.
+    const claimed_tiers = [...claimedTiers, ...tiers.map(t => `tier_${t.tier}`)];
+    const { error: passErr } = passResult.data
+      ? await supabase.from('user_season_pass').update({ pulsar, claimed_tiers }).eq('user_id', userId).eq('season_id', SEASON_ID)
+      : await supabase.from('user_season_pass').insert({ user_id: userId, season_id: SEASON_ID, pulsar, claimed_tiers });
+    if (passErr) throw new Error(passErr.message);
+    if (missions.length) {
+      const { error } = await supabase.from('user_mission_progress').update({ reward_claimed: true })
+        .eq('user_id', userId).in('mission_id', missions.map(m => m.id));
+      if (error) throw new Error(error.message);
+    }
+
+    const items = await grantRewards(supabase, userId, mergeRewards(rewards));
+    res.json({ success: true, data: { delivered: true, missions: missions.length, tiers: tiers.length, rewards: items } });
   } catch (err) {
     return fail(res, err, `game${req.path}`);
   }
