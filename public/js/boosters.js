@@ -1,8 +1,7 @@
 // ===== POWER-UPS (boosters) =====
-// Dropped by enemies more often than extra abilities. They act the moment they
-// are picked up: either an instant effect or a short timed buff.
-// (Extra abilities — owned but not equipped — are rarer and go to the bonus
-// slot F instead; the after-boss "Upgrade" choice lives in perks.js.)
+// Dropped by enemies. They act the moment they are picked up: either an instant
+// effect or a short timed buff. (Abilities are never found in a run, owner's
+// choice 1 Jan 2027; the after-boss "Upgrade" choice lives in perks.js.)
 
 const BOOSTER_DURATION = 8000;
 

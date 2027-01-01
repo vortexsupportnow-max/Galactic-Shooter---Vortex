@@ -330,6 +330,8 @@ class CampaignGame extends GalacticGame {
     return new Boss(wave);
   }
 
+  _ownWaves() { return false; }
+
   _advanceWave() {
     const gs = this.gs;
     const c = gs.campaign;

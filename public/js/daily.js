@@ -74,6 +74,8 @@ class DailyGame extends GalacticGame {
     gs.nextWaveName = `WAVE ${Math.min(gs.wave + 1, n)}/${n}`;
   }
 
+  _ownWaves() { return false; }
+
   _eliteChance(wave, special) {
     const base = super._eliteChance(wave, special);
     return this.mods.has('elite') ? Math.min(0.6, base * 3) : base;

@@ -16,11 +16,9 @@ Aurora Drift
 BADGE: {0}
 BASE
 BINARY STAR
-BONUS: {0} [F]
 BOOST
 BOSS
 Black Hole
-Bonus
 Bonus ability
 Boss
 CERCA
@@ -188,7 +186,6 @@ Italiano
 English
 Controller
 RB
-LB
 Esc
 Start
 Account

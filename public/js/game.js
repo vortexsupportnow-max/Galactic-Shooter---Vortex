@@ -16,8 +16,7 @@
 const CHAIN_WINDOW = 2500;
 const MEDAL_VALUES = [100, 200, 300, 500, 800, 1200, 1600, 2000, 3000, 4000, 5000, 6500, 8000, 10000];
 const OVERDRIVE_DURATION = 6000;
-const SLOT_KEY_MAP = { q: 0, Q: 0, '1': 0, e: 1, E: 1, '2': 1, r: 2, R: 2, '3': 2, f: 3, F: 3, '4': 3 };
-const EXTRA_ABILITY_DROP = 0.02;  // owned-but-not-equipped ability → bonus slot
+const SLOT_KEY_MAP = { q: 0, Q: 0, '1': 0, e: 1, E: 1, '2': 1, r: 2, R: 2, '3': 2 };
 const BOOSTER_DROP = 0.07;        // power-ups are the common drop
 
 class GalacticGame {
@@ -162,7 +161,6 @@ class GalacticGame {
     if (edge(2)) this._useAbility(0);
     if (edge(3)) this._useAbility(1);
     if (edge(1)) this._useAbility(2);
-    if (edge(4)) this._useAbility(3);
     if (edge(0)) this._activateOverdrive();
   }
 
@@ -265,7 +263,7 @@ class GalacticGame {
   // ── Perk choice ────────────────────────────────────────────────────────────
 
   _perkCardRect(i) {
-    const w = 146, h = 216, gap = 8;
+    const w = 146, h = 250, gap = 8;
     const x0 = (480 - (w * 3 + gap * 2)) / 2;
     return { x: x0 + i * (w + gap), y: 250, w, h };
   }
@@ -298,6 +296,16 @@ class GalacticGame {
     def.apply(gs);
     gs.perks[id] = (gs.perks[id] || 0) + 1;
     gs.perkChoice = null;
+    const combo = perkCombo(id);
+    if (combo && gs.perks[combo.partner] && !gs.perks[combo.id]) {
+      const third = PERKS[combo.id];
+      third.apply(gs);
+      gs.perks[combo.id] = 1;
+      gs.floaters.add(240, 320, third.name, third.color, 15, 2400);
+      gs.floaters.add(240, 346, third.desc, '#ffffff', 7, 2400);
+      gs.particles.emit(240, 320, 60, third.color, { speed: 7, decay: 0.015 });
+      gs.screenFlash = Math.max(gs.screenFlash, 0.5);
+    } else
     gs.floaters.add(240, 360, def.name, def.color, 9, 1400);
     gs.particles.emit(gs.player.x, gs.player.y, 30, def.color, { speed: 5, decay: 0.025 });
     Sounds.levelup();
@@ -311,7 +319,7 @@ class GalacticGame {
     this._title(ctx, 'SCEGLI UN UPGRADE', 240, 206, 21);
     ctx.font = gameFont(7);
     ctx.fillStyle = HUDC.dim;
-    ctx.fillText('Dura per tutta la partita', 240, 230);
+    ctx.fillText('Due che si combinano ne sbloccano un terzo', 240, 230);
 
     pc.options.forEach((id, i) => {
       const def = PERKS[id];
@@ -341,6 +349,25 @@ class GalacticGame {
       ctx.font = gameFont(6);
       ctx.fillStyle = hot ? '#27498a' : HUDC.dim;
       this._wrapText(ctx, def.desc, cx, ny + 20, r.w - 16, 14);
+      // what it becomes with its partner: gold when this pick completes the pair
+      const combo = perkCombo(id);
+      if (combo && !gs.perks[combo.id]) {
+        const own = !!gs.perks[combo.partner], third = PERKS[combo.id], fy = y + r.h - 54;
+        ctx.fillStyle = own ? HUDC.gold : hot ? '#d8cfbd' : '#142858';
+        ctx.fillRect(r.x, fy, r.w, 54);
+        ctx.font = gameFont(6);
+        ctx.fillStyle = own || hot ? HUDC.ink : HUDC.dim;
+        if (own) {
+          ctx.fillText(third.name, cx, fy + 17);
+          this._wrapText(ctx, third.desc, cx, fy + 32, r.w - 10, 12);
+        } else {
+          PixelIcons.draw(ctx, PERKS[combo.partner].icon, r.x + 28, fy + 27, 18);
+          ctx.textAlign = 'left';
+          ctx.fillText('+', r.x + 9, fy + 31);
+          this._wrapText(ctx, third.name, r.x + 44, fy + (ctx.measureText(tr(third.name)).width > r.w - 50 ? 24 : 31), r.w - 50, 14);
+          ctx.textAlign = 'center';
+        }
+      }
     });
     ctx.restore();
   }
@@ -408,8 +435,8 @@ class GalacticGame {
     area.addEventListener('touchcancel', end);
   }
 
-  // What a touch on the HUD would do: a ready Q/E/R slot, a filled bonus slot
-  // F, or a full Overdrive (layout from hudSlotLayout in hud.js). Returns null
+  // What a touch on the HUD would do: a ready Q/E/R slot or a full Overdrive
+  // (layout from hudSlotLayout in hud.js). Returns null
   // anywhere else, so that touch steers the ship.
   _hudTarget(clientX, clientY) {
     const gs = this.gs;
@@ -420,7 +447,6 @@ class GalacticGame {
     const i = consoleHit(L, x, y, 9);
     if (i < 0) return null;
     if (i === 4) return gs.od >= 100 && gs.odTimer <= 0 ? () => this._activateOverdrive() : null;
-    if (i === 3) return gs.bonusSlot ? () => this._useAbility(3) : null;
     const a = gs.abilitySlots[i];
     return a && !(a.cooldown > 0) ? () => this._useAbility(i) : null;
   }
@@ -514,17 +540,14 @@ class GalacticGame {
       bullets: [],
       particles: new ParticleSystem(),
       explosions: [],
-      powerUps: [],
       pickups: [],
       boosters: [],
-      bonusSlot: null,          // extra ability picked up mid-run (key F), single use
       scoreBoostTimer: 0, magnetTimer: 0,
       floaters: new FloatingText(),
       lightnings: [],
       boss: null,
       abilitySlots: abilitySlots.map(a => this._makeSlot(a)),
       unlockedAbilityIds: Object.keys(abilityLevels),
-      extraAbilityIds: Object.keys(abilityLevels).filter(id => !abilitySlots.some(a => a && a.id === id) && ABILITIES[id]),
       abilityLevels,
       skinBoosts: boosts,
       skinTrail: skinTrail || null,
@@ -550,6 +573,7 @@ class GalacticGame {
       perfectWaves: 0,
       lastWaveBonus: 0,
       spawnQueue: [],
+      squads: [],               // hand-made formations of this wave (waves.js)
       diveTimer: 2500,
       sway: 0,
       powerScale: 1,
@@ -828,6 +852,13 @@ class GalacticGame {
       if (q.t <= 0) { gs.enemies.push(q.make()); gs.spawnQueue.splice(i, 1); }
     }
 
+    // Hand-made waves don't make the player wait on an empty field
+    if (gs.squads.length && gs.spawnQueue.length && gs.enemies.length < 2) {
+      const skip = Math.min(...gs.spawnQueue.map(q => q.t)) - 350;
+      if (skip > 0) for (const q of gs.spawnQueue) q.t -= skip;
+    }
+    for (const s of gs.squads) s.update(dt * (gs.timeSlow ? 0.5 : 1), gs.bullets, p, gs.waveTime > 40000);
+
     // Formation sway + dives
     gs.sway = Math.sin(gs.time * 0.0011) * 34;
     this._scheduleDives(dt);
@@ -861,7 +892,8 @@ class GalacticGame {
     if (gs.boss) {
       if (gs.bossStunTimer > 0) { gs.bossStunTimer -= dt; if (gs.bossStunTimer <= 0) gs.boss.stunned = false; }
       const firstNew = gs.bullets.length;
-      gs.boss.update(dt, gs.bullets, gs.timeSlow, p, world);
+      const busy = gs.bossStages && gs.bossStages.update(dt, this, world);   // it drives the boss while it changes phase or charges
+      if (!busy) gs.boss.update(dt, gs.bullets, gs.timeSlow, p, world);
       // Boss bullets fly faster on later waves: ×1.075 at wave 10, ×1.375 at 30, cap ×1.5
       const bSpeed = 1 + Math.min(0.5, Math.max(0, gs.wave - 5) * 0.015);
       for (let i = firstNew; i < gs.bullets.length; i++) {
@@ -870,7 +902,7 @@ class GalacticGame {
       }
       if (gs.boss.arrived !== false) { this._bossFury(dt); this._bossEscorts(dt); }
       if (spawned.length) { gs.enemies.push(...spawned); spawned.length = 0; }
-      if (gs.boss.affectPlayer) {
+      if (gs.boss.affectPlayer && !busy) {
         // beams, gravity and body contact of the bosses in bosses.js
         const dmg = gs.boss.affectPlayer(p, dt) * (gs.threatScale || 1);
         if (dmg > 0 && p.takeDamage(dmg)) {
@@ -1190,20 +1222,34 @@ class GalacticGame {
     this._shake(6, 220);
     gs.hitFlash = 1;
     gs.waveHit = true;
+    if (gs.reactiveHull) {
+      this._burst(x, y, 140, 60);
+      gs.player.shielded = true; gs.player.shieldTimer = Math.max(gs.player.shieldTimer, 2000);
+    }
     if (gs.chain > 0) {
       this._cutChain(0.5);
       gs.floaters.add(gs.player.x, gs.player.y - 34, 'CHAIN ½', '#ff6688', 7);
     }
   }
 
+  // Clears the enemy bullets in a circle and hurts the ships in it
+  _burst(x, y, r, dmg) {
+    const gs = this.gs;
+    for (const b of gs.bullets) if (b.owner === 'enemy' && Math.hypot(b.x - x, b.y - y) < r) { b.dead = true; gs.particles.emit(b.x, b.y, 1, '#ffffff', { speed: 1 }); }
+    for (const e of gs.enemies) if (Math.hypot(e.x - x, e.y - y) < r + e.width / 2) e.hit(dmg * gs.powerScale, 'ability');
+    gs.explosions.push(new Explosion(x, y, r / 46, '#ffc24d'));
+  }
+
   _onGraze(b) {
     const gs = this.gs;
+    const p0 = gs.player;
     gs.grazes++;
     gs.chainTimer = 0;
     const pts = Math.round(40 * gs.grazeMult * gs.mult * this._scoreMult());
     gs.score += pts;
     this._addOD(3);
     gs.particles.emit(b.x, b.y, 4, '#ffffff', { speed: 3, decay: 0.08 });
+    if (gs.grazeWave && gs.grazes % 10 === 0) this._burst(p0.x, p0.y, 135, 25);
     if (gs.grazes % 10 === 0) gs.floaters.add(gs.player.x + 26, gs.player.y - 10, `GRAZE ${gs.grazes}`, '#bfefff', 5, 600);
   }
 
@@ -1254,6 +1300,11 @@ class GalacticGame {
     Sounds.explosion(false);
     if (big) this._shake(3, 120);
 
+    if (gs.killBlast && enemy.type !== 'fragment') {
+      for (const e of gs.enemies) if (Math.hypot(e.x - enemy.x, e.y - enemy.y) < 62) e.hit(20 * gs.powerScale, 'ability');
+      gs.explosions.push(new Explosion(enemy.x, enemy.y, 1.5, '#ffc24d'));
+    }
+
     // Splitter breaks into fragments
     if (enemy.splitInto && enemy.y < 720) {
       gs.particles.emit(enemy.x, enemy.y, 14, '#33cc55', { speed: 5, decay: 0.03 });
@@ -1268,12 +1319,8 @@ class GalacticGame {
     if (enemy.elite || Math.random() < gs.coreChance) gs.pickups.push(new Pickup('core', enemy.x, enemy.y));
     if (enemy.elite || Math.random() < 0.18) gs.pickups.push(new Pickup('medal', enemy.x + 6, enemy.y));
     if (gs.partsHunt && enemy.elite && Math.random() < 0.12) gs.pickups.push(new Pickup('part', enemy.x - 6, enemy.y));
-    // Power-ups are common; extra abilities (owned, not equipped) are rare
     if (Math.random() < (enemy.elite ? 0.3 : BOOSTER_DROP)) {
       gs.boosters.push(new Booster(enemy.x, enemy.y, rollBooster()));
-    } else if (gs.extraAbilityIds.length && Math.random() < (enemy.elite ? 0.1 : EXTRA_ABILITY_DROP)) {
-      const abilityId = gs.extraAbilityIds[Math.floor(Math.random() * gs.extraAbilityIds.length)];
-      gs.powerUps.push(new PowerUp(enemy.x, enemy.y, abilityId));
     }
   }
 
@@ -1311,18 +1358,13 @@ class GalacticGame {
     for (let i = 0; i < 6; i++) gs.pickups.push(new Pickup('medal', boss.x + (Math.random() - 0.5) * 60, boss.y));
     for (let i = 0; i < 4; i++) gs.pickups.push(new Pickup('core', boss.x + (Math.random() - 0.5) * 60, boss.y));
     for (let i = 0; i < 2; i++) gs.boosters.push(new Booster(200 + i * 80, 160, rollBooster()));
-    if (gs.extraAbilityIds.length > 0) {
-      const abilityId = gs.extraAbilityIds[Math.floor(Math.random() * gs.extraAbilityIds.length)];
-      gs.powerUps.push(new PowerUp(240, 200, abilityId));
-    }
-
     gs.boss = null;
     gs.bossWave = false;
     gs.spawnQueue = []; // escorts still queued would arrive during the break
     // Enemy bullets left over become harmless sparks
     for (const b of gs.bullets) if (b.owner === 'enemy') { b.dead = true; gs.particles.emit(b.x, b.y, 1, '#ffffff', { speed: 1 }); }
     this._onWaveCleared();
-    const offer = rollPerkOffer(gs.perks);
+    const offer = rollPerkOffer(gs.perks, 3, this._ownWaves());
     if (offer.length) gs.perkChoice = { options: offer, hover: 1, shownAt: performance.now() };
   }
 
@@ -1403,6 +1445,7 @@ class GalacticGame {
         gs.score += value;
         gs.medalLevel++;
         gs.medalsCollected++;
+        if (gs.medalMissiles) gs.bullets.push(new Bullet(p.x, p.y - 18, (gs.medalsCollected % 2 ? 3 : -3), -4, p.effectiveDamage * 2, 'player', { homing: true, style: 'missile' }));
         gs.floaters.add(pk.x, pk.y - 8, formatNumber(value), gs.medalLevel >= MEDAL_VALUES.length ? '#ffffff' : '#ffd23a', 6, 650);
         Sounds.coin ? Sounds.coin() : playTone(1320, 'square', 0.05, 0.08);
       } else {
@@ -1422,28 +1465,6 @@ class GalacticGame {
     if (gs.vacuum && gs.pickups.length === 0) gs.vacuum = false;
     if (!gs.waveComplete) gs.vacuum = false;
 
-    // Ability power-ups
-    for (let i = gs.powerUps.length - 1; i >= 0; i--) {
-      const pu = gs.powerUps[i];
-      pu.update(dt);
-      if (pu.dead) { gs.powerUps.splice(i, 1); continue; }
-      if (!pu.checkCollision(p)) continue;
-      gs.powerUps.splice(i, 1);
-      const def = ABILITIES[pu.abilityId];
-      if (!def) continue;
-      const empty = gs.abilitySlots.indexOf(null);
-      if (empty !== -1) {
-        // Started a run with fewer than 3 equipped: it joins the loadout
-        gs.abilitySlots[empty] = this._makeSlot({ ...def, level: gs.abilityLevels[pu.abilityId] || 1 });
-        gs.floaters.add(p.x, p.y - 40, def.name.toUpperCase(), RARITY_COLORS[def.rarity] || '#fff', 6, 900);
-      } else {
-        // Extra ability: one use, in the bonus slot (replaces what was there)
-        gs.bonusSlot = { ...def, level: gs.abilityLevels[pu.abilityId] || 1, flash: 600 };
-        gs.floaters.add(p.x, p.y - 40, `BONUS: ${def.name.toUpperCase()} [F]`, RARITY_COLORS[def.rarity] || '#fff', 6, 1200);
-      }
-      Sounds.powerup();
-    }
-
     // Power-ups: act on pickup
     for (let i = gs.boosters.length - 1; i >= 0; i--) {
       const b = gs.boosters[i];
@@ -1456,7 +1477,6 @@ class GalacticGame {
       gs.particles.emit(b.x, b.y, 14, b.def.color, { speed: 3, decay: 0.04 });
       Sounds.powerup();
     }
-    if (gs.bonusSlot && gs.bonusSlot.flash > 0) gs.bonusSlot.flash -= dt;
   }
 
   // Ship parts: counted for Bullone's tasks (the campaign overrides these)
@@ -1597,6 +1617,15 @@ class GalacticGame {
     p.dmgScale = 1 + (wave - 1) * 0.05;
     if (gs.waveShield) { p.shielded = true; p.shieldTimer = Math.max(p.shieldTimer, 3000); }
 
+    gs.squads = [];
+    if (this._handMade(wave)) {
+      gs.waveLabel = null;
+      spawnBookWave(gs, wave);
+      gs.waveTotal = gs.spawnQueue.length;
+      gs.bossWave = false;
+      return;
+    }
+
     const special = this._waveSpecial(wave);
     const formation = special === 'swarm_rush' ? 'swarm' : this._waveFormation(wave);
     let count = Math.min(5 + wave * 2, 40);
@@ -1706,6 +1735,11 @@ class GalacticGame {
     gs.waveTotal = gs.enemies.length + gs.spawnQueue.length;
     gs.bossWave = false;
   }
+
+  // The endless run plays the waves and the boss phases of waves.js; the modes
+  // with their own script or dice (campaign, daily, challenges, raid) say no.
+  _ownWaves() { return true; }
+  _handMade(wave) { return this._ownWaves() && !!WAVE_BOOK[wave]; }
 
   // Hook for modes that leave some reinforcement types out (campaign escorts)
   _rosterAllows(type) { return true; }
@@ -1831,6 +1865,7 @@ class GalacticGame {
     const gs = this.gs;
     gs.enemies = [];
     gs.spawnQueue = [];
+    gs.squads = [];
     gs.waveAnnounce = 1800;
     gs.waveKills = 0;
     gs.waveHit = false;
@@ -1841,10 +1876,15 @@ class GalacticGame {
     gs.player.dmgScale = 1 + (gs.wave - 1) * 0.05;
     gs.bossTime = 0;
     gs.bossFury = null;
+    gs.bossStages = null;
 
     gs.boss = this._pickBoss(gs.wave);
     gs.boss.maxHp = gs.boss.hp = Math.round(this._bossHp(gs.wave) * (gs.boss.hpScale || 1));
     gs.waveTotal = 1;
+    if (this._ownWaves()) {
+      gs.boss.maxHp = gs.boss.hp = Math.round(gs.boss.hp * 1.2);   // room for its phases
+      gs.bossStages = new BossStages(gs.boss, gs.lastBossId);
+    }
 
     // Escorts arrive in packs through the whole fight (see _bossPressure)
     gs.escortTimer = 7000;
@@ -1873,17 +1913,6 @@ class GalacticGame {
   _useAbility(slot) {
     const gs = this.gs;
     if (!gs || gs.gameOver || gs.paused || gs.perkChoice) return;
-    if (slot === 3) {
-      const bonus = gs.bonusSlot;
-      if (!bonus || !ABILITIES[bonus.id]) return;
-      ABILITIES[bonus.id].apply(gs, bonus.level || 1);
-      gs.bonusSlot = null;
-      gs.abilitiesUsed++;
-      if (gs.abilityUses) gs.abilityUses[bonus.id] = (gs.abilityUses[bonus.id] || 0) + 1;
-      gs.floaters.add(gs.player.x, gs.player.y - 46, bonus.name.toUpperCase(), RARITY_COLORS[bonus.rarity] || '#ffffff', 6, 700);
-      Sounds.abilityUse();
-      return;
-    }
     const ability = gs.abilitySlots[slot];
     if (!ability) return;
     if (ability.cooldown > 0) { playTone(180, 'square', 0.06, 0.06); return; }
@@ -2129,9 +2158,9 @@ class GalacticGame {
     }
 
     for (const pk of gs.pickups) pk.draw(ctx);
-    for (const pu of gs.powerUps) pu.draw(ctx);
     for (const b of gs.boosters) b.draw(ctx);
     for (const e of gs.enemies) e.draw(ctx);
+    if (gs.bossStages && gs.boss) gs.bossStages.draw(ctx);
     if (gs.boss) gs.boss.draw(ctx);
     if (gs.snowball || gs.garland || gs.fireworks) this._drawWinterAbilities(ctx, now);
 
@@ -2183,7 +2212,7 @@ class GalacticGame {
       ctx.fillStyle = HUDC.dim;
       const lines = typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE
         ? ['Trascina ovunque per muovere la nave', 'Tocca i vani in basso per le abilità', 'x2 dorato: overdrive pronto']
-        : ['Frecce o WASD: muovi, Shift: precisione', 'Q E R: abilità, F: bonus', 'Spazio: overdrive, Esc: riprendi'];
+        : ['Frecce o WASD: muovi, Shift: precisione', 'Q E R: abilità', 'Spazio: overdrive, Esc: riprendi'];
       lines.forEach((l, i) => ctx.fillText(l, 240, 360 + i * 24));
       ctx.restore();
     }

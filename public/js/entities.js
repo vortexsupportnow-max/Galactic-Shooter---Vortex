@@ -140,41 +140,6 @@ class Bullet {
   }
 }
 
-// ===== ABILITY POWER-UP =====
-class PowerUp {
-  constructor(x, y, abilityId) {
-    this.x = x; this.y = y;
-    this.abilityId = abilityId;
-    this.vy = 0.8;
-    this.bobOffset = Math.random() * Math.PI * 2;
-    this.age = 0;
-    this.dead = false;
-    this.width = 20; this.height = 20;
-  }
-
-  update(dt) {
-    this.y += this.vy * (dt / 16.667);
-    this.age += dt;
-    if (this.y > 730) this.dead = true;
-  }
-
-  draw(ctx) {
-    const bob = Math.sin(this.age * 0.003 + this.bobOffset) * 3;
-    const x = this.x, y = this.y + bob;
-    const col = RARITY_COLORS[getAbilityRarity(this.abilityId)] || '#00ffff';
-    FX.glow(ctx, x, y, 22 + Math.sin(this.age * 0.006) * 3, col, 0.8);
-    PX.disc(ctx, x, y, 14, '#0c1638');
-    PX.ring(ctx, x, y, 13, col, 2, [9, 5], this.age * 0.02);
-    ctx.drawImage(GameAssets.drawAbilityIcon(this.abilityId, getAbilityRarity(this.abilityId)), x - 11, y - 11, 22, 22);
-  }
-
-  checkCollision(player) {
-    const dx = this.x - player.x;
-    const dy = this.y - player.y;
-    return Math.sqrt(dx * dx + dy * dy) < 30;
-  }
-}
-
 // ===== SCORE / POWER PICKUPS =====
 // 'core'  — weapon power. Collect enough and the main gun levels up.
 // 'medal' — score. Each medal caught in a row is worth more; dropping one
@@ -482,6 +447,9 @@ class Player {
       for (const a of [-0.7, -0.45, 0.45, 0.7]) this._bolt(bullets, x, y + 4, a, base * 0.7, opts);
     }
 
+    if (this.sideFan) for (const a of [-0.55, 0.55]) this._bolt(bullets, x, y + 4, a, base * 0.5, opts);
+    if (this.wingmen) for (const s of [-1, 1]) this._bolt(bullets, x + s * 36, y + 26, 0, base * 0.35, opts);
+
     // Homing missiles from the wingtips at level 5+
     if (lvl >= 5) {
       const every = lvl >= 6 ? 600 : 900;
@@ -552,6 +520,7 @@ class Player {
       PX.disc(ctx, x, h, w + 3, '#c8ffd2'); PX.disc(ctx, x, h, w, '#ffffff');
     }
 
+    if (this.wingmen) for (const s of [-1, 1]) ShipRenderer.draw(ctx, this.x + s * 36, this.y + 18 + Math.sin(now * 0.004 + s) * 2, this.visual, { noAura: true, scale: 0.5 });
     if (this.cloneActive) {
       ShipRenderer.draw(ctx, this.cloneX, this.cloneY, this.visual, { alpha: 0.5, noAura: true, scale: 0.8 });
     }
@@ -846,7 +815,7 @@ class Enemy {
 
   // Formation-flying enemies swoop out of the grid toward the player.
   startDive(player) {
-    if (this.state !== 'hold') return;
+    if (this.state !== 'hold' && this.state !== 'squad') return;
     this.state = 'dive';
     this.diveT = 0;
     this.diveDir = player && player.x < this.x ? -1 : 1;
@@ -884,6 +853,14 @@ class Enemy {
     const sway = (world && world.sway) || 0;
 
     // ── Formation flight ──
+    if (this.state === 'squad') {
+      // The squad (waves.js) says where; the ship flies there
+      const to = this.squad.seat(this.seat);
+      const dx = to.x - this.x, dy = to.y - this.y, d = Math.hypot(dx, dy) || 1;
+      const v = Math.min(d, Math.min(to.tight ? 13 : 7.5, d * (to.tight ? 0.5 : 0.16)) * speedMult * dtF);
+      this.x += dx / d * v; this.y += dy / d * v;
+      return;
+    }
     if (this.state !== 'free') {
       if (this.entryDelay > 0) { this.entryDelay -= dt; return; }
       if (this.state === 'enter') {
@@ -918,8 +895,8 @@ class Enemy {
         if (this.y > 730) {
           // Loop back to the top and rejoin the formation
           this.y = -30;
-          this.x = this.slot.x;
-          this.state = 'enter';
+          if (this.squad) this.state = 'squad';
+          else { this.x = this.slot.x; this.state = 'enter'; }
         }
       }
       this.x = Math.max(minX, Math.min(maxX, this.x));

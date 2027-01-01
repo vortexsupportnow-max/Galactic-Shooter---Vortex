@@ -18,13 +18,13 @@ function hudSlotLayout(padB = 0) {
   const barH = padB || 74, top = 700 + padB - barH;
   if (barH >= 184) {
     const y = top + 17 + Math.round((barH - 184) / 3);
-    return { top, barH, names: true, od: { x: 12, y, w: 456, h: 44 }, bays: [0, 1, 2, 3].map(i => ({ x: 12 + Math.round(i * 121.3), y: y + 51, s: 92 })) };
+    return { top, barH, names: true, od: { x: 12, y, w: 456, h: 44 }, bays: [0, 1, 2].map(i => ({ x: 12 + i * 182, y: y + 51, s: 92 })) };
   }
   const y = top + 11 + Math.round((barH - 11 - 60) / 2);
-  return { top, barH, names: false, od: { x: 250, y: y + 8, w: 228, h: 44 }, bays: [0, 1, 2, 3].map(i => ({ x: 3 + i * 61, y, s: 60 })) };
+  return { top, barH, names: false, od: { x: 250, y: y + 8, w: 228, h: 44 }, bays: [0, 1, 2].map(i => ({ x: 6 + i * 79, y, s: 60 })) };
 }
 
-// Which piece of the console is under a point: 0-3 a bay, 4 the tube, -1 none
+// Which piece of the console is under a point: 0-2 a bay, 4 the tube, -1 none
 function consoleHit(L, x, y, pad = 6) {
   const inside = (r, w, h) => x >= r.x - pad && x <= r.x + w + pad && y >= r.y - pad && y <= r.y + h + pad;
   const i = L.bays.findIndex(b => inside(b, b.s, b.s));
@@ -99,10 +99,10 @@ const ShipConsole = (() => {
 
   // doors and flashes move with time, one state per run
   function motion(gs, now) {
-    const m = gs.console || (gs.console = { t: now, door: [0, 0, 0, 0], was: [], flash: [0, 0, 0, 0] });
+    const m = gs.console || (gs.console = { t: now, door: [0, 0, 0], was: [], flash: [0, 0, 0] });
     const dt = Math.min(60, now - m.t); m.t = now;
-    [0, 1, 2, 3].forEach(i => {
-      const a = i < 3 ? gs.abilitySlots[i] : gs.bonusSlot, ready = !!a && !(a.cooldown > 0);
+    [0, 1, 2].forEach(i => {
+      const a = gs.abilitySlots[i], ready = !!a && !(a.cooldown > 0);
       m.door[i] = Math.max(0, Math.min(1, m.door[i] + (a ? dt : -dt) / 260));
       if (ready && m.was[i] === false) m.flash[i] = 1;
       m.was[i] = ready;
@@ -114,7 +114,7 @@ const ShipConsole = (() => {
 
   function bay(ctx, b, i, gs, m, key, names) {
     const big = b.s > 70, rim = big ? 8 : 5, n = b.s - rim * 2, ix = b.x + rim, iy = b.y + rim, cx = b.x + b.s / 2;
-    const live = i < 3 ? gs.abilitySlots[i] : gs.bonusSlot, a = live || m[`last${i}`], open = m.door[i];
+    const live = gs.abilitySlots[i], a = live || m[`last${i}`], open = m.door[i];
     const ready = !!live && !(live.cooldown > 0), color = a ? LIGHT[a.rarity] || LIGHT.common : LIGHT.common;
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#0a1230'; ctx.fillRect(ix, iy, n, n);
@@ -145,7 +145,7 @@ const ShipConsole = (() => {
     }
     if (names) {
       ctx.font = gameFont(9); ctx.textAlign = 'center';
-      text(ctx, live ? fit(ctx, live.name, b.s + 24) : i === 3 ? 'Bonus' : 'Vuoto', cx, b.y + b.s + 18, live ? HUDC.silver : HUDC.dust);
+      text(ctx, live ? fit(ctx, live.name, b.s + 24) : 'Vuoto', cx, b.y + b.s + 18, live ? HUDC.silver : HUDC.dust);
     }
   }
 
@@ -303,7 +303,7 @@ class HUD {
     if (p.weaponLevel < WEAPON_MAX_LEVEL && lvl === p.weaponLevel) {
       ctx.fillStyle = '#8a7a54'; ctx.fillRect(lvl * 80 + 1, L.top + 9, Math.round(79 * p.cores / p.coresForNext), 2);
     }
-    ShipConsole.draw(ctx, L, gs, now, typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE ? null : ['Q', 'E', 'R', 'F']);
+    ShipConsole.draw(ctx, L, gs, now, typeof IS_TOUCH_DEVICE !== 'undefined' && IS_TOUCH_DEVICE ? null : ['Q', 'E', 'R']);
   }
 
   // running effects (left) and the upgrades of this run (right)
@@ -323,6 +323,7 @@ class HUD {
     for (const id of Object.keys(gs.perks || {})) {
       const def = PERKS[id];
       if (!def) continue;
+      if (def.of) { ctx.fillStyle = HUDC.gold; ctx.fillRect(px - 12, y + 6, 14, 2); }
       PixelIcons.draw(ctx, def.icon, px - 5, y - 2, 12);
       if (gs.perks[id] > 1) { ctx.fillStyle = HUDC.silver; ctx.textAlign = 'right'; ctx.fillText(String(gs.perks[id]), px + 5, y + 13); }
       px -= 18;
@@ -340,6 +341,8 @@ class HUD {
     ctx.fillText(name, 20, y + 17);
     ctx.fillStyle = HUDC.ink; ctx.fillRect(19, y + 22, 442, 9);
     this._bar(ctx, 20, y + 23, 440, 7, ratio);
+    ctx.fillStyle = HUDC.ink;                       // one notch per phase
+    if (gs.bossStages) for (const k of BOSS_STAGE_AT) ctx.fillRect(Math.round(20 + 440 * k) - 1, y + 22, 3, 9);
   }
 
   triggerComboFlash() { this.comboFlash = 300; }
@@ -373,7 +376,7 @@ const SideHud = (() => {
   const SHIP_SVG = '<svg class="hs-ship" viewBox="0 0 18 20"><path d="M9 0l2 7 6 6v5l-5-1-1 3H7l-1-3-5 1v-5l6-6z"/></svg>';
   let els = null, game = null;
   const last = {};
-  const DESK = { w: 228, h: 304, names: true, od: { x: 0, y: 4, w: 228, h: 44 }, bays: [0, 1, 2, 3].map(i => ({ x: 4 + (i % 2) * 128, y: 60 + (i >> 1) * 124, s: 92 })) };
+  const DESK = { w: 228, h: 304, names: true, od: { x: 0, y: 4, w: 228, h: 44 }, bays: [0, 1, 2].map(i => ({ x: i === 2 ? 68 : 4 + i * 128, y: 60 + (i >> 1) * 124, s: 92 })) };
   const $ = id => document.getElementById(id);
   const set = (key, el, prop, val) => {
     if (last[key] === val) return;
@@ -441,7 +444,7 @@ const SideHud = (() => {
     set('cores', els.cores, 'style', `width:${p.weaponLevel >= WEAPON_MAX_LEVEL ? 100 : (100 * p.cores / p.coresForNext).toFixed(0)}%`);
     els.ctx.setTransform(2, 0, 0, 2, 0, 0);
     els.ctx.clearRect(0, 0, DESK.w, DESK.h);
-    ShipConsole.draw(els.ctx, DESK, gs, now, ['Q', 'E', 'R', 'F']);
+    ShipConsole.draw(els.ctx, DESK, gs, now, ['Q', 'E', 'R']);
 
     // active effects and upgrades
     const fx = activeEffects(gs).map(e => [e.name, e.color, e.t]);
@@ -450,7 +453,7 @@ const SideHud = (() => {
       : '');
     const perks = Object.keys(gs.perks || {}).filter(id => PERKS[id]);
     set('perks', els.perks, 'html', perks.length
-      ? perks.map(id => `<span class="hs-perk" title="${escapeHtml(PERKS[id].name)}">${pxi(PERKS[id].icon)}${gs.perks[id] > 1 ? `<b>${gs.perks[id]}</b>` : ''}</span>`).join('')
+      ? perks.map(id => `<span class="hs-perk${PERKS[id].of ? ' is-combo' : ''}" title="${escapeHtml(PERKS[id].name)}">${pxi(PERKS[id].icon)}${gs.perks[id] > 1 ? `<b>${gs.perks[id]}</b>` : ''}</span>`).join('')
       : '');
   }
 

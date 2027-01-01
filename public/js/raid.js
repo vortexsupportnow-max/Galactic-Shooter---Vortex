@@ -51,6 +51,8 @@ class RaidGame extends GalacticGame {
     return Math.round(RAID_PHASE_HP * Math.pow(1.25, ((gs.raid && gs.raid.phase) || 1) - 1));
   }
 
+  _ownWaves() { return false; }
+
   _spawnBoss() {
     super._spawnBoss();
     const gs = this.gs;

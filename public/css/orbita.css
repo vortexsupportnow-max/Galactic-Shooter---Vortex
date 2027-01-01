@@ -211,6 +211,7 @@ body.hud-wide .hud-side {
 .hs-val.is-blink { animation: hs-blink 0.9s steps(2) infinite; }
 .hs-perks { display: flex; flex-wrap: wrap; gap: 0.4em; }
 .hs-perk { position: relative; width: 2.6em; height: 2.6em; display: grid; place-items: center; background: var(--ink); }
+.hs-perk.is-combo { box-shadow: inset 0 -0.28em 0 var(--brass); }
 .hs-perk .pxi { width: 1.7em; height: 1.7em; }
 .hs-perk b { position: absolute; right: 0.15em; bottom: 0; font-size: 0.8em; }
 .hs-fx { display: flex; align-items: center; gap: 0.6em; margin-top: 0.4em; }
