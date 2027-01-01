@@ -115,8 +115,6 @@ const AppInstall = (() => {
     const show = available();
     const btn = document.getElementById('btn-install-app');
     if (btn) btn.classList.toggle('hidden', !show);
-    const t = document.getElementById('settings-app-title');
-    if (t) t.classList.toggle('hidden', !show);
   }
 
   async function install() {

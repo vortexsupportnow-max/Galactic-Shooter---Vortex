@@ -192,7 +192,6 @@
   <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
   <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
         <button id="btn-topbar-profile" type="button" aria-label="Profilo"><i class="sec sec-pass" aria-hidden="true"></i></button>
-        <button id="home-board" type="button" aria-label="Classifica"><i class="sec sec-board" aria-hidden="true"></i></button>
         <button id="btn-topbar-settings" type="button" aria-label="Opzioni"><i class="sec sec-options" aria-hidden="true"></i></button>
       </header>
 
@@ -202,7 +201,7 @@
       </div>
 
       <div class="home-doors">
-        <button class="door" id="btn-play" type="button"><span class="door-slab"><b>GIOCA</b><small id="menu-best"></small></span></button>
+        <button class="door" id="btn-play" type="button"><span class="door-slab"><b>Gioca</b><small id="menu-best"></small></span></button>
         <button class="door" id="btn-base-campaign" type="button"><span class="door-slab"><b>Storia</b><small id="base-campaign-sub"></small></span></button>
       </div>
     </div>
@@ -850,7 +849,7 @@
       <button class="app-nav-btn" data-nav="menu"><i class="sec sec-play" aria-hidden="true"></i><span>GIOCA</span></button>
       <button class="app-nav-btn" data-nav="hangar"><i class="sec sec-hangar" aria-hidden="true"></i><span>HANGAR</span></button>
       <button class="app-nav-btn" data-nav="shop"><i class="sec sec-shop" aria-hidden="true"></i><span>NEGOZIO</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
-      <button class="app-nav-btn app-nav-pc" data-nav="leaderboard"><span>CLASSIFICA</span></button>
+      <button class="app-nav-btn" data-nav="leaderboard"><i class="sec sec-board" aria-hidden="true"></i><span>CLASSIFICA</span></button>
       <button class="app-nav-btn app-nav-pc" data-nav-act="settings"><span>OPZIONI</span></button>
       <div class="app-nav-extra">
         <button class="app-nav-link" data-nav-act="profile">[[medal]] <span>PROFILO</span></button>
@@ -895,55 +894,73 @@
     </div>
 
     <!-- Settings Overlay -->
-    <div id="settings-overlay" class="overlay hidden">
-      <div class="overlay-box">
-        <h3>[[gear]] IMPOSTAZIONI</h3>
-        <div class="settings-section-title">AUDIO</div>
-        <div class="settings-row">
-          <span class="settings-label">VOLUME</span>
-          <div class="settings-slider-wrap">
-            <input type="range" id="settings-volume" class="settings-slider" min="0" max="100" value="100">
-            <span id="settings-volume-val" class="settings-vol-val">100%</span>
-          </div>
-        </div>
-        <button class="btn btn-red" id="settings-mute-btn">[[soundOn]] AUDIO ACCESO</button>
-        <button class="btn btn-ghost btn-small" id="settings-music-btn">[[note]] MUSICA ACCESA</button>
-        <div class="settings-section-title">LINGUA</div>
-        <div class="lang-switch lang-switch--wide" role="group" aria-label="Lingua / Language" data-no-i18n>
-          <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
-          <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
-        </div>
-        <div class="settings-section-title">GIOCO</div>
-        <label class="settings-check"><input type="checkbox" id="settings-shake"> Scossa dello schermo</label>
-        <label class="settings-check"><input type="checkbox" id="settings-lowfx"> Effetti ridotti (dispositivi lenti)</label>
-        <label class="settings-check"><input type="checkbox" id="settings-hitbox"> Mostra sempre il punto d'impatto</label>
-        <label class="settings-check" id="settings-fullscreen-row"><input type="checkbox" id="settings-fullscreen"> Schermo intero quando inizi una partita (PC)</label>
-        <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
-        <button class="btn btn-ghost btn-small" id="btn-tutorial">RIVEDI IL TUTORIAL</button>
-        <button class="btn btn-ghost btn-small" id="btn-topbar-news" type="button">NOVITÀ</button>
-        <div class="settings-section-title hidden" id="settings-season-title">STAGIONE</div>
-        <button class="btn btn-ghost btn-small hidden" id="btn-pass" type="button">SPACE PASS, FINO AL 31 GENNAIO</button>
-        <div class="settings-section-title hidden" id="settings-app-title">APP</div>
-        <button class="btn btn-cyan btn-small hidden" id="btn-install-app">[[phone]] INSTALLA L'APP</button>
-        <div class="settings-section-title">ACCOUNT</div>
-        <button class="btn btn-primary btn-small hidden" id="btn-settings-guest-save">SALVA I PROGRESSI</button>
-        <button class="btn btn-ghost btn-small hidden" id="btn-settings-admin">[[key]] PANNELLO ADMIN</button>
-        <button class="btn btn-ghost btn-small" id="btn-change-password">CAMBIA PASSWORD</button>
-        <button class="btn btn-ghost btn-small" id="btn-logout" type="button">DISCONNETTI</button>
-        <button class="btn btn-ghost btn-small" id="btn-logout-all">ESCI DA TUTTI I DISPOSITIVI</button>
-        <p id="account-security-status" class="settings-hint" role="status" aria-live="polite"></p>
-        <button class="btn btn-ghost btn-small" id="btn-export-data">SCARICA I MIEI DATI</button>
-        <p id="export-data-status" class="settings-hint" role="status" aria-live="polite"></p>
-        <button class="btn btn-red btn-small" id="btn-delete-account">ELIMINA ACCOUNT</button>
-        <button class="btn btn-ghost btn-small donate-btn" data-donate type="button">[[heart]] SOSTIENI IL GIOCO</button>
-        <nav class="legal-links" aria-label="Informazioni legali">
-          <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
-          <a href="/termini" target="_blank" rel="noopener">Termini</a>
-          <span>© 2026 MoonPixels</span>
-        </nav>
-        <p class="settings-hint settings-credits"><span>Voci di sottofondo della campagna:</span> "Super Dialogue Audio Pack V1", <a href="https://dillonbecker.com" target="_blank" rel="noopener">Dillon Becker</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (modificate)</p>
-        <button class="btn btn-ghost" id="settings-close">CHIUDI</button>
-      </div>
+    <!-- Opzioni: categories that open like the doors of the home (ui.js) -->
+    <div id="settings-overlay" class="overlay opt hidden" role="dialog" aria-label="Opzioni">
+      <header class="opt-top"><h2>Opzioni</h2><button id="settings-close" type="button">Chiudi</button></header>
+      <section class="opt-door" data-cat="general">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Generali</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <label class="opt-row"><span>Volume</span><input type="range" id="settings-volume" min="0" max="100" value="100"><output id="settings-volume-val">100%</output></label>
+          <label class="opt-row"><span>Audio</span><input type="checkbox" id="settings-audio"></label>
+          <label class="opt-row"><span>Musica</span><input type="checkbox" id="settings-music"></label>
+          <div class="opt-row"><span>Lingua</span><div class="lang-switch" role="group" aria-label="Lingua / Language" data-no-i18n>
+            <button type="button" data-set-lang="it" lang="it">Italiano</button>
+            <button type="button" data-set-lang="en" lang="en">English</button>
+          </div></div>
+          <label class="opt-row" id="settings-fullscreen-row"><span>Schermo intero<small>quando inizi una partita</small></span><input type="checkbox" id="settings-fullscreen"></label>
+        </div></div>
+      </section>
+      <section class="opt-door" data-cat="run">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Partita</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <label class="opt-row"><span>Scossa dello schermo</span><input type="checkbox" id="settings-shake"></label>
+          <label class="opt-row"><span>Effetti ridotti<small>per i dispositivi lenti</small></span><input type="checkbox" id="settings-lowfx"></label>
+          <label class="opt-row"><span>Mostra sempre il punto d'impatto</span><input type="checkbox" id="settings-hitbox"></label>
+          <button class="opt-row" id="btn-tutorial" type="button">Rivedi il tutorial</button>
+        </div></div>
+      </section>
+      <section class="opt-door opt-door--keys" data-cat="keys">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Comandi</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <table class="opt-keys"><thead><tr><th></th><th>Tastiera</th><th>Controller</th></tr></thead><tbody>
+            <tr><th>Muovi</th><td>WASD o frecce</td><td>Levetta o croce</td></tr>
+            <tr><th>Volo preciso</th><td>Shift</td><td>RB</td></tr>
+            <tr><th>Abilità</th><td>Q E R</td><td>X Y B</td></tr>
+            <tr><th>Abilità bonus</th><td>F</td><td>LB</td></tr>
+            <tr><th>Overdrive</th><td>Spazio</td><td>A</td></tr>
+            <tr><th>Pausa</th><td>Esc</td><td>Start</td></tr>
+          </tbody></table>
+        </div></div>
+      </section>
+      <section class="opt-door" data-cat="account">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Account</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <button class="opt-row opt-row--main hidden" id="btn-settings-guest-save" type="button">Salva i progressi</button>
+          <button class="opt-row hidden" id="btn-settings-admin" type="button">Pannello admin</button>
+          <button class="opt-row" id="btn-change-password" type="button">Cambia password</button>
+          <button class="opt-row" id="btn-logout" type="button">Disconnetti</button>
+          <button class="opt-row" id="btn-logout-all" type="button">Esci da tutti i dispositivi</button>
+          <p id="account-security-status" class="opt-note" role="status" aria-live="polite"></p>
+          <button class="opt-row" id="btn-export-data" type="button">Scarica i miei dati</button>
+          <p id="export-data-status" class="opt-note" role="status" aria-live="polite"></p>
+          <button class="opt-row" id="btn-delete-account" type="button">Elimina account</button>
+        </div></div>
+      </section>
+      <section class="opt-door" data-cat="more">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Altro</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <button class="opt-row" id="btn-topbar-news" type="button">Novità</button>
+          <button class="opt-row hidden" id="btn-pass" type="button"><span>Space Pass<small>fino al 31 gennaio</small></span></button>
+          <button class="opt-row hidden" id="btn-install-app" type="button">Installa l'app</button>
+          <button class="opt-row" data-donate type="button">Sostieni il gioco</button>
+          <nav class="opt-note opt-legal" aria-label="Informazioni legali">
+            <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+            <a href="/termini" target="_blank" rel="noopener">Termini</a>
+            <span>© 2026 MoonPixels</span>
+          </nav>
+          <p class="opt-note"><span>Voci di sottofondo della campagna:</span> "Super Dialogue Audio Pack V1", <a href="https://dillonbecker.com" target="_blank" rel="noopener">Dillon Becker</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (modificate)</p>
+        </div></div>
+      </section>
     </div>
 
     <!-- Fortune Wheel Overlay -->

@@ -59,9 +59,6 @@
 
 </style>
   <style>
-.settings-section-title { font-size: 0.45rem; color: var(--cyan, #9eb1cd); margin: 0.9rem 0 0.4rem; letter-spacing: 0.1em; text-align: left; }
-.settings-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.45rem; margin: 0.35rem 0; cursor: pointer; text-align: left; }
-.settings-check input { width: 14px; height: 14px; accent-color: #9eb1cd; }
 .settings-hint { font-size: 0.45rem; line-height: 1.8; color: #b1c3da; margin: 0.5rem 0 0; text-align: left; }
 .season-pause-notice {
   width: 100%; max-width: 640px; padding: 1rem; margin-bottom: 1rem;
@@ -927,54 +924,7 @@ html, body {
   to   { opacity: 0; transform: scale(1.04); }
 }
 
-/* ===== SETTINGS OVERLAY ===== */
-.settings-row {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  width: 100%;
-}
-.settings-label {
-  font-size: 0.55rem;
-  color: var(--cyan);
-  white-space: nowrap;
-  min-width: 4rem;
-}
-.settings-slider-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1;
-}
-.settings-slider {
-  flex: 1;
-  -webkit-appearance: none;
-  height: 4px;
-  background: var(--gray);
-  outline: none;
-  cursor: pointer;
-}
-.settings-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  background: var(--cyan);
-  cursor: pointer;
-  border: 2px solid var(--dark);
-}
-.settings-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  background: var(--cyan);
-  cursor: pointer;
-  border: 2px solid var(--dark);
-}
-.settings-vol-val {
-  font-size: 0.45rem;
-  color: var(--yellow);
-  min-width: 2.5rem;
-  text-align: right;
-}
+
 
 /* ===== SKINS ===== */
 .skin-tabs {
@@ -2342,7 +2292,7 @@ body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none
   color: var(--arc-yellow); text-shadow: none;
   text-transform: uppercase;
 }
-.profile-card h3, .settings-section-title, .patchnotes-section-title, .crate-info h4 {
+.profile-card h3, .patchnotes-section-title, .crate-info h4 {
   font-family: var(--arc-font); color: var(--arc-red); text-shadow: none; letter-spacing: 0.06em;
 }
 .mode-select-title .i, .patchnotes-title .i { color: var(--arc-cyan); }
@@ -3145,7 +3095,6 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .adm-user-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .adm-user-act .btn { width: auto; }
 .adm-danger { color: #e1a298 !important; border-color: #d78477 !important; }
-#btn-settings-admin.hidden { display: none; }
 
 .adm-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .adm-card-head .adm-k { margin: 0; }
@@ -3282,11 +3231,11 @@ html.home-single .home-doors { flex-direction: column; justify-content: flex-end
 html.home-single .door { --k: 1; width: 100%; height: calc(var(--t) * var(--k)); transition: height var(--turn); }
 html.home-single[data-home="play"] #btn-play, html.home-single[data-home="story"] #btn-base-campaign { --k: 1.3; }
 html.home-single[data-home="play"] #btn-play .door-slab, html.home-single[data-home="story"] #btn-base-campaign .door-slab { background: var(--brass); }
-html.home-single[data-home="play"] #btn-play small, html.home-single[data-home="story"] #btn-base-campaign small { opacity: 1; }
+html.home-single .door small { opacity: 1; }
 html.home-single .door .door-slab { height: 100%; }
 html.home-single .door b { height: 100%; padding-left: 5.5vw; transform: none; transform-origin: 5.5vw 50%; font-size: calc(var(--t) * 0.92); line-height: calc(var(--t) * var(--k) * 1.05); transition: line-height var(--turn), font-size var(--turn); }
 html.home-single[data-home="play"] #btn-play b, html.home-single[data-home="story"] #btn-base-campaign b { font-size: calc(var(--t) * 1.15); }
-html.home-single .door small { right: 5.5vw; font-size: calc(var(--t) * 0.39); line-height: calc(var(--t) * 1.34); }
+html.home-single .door small { right: 5.5vw; font-size: calc(var(--t) * 0.39); line-height: calc(var(--t) * var(--k) * 1.03); transition: line-height var(--turn); }
 @media (prefers-reduced-motion: reduce) { html, html.home-single { --turn: 0s; } }
 
 .home-top { display: none; }
@@ -3308,7 +3257,7 @@ html[data-home="story"]:not(.home-single) .home-notice { left: calc(var(--t) + 1
 
 /* ── Section bar / rail ───────────────────────────────────────────────── */
 .app-nav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(3, 1fr);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: grid; grid-template-columns: repeat(4, 1fr);
   height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
   background: var(--ink); font: 400 11px/1.3 var(--text);
 }
@@ -3347,7 +3296,7 @@ body.has-backdrop .overlay { background: rgba(10,20,48, 0.84); -webkit-backdrop-
 .screen-title, .form-title, .mode-select-title, .overlay-box h3, .patchnotes-title, .account-delete-dialog h2, .tutorial-slide-title, .wheel-box h3, .streak-box h3 {
   font: 800 34px/0.95 var(--title); letter-spacing: 0; color: var(--bone); text-shadow: none;
 }
-.profile-card h3, .settings-section-title, .patchnotes-section-title, .crate-info h4 { color: var(--ash); }
+.profile-card h3, .patchnotes-section-title, .crate-info h4 { color: var(--ash); }
 .screen-header { background: var(--ink) !important; border: 0; }
 .auth-form, .overlay-box, .profile-card, .mission-card, .pass-tier-card, .tutorial-box, .ability-info-box, .wheel-box, .streak-box,
 .crate-box, .skin-crate-box, .crate-result, .skin-crate-result, .account-delete-dialog, .season-panel, .season-pause-notice, .mode-card,
@@ -3424,6 +3373,72 @@ body.hud-wide .hud-side {
 /* narrow windows: no room for it beside the score (full screen starts by itself) */
 body:not(.hud-wide) .fs-btn { display: none; }
 body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
+
+/* ── Opzioni: the home's doors again, one per category ────────────────── */
+.overlay.opt { --o: min(13.4vh, 8.6vw); --n: 4; z-index: 59; left: var(--rail-w); align-items: stretch; justify-content: flex-start; background: none; animation: none !important; }
+body.has-backdrop .overlay.opt { background: none; }
+.overlay.opt > * { zoom: 1; animation: none !important; }
+body.opt-open .screen.active { visibility: hidden; }
+.opt .hidden, .opt [hidden] { display: none !important; }
+.opt button { border: 0; cursor: pointer; letter-spacing: 0; text-transform: none; text-align: left; }
+.opt-top { display: none; }
+.opt-door { position: relative; flex: 0 0 var(--o); overflow: hidden; background: rgba(10,20,48, 0.72); transition: flex-grow var(--turn); }
+.opt-door.is-open { flex-grow: 1; }
+.opt-slab { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 100%; padding: 0; background: var(--bone); color: var(--ink); box-shadow: inset 2px 0 0 var(--ink); transition: height var(--turn), background-color 0.16s; }
+.opt-slab b {
+  position: absolute; left: 0; bottom: 0; height: var(--o); padding-left: calc(var(--o) * 0.24); white-space: nowrap;
+  font: 800 calc(var(--o) * 0.72)/calc(var(--o) * 1.05) var(--title); transform-origin: calc(var(--o) / 2) calc(var(--o) / 2); transform: rotate(-90deg); transition: transform var(--turn);
+}
+.opt-door.is-open .opt-slab { height: var(--o); background: var(--brass); cursor: default; }
+.opt-door.is-open .opt-slab b { transform: none; }
+@media (hover: hover) { .opt-door:not(.is-open) .opt-slab:hover { background: #fff; } }
+.opt-slab:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.opt-page {
+  position: absolute; left: 0; top: 0; bottom: var(--o); width: calc(100vw - var(--rail-w) - var(--o) * var(--n)); overflow: auto;
+  padding: calc(var(--u) * 2.4) calc(var(--o) * 0.24); opacity: 0; transition: opacity 0.1s;
+}
+.opt-door.is-open .opt-page { opacity: 1; transition: opacity 0.2s 0.2s; }
+.opt-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-width: 40em; font: 400 max(14px, calc(var(--u) * 1.15))/1.35 var(--text); }
+.opt-row {
+  display: flex; align-items: center; gap: 0.7em; width: 100%; min-height: 2.1em; padding: 0.25em 0.7em; margin: 0; background: var(--ink2); color: var(--bone); cursor: pointer;
+  font: 800 1.65em/1 var(--title);
+}
+.opt-row > span { margin-right: auto; }
+.opt-row small { display: block; margin-top: 0.25em; font: 400 0.55em/1.3 var(--text); color: var(--ash); }
+button.opt-row:hover, label.opt-row:hover { background: var(--ink3); }
+button.opt-row:active { background: var(--bone); color: var(--ink); }
+.opt-row--main, button.opt-row--main:hover { background: var(--brass); color: var(--ink); }
+.opt-row:focus-visible { outline-offset: -2px; }
+.opt-row output { min-width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.opt-row input[type="checkbox"] { -webkit-appearance: none; appearance: none; flex: none; width: 2.5em; height: 1.25em; margin: 0; cursor: pointer; background: linear-gradient(var(--dust), var(--dust)) 0.15em 50% / 0.95em 0.95em no-repeat var(--ink); transition: background-position 0.16s, background-color 0.16s; }
+.opt-row input[type="checkbox"]:checked { background: linear-gradient(var(--ink), var(--ink)) calc(100% - 0.15em) 50% / 0.95em 0.95em no-repeat var(--brass); }
+.opt-row input[type="range"] { -webkit-appearance: none; appearance: none; flex: 1 1 8em; min-width: 0; max-width: 14em; height: 1.1em; margin: 0; cursor: pointer; background: linear-gradient(var(--ink), var(--ink)) 50% / 100% 0.4em no-repeat; }
+.opt-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 0.6em; height: 1.1em; background: var(--brass); border: 0; border-radius: 0; }
+.opt-row input[type="range"]::-moz-range-thumb { width: 0.6em; height: 1.1em; background: var(--brass); border: 0; border-radius: 0; }
+.opt-row .lang-switch { margin-right: -0.45em; }
+.opt-row .lang-switch button { min-height: 0; padding: 0.35em 0.7em; font-size: 0.85em; }
+.opt-row .lang-switch button[aria-pressed="true"] { background: var(--brass); }
+.opt-note { margin: 0.5em 0 0.3em; color: var(--ash); font: 400 0.86em/1.5 var(--text); }
+.opt-note:empty { display: none; }
+.opt-note a { color: var(--bone); }
+.opt-legal { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; margin-top: 1.2em; }
+.opt-keys { border-collapse: separate; border-spacing: 0 4px; width: 100%; text-align: left; }
+.opt-keys thead th { padding: 0 1.1em 0.3em; font: inherit; color: var(--ash); }
+.opt-keys tbody th, .opt-keys td { background: var(--ink2); padding: 0.55em 0.7em 0.5em; font: 800 1.65em/1 var(--title); }
+.opt-keys tbody th { color: var(--ash); }
+@media (max-width: 899px) {
+  .overlay.opt { --o: max(46px, min(13.5vw, 7.4vh)); --n: 3; z-index: 100; flex-direction: column; padding-top: calc(env(safe-area-inset-top) + 56px); padding-bottom: env(safe-area-inset-bottom); background: var(--ink) !important; }
+  .opt-door--keys { display: none; }
+  .opt-door { background: var(--ink); }
+  .opt-top { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); display: flex; align-items: center; height: 56px; padding-left: 5.5vw; }
+  .opt-top h2 { margin: 0 auto 0 0; font: 800 34px/1 var(--title); color: var(--bone); }
+  .opt-top button { height: 100%; padding: 0 5.5vw; background: none; color: var(--brass); font: 800 24px/1 var(--title); }
+  .opt-slab, .opt-door.is-open .opt-slab { bottom: auto; top: 0; height: calc(var(--o) + 1px); box-shadow: inset 0 2px 0 var(--ink); }
+  .opt-slab b { padding-left: 5.5vw; transform: none; font-size: calc(var(--o) * 0.78); }
+  .opt-page { width: 100%; top: var(--o); bottom: auto; height: calc(100vh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--o) * 4); height: calc(100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--o) * 4); padding: 10px 5.5vw 14px; }
+  .opt-list { max-width: none; }
+  .opt-row { padding-left: 0.6em; }
+}
 
 /* ── Sections: size on big monitors ───────────────────────────────────── */
 .screen:not(#screen-game):not(#screen-menu):not(#screen-intro) > *:not(.screen-header):not(canvas):not(.stars-bg),
@@ -3671,9 +3686,6 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
 /* One colour for "something is waiting". */
 .app-nav-dot { background: var(--brass); }
 .app-nav-btn.active .app-nav-dot, .app-nav-item.active .app-nav-dot { background: var(--ink); box-shadow: none; }
-.settings-section-title { text-align: left !important; }
-.settings-check { justify-content: flex-start; align-self: stretch; width: 100%; }
-.settings-check input { width: 18px; height: 18px; accent-color: var(--brass); }
 .duo, .duo-a, .duo-b { display: contents; }
 @media (min-width: 900px) {
   #daily-body, #raid-body { max-width: 940px; }
@@ -3720,8 +3732,6 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
 .cmp-film { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 12px; padding: 10px 16px; border: 0; background: var(--ink3); color: var(--bone); font: 800 18px/1 var(--title); cursor: pointer; }
 .cmp-film.hidden { display: none; }
 .cmp-film:hover, .cmp-film:focus-visible { background: var(--brass); color: var(--ink); }
-.settings-credits { margin: 10px 0 14px; }
-.settings-credits a { color: var(--bone); }
 
 /* Donation (home footer on a PC, Settings everywhere) */
 .donate-btn .pxi { color: var(--brass); }
@@ -3746,7 +3756,7 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
   .app-nav-btn.is-on { color: var(--bone); }
   .app-nav-btn.is-on .sec { filter: none; transform: translateY(-3px); }
   /* the mark slides to the section you are in */
-  .app-nav::before { content: ''; position: absolute; left: 0; top: 0; width: 33.333%; height: 3px; background: var(--bone); transform: translateX(calc(100% * var(--at, 0))); transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .app-nav::before { content: ''; position: absolute; left: 0; top: 0; width: 25%; height: 3px; background: var(--bone); transform: translateX(calc(100% * var(--at, 0))); transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
   .app-nav.no-mark::before { opacity: 0; }
   .app-nav-dot { top: 7px; right: calc(50% - 25px); }
 }
@@ -4108,7 +4118,6 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
   <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
   <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
         <button id="btn-topbar-profile" type="button" aria-label="Profilo"><i class="sec sec-pass" aria-hidden="true"></i></button>
-        <button id="home-board" type="button" aria-label="Classifica"><i class="sec sec-board" aria-hidden="true"></i></button>
         <button id="btn-topbar-settings" type="button" aria-label="Opzioni"><i class="sec sec-options" aria-hidden="true"></i></button>
       </header>
 
@@ -4118,7 +4127,7 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
       </div>
 
       <div class="home-doors">
-        <button class="door" id="btn-play" type="button"><span class="door-slab"><b>GIOCA</b><small id="menu-best"></small></span></button>
+        <button class="door" id="btn-play" type="button"><span class="door-slab"><b>Gioca</b><small id="menu-best"></small></span></button>
         <button class="door" id="btn-base-campaign" type="button"><span class="door-slab"><b>Storia</b><small id="base-campaign-sub"></small></span></button>
       </div>
     </div>
@@ -4766,7 +4775,7 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
       <button class="app-nav-btn" data-nav="menu"><i class="sec sec-play" aria-hidden="true"></i><span>GIOCA</span></button>
       <button class="app-nav-btn" data-nav="hangar"><i class="sec sec-hangar" aria-hidden="true"></i><span>HANGAR</span></button>
       <button class="app-nav-btn" data-nav="shop"><i class="sec sec-shop" aria-hidden="true"></i><span>NEGOZIO</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
-      <button class="app-nav-btn app-nav-pc" data-nav="leaderboard"><span>CLASSIFICA</span></button>
+      <button class="app-nav-btn" data-nav="leaderboard"><i class="sec sec-board" aria-hidden="true"></i><span>CLASSIFICA</span></button>
       <button class="app-nav-btn app-nav-pc" data-nav-act="settings"><span>OPZIONI</span></button>
       <div class="app-nav-extra">
         <button class="app-nav-link" data-nav-act="profile">[[medal]] <span>PROFILO</span></button>
@@ -4811,55 +4820,73 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
     </div>
 
     <!-- Settings Overlay -->
-    <div id="settings-overlay" class="overlay hidden">
-      <div class="overlay-box">
-        <h3>[[gear]] IMPOSTAZIONI</h3>
-        <div class="settings-section-title">AUDIO</div>
-        <div class="settings-row">
-          <span class="settings-label">VOLUME</span>
-          <div class="settings-slider-wrap">
-            <input type="range" id="settings-volume" class="settings-slider" min="0" max="100" value="100">
-            <span id="settings-volume-val" class="settings-vol-val">100%</span>
-          </div>
-        </div>
-        <button class="btn btn-red" id="settings-mute-btn">[[soundOn]] AUDIO ACCESO</button>
-        <button class="btn btn-ghost btn-small" id="settings-music-btn">[[note]] MUSICA ACCESA</button>
-        <div class="settings-section-title">LINGUA</div>
-        <div class="lang-switch lang-switch--wide" role="group" aria-label="Lingua / Language" data-no-i18n>
-          <button type="button" data-set-lang="it" lang="it">ITALIANO</button>
-          <button type="button" data-set-lang="en" lang="en">ENGLISH</button>
-        </div>
-        <div class="settings-section-title">GIOCO</div>
-        <label class="settings-check"><input type="checkbox" id="settings-shake"> Scossa dello schermo</label>
-        <label class="settings-check"><input type="checkbox" id="settings-lowfx"> Effetti ridotti (dispositivi lenti)</label>
-        <label class="settings-check"><input type="checkbox" id="settings-hitbox"> Mostra sempre il punto d'impatto</label>
-        <label class="settings-check" id="settings-fullscreen-row"><input type="checkbox" id="settings-fullscreen"> Schermo intero quando inizi una partita (PC)</label>
-        <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
-        <button class="btn btn-ghost btn-small" id="btn-tutorial">RIVEDI IL TUTORIAL</button>
-        <button class="btn btn-ghost btn-small" id="btn-topbar-news" type="button">NOVITÀ</button>
-        <div class="settings-section-title hidden" id="settings-season-title">STAGIONE</div>
-        <button class="btn btn-ghost btn-small hidden" id="btn-pass" type="button">SPACE PASS, FINO AL 31 GENNAIO</button>
-        <div class="settings-section-title hidden" id="settings-app-title">APP</div>
-        <button class="btn btn-cyan btn-small hidden" id="btn-install-app">[[phone]] INSTALLA L'APP</button>
-        <div class="settings-section-title">ACCOUNT</div>
-        <button class="btn btn-primary btn-small hidden" id="btn-settings-guest-save">SALVA I PROGRESSI</button>
-        <button class="btn btn-ghost btn-small hidden" id="btn-settings-admin">[[key]] PANNELLO ADMIN</button>
-        <button class="btn btn-ghost btn-small" id="btn-change-password">CAMBIA PASSWORD</button>
-        <button class="btn btn-ghost btn-small" id="btn-logout" type="button">DISCONNETTI</button>
-        <button class="btn btn-ghost btn-small" id="btn-logout-all">ESCI DA TUTTI I DISPOSITIVI</button>
-        <p id="account-security-status" class="settings-hint" role="status" aria-live="polite"></p>
-        <button class="btn btn-ghost btn-small" id="btn-export-data">SCARICA I MIEI DATI</button>
-        <p id="export-data-status" class="settings-hint" role="status" aria-live="polite"></p>
-        <button class="btn btn-red btn-small" id="btn-delete-account">ELIMINA ACCOUNT</button>
-        <button class="btn btn-ghost btn-small donate-btn" data-donate type="button">[[heart]] SOSTIENI IL GIOCO</button>
-        <nav class="legal-links" aria-label="Informazioni legali">
-          <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
-          <a href="/termini" target="_blank" rel="noopener">Termini</a>
-          <span>© 2026 MoonPixels</span>
-        </nav>
-        <p class="settings-hint settings-credits"><span>Voci di sottofondo della campagna:</span> "Super Dialogue Audio Pack V1", <a href="https://dillonbecker.com" target="_blank" rel="noopener">Dillon Becker</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (modificate)</p>
-        <button class="btn btn-ghost" id="settings-close">CHIUDI</button>
-      </div>
+    <!-- Opzioni: categories that open like the doors of the home (ui.js) -->
+    <div id="settings-overlay" class="overlay opt hidden" role="dialog" aria-label="Opzioni">
+      <header class="opt-top"><h2>Opzioni</h2><button id="settings-close" type="button">Chiudi</button></header>
+      <section class="opt-door" data-cat="general">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Generali</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <label class="opt-row"><span>Volume</span><input type="range" id="settings-volume" min="0" max="100" value="100"><output id="settings-volume-val">100%</output></label>
+          <label class="opt-row"><span>Audio</span><input type="checkbox" id="settings-audio"></label>
+          <label class="opt-row"><span>Musica</span><input type="checkbox" id="settings-music"></label>
+          <div class="opt-row"><span>Lingua</span><div class="lang-switch" role="group" aria-label="Lingua / Language" data-no-i18n>
+            <button type="button" data-set-lang="it" lang="it">Italiano</button>
+            <button type="button" data-set-lang="en" lang="en">English</button>
+          </div></div>
+          <label class="opt-row" id="settings-fullscreen-row"><span>Schermo intero<small>quando inizi una partita</small></span><input type="checkbox" id="settings-fullscreen"></label>
+        </div></div>
+      </section>
+      <section class="opt-door" data-cat="run">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Partita</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <label class="opt-row"><span>Scossa dello schermo</span><input type="checkbox" id="settings-shake"></label>
+          <label class="opt-row"><span>Effetti ridotti<small>per i dispositivi lenti</small></span><input type="checkbox" id="settings-lowfx"></label>
+          <label class="opt-row"><span>Mostra sempre il punto d'impatto</span><input type="checkbox" id="settings-hitbox"></label>
+          <button class="opt-row" id="btn-tutorial" type="button">Rivedi il tutorial</button>
+        </div></div>
+      </section>
+      <section class="opt-door opt-door--keys" data-cat="keys">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Comandi</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <table class="opt-keys"><thead><tr><th></th><th>Tastiera</th><th>Controller</th></tr></thead><tbody>
+            <tr><th>Muovi</th><td>WASD o frecce</td><td>Levetta o croce</td></tr>
+            <tr><th>Volo preciso</th><td>Shift</td><td>RB</td></tr>
+            <tr><th>Abilità</th><td>Q E R</td><td>X Y B</td></tr>
+            <tr><th>Abilità bonus</th><td>F</td><td>LB</td></tr>
+            <tr><th>Overdrive</th><td>Spazio</td><td>A</td></tr>
+            <tr><th>Pausa</th><td>Esc</td><td>Start</td></tr>
+          </tbody></table>
+        </div></div>
+      </section>
+      <section class="opt-door" data-cat="account">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Account</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <button class="opt-row opt-row--main hidden" id="btn-settings-guest-save" type="button">Salva i progressi</button>
+          <button class="opt-row hidden" id="btn-settings-admin" type="button">Pannello admin</button>
+          <button class="opt-row" id="btn-change-password" type="button">Cambia password</button>
+          <button class="opt-row" id="btn-logout" type="button">Disconnetti</button>
+          <button class="opt-row" id="btn-logout-all" type="button">Esci da tutti i dispositivi</button>
+          <p id="account-security-status" class="opt-note" role="status" aria-live="polite"></p>
+          <button class="opt-row" id="btn-export-data" type="button">Scarica i miei dati</button>
+          <p id="export-data-status" class="opt-note" role="status" aria-live="polite"></p>
+          <button class="opt-row" id="btn-delete-account" type="button">Elimina account</button>
+        </div></div>
+      </section>
+      <section class="opt-door" data-cat="more">
+        <button class="opt-slab" type="button" aria-expanded="false"><b>Altro</b></button>
+        <div class="opt-page"><div class="opt-list">
+          <button class="opt-row" id="btn-topbar-news" type="button">Novità</button>
+          <button class="opt-row hidden" id="btn-pass" type="button"><span>Space Pass<small>fino al 31 gennaio</small></span></button>
+          <button class="opt-row hidden" id="btn-install-app" type="button">Installa l'app</button>
+          <button class="opt-row" data-donate type="button">Sostieni il gioco</button>
+          <nav class="opt-note opt-legal" aria-label="Informazioni legali">
+            <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+            <a href="/termini" target="_blank" rel="noopener">Termini</a>
+            <span>© 2026 MoonPixels</span>
+          </nav>
+          <p class="opt-note"><span>Voci di sottofondo della campagna:</span> "Super Dialogue Audio Pack V1", <a href="https://dillonbecker.com" target="_blank" rel="noopener">Dillon Becker</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (modificate)</p>
+        </div></div>
+      </section>
     </div>
 
     <!-- Fortune Wheel Overlay -->
@@ -5360,20 +5387,8 @@ window.LANG_EN = {
   'Il gioco è fermo e i tuoi progressi sono salvati. Ora puoi chiudere questa finestra.': 'The game has stopped and your progress is saved. You can close this window now.',
   'TORNA A GIOCARE': 'BACK TO THE GAME',
   'SCEGLI LO SLOT': 'CHOOSE A SLOT',
-  'IMPOSTAZIONI': 'SETTINGS',
-  'AUDIO ACCESO': 'AUDIO ON',
-  'MUSICA ACCESA': 'MUSIC ON',
-  'GIOCO': 'GAME',
   'Scossa dello schermo': 'Screen shake',
-  'Effetti ridotti (dispositivi lenti)': 'Reduced effects (slow devices)',
   'Mostra sempre il punto d\'impatto': 'Always show the hit point',
-  'Schermo intero quando inizi una partita (PC)': 'Full screen when a run starts (PC)',
-  'Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.': 'Keyboard: WASD/arrows · SHIFT precise · Q E R abilities · F bonus ability · SPACE overdrive · ESC pause.',
-  'Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.': 'Controller: stick/d-pad · X Y B abilities · LB bonus · A overdrive · RB precise · START pause.',
-  'RIVEDI IL TUTORIAL': 'REPLAY THE TUTORIAL',
-  'INSTALLA L\'APP': 'INSTALL THE APP',
-  'ESCI DA TUTTI I DISPOSITIVI': 'SIGN OUT OF ALL DEVICES',
-  'SCARICA I MIEI DATI': 'DOWNLOAD MY DATA',
   'LANCIA ORA': 'LAUNCH NOW',
   'AVANTI': 'NEXT',
   'EQUIPAGGIA': 'EQUIP',
@@ -6029,8 +6044,6 @@ window.LANG_EN = {
   'TU · {0}': 'YOU · {0}',
   'Stai giocando come ospite: se esci perdi monete, abilità e record. Prima salva i progressi con un nickname e una password.': 'You are playing as a guest: if you sign out you lose coins, abilities and records. Save your progress first with a nickname and password.',
   'ESCI COMUNQUE': 'SIGN OUT ANYWAY',
-  'AUDIO SPENTO': 'AUDIO OFF',
-  'MUSICA SPENTA': 'MUSIC OFF',
   'Preparazione del file…': 'Preparing the file…',
   'Download non riuscito. Riprova più tardi.': 'Download failed. Try again later.',
   'File scaricato.': 'File downloaded.',
@@ -6597,7 +6610,6 @@ window.LANG_EN = {
   'Richiesta non valida': 'Invalid request',
   'Non trovato': 'Not found',
   'Qualcosa è andato storto. Riprova.': 'Something went wrong. Try again.',
-  'LINGUA': 'LANGUAGE',
   'ITALIANO E INGLESE': 'ITALIAN AND ENGLISH',
   'Tutto il gioco è anche in inglese: la lingua si sceglie al primo accesso e si cambia quando vuoi dalle Opzioni': 'The whole game is now in English too: pick your language on your first visit and change it any time in Options',
   // the new look (home, season show, crates, console)
@@ -6611,7 +6623,6 @@ window.LANG_EN = {
   'Raid lunare': 'Lunar raid',
   'Boss della settimana': 'Boss of the week',
   'Record': 'Best',
-  'Classifica': 'Leaderboard',
   'Opzioni': 'Options',
   'Salta': 'Skip',
   'Medaglia': 'Medal',
@@ -6741,9 +6752,6 @@ window.LANG_EN = {
   'CASSE ABILITÀ': 'ABILITY CRATES',
   'CASSE SKIN': 'SKIN CRATES',
   'CAMBIO VALUTE': 'EXCHANGE',
-  'STAGIONE': 'SEASON',
-  'SPACE PASS, FINO AL 31 GENNAIO': 'SPACE PASS, UNTIL 31 JANUARY',
-  'DISCONNETTI': 'LOG OUT',
   'Capitolo {0}': 'Chapter {0}',
   'Errore di rete': 'Network error',
   'Gettone': 'Token',
@@ -6756,6 +6764,35 @@ window.LANG_EN = {
   '1 lancio di Fionda': '1 Slingshot launch',
   'Hai ricevuto {0}.': 'You got {0}.',
   'Cambio non valido': 'Invalid exchange',
+  'Gioca': 'Play',
+  'Chiudi': 'Close',
+  'Generali': 'General',
+  'Musica': 'Music',
+  'Lingua': 'Language',
+  'quando inizi una partita': 'when a run starts',
+  'Partita': 'Run',
+  'Effetti ridotti': 'Reduced effects',
+  'per i dispositivi lenti': 'for slow devices',
+  'Rivedi il tutorial': 'Replay the tutorial',
+  'Comandi': 'Controls',
+  'Tastiera': 'Keyboard',
+  'Muovi': 'Move',
+  'WASD o frecce': 'WASD or arrows',
+  'Levetta o croce': 'Stick or D-pad',
+  'Volo preciso': 'Precise flight',
+  'Abilità bonus': 'Bonus ability',
+  'Spazio': 'Space',
+  'Pannello admin': 'Admin panel',
+  'Cambia password': 'Change password',
+  'Disconnetti': 'Sign out',
+  'Esci da tutti i dispositivi': 'Sign out on all devices',
+  'Scarica i miei dati': 'Download my data',
+  'Novità': 'What\'s new',
+  'fino al 31 gennaio': 'until 31 January',
+  'Installa l\'app': 'Install the app',
+  'Sostieni il gioco': 'Support the game',
+  'Record {0}': 'Best {0}',
+  'Nessun record': 'No best score yet',
 };
 
 </script>
@@ -10287,6 +10324,47 @@ const MenuBackdrop = (function () {
   // the pilot's own hull, four times the size it has in a run
   const PORTS = { selene: [[-30, 94], [26, 94]], arrow: [[-27, 76], [27, 76]], dart: [[-13, 82], [13, 82]], interceptor: [[-38, 74], [38, 74]], manta: [[-23, 66], [23, 66]], fortress: [[-47, 76], [0, 80], [47, 76]], crown: [[-28, 74], [28, 74]], phantom: [[-19, 60], [19, 60]], dragon: [[-22, 60], [22, 60]] };
   let big = null, bigKey = '';
+
+  // The equipped aura, as it is in a run, four times larger: drawn small, then
+  // enlarged twice along its edges (scale2x) so its pixels stay as fine as the
+  // ship's. The glows are replayed at full size.
+  const AR = 58;
+  let auraSmall = null, auraBig = null, auraAt = 0, auraGlow = [];
+  function scale2x(src, w, h) {
+    const out = new Uint32Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, p = src[i];
+      const a = y ? src[i - w] : 0, d = y < h - 1 ? src[i + w] : 0, c = x ? src[i - 1] : 0, b = x < w - 1 ? src[i + 1] : 0;
+      const o = y * 4 * w + x * 2;
+      out[o] = c === a && c !== d && a !== b ? a : p;
+      out[o + 1] = a === b && a !== c && b !== d ? b : p;
+      out[o + w * 2] = d === c && d !== b && c !== a ? c : p;
+      out[o + w * 2 + 1] = b === d && b !== a && d !== c ? d : p;
+    }
+    return out;
+  }
+  function bigAura(x, y, now) {
+    if (!shipVisual || !shipVisual.aura) return;
+    const n = AR * 2;
+    if (!auraSmall) {
+      auraSmall = document.createElement('canvas'); auraSmall.width = auraSmall.height = n;
+      auraBig = document.createElement('canvas'); auraBig.width = auraBig.height = n * 4;
+    }
+    if (now - auraAt > 30) {
+      auraAt = now;
+      const a = auraSmall.getContext('2d', { willReadFrequently: true }), glow = FX.glow;
+      a.clearRect(0, 0, n, n);
+      auraGlow = [];
+      FX.glow = (_, gx, gy, r, color, alpha) => auraGlow.push([gx - AR, gy - AR, Math.round(r / 3) * 12, color, alpha]);
+      try { ShipRenderer.drawAura(a, AR, AR, shipVisual, calm() ? 1200 : now); } finally { FX.glow = glow; }
+      const px = new Uint32Array(a.getImageData(0, 0, n, n).data.buffer), two = scale2x(scale2x(px, n, n), n * 2, n * 2);
+      auraBig.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(two.buffer), n * 4, n * 4), 0, 0);
+    }
+    x = Math.round(x); y = Math.round(y);
+    for (const [gx, gy, r, color, alpha] of auraGlow) FX.glow(ctx, x + gx * 4, y + gy * 4, r, color, alpha);
+    ctx.drawImage(auraBig, x - AR * 4, y - AR * 4);
+  }
+
   function bigShip(x, y, now, thrust) {
     const v = { ...DEFAULT_SHIP_VISUAL, ...(shipVisual || {}) }, hull = PORTS[v.hull] ? v.hull : 'arrow';
     const key = [hull, v.primary, v.secondary, v.accent, (v.stripes || []).join()].join('|');
@@ -10295,6 +10373,7 @@ const MenuBackdrop = (function () {
       bigKey = key;
     }
     if (!big) return;
+    bigAura(x, y, now);
     const tones = ['#f4ffe8', v.engine, FX.shade(v.engine, -0.45)];
     for (const [px, py] of PORTS[hull]) {                   // flames: three hard tones, narrowing to a point
       const l = Math.round((10 + 34 * thrust) * (0.9 + 0.1 * Math.sin(now / 37 + px)));
@@ -10409,7 +10488,7 @@ const MenuBackdrop = (function () {
       // pause, upgrade choice and GAME OVER dim the whole screen, not only the field
       const dim = !gs ? 0.45 : gs.gameOver ? 0.9 : gs.paused || gs.perkChoice ? 0.85 : 0.45;
       drawSides(g.background, s, r.left / s, r.top / s + (g.padT || 0), dim, now);
-    } else if (screenOn('screen-menu')) {
+    } else if (screenOn('screen-menu') && !document.body.classList.contains('opt-open')) {
       if (rising) {                                           // the opening melts into the home
         old = document.createElement('canvas'); old.width = canvas.width; old.height = canvas.height;
         old.getContext('2d').drawImage(canvas, 0, 0); oldAt = now; rising = false;
@@ -21417,11 +21496,24 @@ function initModeSelectHandlers() {
 }
 
 // ===== SETTINGS =====
+// Categories are doors like the home's (owner, 1 Jan 2027): one open at a time, the
+// basic options first. On a PC the closed ones are columns, on a phone slabs.
+function openSettingsDoor(cat) {
+  document.querySelectorAll('.opt-door').forEach(d => {
+    const on = d.dataset.cat === cat;
+    d.classList.toggle('is-open', on);
+    d.querySelector('.opt-slab').setAttribute('aria-expanded', on);
+    d.querySelector('.opt-page').inert = !on;
+    if (on) d.querySelector('.opt-page').scrollTop = 0;
+  });
+}
+
 function openSettings() {
+  openSettingsDoor('general');
   document.getElementById('settings-overlay').classList.remove('hidden');
   // The pass left the menu (owner, 1 Jan 2027) and ends with the season: until
   // then it stays reachable from here, so nobody loses what they have earned
-  ['btn-pass', 'settings-season-title'].forEach(id => document.getElementById(id).classList.toggle('hidden', !isWinterSeason()));
+  document.getElementById('btn-pass').classList.toggle('hidden', !isWinterSeason());
   if (typeof AdminUI !== 'undefined') AdminUI.sync();
   // A guest has no password yet: no password buttons, SALVA I PROGRESSI instead
   if (!window.SANDBOX) {
@@ -21443,16 +21535,22 @@ function openSettings() {
 }
 
 function _updateMuteBtn() {
-  const btn = document.getElementById('settings-mute-btn');
-  if (btn) btn.textContent = window.audioMuted ? '[[soundOff]] AUDIO SPENTO' : '[[soundOn]] AUDIO ACCESO';
-  const mus = document.getElementById('settings-music-btn');
-  if (mus) mus.textContent = window.musicOn ? '[[note]] MUSICA ACCESA' : '[[note]] MUSICA SPENTA';
+  document.getElementById('settings-audio').checked = !window.audioMuted;
+  document.getElementById('settings-music').checked = !!window.musicOn;
 }
 
 function initSettingsHandlers() {
-  document.getElementById('settings-close').addEventListener('click', () => {
-    document.getElementById('settings-overlay').classList.add('hidden');
+  const box = document.getElementById('settings-overlay');
+  document.getElementById('settings-close').addEventListener('click', () => box.classList.add('hidden'));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || box.classList.contains('hidden') || document.querySelector('dialog[open], .overlay:not(.hidden):not(#settings-overlay)')) return;
+    box.classList.add('hidden');
   });
+  box.querySelectorAll('.opt-slab').forEach(b => b.addEventListener('click', () => {
+    if (b.parentNode.classList.contains('is-open')) return;
+    if (typeof playTone === 'function') playTone(990, 'square', 0.04, 0.08);
+    openSettingsDoor(b.parentNode.dataset.cat);
+  }));
 
   for (const key of ['shake', 'lowfx', 'hitbox', 'fullscreen']) {
     document.getElementById(`settings-${key}`).addEventListener('change', e => {
@@ -21479,15 +21577,15 @@ function initSettingsHandlers() {
     if (window.syncBackgroundMusic) window.syncBackgroundMusic();
   });
 
-  document.getElementById('settings-music-btn').addEventListener('click', () => {
-    window.musicOn = !window.musicOn;
+  document.getElementById('settings-music').addEventListener('change', e => {
+    window.musicOn = e.target.checked;
     localStorage.setItem('gs_music', window.musicOn ? 'on' : 'off');
     _updateMuteBtn();
     if (window.syncBackgroundMusic) window.syncBackgroundMusic();
   });
 
-  document.getElementById('settings-mute-btn').addEventListener('click', () => {
-    window.audioMuted = !window.audioMuted;
+  document.getElementById('settings-audio').addEventListener('change', e => {
+    window.audioMuted = !e.target.checked;
     localStorage.setItem('gs_audio_muted', window.audioMuted);
     _updateMuteBtn();
     if (window.syncBackgroundMusic) window.syncBackgroundMusic();
@@ -23851,7 +23949,7 @@ const MenuShow = (function () {
       if (d) {
         MenuBackdrop.setShip(typeof getSkinVisual === 'function' ? getSkinVisual(d.equipped_skin) : null);
         const best = document.getElementById('menu-best');
-        if (best) best.textContent = d.max_score ? d.max_score.toLocaleString(I18N.locale, { useGrouping: 'always' }) : '';
+        if (best) best.textContent = d.max_score ? `Record ${d.max_score.toLocaleString(I18N.locale, { useGrouping: 'always' })}` : 'Nessun record';
       }
       return r;
     };
@@ -23977,8 +24075,6 @@ const AppInstall = (() => {
     const show = available();
     const btn = document.getElementById('btn-install-app');
     if (btn) btn.classList.toggle('hidden', !show);
-    const t = document.getElementById('settings-app-title');
-    if (t) t.classList.toggle('hidden', !show);
   }
 
   async function install() {
@@ -24090,10 +24186,9 @@ if (document.readyState === 'loading') {
 
 </script>
   <script>
-// HUB navigation: three sections, GIOCA / HANGAR / NEGOZIO (owner, 1 Jan 2027), in
+// HUB navigation: GIOCA / HANGAR / NEGOZIO / CLASSIFICA (owner, 1 Jan 2027), in
 // one bar at the bottom on phones and as a rail on the left on wide screens,
-// where CLASSIFICA and OPZIONI join them (on phones they are icons at the top of
-// the home). It follows showScreen(). Also fills the lines of Storia, Sfida del giorno and Raid.
+// where OPZIONI joins them (on phones it is an icon at the top of the home). It follows showScreen(). Also fills the lines of Storia, Sfida del giorno and Raid.
 (function () {
   const nav = document.getElementById('app-nav');
   if (!nav) return;
@@ -24141,22 +24236,33 @@ if (document.readyState === 'loading') {
     btn.addEventListener('click', () => {
       const s = btn.dataset.nav;
       if (s === 'menu') HomeView.set('play');
-      if (btn.classList.contains('is-on')) return;
+      options.classList.add('hidden');
+      if (s === section) return;
       if (typeof playTone === 'function') playTone(990, 'square', 0.04, 0.08);
       OPEN[s] && OPEN[s]();
     });
   });
-  document.getElementById('home-board')?.addEventListener('click', OPEN.leaderboard);
   nav.querySelectorAll('[data-nav-act]').forEach(btn => {
     btn.addEventListener('click', () => ACT[btn.dataset.navAct] && ACT[btn.dataset.navAct]());
   });
 
+  // Opzioni lies over the section it was opened from: on a PC beside the rail
+  const options = document.getElementById('settings-overlay');
+  let section = '';
+  function mark() {
+    const open = !options.classList.contains('hidden');
+    document.body.classList.toggle('opt-open', open);
+    nav.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('is-on', !open && b.dataset.nav === section));
+    nav.querySelector('[data-nav-act="settings"]').classList.toggle('is-on', open);
+  }
+  new MutationObserver(mark).observe(options, { attributes: true, attributeFilter: ['class'] });
+
   function sync(name) {
-    const section = SECTION[name];
+    section = SECTION[name];
     nav.classList.toggle('hidden', !section);
     document.body.classList.toggle('has-nav', !!section);
-    nav.classList.toggle('no-mark', !['menu', 'hangar', 'shop'].includes(section));   // no entry of its own on phones
-    nav.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('is-on', b.dataset.nav === section));
+    nav.classList.toggle('no-mark', !['menu', 'hangar', 'shop', 'leaderboard'].includes(section));   // no entry of its own on phones
+    mark();
     if (name === 'menu') refreshStory();
     if (name === 'leaderboard') refreshModes();
   }

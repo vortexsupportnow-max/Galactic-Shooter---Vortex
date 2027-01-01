@@ -1,7 +1,6 @@
-// HUB navigation: three sections, GIOCA / HANGAR / NEGOZIO (owner, 1 Jan 2027), in
+// HUB navigation: GIOCA / HANGAR / NEGOZIO / CLASSIFICA (owner, 1 Jan 2027), in
 // one bar at the bottom on phones and as a rail on the left on wide screens,
-// where CLASSIFICA and OPZIONI join them (on phones they are icons at the top of
-// the home). It follows showScreen(). Also fills the lines of Storia, Sfida del giorno and Raid.
+// where OPZIONI joins them (on phones it is an icon at the top of the home). It follows showScreen(). Also fills the lines of Storia, Sfida del giorno and Raid.
 (function () {
   const nav = document.getElementById('app-nav');
   if (!nav) return;
@@ -49,22 +48,33 @@
     btn.addEventListener('click', () => {
       const s = btn.dataset.nav;
       if (s === 'menu') HomeView.set('play');
-      if (btn.classList.contains('is-on')) return;
+      options.classList.add('hidden');
+      if (s === section) return;
       if (typeof playTone === 'function') playTone(990, 'square', 0.04, 0.08);
       OPEN[s] && OPEN[s]();
     });
   });
-  document.getElementById('home-board')?.addEventListener('click', OPEN.leaderboard);
   nav.querySelectorAll('[data-nav-act]').forEach(btn => {
     btn.addEventListener('click', () => ACT[btn.dataset.navAct] && ACT[btn.dataset.navAct]());
   });
 
+  // Opzioni lies over the section it was opened from: on a PC beside the rail
+  const options = document.getElementById('settings-overlay');
+  let section = '';
+  function mark() {
+    const open = !options.classList.contains('hidden');
+    document.body.classList.toggle('opt-open', open);
+    nav.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('is-on', !open && b.dataset.nav === section));
+    nav.querySelector('[data-nav-act="settings"]').classList.toggle('is-on', open);
+  }
+  new MutationObserver(mark).observe(options, { attributes: true, attributeFilter: ['class'] });
+
   function sync(name) {
-    const section = SECTION[name];
+    section = SECTION[name];
     nav.classList.toggle('hidden', !section);
     document.body.classList.toggle('has-nav', !!section);
-    nav.classList.toggle('no-mark', !['menu', 'hangar', 'shop'].includes(section));   // no entry of its own on phones
-    nav.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('is-on', b.dataset.nav === section));
+    nav.classList.toggle('no-mark', !['menu', 'hangar', 'shop', 'leaderboard'].includes(section));   // no entry of its own on phones
+    mark();
     if (name === 'menu') refreshStory();
     if (name === 'leaderboard') refreshModes();
   }

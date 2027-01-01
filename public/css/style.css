@@ -1,6 +1,3 @@
-.settings-section-title { font-size: 0.45rem; color: var(--cyan, #9eb1cd); margin: 0.9rem 0 0.4rem; letter-spacing: 0.1em; text-align: left; }
-.settings-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.45rem; margin: 0.35rem 0; cursor: pointer; text-align: left; }
-.settings-check input { width: 14px; height: 14px; accent-color: #9eb1cd; }
 .settings-hint { font-size: 0.45rem; line-height: 1.8; color: #b1c3da; margin: 0.5rem 0 0; text-align: left; }
 .season-pause-notice {
   width: 100%; max-width: 640px; padding: 1rem; margin-bottom: 1rem;
@@ -866,54 +863,7 @@ html, body {
   to   { opacity: 0; transform: scale(1.04); }
 }
 
-/* ===== SETTINGS OVERLAY ===== */
-.settings-row {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  width: 100%;
-}
-.settings-label {
-  font-size: 0.55rem;
-  color: var(--cyan);
-  white-space: nowrap;
-  min-width: 4rem;
-}
-.settings-slider-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1;
-}
-.settings-slider {
-  flex: 1;
-  -webkit-appearance: none;
-  height: 4px;
-  background: var(--gray);
-  outline: none;
-  cursor: pointer;
-}
-.settings-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  background: var(--cyan);
-  cursor: pointer;
-  border: 2px solid var(--dark);
-}
-.settings-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  background: var(--cyan);
-  cursor: pointer;
-  border: 2px solid var(--dark);
-}
-.settings-vol-val {
-  font-size: 0.45rem;
-  color: var(--yellow);
-  min-width: 2.5rem;
-  text-align: right;
-}
+
 
 /* ===== SKINS ===== */
 .skin-tabs {
@@ -2281,7 +2231,7 @@ body.has-backdrop .title-line1, body.has-backdrop .title-line2 { animation: none
   color: var(--arc-yellow); text-shadow: none;
   text-transform: uppercase;
 }
-.profile-card h3, .settings-section-title, .patchnotes-section-title, .crate-info h4 {
+.profile-card h3, .patchnotes-section-title, .crate-info h4 {
   font-family: var(--arc-font); color: var(--arc-red); text-shadow: none; letter-spacing: 0.06em;
 }
 .mode-select-title .i, .patchnotes-title .i { color: var(--arc-cyan); }
@@ -3084,7 +3034,6 @@ body.hud-wide .fs-btn { top: auto; bottom: 14px; }
 .adm-user-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .adm-user-act .btn { width: auto; }
 .adm-danger { color: #e1a298 !important; border-color: #d78477 !important; }
-#btn-settings-admin.hidden { display: none; }
 
 .adm-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .adm-card-head .adm-k { margin: 0; }

@@ -1043,11 +1043,24 @@ function initModeSelectHandlers() {
 }
 
 // ===== SETTINGS =====
+// Categories are doors like the home's (owner, 1 Jan 2027): one open at a time, the
+// basic options first. On a PC the closed ones are columns, on a phone slabs.
+function openSettingsDoor(cat) {
+  document.querySelectorAll('.opt-door').forEach(d => {
+    const on = d.dataset.cat === cat;
+    d.classList.toggle('is-open', on);
+    d.querySelector('.opt-slab').setAttribute('aria-expanded', on);
+    d.querySelector('.opt-page').inert = !on;
+    if (on) d.querySelector('.opt-page').scrollTop = 0;
+  });
+}
+
 function openSettings() {
+  openSettingsDoor('general');
   document.getElementById('settings-overlay').classList.remove('hidden');
   // The pass left the menu (owner, 1 Jan 2027) and ends with the season: until
   // then it stays reachable from here, so nobody loses what they have earned
-  ['btn-pass', 'settings-season-title'].forEach(id => document.getElementById(id).classList.toggle('hidden', !isWinterSeason()));
+  document.getElementById('btn-pass').classList.toggle('hidden', !isWinterSeason());
   if (typeof AdminUI !== 'undefined') AdminUI.sync();
   // A guest has no password yet: no password buttons, SALVA I PROGRESSI instead
   if (!window.SANDBOX) {
@@ -1069,16 +1082,22 @@ function openSettings() {
 }
 
 function _updateMuteBtn() {
-  const btn = document.getElementById('settings-mute-btn');
-  if (btn) btn.textContent = window.audioMuted ? '[[soundOff]] AUDIO SPENTO' : '[[soundOn]] AUDIO ACCESO';
-  const mus = document.getElementById('settings-music-btn');
-  if (mus) mus.textContent = window.musicOn ? '[[note]] MUSICA ACCESA' : '[[note]] MUSICA SPENTA';
+  document.getElementById('settings-audio').checked = !window.audioMuted;
+  document.getElementById('settings-music').checked = !!window.musicOn;
 }
 
 function initSettingsHandlers() {
-  document.getElementById('settings-close').addEventListener('click', () => {
-    document.getElementById('settings-overlay').classList.add('hidden');
+  const box = document.getElementById('settings-overlay');
+  document.getElementById('settings-close').addEventListener('click', () => box.classList.add('hidden'));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || box.classList.contains('hidden') || document.querySelector('dialog[open], .overlay:not(.hidden):not(#settings-overlay)')) return;
+    box.classList.add('hidden');
   });
+  box.querySelectorAll('.opt-slab').forEach(b => b.addEventListener('click', () => {
+    if (b.parentNode.classList.contains('is-open')) return;
+    if (typeof playTone === 'function') playTone(990, 'square', 0.04, 0.08);
+    openSettingsDoor(b.parentNode.dataset.cat);
+  }));
 
   for (const key of ['shake', 'lowfx', 'hitbox', 'fullscreen']) {
     document.getElementById(`settings-${key}`).addEventListener('change', e => {
@@ -1105,15 +1124,15 @@ function initSettingsHandlers() {
     if (window.syncBackgroundMusic) window.syncBackgroundMusic();
   });
 
-  document.getElementById('settings-music-btn').addEventListener('click', () => {
-    window.musicOn = !window.musicOn;
+  document.getElementById('settings-music').addEventListener('change', e => {
+    window.musicOn = e.target.checked;
     localStorage.setItem('gs_music', window.musicOn ? 'on' : 'off');
     _updateMuteBtn();
     if (window.syncBackgroundMusic) window.syncBackgroundMusic();
   });
 
-  document.getElementById('settings-mute-btn').addEventListener('click', () => {
-    window.audioMuted = !window.audioMuted;
+  document.getElementById('settings-audio').addEventListener('change', e => {
+    window.audioMuted = !e.target.checked;
     localStorage.setItem('gs_audio_muted', window.audioMuted);
     _updateMuteBtn();
     if (window.syncBackgroundMusic) window.syncBackgroundMusic();

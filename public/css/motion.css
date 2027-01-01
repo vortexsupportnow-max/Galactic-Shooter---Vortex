@@ -14,7 +14,7 @@
   .app-nav-btn.is-on { color: var(--bone); }
   .app-nav-btn.is-on .sec { filter: none; transform: translateY(-3px); }
   /* the mark slides to the section you are in */
-  .app-nav::before { content: ''; position: absolute; left: 0; top: 0; width: 33.333%; height: 3px; background: var(--bone); transform: translateX(calc(100% * var(--at, 0))); transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .app-nav::before { content: ''; position: absolute; left: 0; top: 0; width: 25%; height: 3px; background: var(--bone); transform: translateX(calc(100% * var(--at, 0))); transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
   .app-nav.no-mark::before { opacity: 0; }
   .app-nav-dot { top: 7px; right: calc(50% - 25px); }
 }

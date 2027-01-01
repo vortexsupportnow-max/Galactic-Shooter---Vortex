@@ -80,6 +80,47 @@ const MenuBackdrop = (function () {
   // the pilot's own hull, four times the size it has in a run
   const PORTS = { selene: [[-30, 94], [26, 94]], arrow: [[-27, 76], [27, 76]], dart: [[-13, 82], [13, 82]], interceptor: [[-38, 74], [38, 74]], manta: [[-23, 66], [23, 66]], fortress: [[-47, 76], [0, 80], [47, 76]], crown: [[-28, 74], [28, 74]], phantom: [[-19, 60], [19, 60]], dragon: [[-22, 60], [22, 60]] };
   let big = null, bigKey = '';
+
+  // The equipped aura, as it is in a run, four times larger: drawn small, then
+  // enlarged twice along its edges (scale2x) so its pixels stay as fine as the
+  // ship's. The glows are replayed at full size.
+  const AR = 58;
+  let auraSmall = null, auraBig = null, auraAt = 0, auraGlow = [];
+  function scale2x(src, w, h) {
+    const out = new Uint32Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, p = src[i];
+      const a = y ? src[i - w] : 0, d = y < h - 1 ? src[i + w] : 0, c = x ? src[i - 1] : 0, b = x < w - 1 ? src[i + 1] : 0;
+      const o = y * 4 * w + x * 2;
+      out[o] = c === a && c !== d && a !== b ? a : p;
+      out[o + 1] = a === b && a !== c && b !== d ? b : p;
+      out[o + w * 2] = d === c && d !== b && c !== a ? c : p;
+      out[o + w * 2 + 1] = b === d && b !== a && d !== c ? d : p;
+    }
+    return out;
+  }
+  function bigAura(x, y, now) {
+    if (!shipVisual || !shipVisual.aura) return;
+    const n = AR * 2;
+    if (!auraSmall) {
+      auraSmall = document.createElement('canvas'); auraSmall.width = auraSmall.height = n;
+      auraBig = document.createElement('canvas'); auraBig.width = auraBig.height = n * 4;
+    }
+    if (now - auraAt > 30) {
+      auraAt = now;
+      const a = auraSmall.getContext('2d', { willReadFrequently: true }), glow = FX.glow;
+      a.clearRect(0, 0, n, n);
+      auraGlow = [];
+      FX.glow = (_, gx, gy, r, color, alpha) => auraGlow.push([gx - AR, gy - AR, Math.round(r / 3) * 12, color, alpha]);
+      try { ShipRenderer.drawAura(a, AR, AR, shipVisual, calm() ? 1200 : now); } finally { FX.glow = glow; }
+      const px = new Uint32Array(a.getImageData(0, 0, n, n).data.buffer), two = scale2x(scale2x(px, n, n), n * 2, n * 2);
+      auraBig.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(two.buffer), n * 4, n * 4), 0, 0);
+    }
+    x = Math.round(x); y = Math.round(y);
+    for (const [gx, gy, r, color, alpha] of auraGlow) FX.glow(ctx, x + gx * 4, y + gy * 4, r, color, alpha);
+    ctx.drawImage(auraBig, x - AR * 4, y - AR * 4);
+  }
+
   function bigShip(x, y, now, thrust) {
     const v = { ...DEFAULT_SHIP_VISUAL, ...(shipVisual || {}) }, hull = PORTS[v.hull] ? v.hull : 'arrow';
     const key = [hull, v.primary, v.secondary, v.accent, (v.stripes || []).join()].join('|');
@@ -88,6 +129,7 @@ const MenuBackdrop = (function () {
       bigKey = key;
     }
     if (!big) return;
+    bigAura(x, y, now);
     const tones = ['#f4ffe8', v.engine, FX.shade(v.engine, -0.45)];
     for (const [px, py] of PORTS[hull]) {                   // flames: three hard tones, narrowing to a point
       const l = Math.round((10 + 34 * thrust) * (0.9 + 0.1 * Math.sin(now / 37 + px)));
@@ -202,7 +244,7 @@ const MenuBackdrop = (function () {
       // pause, upgrade choice and GAME OVER dim the whole screen, not only the field
       const dim = !gs ? 0.45 : gs.gameOver ? 0.9 : gs.paused || gs.perkChoice ? 0.85 : 0.45;
       drawSides(g.background, s, r.left / s, r.top / s + (g.padT || 0), dim, now);
-    } else if (screenOn('screen-menu')) {
+    } else if (screenOn('screen-menu') && !document.body.classList.contains('opt-open')) {
       if (rising) {                                           // the opening melts into the home
         old = document.createElement('canvas'); old.width = canvas.width; old.height = canvas.height;
         old.getContext('2d').drawImage(canvas, 0, 0); oldAt = now; rising = false;

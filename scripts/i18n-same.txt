@@ -2,11 +2,8 @@
 +{0} GEMS
 +{0} coins
 +{0} gems
-ACCOUNT
 AGGIORNA
-APP
 ASTRAL SENTINEL
-AUDIO
 AURA
 AURA: {0}
 Ability Slot 1
@@ -163,7 +160,6 @@ Upgrade
 VOID
 VOID TYRANT
 VOID WRAITH
-VOLUME
 VRTX-----
 Void
 Void Wraith
@@ -186,3 +182,14 @@ MIRA
 "Super Dialogue Audio Pack V1",
 Dillon Becker
 CC BY 4.0
+Audio
+Volume
+Italiano
+English
+Controller
+RB
+LB
+Esc
+Start
+Account
+Space Pass
