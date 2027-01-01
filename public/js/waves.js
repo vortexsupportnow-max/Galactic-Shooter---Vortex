@@ -35,46 +35,46 @@ const SQUAD_PATHS = {
 const WAVE_BOOK = {
   // 1 · two wings close like an eyelid, then fall as arrows
   1: [
-    { t: 300, types: ['basic'], n: 6, gap: 150, acts: [{ path: 'curl', v: 300 },
+    { t: 300, types: ['basic'], n: 7, gap: 130, fire: [2200, 1500], raid: [5200, 2600, 1], acts: [{ path: 'curl', v: 300 },
       { s: 'arc', a: [150, -62], c: [240, 150], ms: 3200 }, { s: 'vee', a: [30, 20], c: [150, 130], to: [170, 500], ms: 3000, back: true }], loop: 1 },
-    { t: 3600, types: ['basic'], n: 6, gap: 150, m: true, acts: [{ path: 'curl', v: 300 },
+    { t: 2800, types: ['basic'], n: 7, gap: 130, m: true, fire: [2600, 1700], raid: [6400, 2800, 1], acts: [{ path: 'curl', v: 300 },
       { s: 'arc', a: [150, 62], c: [240, 150], ms: 3200 }, { s: 'vee', a: [30, 20], c: [150, 130], to: [170, 500], ms: 3000, back: true }], loop: 1 },
-    { t: 9000, one: 'shooter', x: 240 }
+    { t: 6500, one: 'shooter', x: 150 }, { t: 6500, one: 'shooter', x: 330 }
   ],
   // 2 · one long snake: the gold head holds a P core
   2: [
-    { t: 300, types: ['weaver', 'basic', 'basic'], n: 13, gap: 135, lead: true, acts: [{ path: 'snake', v: 235, closed: true }], loop: 0 },
-    { t: 5200, one: 'shooter', x: 90 }, { t: 5200, one: 'shooter', x: 390 }
+    { t: 300, types: ['weaver', 'basic', 'basic'], n: 16, gap: 120, lead: true, fire: [2400, 1100], raid: [5500, 2400, 1], acts: [{ path: 'snake', v: 265, closed: true }], loop: 0 },
+    { t: 5200, one: 'shooter', x: 90 }, { t: 5200, one: 'shooter', x: 390 }, { t: 8500, one: 'kamikaze', x: 240 }
   ],
   // 3 · two wheels cross, then lock into one big wheel
   3: [
-    { t: 300, types: ['medium', 'basic'], n: 6, gap: 90, fire: [3000, 2300], raid: [7000, 3600, 1], acts: [{ path: 'slide', v: 330 },
+    { t: 300, types: ['medium', 'basic'], n: 6, gap: 90, fire: [2400, 1500], raid: [5600, 2600, 1], acts: [{ path: 'slide', v: 330 },
       { s: 'ring', a: [66, 1.7], c: [110, 130], to: [370, 250], ms: 3600, back: true }, { s: 'ring', a: [136, 1], c: [240, 210], ms: 4200 }], loop: 1 },
-    { t: 300, types: ['medium', 'basic'], n: 6, gap: 90, m: true, fire: [4300, 2600], acts: [{ path: 'slide', v: 330 },
+    { t: 300, types: ['medium', 'basic'], n: 6, gap: 90, m: true, fire: [3100, 1700], raid: [7000, 2800, 1], acts: [{ path: 'slide', v: 330 },
       { s: 'ring', a: [66, 1.7], c: [110, 250], to: [370, 130], ms: 3600, back: true }, { s: 'ring', a: [72, -1.6], c: [240, 210], ms: 4200 }], loop: 1 },
-    { t: 6500, one: 'shooter', x: 240 }, { t: 9500, one: 'shooter', x: 120 }
+    { t: 5500, one: 'shooter', x: 240 }, { t: 8000, one: 'shooter', x: 120 }, { t: 8000, one: 'shooter', x: 360 }
   ],
   // 4 · the vice: two walls come down the sides and close on the middle
   4: [
-    { t: 300, types: ['basic', 'medium'], n: 7, gap: 110, fire: [3600, 2000], raid: [6500, 3000, 1], acts: [{ path: 'drop', v: 340 },
+    { t: 300, types: ['basic', 'medium'], n: 7, gap: 110, fire: [2800, 1500], raid: [5600, 2300, 1], acts: [{ path: 'drop', v: 340 },
       { s: 'col', a: [58, 0], c: [36, 270], ms: 1700 }, { s: 'col', a: [58, 20], c: [36, 270], to: [182, 290], ms: 3000, back: true }], loop: 1 },
-    { t: 300, types: ['basic', 'medium'], n: 7, gap: 110, m: true, fire: [4600, 2000], raid: [8000, 3000, 1], acts: [{ path: 'drop', v: 340 },
+    { t: 300, types: ['basic', 'medium'], n: 7, gap: 110, m: true, fire: [3500, 1500], raid: [6700, 2300, 1], acts: [{ path: 'drop', v: 340 },
       { s: 'col', a: [58, 0], c: [36, 270], ms: 1700 }, { s: 'col', a: [58, 20], c: [36, 270], to: [182, 290], ms: 3000, back: true }], loop: 1 },
     { t: 4200, one: 'kamikaze', x: 240 }, { t: 6400, one: 'splitter', x: 240 }, { t: 9200, one: 'kamikaze', x: 200 }, { t: 9200, one: 'kamikaze', x: 280 }
   ],
   // 6 · arrows: three wedges fall one after the other where the ship is
   6: [
-    { t: 300, types: ['medium', 'basic', 'basic'], n: 7, gap: 0, tip: 'heavy', fire: [2600, 1700], acts: [
+    { t: 300, types: ['medium', 'basic', 'basic'], n: 7, gap: 0, tip: 'heavy', fire: [1500, 900], acts: [
       { s: 'vee', a: [34, 24], c: [60, -60], to: [380, 150], ms: 2400 }, { s: 'vee', a: [34, 24], c: [380, 150], to: [100, 190], ms: 2400 }, { s: 'vee', a: [20, 30], aim: true, c: [0, 110], to: [0, 540], ms: 2200, back: true }], loop: 1 },
-    { t: 3800, types: ['basic'], n: 7, gap: 0, tip: 'splitter', m: true, fire: [3400, 1700], acts: [
+    { t: 3800, types: ['basic'], n: 7, gap: 0, tip: 'splitter', m: true, fire: [1700, 1000], acts: [
       { s: 'vee', a: [34, 24], c: [60, -60], to: [380, 110], ms: 2400 }, { s: 'vee', a: [34, 24], c: [380, 110], to: [100, 230], ms: 2400 }, { s: 'vee', a: [20, 30], aim: true, c: [0, 110], to: [0, 540], ms: 2200, back: true }], loop: 1 },
-    { t: 7600, one: 'dasher', x: 70 }, { t: 8400, one: 'dasher', x: 410 },
-    { t: 10500, types: ['basic'], n: 5, gap: 0, tip: 'medium', fire: [2600, 1900], acts: [
+    { t: 2600, one: 'shooter', x: 90 }, { t: 2600, one: 'shooter', x: 390 }, { t: 5600, one: 'dasher', x: 70 }, { t: 6400, one: 'dasher', x: 410 },
+    { t: 8600, types: ['basic'], n: 7, gap: 0, tip: 'medium', fire: [1700, 1100], acts: [
       { s: 'vee', a: [40, 26], c: [240, -60], to: [240, 170], ms: 1700 }, { s: 'vee', a: [20, 30], aim: true, c: [0, 110], to: [0, 540], ms: 2200, back: true }], loop: 1 }
   ],
   // 7 · the swarm: one living cloud that stretches, splits the field and rains
   7: [
-    { t: 300, types: ['weaver', 'basic', 'basic'], n: 30, gap: 45, label: 'SCIAME IN ARRIVO', fire: [3200, 1100], raid: [4800, 1900, 3], acts: [{ path: 'slide', v: 360 },
+    { t: 300, types: ['weaver', 'basic', 'basic'], n: 30, gap: 45, label: 'SCIAME IN ARRIVO', fire: [2800, 950], raid: [4400, 1700, 3], acts: [{ path: 'slide', v: 360 },
       { s: 'cloud', a: [105, 0.8], c: [370, 170], to: [120, 250], ms: 3000 }, { s: 'eight', a: [190, 90, 0.9], c: [240, 210], ms: 5200 }, { s: 'line', a: [15, 34], c: [240, 120], to: [240, 330], ms: 3200, back: true }], loop: 1 },
     { t: 9000, one: 'dasher', x: 120 }, { t: 9000, one: 'dasher', x: 360 }
   ],
@@ -82,16 +82,16 @@ const WAVE_BOOK = {
   8: [
     { t: 300, types: ['shielder'], n: 3, gap: 0, acts: [{ s: 'line', a: [92, 0], c: [240, -50], to: [240, 250], ms: 2600 }, { s: 'line', a: [92, 10], c: [170, 250], to: [310, 250], ms: 5200, back: true }], loop: 1 },
     { t: 1800, one: 'sniper', x: 130 }, { t: 2600, one: 'sniper', x: 350 },
-    { t: 3600, types: ['medium', 'basic'], n: 10, gap: 0, fire: [2400, 1700], raid: [5200, 2800, 1], acts: [{ s: 'helix', a: [44, 34, 2.2], c: [64, -130], to: [64, 260], ms: 3400 }, { s: 'helix', a: [44, 34, 2.2], c: [64, 260], to: [90, 420], ms: 3600, back: true }], loop: 1 },
-    { t: 5600, types: ['medium', 'basic'], n: 10, gap: 0, m: true, fire: [3500, 1700], raid: [6600, 2800, 1], acts: [{ s: 'helix', a: [44, 34, 2.2], c: [64, -130], to: [64, 260], ms: 3400 }, { s: 'helix', a: [44, 34, 2.2], c: [64, 260], to: [90, 420], ms: 3600, back: true }], loop: 1 },
+    { t: 3600, types: ['medium', 'basic'], n: 10, gap: 0, fire: [2200, 1450], raid: [4800, 2400, 1], acts: [{ s: 'helix', a: [44, 34, 2.2], c: [64, -130], to: [64, 260], ms: 3400 }, { s: 'helix', a: [44, 34, 2.2], c: [64, 260], to: [90, 420], ms: 3600, back: true }], loop: 1 },
+    { t: 5600, types: ['medium', 'basic'], n: 10, gap: 0, m: true, fire: [3200, 1450], raid: [6000, 2400, 1], acts: [{ s: 'helix', a: [44, 34, 2.2], c: [64, -130], to: [64, 260], ms: 3400 }, { s: 'helix', a: [44, 34, 2.2], c: [64, 260], to: [90, 420], ms: 3600, back: true }], loop: 1 },
     { t: 11000, one: 'kamikaze', x: 200 }, { t: 11300, one: 'kamikaze', x: 280 }
   ],
   // 9 · the flower: a gold heart, two crowns turning against each other, petals that fall
   9: [
     { t: 300, types: ['heavy'], n: 1, gap: 0, lead: true, acts: [{ s: 'ring', a: [0], c: [240, -60], to: [240, 200], ms: 2600 }, { s: 'ring', a: [22, 1.2], c: [240, 200], ms: 6000 }], loop: 1 },
-    { t: 1200, types: ['medium'], n: 6, gap: 0, fire: [3600, 1500], acts: [{ s: 'ring', a: [62, 1.5], c: [240, -110], to: [240, 200], ms: 2600 }, { s: 'ring', a: [62, 1.5, 8], c: [240, 200], ms: 6000 }], loop: 1 },
-    { t: 2600, types: ['weaver', 'basic'], n: 12, gap: 80, raid: [4800, 1700, 2], acts: [{ path: 'rise', v: 380 }, { s: 'ring', a: [124, -0.9, 26], c: [240, 200], ms: 6000 }], loop: 1 },
-    { t: 7000, one: 'phantom', x: 240 }, { t: 9000, one: 'minelayer', x: -30, y: 380 }, { t: 12500, one: 'splitter', x: 110 }, { t: 12500, one: 'splitter', x: 370 }
+    { t: 1200, types: ['medium'], n: 6, gap: 0, fire: [2600, 900], acts: [{ s: 'ring', a: [62, 1.5], c: [240, -110], to: [240, 200], ms: 2600 }, { s: 'ring', a: [62, 1.5, 8], c: [240, 200], ms: 6000 }], loop: 1 },
+    { t: 2600, types: ['weaver', 'basic'], n: 12, gap: 80, raid: [4400, 1500, 2], acts: [{ path: 'rise', v: 380 }, { s: 'ring', a: [124, -0.9, 26], c: [240, 200], ms: 6000 }], loop: 1 },
+    { t: 3600, one: 'shooter', x: 80 }, { t: 3600, one: 'shooter', x: 400 }, { t: 7000, one: 'phantom', x: 240 }, { t: 9000, one: 'minelayer', x: -30, y: 380 }, { t: 12500, one: 'splitter', x: 110 }, { t: 12500, one: 'splitter', x: 370 }
   ]
 };
 
@@ -207,7 +207,7 @@ function spawnBookWave(gs, wave) {
       const type = spec.tip && i === mid ? spec.tip : spec.types[i % spec.types.length];
       gs.spawnQueue.push({ t: spec.t, make: () => {
         if (!squad) gs.squads.push(squad = new Squad(spec, wave));
-        const e = new Enemy(type, 0, 0, wave, { elite: lead });
+        const e = new Enemy(type, 0, 0, wave, { elite: lead, hpMult: 1.25 });
         squad.add(e, i);
         const p = squad.seat(i);
         e.x = p.x; e.y = Math.min(p.y, p.x < 0 || p.x > 480 ? p.y : -40);
