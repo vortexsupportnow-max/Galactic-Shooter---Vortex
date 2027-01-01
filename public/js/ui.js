@@ -902,6 +902,13 @@ function initMenuHandlers() {
   document.getElementById('btn-topbar-profile').addEventListener('click', showProfile);
   document.getElementById('btn-topbar-settings').addEventListener('click', openSettings);
   document.getElementById('btn-topbar-news').addEventListener('click', openPatchNotes);
+  // Donation popup (menu and settings); the PayPal link inside is a plain anchor
+  const donate = document.getElementById('donate-overlay');
+  document.querySelectorAll('[data-donate]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('settings-overlay').classList.add('hidden');
+    donate.classList.remove('hidden');
+  }));
+  document.getElementById('donate-close').addEventListener('click', () => donate.classList.add('hidden'));
 
   document.getElementById('profile-back').addEventListener('click', showMainMenu);
   document.getElementById('collection-back').addEventListener('click', showMainMenu);

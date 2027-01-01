@@ -3712,6 +3712,11 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
 .settings-credits { margin: 10px 0 14px; }
 .settings-credits a { color: var(--bone); }
 
+/* Donation (home footer on a PC, Settings everywhere) */
+.donate-btn .pxi { color: var(--brass); }
+.donate-box p { margin: 0; font: 400 15px/1.5 var(--text); color: var(--ash); }
+.donate-box a.btn { text-align: center; text-decoration: none; }
+
 </style>
   <style>
 /* ==========================================================================
@@ -4141,6 +4146,7 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
 
       <footer class="home-foot">
         <button id="btn-topbar-news" type="button">Novità</button>
+        <button data-donate type="button">Sostieni il gioco</button>
         <button id="btn-logout" type="button">Disconnetti</button>
         <button id="home-quit" type="button">Esci dal gioco</button>
         <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
@@ -4814,6 +4820,18 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
       </div>
     </div>
 
+    <!-- Donation: a free gift through PayPal, never tied to anything in the game -->
+    <div id="donate-overlay" class="overlay hidden">
+      <div class="overlay-box donate-box" role="dialog" aria-modal="true" aria-labelledby="donate-title">
+        <h3 id="donate-title">[[heart]] SOSTIENI IL GIOCO</h3>
+        <p>LUNABIT è gratis e senza pubblicità. Se ti diverte puoi fare un'offerta libera, dell'importo che vuoi.</p>
+        <p>È un regalo: non dà monete, gemme, skin o vantaggi nel gioco. Se sei minorenne chiedi prima a un genitore.</p>
+        <a class="btn btn-primary" id="donate-link" href="https://www.paypal.me/MoonPixelsTips" target="_blank" rel="noopener noreferrer">DONA CON PAYPAL</a>
+        <p class="settings-hint">Si apre il sito di PayPal in una nuova scheda.</p>
+        <button class="btn btn-ghost" id="donate-close" type="button">CHIUDI</button>
+      </div>
+    </div>
+
     <!-- Settings Overlay -->
     <div id="settings-overlay" class="overlay hidden">
       <div class="overlay-box">
@@ -4851,6 +4869,7 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
         <button class="btn btn-ghost btn-small" id="btn-export-data">SCARICA I MIEI DATI</button>
         <p id="export-data-status" class="settings-hint" role="status" aria-live="polite"></p>
         <button class="btn btn-red btn-small" id="btn-delete-account">ELIMINA ACCOUNT</button>
+        <button class="btn btn-ghost btn-small donate-btn" data-donate type="button">[[heart]] SOSTIENI IL GIOCO</button>
         <nav class="legal-links" aria-label="Informazioni legali">
           <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
           <a href="/termini" target="_blank" rel="noopener">Termini</a>
@@ -5185,6 +5204,12 @@ window.LANG_EN = {
   'FIONDA': 'SLINGSHOT',
   'MISSIONI': 'MISSIONS',
   'CARICAMENTO…': 'LOADING…',
+  'SOSTIENI IL GIOCO': 'SUPPORT THE GAME',
+  'Sostieni il gioco': 'Support the game',
+  'LUNABIT è gratis e senza pubblicità. Se ti diverte puoi fare un\'offerta libera, dell\'importo che vuoi.': 'LUNABIT is free and has no ads. If you enjoy it you can make a voluntary donation of any amount.',
+  'È un regalo: non dà monete, gemme, skin o vantaggi nel gioco. Se sei minorenne chiedi prima a un genitore.': 'It is a gift: it gives no coins, gems, skins or advantages in the game. If you are a minor, ask a parent first.',
+  'DONA CON PAYPAL': 'DONATE WITH PAYPAL',
+  'Si apre il sito di PayPal in una nuova scheda.': 'The PayPal website opens in a new tab.',
   'PROFILO': 'PROFILE',
   'NOVITÀ': 'WHAT\'S NEW',
   'OPZIONI': 'OPTIONS',
@@ -14847,7 +14872,15 @@ class GalacticGame {
       if (e.key === ' ' || e.key === 'x' || e.key === 'X') this._activateOverdrive();
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') this._pauseToggle();
     });
-    document.addEventListener('keyup', e => { this.keys[e.key] = false; });
+    // Pressing or releasing Shift mid-press changes a letter's case ("d" down, "D"
+    // up): release both, or the ship keeps steering on its own
+    document.addEventListener('keyup', e => {
+      this.keys[e.key] = false;
+      if (e.key.length === 1) {
+        this.keys[e.key.toLowerCase()] = false;
+        this.keys[e.key.toUpperCase()] = false;
+      }
+    });
     // Releasing keys while the window is unfocused would leave them "stuck"
     window.addEventListener('blur', () => { for (const k in this.keys) this.keys[k] = false; });
 
@@ -21134,6 +21167,13 @@ function initMenuHandlers() {
   document.getElementById('btn-topbar-profile').addEventListener('click', showProfile);
   document.getElementById('btn-topbar-settings').addEventListener('click', openSettings);
   document.getElementById('btn-topbar-news').addEventListener('click', openPatchNotes);
+  // Donation popup (menu and settings); the PayPal link inside is a plain anchor
+  const donate = document.getElementById('donate-overlay');
+  document.querySelectorAll('[data-donate]').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('settings-overlay').classList.add('hidden');
+    donate.classList.remove('hidden');
+  }));
+  document.getElementById('donate-close').addEventListener('click', () => donate.classList.add('hidden'));
 
   document.getElementById('profile-back').addEventListener('click', showMainMenu);
   document.getElementById('collection-back').addEventListener('click', showMainMenu);

@@ -221,6 +221,7 @@
 
       <footer class="home-foot">
         <button id="btn-topbar-news" type="button">Novità</button>
+        <button data-donate type="button">Sostieni il gioco</button>
         <button id="btn-logout" type="button">Disconnetti</button>
         <button id="home-quit" type="button">Esci dal gioco</button>
         <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
@@ -894,6 +895,18 @@
       </div>
     </div>
 
+    <!-- Donation: a free gift through PayPal, never tied to anything in the game -->
+    <div id="donate-overlay" class="overlay hidden">
+      <div class="overlay-box donate-box" role="dialog" aria-modal="true" aria-labelledby="donate-title">
+        <h3 id="donate-title">[[heart]] SOSTIENI IL GIOCO</h3>
+        <p>LUNABIT è gratis e senza pubblicità. Se ti diverte puoi fare un'offerta libera, dell'importo che vuoi.</p>
+        <p>È un regalo: non dà monete, gemme, skin o vantaggi nel gioco. Se sei minorenne chiedi prima a un genitore.</p>
+        <a class="btn btn-primary" id="donate-link" href="https://www.paypal.me/MoonPixelsTips" target="_blank" rel="noopener noreferrer">DONA CON PAYPAL</a>
+        <p class="settings-hint">Si apre il sito di PayPal in una nuova scheda.</p>
+        <button class="btn btn-ghost" id="donate-close" type="button">CHIUDI</button>
+      </div>
+    </div>
+
     <!-- Settings Overlay -->
     <div id="settings-overlay" class="overlay hidden">
       <div class="overlay-box">
@@ -931,6 +944,7 @@
         <button class="btn btn-ghost btn-small" id="btn-export-data">SCARICA I MIEI DATI</button>
         <p id="export-data-status" class="settings-hint" role="status" aria-live="polite"></p>
         <button class="btn btn-red btn-small" id="btn-delete-account">ELIMINA ACCOUNT</button>
+        <button class="btn btn-ghost btn-small donate-btn" data-donate type="button">[[heart]] SOSTIENI IL GIOCO</button>
         <nav class="legal-links" aria-label="Informazioni legali">
           <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
           <a href="/termini" target="_blank" rel="noopener">Termini</a>

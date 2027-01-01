@@ -505,3 +505,8 @@ body.hud-wide .hud-side--left { padding-bottom: calc(var(--u) * 4); }
 .cmp-film:hover, .cmp-film:focus-visible { background: var(--brass); color: var(--ink); }
 .settings-credits { margin: 10px 0 14px; }
 .settings-credits a { color: var(--bone); }
+
+/* Donation (home footer on a PC, Settings everywhere) */
+.donate-btn .pxi { color: var(--brass); }
+.donate-box p { margin: 0; font: 400 15px/1.5 var(--text); color: var(--ash); }
+.donate-box a.btn { text-align: center; text-decoration: none; }

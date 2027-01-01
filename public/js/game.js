@@ -223,7 +223,15 @@ class GalacticGame {
       if (e.key === ' ' || e.key === 'x' || e.key === 'X') this._activateOverdrive();
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') this._pauseToggle();
     });
-    document.addEventListener('keyup', e => { this.keys[e.key] = false; });
+    // Pressing or releasing Shift mid-press changes a letter's case ("d" down, "D"
+    // up): release both, or the ship keeps steering on its own
+    document.addEventListener('keyup', e => {
+      this.keys[e.key] = false;
+      if (e.key.length === 1) {
+        this.keys[e.key.toLowerCase()] = false;
+        this.keys[e.key.toUpperCase()] = false;
+      }
+    });
     // Releasing keys while the window is unfocused would leave them "stuck"
     window.addEventListener('blur', () => { for (const k in this.keys) this.keys[k] = false; });
 
