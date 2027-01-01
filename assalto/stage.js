@@ -48,7 +48,7 @@ const hound = (x, y) => function* (e) {
 // ── 1. Open orbit ────────────────────────────────────────────────────────────
 function* orbit() {
   const s = G.scene; s.moon = 0; tween('moon', 0.35, 2400); Hook.music('stage'); G.calm = false; chaff(0, 250);
-  yield 50; title('ORBITA LUNARE', 'Livello 1'); yield 60; Hook.voice('inizio'); yield 100;
+  yield 50; title('ORBITA LUNARE', 'Livello 1'); yield 60; yield 100;
   stream(8, 11, -30, 90, [[120, 120], [300, 190], [360, 330], [250, 420], [60, 380], [-50, 300]], 4.2, 3, 'P'); yield 110;
   stream(8, 11, W + 30, 90, [[360, 120], [180, 190], [120, 330], [230, 420], [420, 380], [530, 300]], 4.2, 3); yield 130;
   foe('falce', 110, -50, fencer(110, 130, -1), { drop: 'P' }); foe('falce', 370, -50, fencer(370, 130, 1)); yield 120;
@@ -68,7 +68,7 @@ const gunner = (i, side) => function* (e) {
   for (let k = 0; ; k++) { if (canFire(e) && e.y > 30 && Math.abs(angDiff(e.a, aim(e))) < 0.3) { const x = e.x + Math.cos(e.a) * 30, y = e.y + Math.sin(e.a) * 30, a = e.a; fx({ k: 'muzzle', x, y, a, life: 7 }); snd('cannon', { x }); if (i % 4 < 2) for (let j = 0; j < 4; j++) { fan({ x, y }, a, odd(3), 0.24, 1.9 + j * 0.26, 'granata'); yield 6; } else { ring({ x, y }, dens(16), a, 1.7, 'tondo'); yield 10; fan({ x, y }, a, odd(5), 0.11, 2.4, 'ago'); } } yield wait(74); }
 };
 function* battleship(first) {
-  if (first) yield 60; const n = G.nave = { x: 240, y: -790, guns: [], burn: 0, sink: 0, v: 0.95 }; tween('moon', 0.55, 3000); title('LA CORAZZATA', 'Distruggi le torrette'); Hook.voice('nave'); snd('horn');
+  if (first) yield 60; const n = G.nave = { x: 240, y: -790, guns: [], burn: 0, sink: 0, v: 0.95 }; tween('moon', 0.55, 3000); title('LA CORAZZATA', 'Distruggi le torrette'); snd('horn');
   go((function* () { while (!n.done) { n.y += n.v; for (const e of n.guns) { e.x = n.x + e.ox; e.y = n.y + e.oy; } yield 1; } })());
   MOUNTS.forEach(([x, y], i) => { const e = foe('torretta', n.x + x, n.y + y, gunner(i, x), { ox: x, oy: y, keep: true, drop: i === 3 || i === 8 ? 'P' : i === 6 ? 'B' : null }); e.onDead = () => { n.scars = n.scars || []; n.scars.push([x, y, rnd(TAU)]); die(e); }; n.guns.push(e); });
   yield 260;
@@ -94,7 +94,7 @@ function* battleship(first) {
   })(), g);
   for (let t = 0; t < 2300 && !over; t++) { if (t % 420 === 300 && t < 1500) { stream(6, 12, t % 840 < 420 ? -30 : W + 30, 250, t % 840 < 420 ? [[120, 230], [300, 300], [530, 260]] : [[360, 230], [180, 300], [-50, 260]], 3.6, 2); } yield 1; }
   // it breaks
-  cancel(240, 300, 900); G.hush = 200; for (const e of n.guns) if (!e.dead) { e.dead = true; } for (const e of G.foes) if (!e.ground) die(e, true); snd('ship'); Hook.shake(8); Hook.voice('nave2');
+  cancel(240, 300, 900); G.hush = 200; for (const e of n.guns) if (!e.dead) { e.dead = true; } for (const e of G.foes) if (!e.ground) die(e, true); snd('ship'); Hook.shake(8);
   for (let i = 0; i < 70; i++) { const k = i / 70; n.burn = k; boom(n.x + rnd(-150, 150), clamp(n.y + rnd(-700, 200), -40, H + 30), 1 + rnd(1.6), { under: true, mute: i % 4, vy: n.v }); if (i % 12 === 0) { Hook.shake(6 + k * 6); G.flash = Math.max(G.flash, 0.10 + k * 0.1); } yield 4; }
   G.flash = 1; Hook.shake(20); snd('boomL'); snd('boomL'); points(100000, 240, 260, true); for (let i = 0; i < 16; i++) item('medaglia', rnd(60, 420), rnd(80, 360)); item('V', 240, 200); n.sunk = true; for (let i = 0; i < 200; i++) { n.sink = i / 200; n.v = 1.2 + i * 0.01; if (i % 9 === 0) boom(n.x + rnd(-120, 120) * (1 - n.sink * 0.5), clamp(n.y + rnd(-600, 100), 0, H), 1 + rnd(), { under: true, mute: i % 2, vy: 1 }); yield 1; } n.done = true; G.nave = null;
 }

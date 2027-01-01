@@ -4,14 +4,14 @@
 const PARTS = { podL: [-118, 6], podR: [118, 6], gunL: [-62, -30], gunR: [62, -30] };
 KIND.ariete = { hit: [[0, 30, 30], [0, -40, 34], [0, 78, 22], [-26, 90, 12], [26, 90, 12]], body: 26, pts: 300000, s: 4, medal: 0 }; KIND.pod = { hit: [[0, -14, 20], [0, 14, 20]], body: 0, pts: 25000, s: 2.2, medal: 8, hp: 620 }; KIND.agun = { hit: [[0, 0, 20]], body: 0, pts: 25000, s: 2.1, medal: 8, hp: 560 };
 function* ram(first) {
-  const s = G.scene; tween('moon', 1, 200); if (!first) { Hook.music(null); } yield 40; G.calm = false; tween('dark', 0.62, 160); G.warn = 210; snd('siren'); yield 110; Hook.voice('buio'); yield 130; tween('ecl', 1, 260); tween('dark', 1, 200); yield 60; Hook.music('boss');
+  const s = G.scene; tween('moon', 1, 200); if (!first) { Hook.music(null); } yield 40; G.calm = false; tween('dark', 0.62, 160); G.warn = 210; snd('siren'); yield 110; yield 130; tween('ecl', 1, 260); tween('dark', 1, 200); yield 60; Hook.music('boss');
   const B = G.boss = { name: 'ARIETE', sub: 'Piattaforma d\'assalto', phase: -1, phases: PHASES.length, hp: 1, max: 1, time: 0, clean: true, spell: '', k: 1 };
   const e = foe('ariete', 240, -170, null, { keep: true, boss: true, shut: true, hp: 1e9, core: 0, roll: 0 }); B.e = e; e.parts = {};
   for (const id of ['podL', 'podR', 'gunL', 'gunR']) { const k = id.slice(0, 3) === 'pod' ? 'pod' : 'agun', q = foe(k, 240, -170, null, { keep: true, boss: true, shut: true, id }); e.parts[id] = q; q.onDead = () => { e.lost = e.lost || {}; e.lost[id] = true; die(q); G.flash = Math.max(G.flash, 0.2); cancel(q.x, q.y, 260); }; }
   go((function* () { for (;;) { for (const id in e.parts) { const q = e.parts[id]; q.x = e.x + PARTS[id][0]; q.y = e.y + PARTS[id][1]; if (q.k === 'agun' && !q.hold) q.a += clamp(angDiff(q.a, q.want ?? aim(q)), -0.05, 0.05); } yield 1; } })(), e);
   title('ARIETE', 'Piattaforma d\'assalto', 170); snd('horn'); Hook.shake(5); yield* to(e, 240, 128, 190, easeOut); yield 20;
   for (let i = 0; i < PHASES.length; i++) {
-    const P = PHASES[i]; B.phase = i; B.spell = P.name; B.time = B.limit = P.time * 60; B.clean = true; B.max = B.hp = P.hp; B.k = 1; B.t = 0; e.hp = e.max = P.hp; e.core = P.core ? 1 : 0; let down = false; if (P.name) { G.spellT = 0; fx({ k: 'spell', x: 0, y: 0, life: 130, s: P.name }); snd('spell'); if (P.voice) Hook.voice(P.voice); yield 50; }
+    const P = PHASES[i]; B.phase = i; B.spell = P.name; B.time = B.limit = P.time * 60; B.clean = true; B.max = B.hp = P.hp; B.k = 1; B.t = 0; e.hp = e.max = P.hp; e.core = P.core ? 1 : 0; let down = false; if (P.name) { G.spellT = 0; fx({ k: 'spell', x: 0, y: 0, life: 130, s: P.name }); snd('spell'); yield 50; }
     e.shut = false; for (const id in e.parts) e.parts[id].shut = !P.parts; e.onDead = () => { down = true; }; const mine = go(P.run(e), e);
     while (!down && B.time > 0) { B.time--; B.t++; B.hp = Math.max(0, e.hp); B.k = B.hp / B.max; if (P.parts && Object.values(e.parts).every(q => q.dead) && e.hp > P.hp * 0.25) e.hp -= P.hp * 0.004; yield 1; }
     mine.end = true; for (const t of G.tasks) if (t.owner === e && t.phase) t.end = true; G.tasks = G.tasks.filter(t => !t.end); for (const b of G.beams) b.end = true; cancel(240, 300, 900); G.hush = 40; e.shut = true; e.hp = 1e9; e.roll = 0; B.k = 0; for (const id in e.parts) { e.parts[id].want = undefined; e.parts[id].hold = false; }
@@ -22,7 +22,7 @@ function* ram(first) {
   // the end of it
   Hook.music(null); G.hush = 999; snd('ship'); for (const q of G.foes) if (q !== e) die(q, true); G.calm = true;
   for (let i = 0; i < 74; i++) { e.y += 0.25; e.x += rnd(-1, 1); boom(e.x + rnd(-140, 140), e.y + rnd(-90, 110), 0.9 + rnd(1.5), { mute: i % 3 }); if (i % 10 === 0) { Hook.shake(7); G.flash = Math.max(G.flash, 0.15); } yield 3; }
-  G.flash = 1; Hook.shake(26); e.dead = true; for (let i = 0; i < 9; i++) boom(e.x + rnd(-120, 120), e.y + rnd(-80, 90), 2 + rnd(1.8)); points(500000, 240, 200, true); for (let i = 0; i < 30; i++) item('medaglia', e.x + rnd(-120, 120), e.y + rnd(-80, 80)); G.boss = null; tween('ecl', 0.4, 300); tween('dark', 0.5, 300); yield 150; Hook.voice('fine'); yield 230;
+  G.flash = 1; Hook.shake(26); e.dead = true; for (let i = 0; i < 9; i++) boom(e.x + rnd(-120, 120), e.y + rnd(-80, 90), 2 + rnd(1.8)); points(500000, 240, 200, true); for (let i = 0; i < 30; i++) item('medaglia', e.x + rnd(-120, 120), e.y + rnd(-80, 80)); G.boss = null; tween('ecl', 0.4, 300); tween('dark', 0.5, 300); yield 150; yield 230;
 }
 // a task that dies with the phase
 const sub = (e, gen) => { const t = go(gen, e); t.phase = true; return t; };
@@ -58,7 +58,7 @@ const PHASES = [
       const c = { x: e.x, y: e.y + 30 }; for (let j = 0; j < 5; j++) { if (canFire(c, 70)) { fan(c, aim(c), odd(5), 0.24, 1.8 + j * 0.2, 'ago'); snd('shotM', { x: c.x }); } yield 8; } yield wait(40);
     }
   } },
-  { name: 'ULTIMO ORDINE', time: 60, hp: 4600, core: true, voice: 'basta', run: function* (e) {
+  { name: 'ULTIMO ORDINE', time: 60, hp: 4600, core: true, run: function* (e) {
     sway(e, 24, 120, 140); let t = 0; const q = () => ({ x: e.x, y: e.y + 30 });
     sub(e, (function* () { for (;;) { yield wait(300); snd('charge'); for (const s of [-1, 1]) beam(e.x + s * 27, e.y + 120, DOWN + s * 0.62, 74, 120, 9, { own: e, ox: s * 27, oy: 120, turn: -s * 0.0024 }); yield 200; } })());
     for (;;) { t++; const a = t * 0.052 + Math.sin(t / 90) * 1.7, n = dens(5), c = q(); for (let i = 0; i < n; i++) { fire(c.x, c.y, a + i / n * TAU, 1.5, 'tondo'); if (t % 2 === 0) fire(c.x, c.y, -a * 1.13 + i / n * TAU, 1.2, 'piccolo'); } if (t % 3 === 0) snd('shotS', { x: c.x }); if (t % 26 === 0) { ring(c, dens(14), rnd(TAU), 1.0, 'grosso', { to: 1.5, acc: 0.006 }); snd('shotM', { x: c.x }); } yield wait(8); }

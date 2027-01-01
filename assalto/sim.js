@@ -6,7 +6,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x), angDiff = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 let seed = 1; const rnd = (a = 1, b) => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; const r = ((t ^ (t >>> 14)) >>> 0) / 4294967296; return b === undefined ? r * a : a + r * (b - a); };
 const LEVELS = [{ id: 'recluta', name: 'RECLUTA', dens: 0.75, rate: 1.25 }, { id: 'pilota', name: 'PILOTA', dens: 1.25, rate: 0.95 }, { id: 'asso', name: 'ASSO', dens: 1.75, rate: 0.84 }];
-const Hook = { sound() {}, voice() {}, music() {}, shake() {}, end() {} };       // the page fills these in
+const Hook = { sound() {}, music() {}, shake() {}, end() {} };       // the page fills these in
 const snd = (n, o) => Hook.sound(n, o);
 
 const G = { state: 'title', p: { x: 240, y: 560 }, foes: [], bul: [], shots: [], items: [], beams: [], fx: [], tasks: [], scene: {} };
@@ -143,5 +143,5 @@ function take(i) {
 function strike() {
   const p = G.p; if (p.inv > 0 || p.dead > 0) return; G.hits++; p.hull--; p.dead = 52; p.pow = Math.max(1, p.pow - 1); G.mult = Math.max(1, 1 + (G.mult - 1) * 0.5); if (G.boss) G.boss.clean = false; G.odT = 0;
   boom(p.x, p.y, 1.7); Hook.shake(9); snd('hit'); G.flash = 0.35; cancel(p.x, p.y, 900, false); G.hush = 50; for (const b of G.beams) if (b.t < b.warn) b.t = 0;
-  if (p.hull > 0) item('P', p.x, clamp(p.y - 120, 80, 500)); else { Hook.voice('uno'); G.over = 90; }
+  if (p.hull > 0) item('P', p.x, clamp(p.y - 120, 80, 500)); else { G.over = 90; }
 }
