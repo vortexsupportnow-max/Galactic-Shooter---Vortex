@@ -249,8 +249,9 @@ function renderAbilityGrid(profile) {
   const ownedMap = {};
   for (const a of (profile.abilities || [])) ownedMap[a.ability_id] = a;
 
+  // season prizes show only to who has them: the pass that gave them is gone
   const abilities = Object.values(ABILITIES).filter(a => {
-    return _collFilter === 'all' || a.rarity === _collFilter;
+    return (ownedMap[a.id] || !a.season_exclusive) && (_collFilter === 'all' || a.rarity === _collFilter);
   });
 
   const loadout = getLoadout();
@@ -1058,9 +1059,6 @@ function openSettingsDoor(cat) {
 function openSettings() {
   openSettingsDoor('general');
   document.getElementById('settings-overlay').classList.remove('hidden');
-  // The pass left the menu (owner, 1 Jan 2027) and ends with the season: until
-  // then it stays reachable from here, so nobody loses what they have earned
-  document.getElementById('btn-pass').classList.toggle('hidden', !isWinterSeason());
   if (typeof AdminUI !== 'undefined') AdminUI.sync();
   // A guest has no password yet: no password buttons, SALVA I PROGRESSI instead
   if (!window.SANDBOX) {
@@ -1187,15 +1185,12 @@ function initStarField(containerId) {
 
 window.showMainMenu = showMainMenu;
 
-// Everything that greets a player right after they reach the menu. The two
-// overlays must not stack: a brand-new pilot does the tutorial first (tutorial.js)
-// and meets the season when it is over.
+// Everything that greets a player right after they reach the menu: a brand-new
+// pilot does the tutorial first (tutorial.js), then a waiting gift pops.
 async function runWelcomeFlow() {
   await maybeShowTermsNotice();
   await Tutorial.maybeRun();
-  const introShown = window.maybeShowSeasonIntro ? await window.maybeShowSeasonIntro() : false;
-  // A waiting gift pops when the intro is closed (or right away without it)
-  if (!introShown && window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
+  if (window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
 }
 
 function getWheelAvailability(profile = _profileData) {
@@ -1553,6 +1548,7 @@ function renderSkinGrid() {
 
   for (const skin of all) {
     const isOwned    = owned.has(skin.id);
+    if (!isOwned && (skin.season_exclusive || skin.streak_exclusive)) continue;   // no way to get them any more
     const isEquipped = equipped === skin.id;
     const card = document.createElement('div');
     card.className = `skin-card ${skin.rarity} ${isOwned ? '' : 'locked'} ${isEquipped ? 'equipped' : ''}`;

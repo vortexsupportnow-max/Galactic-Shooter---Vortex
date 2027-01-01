@@ -18,7 +18,6 @@
   .app-nav.no-mark::before { opacity: 0; }
   .app-nav-dot { top: 7px; right: calc(50% - 25px); }
 }
-@media (min-width: 900px) { .app-nav-btn .sec { display: none; } }
 .pass-tabs em { background: var(--brass); }
 
 /* ── PASS section: four pages ─────────────────────────────────────────── */

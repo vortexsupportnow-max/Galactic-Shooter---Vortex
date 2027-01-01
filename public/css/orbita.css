@@ -122,9 +122,11 @@ body.has-nav .screen.active .screen-header { justify-content: space-between; }
 body.has-nav .screen.active .screen-title { text-align: left; flex: 0 1 auto; }
 @media (min-width: 900px) {
   :root { --rail-w: calc(var(--u) * 14); }
-  .app-nav { top: 0; right: auto; width: var(--rail-w); height: auto; padding: calc(var(--u) * 1.5) 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 0.3); font-size: var(--u); }
+  .app-nav { top: 0; right: auto; width: var(--rail-w); height: auto; padding: calc(var(--u) * 1.5) 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 0.7); font-size: var(--u); }
   .app-nav-logo { display: block; width: calc(var(--u) * 11); margin: 0 0 calc(var(--u) * 2) calc(var(--u) * 1.5); }
-  .app-nav .app-nav-btn { display: block; width: 88%; text-align: left; padding: 0.24em calc(var(--u) * 1.5) 0.2em; font: 800 calc(var(--u) * 2.3)/0.95 var(--title); }
+  .app-nav .app-nav-btn { display: flex; align-items: center; gap: calc(var(--u) * 0.75); width: 92%; text-align: left; padding: calc(var(--u) * 0.18) calc(var(--u) * 0.9); font: 800 calc(var(--u) * 2.3)/0.95 var(--title); }
+  .app-nav-btn > span { padding-top: 0.12em; }
+  .app-nav .app-nav-btn .sec { filter: none; }
   .app-nav-dot { top: 50%; right: 14px; margin-top: -4px; }
   .app-nav-extra { display: grid; gap: 0; margin-top: auto; }
   .app-nav .app-nav-link { display: flex; align-items: center; gap: 0.7em; padding: 0.5em calc(var(--u) * 1.5); color: var(--ash); text-align: left; }
@@ -133,6 +135,8 @@ body.has-nav .screen.active .screen-title { text-align: left; flex: 0 1 auto; }
   .app-nav-link:hover, .app-nav-link:focus-visible, .app-nav-link.has-news { color: var(--bone); }
   body.has-nav .screen.active { padding-bottom: 16px; padding-left: var(--rail-w); }
 }
+
+@media (min-width: 2500px) and (min-height: 1400px) { .app-nav-btn .sec { zoom: 2; } }
 
 /* ── Shared controls of the other screens ─────────────────────────────── */
 .screen:not(#screen-game):not(#screen-menu), body.has-backdrop .screen:not(#screen-game):not(#screen-menu) { background: rgba(10,20,48, 0.72); }

@@ -3277,9 +3277,11 @@ body.has-nav .screen.active .screen-header { justify-content: space-between; }
 body.has-nav .screen.active .screen-title { text-align: left; flex: 0 1 auto; }
 @media (min-width: 900px) {
   :root { --rail-w: calc(var(--u) * 14); }
-  .app-nav { top: 0; right: auto; width: var(--rail-w); height: auto; padding: calc(var(--u) * 1.5) 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 0.3); font-size: var(--u); }
+  .app-nav { top: 0; right: auto; width: var(--rail-w); height: auto; padding: calc(var(--u) * 1.5) 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 0.7); font-size: var(--u); }
   .app-nav-logo { display: block; width: calc(var(--u) * 11); margin: 0 0 calc(var(--u) * 2) calc(var(--u) * 1.5); }
-  .app-nav .app-nav-btn { display: block; width: 88%; text-align: left; padding: 0.24em calc(var(--u) * 1.5) 0.2em; font: 800 calc(var(--u) * 2.3)/0.95 var(--title); }
+  .app-nav .app-nav-btn { display: flex; align-items: center; gap: calc(var(--u) * 0.75); width: 92%; text-align: left; padding: calc(var(--u) * 0.18) calc(var(--u) * 0.9); font: 800 calc(var(--u) * 2.3)/0.95 var(--title); }
+  .app-nav-btn > span { padding-top: 0.12em; }
+  .app-nav .app-nav-btn .sec { filter: none; }
   .app-nav-dot { top: 50%; right: 14px; margin-top: -4px; }
   .app-nav-extra { display: grid; gap: 0; margin-top: auto; }
   .app-nav .app-nav-link { display: flex; align-items: center; gap: 0.7em; padding: 0.5em calc(var(--u) * 1.5); color: var(--ash); text-align: left; }
@@ -3288,6 +3290,8 @@ body.has-nav .screen.active .screen-title { text-align: left; flex: 0 1 auto; }
   .app-nav-link:hover, .app-nav-link:focus-visible, .app-nav-link.has-news { color: var(--bone); }
   body.has-nav .screen.active { padding-bottom: 16px; padding-left: var(--rail-w); }
 }
+
+@media (min-width: 2500px) and (min-height: 1400px) { .app-nav-btn .sec { zoom: 2; } }
 
 /* ── Shared controls of the other screens ─────────────────────────────── */
 .screen:not(#screen-game):not(#screen-menu), body.has-backdrop .screen:not(#screen-game):not(#screen-menu) { background: rgba(10,20,48, 0.72); }
@@ -3760,7 +3764,6 @@ button.opt-row:active { background: var(--bone); color: var(--ink); }
   .app-nav.no-mark::before { opacity: 0; }
   .app-nav-dot { top: 7px; right: calc(50% - 25px); }
 }
-@media (min-width: 900px) { .app-nav-btn .sec { display: none; } }
 .pass-tabs em { background: var(--brass); }
 
 /* ── PASS section: four pages ─────────────────────────────────────────── */
@@ -4776,7 +4779,7 @@ button.opt-row:active { background: var(--bone); color: var(--ink); }
       <button class="app-nav-btn" data-nav="hangar"><i class="sec sec-hangar" aria-hidden="true"></i><span>HANGAR</span></button>
       <button class="app-nav-btn" data-nav="shop"><i class="sec sec-shop" aria-hidden="true"></i><span>NEGOZIO</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
       <button class="app-nav-btn" data-nav="leaderboard"><i class="sec sec-board" aria-hidden="true"></i><span>CLASSIFICA</span></button>
-      <button class="app-nav-btn app-nav-pc" data-nav-act="settings"><span>OPZIONI</span></button>
+      <button class="app-nav-btn app-nav-pc" data-nav-act="settings"><i class="sec sec-options" aria-hidden="true"></i><span>OPZIONI</span></button>
       <div class="app-nav-extra">
         <button class="app-nav-link" data-nav-act="profile">[[medal]] <span>PROFILO</span></button>
         <button class="app-nav-link" data-nav-act="news">[[calendar]] <span>NOVITÀ</span></button>
@@ -4876,7 +4879,6 @@ button.opt-row:active { background: var(--bone); color: var(--ink); }
         <button class="opt-slab" type="button" aria-expanded="false"><b>Altro</b></button>
         <div class="opt-page"><div class="opt-list">
           <button class="opt-row" id="btn-topbar-news" type="button">Novità</button>
-          <button class="opt-row hidden" id="btn-pass" type="button"><span>Space Pass<small>fino al 31 gennaio</small></span></button>
           <button class="opt-row hidden" id="btn-install-app" type="button">Installa l'app</button>
           <button class="opt-row" data-donate type="button">Sostieni il gioco</button>
           <nav class="opt-note opt-legal" aria-label="Informazioni legali">
@@ -6788,7 +6790,6 @@ window.LANG_EN = {
   'Esci da tutti i dispositivi': 'Sign out on all devices',
   'Scarica i miei dati': 'Download my data',
   'Novità': 'What\'s new',
-  'fino al 31 gennaio': 'until 31 January',
   'Installa l\'app': 'Install the app',
   'Sostieni il gioco': 'Support the game',
   'Record {0}': 'Best {0}',
@@ -20702,8 +20703,9 @@ function renderAbilityGrid(profile) {
   const ownedMap = {};
   for (const a of (profile.abilities || [])) ownedMap[a.ability_id] = a;
 
+  // season prizes show only to who has them: the pass that gave them is gone
   const abilities = Object.values(ABILITIES).filter(a => {
-    return _collFilter === 'all' || a.rarity === _collFilter;
+    return (ownedMap[a.id] || !a.season_exclusive) && (_collFilter === 'all' || a.rarity === _collFilter);
   });
 
   const loadout = getLoadout();
@@ -21511,9 +21513,6 @@ function openSettingsDoor(cat) {
 function openSettings() {
   openSettingsDoor('general');
   document.getElementById('settings-overlay').classList.remove('hidden');
-  // The pass left the menu (owner, 1 Jan 2027) and ends with the season: until
-  // then it stays reachable from here, so nobody loses what they have earned
-  document.getElementById('btn-pass').classList.toggle('hidden', !isWinterSeason());
   if (typeof AdminUI !== 'undefined') AdminUI.sync();
   // A guest has no password yet: no password buttons, SALVA I PROGRESSI instead
   if (!window.SANDBOX) {
@@ -21640,15 +21639,12 @@ function initStarField(containerId) {
 
 window.showMainMenu = showMainMenu;
 
-// Everything that greets a player right after they reach the menu. The two
-// overlays must not stack: a brand-new pilot does the tutorial first (tutorial.js)
-// and meets the season when it is over.
+// Everything that greets a player right after they reach the menu: a brand-new
+// pilot does the tutorial first (tutorial.js), then a waiting gift pops.
 async function runWelcomeFlow() {
   await maybeShowTermsNotice();
   await Tutorial.maybeRun();
-  const introShown = window.maybeShowSeasonIntro ? await window.maybeShowSeasonIntro() : false;
-  // A waiting gift pops when the intro is closed (or right away without it)
-  if (!introShown && window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
+  if (window.maybeShowNewYearGift) await window.maybeShowNewYearGift();
 }
 
 function getWheelAvailability(profile = _profileData) {
@@ -22006,6 +22002,7 @@ function renderSkinGrid() {
 
   for (const skin of all) {
     const isOwned    = owned.has(skin.id);
+    if (!isOwned && (skin.season_exclusive || skin.streak_exclusive)) continue;   // no way to get them any more
     const isEquipped = equipped === skin.id;
     const card = document.createElement('div');
     card.className = `skin-card ${skin.rarity} ${isOwned ? '' : 'locked'} ${isEquipped ? 'equipped' : ''}`;
@@ -22535,6 +22532,9 @@ const SeasonShow = (function () {
 
 </script>
   <script>
+// The pass left the game for players (owner, 1 Jan 2027): nothing opens these pages
+// any more (pass, missions, calendar, streak, season presentation). The event gift
+// at the end of the file is still live.
 // ===== SEASON PASS MODULE =====
 
 // Tiers, thresholds and reward texts come from the server (/game/season-pass);
@@ -22680,19 +22680,6 @@ function showSeasonIntro(passData) {
 }
 
 function closeSeasonIntro() { SeasonShow.close(); }
-
-// Returns true when the intro was shown.
-async function maybeShowSeasonIntro() {
-  if (localStorage.getItem(seasonIntroSeenKey())) return false;
-
-  const data = _passData || await fetchPassData();
-  // Only pitch a season that is actually running.
-  if (!data || data.active === false || data.started === false) return false;
-  if (data.season_id && data.season_id !== SEASON_INTRO.id) return false;
-
-  showSeasonIntro(data);
-  return true;
-}
 
 function initSeasonIntroHandlers() {
   const closeBtn = document.getElementById('season-intro-close');
@@ -23212,7 +23199,6 @@ setInterval(() => {
 // ── Init ─────────────────────────────────────────────────────────────────────
 
 function initPassHandlers() {
-  document.getElementById('btn-pass').addEventListener('click', () => { document.getElementById('settings-overlay').classList.add('hidden'); showSeasonPass(); });
   buildPassTabs();
   document.getElementById('pass-back').addEventListener('click', showMainMenu);
   document.getElementById('missions-back').addEventListener('click', showMainMenu);
@@ -23226,7 +23212,6 @@ function initPassHandlers() {
 window.initPassHandlers      = initPassHandlers;
 window.updateMenuPassPanel   = updateMenuPassPanel;
 window.fetchPassData         = fetchPassData;
-window.maybeShowSeasonIntro  = maybeShowSeasonIntro;
 window.maybeShowNewYearGift  = maybeShowNewYearGift;
 window.refreshNewYearGift    = refreshNewYearGift;
 window.showSeasonIntro       = showSeasonIntro;

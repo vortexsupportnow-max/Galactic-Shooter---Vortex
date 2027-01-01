@@ -1,3 +1,6 @@
+// The pass left the game for players (owner, 1 Jan 2027): nothing opens these pages
+// any more (pass, missions, calendar, streak, season presentation). The event gift
+// at the end of the file is still live.
 // ===== SEASON PASS MODULE =====
 
 // Tiers, thresholds and reward texts come from the server (/game/season-pass);
@@ -143,19 +146,6 @@ function showSeasonIntro(passData) {
 }
 
 function closeSeasonIntro() { SeasonShow.close(); }
-
-// Returns true when the intro was shown.
-async function maybeShowSeasonIntro() {
-  if (localStorage.getItem(seasonIntroSeenKey())) return false;
-
-  const data = _passData || await fetchPassData();
-  // Only pitch a season that is actually running.
-  if (!data || data.active === false || data.started === false) return false;
-  if (data.season_id && data.season_id !== SEASON_INTRO.id) return false;
-
-  showSeasonIntro(data);
-  return true;
-}
 
 function initSeasonIntroHandlers() {
   const closeBtn = document.getElementById('season-intro-close');
@@ -675,7 +665,6 @@ setInterval(() => {
 // ── Init ─────────────────────────────────────────────────────────────────────
 
 function initPassHandlers() {
-  document.getElementById('btn-pass').addEventListener('click', () => { document.getElementById('settings-overlay').classList.add('hidden'); showSeasonPass(); });
   buildPassTabs();
   document.getElementById('pass-back').addEventListener('click', showMainMenu);
   document.getElementById('missions-back').addEventListener('click', showMainMenu);
@@ -689,7 +678,6 @@ function initPassHandlers() {
 window.initPassHandlers      = initPassHandlers;
 window.updateMenuPassPanel   = updateMenuPassPanel;
 window.fetchPassData         = fetchPassData;
-window.maybeShowSeasonIntro  = maybeShowSeasonIntro;
 window.maybeShowNewYearGift  = maybeShowNewYearGift;
 window.refreshNewYearGift    = refreshNewYearGift;
 window.showSeasonIntro       = showSeasonIntro;

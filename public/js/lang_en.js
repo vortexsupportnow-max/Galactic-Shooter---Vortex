@@ -1617,7 +1617,6 @@ window.LANG_EN = {
   'Esci da tutti i dispositivi': 'Sign out on all devices',
   'Scarica i miei dati': 'Download my data',
   'Novità': 'What\'s new',
-  'fino al 31 gennaio': 'until 31 January',
   'Installa l\'app': 'Install the app',
   'Sostieni il gioco': 'Support the game',
   'Record {0}': 'Best {0}',
