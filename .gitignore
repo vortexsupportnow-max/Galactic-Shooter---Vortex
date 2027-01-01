@@ -5,3 +5,4 @@ db/game.db-wal
 .env
 db/local-data.json
 dist/
+art/__pycache__/

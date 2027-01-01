@@ -37,6 +37,7 @@
   // handler cleans up as usual. Popups without one (a geode opening, the
   // recovery code that must be read) are left alone.
   function closePopup() {
+    if (typeof Cinema !== 'undefined' && Cinema.playing) { Cinema.skip(); return true; }
     const alert = document.getElementById('arcade-alert');
     if (alert && !alert.classList.contains('hidden')) {
       const cancel = alert.querySelector('#arcade-alert-cancel');

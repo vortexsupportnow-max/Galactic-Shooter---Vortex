@@ -2,16 +2,8 @@
 +{0} GEMS
 +{0} coins
 +{0} gems
-1ST
-2ND
-3RD
-4TH
-5TH
-ACCOUNT
 AGGIORNA
-APP
 ASTRAL SENTINEL
-AUDIO
 AURA
 AURA: {0}
 Ability Slot 1
@@ -19,14 +11,11 @@ Ability Slot 2
 Ability Slot 3
 Afterburner
 Apr
+Aura
 Aurora Drift
 BADGE: {0}
 BASE
-BEST
 BINARY STAR
-BIT
-BONUS
-BONUS: {0} [F]
 BOOST
 BOSS
 Black Hole
@@ -34,16 +23,16 @@ Bonus ability
 Boss
 CERCA
 CERCA UN PILOTA
-CHAIN
 CHAIN MAX
-CHAIN {0}
-CHAIN {0} x{1}
 CHAIN ½
 CHOOSE YOUR LANGUAGE
 CHRONOS REX
 COSMIC BOSS
 Celestial Dragon
+Chain
 Chain Lightning
+Chain {0}
+Chain {0}, x{1}
 Clone
 Corona Boreale
 Crimson Nova
@@ -55,37 +44,33 @@ Feb
 Frag Bomb
 GALACTIC
 GAME OVER
-GEODE
-GRAZE
 GRAZE {0}
 Galactic Overlord
 God Mode
+Graze
 HANGAR
 Homing
-IN {0}
 ITALIANO
 Ice Storm
 Iceberg
-KAMIKAZE
 KIRA NYX
+Kamikaze
 LASER
-LUNA
 LUNABIT
-LUNABIT – Lunar Mission
 LUNAR MISSION
 LV {0}
 LV {0}/10
-LV{0}
 La Befana
 Laser
 Lingua / Language
-MAX
+Lunar Mission
 MISS
 MOTHERSHIP
 MVP RAID
 MYSTERY
 Mar
 Missile Salvo
+Mystery
 NEBULOX
 NICKNAME
 NICKNAME (3-20)
@@ -96,7 +81,6 @@ Nebula Ghost
 Nov
 Nuke
 OD
-OFFLINE
 OG 26
 OK
 OTTAVIO "BULLONE" FERRI
@@ -109,12 +93,13 @@ Ospite-{0}
 Overcharge
 Overdrive
 PANNELLO ADMIN
-PASS
 PASSWORD
 PASSWORD (8+)
-PRIVACY
-PULSAR
 PULSAR:
+Pass
+Pass, tier 12
+Pass, tier 30
+Pass, tier 6
 Permafrost
 Phantom Eclipse
 Phoenix
@@ -139,7 +124,6 @@ SEASON PASS
 SELENE
 SET 1 · 2 · 3
 SET {0}{1}
-SHOP
 SINGULARITY
 SITUAZIONE
 SLOT E
@@ -160,10 +144,8 @@ Solar Flare
 Spread Shot
 Start shielded
 Storm
+Streak
 Streak Inferno
-TIER 12
-TIER 30
-TIER 6
 TIER {0}{1}
 TOP 10 RAID
 TUTORIAL
@@ -172,24 +154,38 @@ Time Slow
 Time Warp
 Toxic Drift
 Tractor Beam
-UPGRADE
+Upgrade
 VOID
 VOID TYRANT
 VOID WRAITH
-VOLUME
 VRTX-----
+Void
 Void Wraith
 Vortex Blade
 WAVE
-WAVE 1
 WAVE CLEAR!
 WAVE {0}
 WAVE {0}/{1}
 WELCOME 2027
 WINTER SEASON
+Wave
+Wave 1
+Wave {0}
 You can change it any time in Options
 x{0} CHAIN
-{0} EXTRA
-© 2026 MOONPIXELS
+© 2026 MoonPixels
 · +{0} EXTRA
-— LUNAR MISSION —
+ALBA
+MIRA
+"Super Dialogue Audio Pack V1",
+Dillon Becker
+CC BY 4.0
+Audio
+Volume
+Italiano
+English
+Controller
+RB
+Esc
+Start
+Account

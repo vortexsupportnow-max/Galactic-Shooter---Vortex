@@ -44,14 +44,48 @@ const PERKS = {
                   } },
   shield_regen: { name: 'SCUDO REATTIVO', icon: 'shield', color: '#44ddff', max: 1,
                   desc: 'All\'inizio di ogni ondata ottieni 3s di scudo',
-                  apply(gs) { gs.waveShield = true; } }
+                  apply(gs) { gs.waveShield = true; } },
+
+  // ── Two that belong together give a third (owner's choice, 1 Jan 2027) ──
+  // Each upgrade above has exactly one partner; having both switches the third
+  // on at once. max 0: never offered on a card.
+  fan:          { of: ['damage', 'firerate'], name: 'VENTAGLIO', icon: 'burst', color: '#ffc24d', max: 0,
+                  desc: 'Spari anche in diagonale',
+                  apply(gs) { gs.player.sideFan = true; } },
+  blast:        { of: ['chain_window', 'core_drop'], name: 'REAZIONE A CATENA', icon: 'fire', color: '#ffc24d', max: 0,
+                  desc: 'Chi abbatti esplode e colpisce i vicini',
+                  apply(gs) { gs.killBlast = true; } },
+  shockwave:    { of: ['graze', 'od_gain'], name: 'ONDA D\'URTO', icon: 'spark', color: '#ffc24d', max: 0,
+                  desc: 'Ogni 10 graze cancelli i colpi intorno a te',
+                  apply(gs) { gs.grazeWave = true; } },
+  live_medals:  { of: ['magnet', 'medal_keep'], name: 'MEDAGLIE VIVE', icon: 'medal', color: '#ffc24d', max: 0,
+                  desc: 'Ogni medaglia presa lancia un missile',
+                  apply(gs) { gs.medalMissiles = true; } },
+  reactive:     { of: ['hull', 'shield_regen'], name: 'CORAZZA REATTIVA', icon: 'shield', color: '#ffc24d', max: 0,
+                  desc: 'Se ti colpiscono esplodi e hai 2s di scudo',
+                  apply(gs) { gs.reactiveHull = true; } },
+  wingmen:      { of: ['extra_life', 'cooldown'], name: 'SQUADRIGLIA', icon: 'ship', color: '#ffc24d', max: 0,
+                  desc: 'Due navette sparano al tuo fianco',
+                  apply(gs) { gs.player.wingmen = true; } }
 };
 
-function rollPerkOffer(taken, count = 3) {
+// The third upgrade a card leads to, and the partner it needs
+function perkCombo(id) {
+  const key = Object.keys(PERKS).find(k => PERKS[k].of && PERKS[k].of.includes(id));
+  return key ? { id: key, partner: PERKS[key].of.find(x => x !== id) } : null;
+}
+
+// `pair`: if the pilot owns half of a pair, its other half is always on a card
+function rollPerkOffer(taken, count = 3, pair = false) {
   const pool = Object.keys(PERKS).filter(id => (taken[id] || 0) < PERKS[id].max);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, count);
+  const offer = pool.slice(0, count);
+  if (pair) {
+    const half = pool.filter(id => { const c = perkCombo(id); return c && taken[c.partner] && !taken[c.id]; });
+    if (half.length && !offer.some(id => half.includes(id))) offer[Math.floor(Math.random() * offer.length)] = half[0];
+  }
+  return offer;
 }

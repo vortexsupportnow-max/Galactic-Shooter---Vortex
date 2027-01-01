@@ -18,23 +18,6 @@ const PilotStyle = (() => {
     return style && style.title ? `<span class="pilot-title" style="--fc:${color(style)}">${escapeHtml(style.title)}</span>` : '';
   }
 
-  // the BASE avatar wears the frame and the emblem; the title goes under the nickname
-  function paintMenu(d) {
-    if (!d || !d.style) return;
-    const avatar = document.getElementById('menu-avatar');
-    if (avatar) {
-      avatar.style.setProperty('--fc', color(d.style));
-      avatar.classList.add('has-frame');
-      avatar.dataset.emblem = d.style.emblem;
-      let tag = avatar.querySelector('.hub-avatar-emblem');
-      if (!tag) { tag = document.createElement('span'); tag.className = 'hub-avatar-emblem'; avatar.appendChild(tag); }
-      tag.innerHTML = pxi(d.style.emblem);
-    }
-    const sub = document.getElementById('menu-title');
-    const opt = (d.style_options && d.style_options.title || []).find(t => t.id === d.style.title);
-    if (sub) sub.textContent = opt ? opt.label : '';
-  }
-
   // the card at the top of the profile
   function cardHtml(d) {
     const s = d.style || {};
@@ -102,6 +85,6 @@ const PilotStyle = (() => {
     });
   }
 
-  return { FRAME_COLORS, emblemHtml, titleHtml, paintMenu, cardHtml, wire };
+  return { FRAME_COLORS, emblemHtml, titleHtml, cardHtml, wire };
 })();
 window.PilotStyle = PilotStyle;
