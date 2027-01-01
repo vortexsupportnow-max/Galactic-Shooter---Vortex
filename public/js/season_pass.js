@@ -174,7 +174,7 @@ function initSeasonIntroHandlers() {
 
 // ── The four pages of the PASS section ───────────────────────────────────────
 // Pass, missions, calendar and streak share one row of tabs. A dot marks the
-// pages with something to collect; PASS on the home and in the bar adds them up.
+// pages with something to collect.
 const PASS_TABS = [
   ['pass', 'Pass', () => showSeasonPass()],
   ['missions', 'Missioni', () => showMissions()],
@@ -210,8 +210,6 @@ function refreshPassDots() {
     b.querySelector('em').classList.toggle('hidden', !ready[b.dataset.page]);
     if (b.dataset.page === 'advent') b.classList.toggle('hidden', !!d && (!running || !d.advent));
   });
-  const any = Object.values(ready).some(Boolean);
-  ['home-dot-pass', 'nav-dot-pass'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !any));
 }
 
 // ── Season Pass Screen ───────────────────────────────────────────────────────
@@ -677,7 +675,7 @@ setInterval(() => {
 // ── Init ─────────────────────────────────────────────────────────────────────
 
 function initPassHandlers() {
-  document.getElementById('btn-pass').addEventListener('click', showSeasonPass);
+  document.getElementById('btn-pass').addEventListener('click', () => { document.getElementById('settings-overlay').classList.add('hidden'); showSeasonPass(); });
   buildPassTabs();
   document.getElementById('pass-back').addEventListener('click', showMainMenu);
   document.getElementById('missions-back').addEventListener('click', showMainMenu);

@@ -1,12 +1,10 @@
 // ===== MOTION =====
-// The opening (sunrise on the Moon, the wordmark falls into place exactly where
-// the home keeps it), the take-off when a run starts, and the small reactions of
+// The opening (sunrise on the Moon, the wordmark falls into place), the take-off when a run starts, and the small reactions of
 // the interface. Everything else is CSS (css/motion.css).
 
 const calmMotion = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// Resolves when the opening is over; the next showScreen() hides it, so the
-// Moon and the wordmark never blink between the opening and the home.
+// Resolves when the opening is over; the next showScreen() hides it.
 function showIntro() {
   return new Promise(resolve => {
     const el = document.getElementById('screen-intro');
@@ -41,6 +39,7 @@ window.homeLaunch = null;
 function launchFromHome() {
   const home = document.getElementById('screen-menu');
   if (calmMotion() || !home.classList.contains('active')) { window.homeLaunch = null; return; }
+  HomeView.set('play');                              // from Storia, the ship's picture opens as it leaves
   home.classList.add('is-leaving');
   MenuBackdrop.play('launch', 680);
   try { playTone(90, 'sawtooth', 0.5, 0.06); setTimeout(() => playTone(180, 'sawtooth', 0.35, 0.05), 140); } catch (e) {}
@@ -50,7 +49,7 @@ function launchFromHome() {
 (function () {
   // Screens: remember which way the player moves along the bar, so the new page
   // comes in from that side
-  const ORDER = ['menu', 'crates', 'collection', 'skins', 'leaderboard', 'pass', 'missions', 'advent', 'streak'];
+  const ORDER = ['menu', 'collection', 'skins', 'crates', 'leaderboard', 'pass', 'missions', 'advent', 'streak'];
   let from = 'menu';
   const show = window.showScreen;
   window.showScreen = function (name) {
@@ -74,5 +73,5 @@ function launchFromHome() {
     if (first || calmMotion() || !el.animate) return;
     el.animate([{ transform: 'translateY(-0.35em)', color: '#ffc24d' }, { transform: 'none', color: '#ffc24d', offset: 0.45 }, {}], { duration: 520, easing: 'cubic-bezier(.2,1.6,.4,1)' });
   }));
-  document.querySelectorAll('.home-cur > span, .header-currency span').forEach(el => bump.observe(el, { childList: true, characterData: true, subtree: true }));
+  document.querySelectorAll('.header-currency span').forEach(el => bump.observe(el, { childList: true, characterData: true, subtree: true }));
 })();

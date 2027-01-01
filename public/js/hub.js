@@ -1,8 +1,7 @@
-// HUB navigation (Dec 2026 HUD patch): the five sections BASE / SHOP /
-// HANGAR / CLASSIFICA / PASS live in one bar, at the bottom on phones and as
-// a rail on the left on wide screens. It shows on the sections (BASE has its
-// own slabs) and follows showScreen(). Also fills the BASE extras: pilot avatar
-// (the equipped aura) and the lines under CAMPAGNA / SFIDA DEL GIORNO.
+// HUB navigation: three sections, GIOCA / HANGAR / NEGOZIO (owner, 1 Jan 2027), in
+// one bar at the bottom on phones and as a rail on the left on wide screens,
+// where CLASSIFICA and OPZIONI join them (on phones they are icons at the top of
+// the home). It follows showScreen(). Also fills the lines of Storia, Sfida del giorno and Raid.
 (function () {
   const nav = document.getElementById('app-nav');
   if (!nav) return;
@@ -49,27 +48,25 @@
   nav.querySelectorAll('[data-nav]').forEach(btn => {
     btn.addEventListener('click', () => {
       const s = btn.dataset.nav;
-      if (btn.classList.contains('is-on') && s !== 'menu') return;
+      if (s === 'menu') HomeView.set('play');
+      if (btn.classList.contains('is-on')) return;
       if (typeof playTone === 'function') playTone(990, 'square', 0.04, 0.08);
       OPEN[s] && OPEN[s]();
     });
   });
-  // the BASE slabs
-  for (const [id, go] of [['home-shop', OPEN.shop], ['home-hangar', OPEN.hangar], ['home-board', OPEN.leaderboard], ['home-quit', quitGame]]) {
-    document.getElementById(id)?.addEventListener('click', go);
-  }
+  document.getElementById('home-board')?.addEventListener('click', OPEN.leaderboard);
   nav.querySelectorAll('[data-nav-act]').forEach(btn => {
     btn.addEventListener('click', () => ACT[btn.dataset.navAct] && ACT[btn.dataset.navAct]());
   });
 
   function sync(name) {
     const section = SECTION[name];
-    // BASE has its own slabs and tabs: the bar only belongs to the sections
-    const bar = !!section && section !== 'menu';
-    nav.classList.toggle('hidden', !bar);
-    document.body.classList.toggle('has-nav', bar);
+    nav.classList.toggle('hidden', !section);
+    document.body.classList.toggle('has-nav', !!section);
+    nav.classList.toggle('no-mark', !['menu', 'hangar', 'shop'].includes(section));   // no entry of its own on phones
     nav.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('is-on', b.dataset.nav === section));
-    if (name === 'menu') { paintAvatar(); refreshTiles(); }
+    if (name === 'menu') refreshStory();
+    if (name === 'leaderboard') refreshModes();
   }
 
   const origShow = window.showScreen;
@@ -79,40 +76,24 @@
     return r;
   };
 
-  // ── BASE extras ───────────────────────────────────────────────────────────
-  let avatarSkin = null;
-  function paintAvatar() {
-    const d = typeof _profileData !== 'undefined' ? _profileData : null;
-    const el = document.getElementById('menu-avatar');
-    if (d && typeof PilotStyle !== 'undefined') PilotStyle.paintMenu(d);
-    if (!d || !el || typeof ShipRenderer === 'undefined') return;
-    const skin = d.equipped_skin || 'default';
-    if (skin === avatarSkin) return;
-    try {
-      el.innerHTML = `<img alt="" src="${ShipRenderer.previewURL(getSkinVisual(skin), 96)}">`;
-      if (typeof PilotStyle !== 'undefined') PilotStyle.paintMenu(d);
-      avatarSkin = skin;
-    } catch (e) {}
-  }
-
+  // ── Home extras ──────────────────────────────────────────────────────────
   let dailyTimer = 0;
-  async function refreshTiles() {
-    if (typeof RaidUI !== 'undefined') RaidUI.refreshTile().catch(() => {});
+  async function refreshStory() {
     const camp = document.getElementById('base-campaign-sub');
-    const daily = document.getElementById('base-daily-sub');
     try {
       const res = await apiFetch('/game/campaign');
       if (res.success && camp) {
-        let got = 0, max = 0, chapter = 1;
-        (res.data.chapters || []).forEach((ch, i) => {
-          const levels = ch.levels || [];
-          if (!levels.some(l => l.unlocked)) return;
-          chapter = i + 1;
-          levels.forEach(l => { got += l.stars || 0; max += 3; });
-        });
-        camp.textContent = `Capitolo ${chapter}, ${got} stelle su ${max}`;
+        let chapter = 1;
+        (res.data.chapters || []).forEach((ch, i) => { if ((ch.levels || []).some(l => l.unlocked)) chapter = i + 1; });
+        camp.textContent = `Capitolo ${chapter}`;
       }
     } catch (e) {}
+  }
+
+  // SFIDA DEL GIORNO and RAID, on top of the leaderboard
+  async function refreshModes() {
+    if (typeof RaidUI !== 'undefined') RaidUI.refreshTile().catch(() => {});
+    const daily = document.getElementById('base-daily-sub');
     try {
       const res = await apiFetch('/game/daily');
       if (res.success && daily) {
@@ -129,22 +110,14 @@
         clearInterval(dailyTimer);
         tick();
         dailyTimer = setInterval(() => {
-          if (!document.getElementById('screen-menu').classList.contains('active')) { clearInterval(dailyTimer); return; }
+          if (!document.getElementById('screen-leaderboard').classList.contains('active')) { clearInterval(dailyTimer); return; }
           tick();
         }, 1000);
       }
     } catch (e) {}
   }
 
-  if (typeof window.updateCurrency === 'function') {
-    const origCur = window.updateCurrency;
-    window.updateCurrency = async function () {
-      const r = await origCur.apply(this, arguments);
-      paintAvatar();
-      return r;
-    };
-  }
-  // the rail's NOVITÀ link mirrors the "unread" mark of the footer link
+  // the rail's NOVITÀ link mirrors the "unread" mark of the one in Opzioni
   const newsSrc = document.getElementById('btn-topbar-news');
   const newsDst = nav.querySelector('[data-nav-act="news"]');
   if (newsSrc && newsDst) {

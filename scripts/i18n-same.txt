@@ -54,7 +54,6 @@ Galactic Overlord
 God Mode
 Graze
 HANGAR
-Hangar
 Homing
 ITALIANO
 Ice Storm
@@ -99,7 +98,6 @@ Ospite-{0}
 Overcharge
 Overdrive
 PANNELLO ADMIN
-PASS
 PASSWORD
 PASSWORD (8+)
 PULSAR:
@@ -131,7 +129,6 @@ SEASON PASS
 SELENE
 SET 1 · 2 · 3
 SET {0}{1}
-SHOP
 SINGULARITY
 SITUAZIONE
 SLOT E
@@ -147,7 +144,6 @@ STELLAR
 STREAK
 Season Pass
 Shield
-Shop
 Si cambia quando vuoi dalle Opzioni
 Solar Flare
 Spread Shot

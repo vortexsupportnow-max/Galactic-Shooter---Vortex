@@ -365,7 +365,7 @@ const DailyUI = (() => {
   }
 
   function init() {
-    $('daily-back').addEventListener('click', () => { clearInterval(tick); showMainMenu(); });
+    $('daily-back').addEventListener('click', () => { clearInterval(tick); showLeaderboard(); });
     $('dly-res-continue').addEventListener('click', back);
     $('dly-res-retry').addEventListener('click', () => { $('daily-result').classList.add('hidden'); if (dailyInstance) dailyInstance.stop(); play(false); });
   }

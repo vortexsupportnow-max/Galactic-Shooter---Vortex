@@ -456,7 +456,7 @@ const Tour = (() => {
     if (ok && (p.abilities || []).length) ok = await equip(p);
     closePopups();
     showMainMenu();
-    if (ok) await step('#btn-play', 'Tocca a te', 'Ogni 5 wave arriva un boss. Battilo e scegli 1 upgrade su 3, che dura per tutta la partita. Buon volo, pilota!', false, true);
+    if (ok) await step('#btn-play .door-slab', 'Tocca a te', 'Ogni 5 wave arriva un boss. Battilo e scegli 1 upgrade su 3, che dura per tutta la partita. Buon volo, pilota!', false, true);
   }
 
   return { run, active: () => !!active, cancel: () => active && active() };

@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/orbita.css">
   <link rel="stylesheet" href="/css/motion.css">
-  <style>.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px B612,sans-serif;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
+  <style>body.has-nav .sandbox-badge{display:none}.sandbox-badge{position:fixed;left:8px;bottom:8px;z-index:9999;font:700 9px B612,sans-serif;color:#0a0a14;background:#ffcc33;padding:4px 6px;border-radius:3px;opacity:.85;pointer-events:auto}</style>
 </head>
 <body>
   <!-- UI icon set: one stroke style for every menu icon (use: <svg class="i"><use href="#i-play"/></svg>) -->
@@ -180,21 +180,18 @@
     </div>
 
     <!-- Main Menu -->
-    <!-- Home. The Moon behind it is drawn by backdrop.js; arcade_menu.js pins the
-         three modes to it. PC: GIOCA and a staircase of slabs. Phone: GIOCA and tabs -->
+    <!-- Home: two doors, GIOCA and Storia. backdrop.js draws the pictures behind them,
+         arcade_menu.js says which one is open. home-top: phones only (PC has the rail) -->
     <div id="screen-menu" class="screen home">
+      <header class="home-top">
       <svg class="mark" viewBox="0 0 508 100" role="img" aria-label="LUNABIT" fill-rule="evenodd">
   <path d="M0 0H22V14A44 44 0 0 0 62 57.8V100H0z"/><path transform="translate(70)" d="M0 0H30V58a7 7 0 0 0 14 0V0H74V63A37 37 0 0 1 0 63z"/>
   <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
   <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
   <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg>
-      <header class="home-who">
-        <button class="home-pilot" id="btn-topbar-profile" type="button">
-          <span class="home-avatar" id="menu-avatar" aria-hidden="true"></span>
-          <span class="home-names"><b id="menu-nickname" data-no-i18n>-</b><span id="menu-title"></span></span>
-        </button>
-        <span class="home-cur"><i>Monete</i> <span id="menu-coins">0</span></span>
-        <span class="home-cur"><i>Gemme</i> <span id="menu-gems">0</span></span>
+        <button id="btn-topbar-profile" type="button" aria-label="Profilo"><i class="sec sec-pass" aria-hidden="true"></i></button>
+        <button id="home-board" type="button" aria-label="Classifica"><i class="sec sec-board" aria-hidden="true"></i></button>
+        <button id="btn-topbar-settings" type="button" aria-label="Opzioni"><i class="sec sec-options" aria-hidden="true"></i></button>
       </header>
 
       <div class="home-notice">
@@ -202,32 +199,10 @@
         <button class="home-guest hidden" id="btn-guest-save" type="button">Salva i progressi</button>
       </div>
 
-      <div class="home-sites" id="home-sites">
-        <button class="site arc-item" id="btn-base-campaign" type="button"><b>Campagna</b><span id="base-campaign-sub">Lunar Mission</span></button>
-        <button class="site arc-item" id="btn-base-daily" type="button"><b>Sfida del giorno</b><span id="base-daily-sub">12 wave, una al giorno</span></button>
-        <button class="site arc-item" id="btn-base-raid" type="button"><b>Raid lunare</b><span><span id="base-raid-boss">Boss della settimana</span><span id="base-raid-sub"></span></span></button>
+      <div class="home-doors">
+        <button class="door" id="btn-play" type="button"><span class="door-slab"><b>GIOCA</b><small id="menu-best"></small></span></button>
+        <button class="door" id="btn-base-campaign" type="button"><span class="door-slab"><b>Storia</b><small id="base-campaign-sub"></small></span></button>
       </div>
-
-      <div class="home-main">
-        <button class="home-play arc-item" id="btn-play" type="button"><b>GIOCA</b><span>Record<br><span id="menu-best">0</span></span></button>
-        <nav class="home-nav" aria-label="Sezioni">
-          <button class="arc-item" id="home-hangar" type="button"><i class="sec sec-hangar" aria-hidden="true"></i><span>Hangar</span></button>
-          <button class="arc-item" id="home-shop" type="button"><i class="sec sec-shop" aria-hidden="true"></i><span>Shop<em class="hidden" id="home-dot-shop"></em></span></button>
-          <button class="arc-item" id="home-board" type="button"><i class="sec sec-board" aria-hidden="true"></i><span>Classifica</span></button>
-          <button class="arc-item" id="btn-pass" type="button"><i class="sec sec-pass" aria-hidden="true"></i><span>Pass<em class="hidden" id="home-dot-pass"></em></span></button>
-          <button class="arc-item" id="btn-topbar-settings" type="button"><i class="sec sec-options" aria-hidden="true"></i><span>Opzioni</span></button>
-        </nav>
-      </div>
-
-      <footer class="home-foot">
-        <button id="btn-topbar-news" type="button">Novità</button>
-        <button data-donate type="button">Sostieni il gioco</button>
-        <button id="btn-logout" type="button">Disconnetti</button>
-        <button id="home-quit" type="button">Esci dal gioco</button>
-        <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
-        <a href="/termini" target="_blank" rel="noopener">Termini</a>
-        <span>© 2026 MoonPixels</span>
-      </footer>
     </div>
 
     <dialog id="delete-account-dialog" class="account-delete-dialog" aria-labelledby="delete-account-title" aria-describedby="delete-account-description">
@@ -737,15 +712,16 @@
     <div id="screen-crates" class="screen">
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="crates-back">‹ INDIETRO</button>
-        <h2 class="screen-title">SHOP</h2>
+        <h2 class="screen-title">NEGOZIO</h2>
         <div class="header-currency">
           [[coin]] <span id="crates-coins">0</span> &nbsp; [[gem]] <span id="crates-gems">0</span>
         </div>
       </div>
       <div class="crates-content shop-scroll-list">
         <div class="crate-tabs">
-          <button class="crate-tab active" data-tab="abilities">GEODI ABILITÀ</button>
-          <button class="crate-tab" data-tab="skins">GEODI AURA</button>
+          <button class="crate-tab active" data-tab="abilities">CASSE ABILITÀ</button>
+          <button class="crate-tab" data-tab="skins">CASSE SKIN</button>
+          <button class="crate-tab" data-tab="exchange">CAMBIO VALUTE</button>
         </div>
 
         <div id="crate-tab-abilities" class="crate-tab-content">
@@ -817,7 +793,13 @@
           </div>
         </div>
 
-        <!-- Fionda lunare: always at the bottom of the shop -->
+        <!-- Gems for coins and more: offers from GET /game/exchange -->
+        <div id="crate-tab-exchange" class="crate-tab-content hidden">
+          <div class="xch" id="xch-list"><div class="loading">CARICAMENTO…</div></div>
+          <p class="xch-msg" id="xch-msg" role="status"></p>
+        </div>
+
+        <!-- Fionda lunare: at the bottom of the two crate tabs -->
         <div class="shop-fionda" id="shop-fionda">
           <div class="shop-fionda-art" id="shop-fionda-art" aria-hidden="true">[[meteor]]</div>
           <div class="shop-fionda-txt">
@@ -834,6 +816,10 @@
       <div class="screen-header">
         <button class="btn btn-ghost btn-back" id="lb-back">‹ INDIETRO</button>
         <h2 class="screen-title">CLASSIFICA</h2>
+      </div>
+      <div class="lb-modes">
+        <button class="lb-mode" id="btn-base-daily" type="button"><b>Sfida del giorno</b><span id="base-daily-sub">12 wave, una al giorno</span></button>
+        <button class="lb-mode" id="btn-base-raid" type="button"><b>Raid lunare</b><span><span id="base-raid-boss">Boss della settimana</span><span id="base-raid-sub"></span></span></button>
       </div>
       <div class="lb-tabs">
         <button class="lb-tab active" data-type="scores">SCORE</button>
@@ -859,16 +845,15 @@
   <path transform="translate(152)" d="M0 0H30L52 58V0H76V100H46L24 42V100H0z"/><path transform="translate(236)" d="M0 100V37A37 37 0 0 1 74 37V100H44V74a7 7 0 0 0-14 0V100zM37 27.500a10.500 10.500 0 1 0 .01 0z"/>
   <path transform="translate(318)" d="M0 0H44A25 25 0 0 1 56 47A27 27 0 0 1 43 100H0zM36 16.500a9.500 9.500 0 1 0 .01 0zM42 64a11 11 0 1 0 0 18a10 10 0 0 1 0-18z"/><path transform="translate(400)" d="M0 0H28V100H0z"/>
   <path transform="translate(436)" d="M0 0H72V32A28 28 0 0 0 50 60V100H22V60A28 28 0 0 0 0 32z"/></svg></div>
-      <button class="app-nav-btn" data-nav="menu"><i class="sec sec-base" aria-hidden="true"></i><span>BASE</span></button>
-      <button class="app-nav-btn" data-nav="shop"><i class="sec sec-shop" aria-hidden="true"></i><span>SHOP</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
+      <button class="app-nav-btn" data-nav="menu"><i class="sec sec-play" aria-hidden="true"></i><span>GIOCA</span></button>
       <button class="app-nav-btn" data-nav="hangar"><i class="sec sec-hangar" aria-hidden="true"></i><span>HANGAR</span></button>
-      <button class="app-nav-btn" data-nav="leaderboard"><i class="sec sec-board" aria-hidden="true"></i><span>CLASSIFICA</span></button>
-      <button class="app-nav-btn" data-nav="pass"><i class="sec sec-pass" aria-hidden="true"></i><span>PASS</span><i class="app-nav-dot hidden" id="nav-dot-pass"></i></button>
+      <button class="app-nav-btn" data-nav="shop"><i class="sec sec-shop" aria-hidden="true"></i><span>NEGOZIO</span><i class="app-nav-dot hidden" id="nav-dot-shop"></i></button>
+      <button class="app-nav-btn app-nav-pc" data-nav="leaderboard"><span>CLASSIFICA</span></button>
+      <button class="app-nav-btn app-nav-pc" data-nav-act="settings"><span>OPZIONI</span></button>
       <div class="app-nav-extra">
-        <button class="app-nav-link" data-nav-act="profile">[[medal]] PROFILO</button>
-        <button class="app-nav-link" data-nav-act="news">[[calendar]] NOVITÀ</button>
-        <button class="app-nav-link" data-nav-act="settings">[[gear]] OPZIONI</button>
-        <button class="app-nav-link app-nav-quit" data-nav-act="quit">[[power]] ESCI DAL GIOCO</button>
+        <button class="app-nav-link" data-nav-act="profile">[[medal]] <span>PROFILO</span></button>
+        <button class="app-nav-link" data-nav-act="news">[[calendar]] <span>NOVITÀ</span></button>
+        <button class="app-nav-link app-nav-quit" data-nav-act="quit">[[power]] <span>ESCI DAL GIOCO</span></button>
       </div>
     </nav>
 
@@ -933,12 +918,16 @@
         <label class="settings-check" id="settings-fullscreen-row"><input type="checkbox" id="settings-fullscreen"> Schermo intero quando inizi una partita (PC)</label>
         <p class="settings-hint">Tastiera: WASD/frecce · SHIFT preciso · Q E R abilità · F abilità bonus · SPAZIO overdrive · ESC pausa.<br>Controller: levetta/croce · X Y B abilità · LB bonus · A overdrive · RB preciso · START pausa.</p>
         <button class="btn btn-ghost btn-small" id="btn-tutorial">RIVEDI IL TUTORIAL</button>
+        <button class="btn btn-ghost btn-small" id="btn-topbar-news" type="button">NOVITÀ</button>
+        <div class="settings-section-title hidden" id="settings-season-title">STAGIONE</div>
+        <button class="btn btn-ghost btn-small hidden" id="btn-pass" type="button">SPACE PASS, FINO AL 31 GENNAIO</button>
         <div class="settings-section-title hidden" id="settings-app-title">APP</div>
         <button class="btn btn-cyan btn-small hidden" id="btn-install-app">[[phone]] INSTALLA L'APP</button>
         <div class="settings-section-title">ACCOUNT</div>
         <button class="btn btn-primary btn-small hidden" id="btn-settings-guest-save">SALVA I PROGRESSI</button>
         <button class="btn btn-ghost btn-small hidden" id="btn-settings-admin">[[key]] PANNELLO ADMIN</button>
         <button class="btn btn-ghost btn-small" id="btn-change-password">CAMBIA PASSWORD</button>
+        <button class="btn btn-ghost btn-small" id="btn-logout" type="button">DISCONNETTI</button>
         <button class="btn btn-ghost btn-small" id="btn-logout-all">ESCI DA TUTTI I DISPOSITIVI</button>
         <p id="account-security-status" class="settings-hint" role="status" aria-live="polite"></p>
         <button class="btn btn-ghost btn-small" id="btn-export-data">SCARICA I MIEI DATI</button>
@@ -948,6 +937,7 @@
         <nav class="legal-links" aria-label="Informazioni legali">
           <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
           <a href="/termini" target="_blank" rel="noopener">Termini</a>
+          <span>© 2026 MoonPixels</span>
         </nav>
         <p class="settings-hint settings-credits"><span>Voci di sottofondo della campagna:</span> "Super Dialogue Audio Pack V1", <a href="https://dillonbecker.com" target="_blank" rel="noopener">Dillon Becker</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (modificate)</p>
         <button class="btn btn-ghost" id="settings-close">CHIUDI</button>

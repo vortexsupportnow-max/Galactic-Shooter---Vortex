@@ -1,6 +1,6 @@
-// Home screen: the three modes pinned to the Moon drawn by backdrop.js,
-// keyboard navigation, the record, and what falls in front of the Moon (snow
-// in the winter season, fireworks at New Year).
+// Home screen: the two doors GIOCA and Storia over the pictures drawn by
+// backdrop.js, keyboard navigation, the record, and what falls in front of them
+// (snow in the winter season, fireworks at New Year).
 
 // Painted by backdrop.js over the globe, in the art's logical pixels.
 const MenuShow = (function () {
@@ -75,37 +75,42 @@ const MenuShow = (function () {
   const screen = document.getElementById('screen-menu');
   if (!screen) return;
 
-  // ── Modes pinned to the Moon ──────────────────────────────────────────────
-  // Label and pin of each mode on the lunar ground, in units of MenuBackdrop.globe()
-  const PC = { at: [[-0.50, 0.33], [0.06, 0.42], [0.42, 0.61]], pin: [[-0.62, 0.45], [-0.07, 0.56], [0.29, 0.73]] };
-  const PHONE = { at: [[-0.44, -0.085], [-0.10, 0.11], [-0.36, 0.345]], pin: [[-0.55, -0.015], [-0.20, 0.145], [-0.48, 0.385]] };
-  const box = document.getElementById('home-sites');
-  const sites = [...box.querySelectorAll('.site')];
-  const pins = sites.map(() => { const p = document.createElement('i'); p.className = 'site-pin'; box.append(p); return p; });
-
-  function pinSites() {
-    if (!screen.classList.contains('active')) return;
-    const g = MenuBackdrop.globe(), at = MenuBackdrop.portrait() ? PHONE : PC;
-    const edge = window.innerWidth * 0.965;
-    // short phones: squeeze the three upwards so the last one clears the strip
-    const floor = MenuBackdrop.portrait() ? screen.querySelector('.home-play').getBoundingClientRect().top - 14 : Infinity;
-    const over = Math.max(0, g.y + at.pin[2][1] * g.r - floor);
-    sites.forEach((el, i) => {
-      const x = Math.min(g.x + at.at[i][0] * g.r, edge - el.offsetWidth), up = over * (i + 1) / 3, y = g.y + at.at[i][1] * g.r - up;
-      const px = g.x + at.pin[i][0] * g.r, py = g.y + at.pin[i][1] * g.r - up;
-      el.style.left = `${x}px`; el.style.top = `${y}px`;
-      el.style.setProperty('--l', `${Math.hypot(px - x, py - y)}px`);
-      el.style.setProperty('--r', `${Math.atan2(py - y, px - x)}rad`);
-      pins[i].style.left = `${px}px`; pins[i].style.top = `${py}px`;
-    });
+  // ── Two doors ─────────────────────────────────────────────────────────────
+  // One picture at a time (owner, 1 Jan 2027): GIOCA always starts a run, Storia
+  // first opens its picture and enters the campaign on the second press.
+  const root = document.documentElement;
+  const play = document.getElementById('btn-play'), story = document.getElementById('btn-base-campaign');
+  function setView(v) { MenuBackdrop.view = v; root.dataset.home = v; }
+  function fit() { root.classList.toggle('home-single', MenuBackdrop.single()); }
+  window.HomeView = {
+    set: setView,
+    // true = this press only changed the picture
+    turnTo(v) {
+      if (MenuBackdrop.view === v) return false;
+      setView(v);
+      return true;
+    }
+  };
+  setView('play');
+  fit();
+  window.addEventListener('resize', fit);
+  new MutationObserver(fit).observe(screen, { attributes: true, attributeFilter: ['class'] });
+  for (const [el, k] of [[play, 'play'], [story, 'story']]) {
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') MenuBackdrop.hover(k); });
+    el.addEventListener('pointerleave', () => MenuBackdrop.hover(null));
   }
-  new ResizeObserver(pinSites).observe(box);
-  sites.forEach(el => new ResizeObserver(pinSites).observe(el));
-  new MutationObserver(pinSites).observe(screen, { attributes: true, attributeFilter: ['class'] });
-  window.addEventListener('resize', pinSites);
+  // a swipe on the picture turns it too
+  let from = null;
+  screen.addEventListener('touchstart', e => { from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  screen.addEventListener('touchend', e => {
+    if (!from) return;
+    const t = e.changedTouches[0];
+    if (Math.hypot(t.clientX - from[0], t.clientY - from[1]) > 50) setView(MenuBackdrop.view === 'play' ? 'story' : 'play');
+    from = null;
+  }, { passive: true });
 
-  // ── Keyboard: GIOCA first, then the slabs, then the Moon ──────────────────
-  const items = [...screen.querySelectorAll('.home-main .arc-item'), ...sites];
+  // ── Keyboard: GIOCA first, then Storia, then the bar ──────────────────────
+  const items = [play, story];
   const blip = f => { if (typeof playTone === 'function') playTone(f || 660, 'square', 0.04, 0.08); };
   items.forEach(el => el.addEventListener('click', () => blip(990)));
 
@@ -116,9 +121,10 @@ const MenuShow = (function () {
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     const key = e.key.toLowerCase();
     const step = key === 'arrowdown' || key === 'arrowright' || key === 's' ? 1 : key === 'arrowup' || key === 'arrowleft' || key === 'w' ? -1 : 0;
-    const now = items.indexOf(document.activeElement);
     if (step) {
-      items[now < 0 ? 0 : (now + step + items.length) % items.length].focus();
+      const list = [...items, ...[...document.querySelectorAll('#app-nav button')].filter(b => b.offsetWidth)];
+      const at = list.indexOf(document.activeElement);
+      list[at < 0 ? 0 : (at + step + list.length) % list.length].focus();
       blip();
       e.preventDefault();
     } else if ((key === 'enter' || key === ' ') && tag !== 'BUTTON' && tag !== 'A') {
@@ -136,7 +142,7 @@ const MenuShow = (function () {
       if (d) {
         MenuBackdrop.setShip(typeof getSkinVisual === 'function' ? getSkinVisual(d.equipped_skin) : null);
         const best = document.getElementById('menu-best');
-        if (best) best.textContent = (d.max_score || 0).toLocaleString(I18N.locale, { useGrouping: 'always' });
+        if (best) best.textContent = d.max_score ? d.max_score.toLocaleString(I18N.locale, { useGrouping: 'always' }) : '';
       }
       return r;
     };

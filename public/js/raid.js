@@ -364,7 +364,7 @@ const RaidUI = (() => {
 
   function init() {
     if (!$('screen-raid')) return;
-    $('raid-back').addEventListener('click', () => { clearInterval(tick); showMainMenu(); });
+    $('raid-back').addEventListener('click', () => { clearInterval(tick); showLeaderboard(); });
     $('raid-res-continue').addEventListener('click', back);
     $('btn-base-raid')?.addEventListener('click', open);
   }

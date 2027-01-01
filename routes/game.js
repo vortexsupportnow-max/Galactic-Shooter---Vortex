@@ -12,6 +12,7 @@ const RUN_SESSION = require('../lib/runSession');
 const Social = require('./social');
 const PS = require('../lib/profileStyle');
 const Mastery = require('../lib/mastery');
+const { EXCHANGE_OFFERS, offerView } = require('../lib/exchange');
 
 const ABILITY_COLUMNS = 'ability_id, level, stars, fragments, mastery, mastery_xp';
 const AURA_COLUMNS = 'skin_id, stars, fragments';
@@ -1215,6 +1216,40 @@ router.post('/spin-wheel', userLock('spin-wheel'), async (req, res) => {
         usedBonusSpin: usingBonusSpin,
         bonusSpinsLeft: usingBonusSpin ? bonusSpins - 1 : bonusSpins
       }
+    });
+  } catch (err) {
+    return fail(res, err, `game${req.path}`);
+  }
+});
+
+// ── Cambio valute (NEGOZIO): gems for coins, upgrade tokens, Fionda shots ─────
+router.get('/exchange', (req, res) => res.json({ success: true, data: { offers: EXCHANGE_OFFERS.map(offerView) } }));
+
+router.post('/exchange', userLock('exchange'), async (req, res) => {
+  try {
+    const supabase = getDB();
+    const userId = req.user.userId;
+    const offer = EXCHANGE_OFFERS.find(o => o.id === req.body?.offerId);
+    if (!offer) return res.json({ success: false, error: 'Cambio non valido' });
+
+    const { data: user, error } = await supabase
+      .from('users').select('gems, coins, upgrade_tokens, bonus_wheel_spins').eq('id', userId).single();
+    if (error) throw new Error(error.message);
+    const gems = Number(user.gems || 0);
+    if (gems < offer.gems) return res.json({ success: false, error: `Gemme insufficienti (servono ${offer.gems})` });
+
+    // one update for both sides, so a failure can't take the gems and give nothing
+    const patch = { gems: gems - offer.gems, [offer.column]: Number(user[offer.column] || 0) + offer.amount };
+    const { error: upErr } = await supabase.from('users').update(patch).eq('id', userId);
+    if (upErr) throw new Error(upErr.message);
+
+    const after = { ...user, ...patch };
+    res.json({
+      success: true,
+      data: { ...offerView(offer), balance: {
+        gems: after.gems, coins: Number(after.coins || 0),
+        upgrade_tokens: Number(after.upgrade_tokens || 0), bonus_wheel_spins: Number(after.bonus_wheel_spins || 0)
+      } }
     });
   } catch (err) {
     return fail(res, err, `game${req.path}`);

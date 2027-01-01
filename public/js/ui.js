@@ -50,8 +50,6 @@ const WHEEL_SEGMENTS = [
 
 function showMainMenu() {
   showScreen('menu');
-  const nick = getNickname();
-  document.getElementById('menu-nickname').textContent = nick || '???';
   if (typeof GuestUI !== 'undefined') GuestUI.syncMenu();
   updateCurrency();
   refreshWheelStatus();
@@ -69,11 +67,7 @@ function showMainMenu() {
 async function updateCurrency() {
   const res = await apiFetch('/game/profile');
   if (res.success) {
-    document.getElementById('menu-coins').textContent = formatNumber(res.data.coins || 0);
-    document.getElementById('menu-gems').textContent = formatNumber(res.data.gems || 0);
     _profileData = res.data;
-    const nickEl = document.getElementById('menu-nickname');
-    if (nickEl && res.data.nickname) nickEl.innerHTML = `<span data-no-i18n>${escapeHtml(res.data.nickname)}</span>` + badgeHtml(res.data.badges);
     refreshWheelStatus();
     if (window.refreshPassDots) window.refreshPassDots();
   }
@@ -610,9 +604,64 @@ function _activeCrateTab(tab) {
   const content = document.getElementById(`crate-tab-${tab}`);
   if (btn) btn.classList.add('active');
   if (content) content.classList.remove('hidden');
+  document.getElementById('shop-fionda').classList.toggle('hidden', tab === 'exchange');
+}
+
+// ── Cambio valute: gems for coins, a token, a Fionda shot (lib/exchange.js) ──
+let _exchangeOffers = null, _exchanging = false;
+
+async function openExchange() {
+  exchangeMessage('');
+  if (!_exchangeOffers) {
+    const res = await apiFetch('/game/exchange');
+    if (!res.success) { exchangeMessage(res.error || 'Errore di rete', true); return; }
+    _exchangeOffers = res.data.offers;
+  }
+  renderExchange();
+}
+
+function exchangeMessage(text, bad) {
+  const el = document.getElementById('xch-msg');
+  el.textContent = text;
+  el.classList.toggle('is-bad', !!bad);
+}
+
+function renderExchange() {
+  const gems = Number(_profileData?.gems || 0), coins = _exchangeOffers.filter(o => o.kind === 'coins');
+  const pic = (name, k = 1) => { const [w, h, , src] = SPRITE_SHEETS[name]; return `<img alt="" src="${src}" width="${w * k}" height="${h * k}">`; };
+  const sling = () => { const c = LunarArt.sling(), k = 82 / c.width; return `<img alt="" src="${c.toDataURL()}" width="82" height="${Math.round(c.height * k)}">`; };
+  const row = (o, art, title, sub) => `<button class="xch-row${gems < o.gems ? ' is-poor' : ''}" type="button" data-offer="${o.id}">${art}<div><b>${title}</b><span>${sub}</span></div><em>${o.gems} [[gem]]</em></button>`;
+  const other = { token: o => row(o, pic('token'), 'Gettone', 'conferma un livello di maestria'), spin: o => row(o, sling(), 'Lancio di Fionda', 'un tiro in più') };
+  document.getElementById('xch-list').innerHTML =
+    coins.map((o, i) => row(o, pic(`coin${Math.min(3, i + 1)}`), thousandsText(o.amount), 'monete')).join('')
+    + '<h3>Altro</h3>' + _exchangeOffers.filter(o => other[o.kind]).map(o => other[o.kind](o)).join('');
+}
+
+const thousandsText = n => n.toLocaleString(I18N.locale, { useGrouping: 'always' });
+
+async function buyExchange(id) {
+  const offer = _exchangeOffers.find(o => o.id === id);
+  if (!offer || _exchanging) return;
+  _exchanging = true;
+  const res = await apiFetch('/game/exchange', { method: 'POST', body: JSON.stringify({ offerId: id }) });
+  _exchanging = false;
+  if (!res.success) { exchangeMessage(res.error || 'Errore di rete', true); return; }
+  const b = res.data.balance;
+  if (_profileData) Object.assign(_profileData, b);
+  document.getElementById('crates-coins').textContent = formatNumber(b.coins);
+  document.getElementById('crates-gems').textContent = formatNumber(b.gems);
+  const got = { coins: `${thousandsText(offer.amount)} monete`, token: '1 gettone', spin: '1 lancio di Fionda' }[offer.kind];
+  exchangeMessage(`Hai ricevuto ${got}.`);
+  renderExchange();
+  refreshWheelStatus();
+  if (typeof playTone === 'function') playTone(1180, 'square', 0.06, 0.08);
 }
 
 function initCrateHandlers() {
+  document.getElementById('xch-list').addEventListener('click', e => {
+    const row = e.target.closest('[data-offer]');
+    if (row) buyExchange(row.dataset.offer);
+  });
   document.getElementById('open-crate-btn').addEventListener('click', openCrate);
 
   document.querySelectorAll('.crate-tab').forEach(tab => {
@@ -620,6 +669,7 @@ function initCrateHandlers() {
       _activeCrateTab(tab.dataset.tab);
       if (tab.dataset.tab === 'abilities') updateCrateDisplay(_selectedCrate);
       if (tab.dataset.tab === 'skins') updateSkinCrateDisplay(_selectedSkinCrate);
+      if (tab.dataset.tab === 'exchange') openExchange();
     });
   });
 
@@ -880,28 +930,32 @@ function initCollectionHandlers() {
 }
 
 function initMenuHandlers() {
-  // BASE: GIOCA starts the endless run, the two tiles the other modes
+  // Home: GIOCA starts the endless run, Storia the campaign; Sfida and Raid
+  // are on the leaderboard
   // (the mode-select overlay stays for anything that still opens it).
   document.getElementById('btn-play').addEventListener('click', () => {
     launchFromHome();                                 // the ship takes off (motion.js)
     document.getElementById('mode-btn-normal').click();
   });
-  document.getElementById('btn-base-campaign')?.addEventListener('click', () => document.getElementById('mode-btn-campaign').click());
+  document.getElementById('btn-base-campaign')?.addEventListener('click', () => {
+    if (!HomeView.turnTo('story')) document.getElementById('mode-btn-campaign').click();
+  });
   document.getElementById('btn-base-daily')?.addEventListener('click', () => document.getElementById('mode-btn-daily').click());
   document.getElementById('shop-fionda-btn')?.addEventListener('click', openWheelOverlay);
   document.getElementById('btn-logout').addEventListener('click', async () => {
     // A guest has no password: leaving loses the account on this device
     if (isGuest() && !(await arcadeConfirm('Stai giocando come ospite: se esci perdi monete, abilità e record. Prima salva i progressi con un nickname e una password.', 'ESCI COMUNQUE', 'ANNULLA'))) return;
+    document.getElementById('settings-overlay').classList.add('hidden');
     clearToken();
     setNickname('');
     setGuest(false);
     showLoginScreen();
   });
 
-  // Top-right icon buttons
+  // Icons at the top of the home (phones), and NOVITÀ in the settings
   document.getElementById('btn-topbar-profile').addEventListener('click', showProfile);
   document.getElementById('btn-topbar-settings').addEventListener('click', openSettings);
-  document.getElementById('btn-topbar-news').addEventListener('click', openPatchNotes);
+  document.getElementById('btn-topbar-news').addEventListener('click', () => { document.getElementById('settings-overlay').classList.add('hidden'); openPatchNotes(); });
   // Donation popup (menu and settings); the PayPal link inside is a plain anchor
   const donate = document.getElementById('donate-overlay');
   document.querySelectorAll('[data-donate]').forEach(b => b.addEventListener('click', () => {
@@ -990,6 +1044,9 @@ function initModeSelectHandlers() {
 // ===== SETTINGS =====
 function openSettings() {
   document.getElementById('settings-overlay').classList.remove('hidden');
+  // The pass left the menu (owner, 1 Jan 2027) and ends with the season: until
+  // then it stays reachable from here, so nobody loses what they have earned
+  ['btn-pass', 'settings-season-title'].forEach(id => document.getElementById(id).classList.toggle('hidden', !isWinterSeason()));
   if (typeof AdminUI !== 'undefined') AdminUI.sync();
   // A guest has no password yet: no password buttons, SALVA I PROGRESSI instead
   if (!window.SANDBOX) {
@@ -1167,7 +1224,7 @@ function refreshWheelStatus() {
       : extra ? `${bonus} ${bonus === 1 ? 'LANCIO EXTRA' : 'LANCI EXTRA'}` : `PROSSIMO LANCIO TRA ${formatWheelCountdown(availability.remainingMs)}`;
     shopStatus.classList.toggle('is-ready', availability.canSpin || extra);
   }
-  ['nav-dot-shop', 'home-dot-shop'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !(availability.canSpin || extra)));
+  document.getElementById('nav-dot-shop')?.classList.toggle('hidden', !(availability.canSpin || extra));
 
   if (status) {
     status.innerHTML = availability.canSpin
@@ -1205,8 +1262,6 @@ async function refreshWheelProfile() {
   const res = await apiFetch('/game/profile');
   if (res.success) {
     _profileData = res.data;
-    document.getElementById('menu-coins').textContent = formatNumber(res.data.coins || 0);
-    document.getElementById('menu-gems').textContent = formatNumber(res.data.gems || 0);
     refreshWheelStatus();
   }
   return res;

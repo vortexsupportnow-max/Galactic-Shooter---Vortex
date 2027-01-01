@@ -4,7 +4,7 @@ import base64, io, os, pickle, sys, tempfile
 from multiprocessing import Pool
 from bosses import *
 import props
-import abilities, console
+import abilities, console, home
 import bg
 HERE=os.path.dirname(os.path.abspath(__file__))
 E3=[PETROL,BRASS,BONE]
@@ -17,11 +17,14 @@ S=dict(basic=(spora,16,36,36,1.05),medium=(coleottero,8,46,48,1),heavy=(trilobit
  boss=(scarabeo,10,150,136,1),hive=(regina,10,220,194,1),pod=(gemello,10,74,74,1),levHead=(levtesta,8,64,78,1),levSeg=(levseg,8,60,44,1),mirrorCore=(specchio,12,90,90,1.05),hull=(balena,8,340,112,1),turret=(torretta,1,34,42,1),
  clock=(orologio,10,134,140,1),nebulox=(nebulosa,12,112,120,1),voidTyrant=(tiranno,10,124,124,1),starCrusher=(frantuma,10,150,150,1),chronosRex=(nautilo,10,108,116,1),sentinel=(sentinella,8,108,108,1),sentinelPlate=(piastra,1,32,16,1))
 HULLS=['ship_'+k for k in 'arrow dart interceptor manta fortress crown phantom dragon selene'.split()]; BANKS=[-.5,-.25,0,.25,.5]
+BIG=['big_'+k[5:] for k in HULLS]                                                                   # the pilot's ship on the home, one frame per hull
 IDX=np.array([[k*8+i+1]*3 for k in range(3) for i in range(8)],np.uint8).reshape(3,8,3)
-PROPS=dict(geode=(4,104,104),geodeHalf=(2,92,96),sections=(6,36,36),sling=(7,120,92),tumble=(12,42,42),crater=(1,48,48),**console.SPR)    # sections: base hangar shop board pass options
+PROPS=dict(geode=(4,104,104),geodeHalf=(2,92,96),sections=(6,36,36),sling=(7,120,92),tumble=(12,42,42),crater=(1,48,48),**console.SPR)    # sections: play hangar shop board pass options
 def go(a):
     k,i=a
     if k=='ability': return k,i,abilities.bake(i)
+    if k in home.SPR: return k,i,home.bake_home(k,E3)
+    if k in BIG: return k,i,home.bake_ship(k[4:],None if k=='big_selene' else hull(k[4:])(0),IDX)
     if k in console.SPR: return k,i,console.bake_console(k,i)
     if k=='sections': return k,i,toimg(render(list(props.ICONS.values())[i],36,36,4,zt=30),E3,.8,expo=1.2)
     if k=='sling': return k,i,toimg(render(props.sling(i),120,92,3,zt=40),E3,.85,expo=1.2)
@@ -48,7 +51,7 @@ def encidx(im):
 def enc(im,colors=None):
     b=io.BytesIO(); (im.quantize(colors,method=2) if colors else im).save(b,'PNG',optimize=True); return 'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
 if __name__=='__main__':
-    J=[(k,i) for k in S for i in range(S[k][1])]+[(f'meteor{s}',0) for s in range(3)]+[(k,i) for k in HULLS for i in range(5)]+[(k,i) for k in PROPS for i in range(PROPS[k][0])]+[('ability',i) for i in range(len(abilities.ICONS))]
+    J=[(k,i) for k in S for i in range(S[k][1])]+[(f'meteor{s}',0) for s in range(3)]+[(k,i) for k in HULLS for i in range(5)]+[(k,i) for k in PROPS for i in range(PROPS[k][0])]+[(k,0) for k in (*home.SPR,*BIG)]+[('ability',i) for i in range(len(abilities.ICONS))]
     J.sort(key=lambda a:-(S[a[0]][2]*S[a[0]][3] if a[0] in S else 0))
     # Frames are cached: name sprites on the command line to redraw only those.
     cache=os.path.join(tempfile.gettempdir(),'lunabit_sprites.pkl'); C=pickle.load(open(cache,'rb')) if os.path.exists(cache) else {}
@@ -59,7 +62,7 @@ if __name__=='__main__':
     out={}
     for k in dict.fromkeys(a[0] for a in J if a[0]!='ability'):
         fr=[im for n,i,im in sorted(((n,i,im) for n,i,im in R if n==k),key=lambda a:a[1])]; w,h=fr[0].size; a=Image.new('RGBA',(w*len(fr),h)); [a.paste(im,(i*w,0)) for i,im in enumerate(fr)]
-        out[k]=[w,h,len(fr),encidx(a) if k in HULLS or k.startswith('geode') else enc(alive(a) if k in S else a,32)]
+        out[k]=[w,h,len(fr),encidx(a) if k in HULLS or k in BIG or k.startswith('geode') else enc(alive(a) if k in S else a,32)]
     for k,p in (('blast',(76,18,4,16)),('blastL',(200,46,9,22))):
         im=Image.open(f'{HERE}/src/{k}.png').convert('RGBA'); out[k]=[im.height,im.height,im.width//im.height,enc(im,9)]
     for k,c in (('globe',11),('earth',24),('moonlet',11),('rock',24),('bigEarth',63),('ground',11),('sky',8)):      # the sky: earthrise.py

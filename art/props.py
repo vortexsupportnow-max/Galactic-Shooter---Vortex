@@ -66,10 +66,6 @@ def crater(P):               # seen from above, on the near side of the globe
 # ── Section icons ──
 def i_ship(P): m = ship(.3)(P * 1.62 + V(0, -4, 0)); m.d = m.d / 1.62; m.t = np.where(m.a < .3, 0, 2).astype(np.int8); m.a = np.where(m.a < .3, .6, m.a); return m
 def i_geode(P): m = geode(2)(P * 2.95); m.d = m.d / 2.95; m.a = m.a * np.where(m.t == 0, .8, 1); m.t = np.where(m.t == 0, 2, 0).astype(np.int8); m.e = m.e * .75; return m
-def i_moon(P):
-    m = M(len(P)); r = sph(P, (0, 0, 0), 13.2)
-    for c, s in (((-5, -5, 11.5), 3.6), ((5, 1, 12.5), 2.6), ((-3, 7, 11), 2.4), ((7, -7, 8.5), 2.2), ((-10, 2, 9), 1.8), ((4, 9.5, 8.5), 1.8)): r = np.maximum(r, -sph(P, c, s))
-    m.add(r * .9, .82, t=2); return m
 def i_cup(P):
     m = M(len(P)); y = P[:, 1]; r = np.hypot(P[:, 0], P[:, 2]); prof = np.where(y < 3, 8.6 - .028 * (np.clip(y, -12, 3) + 12) ** 2, np.where(y < 8, 1.7, 1.7 + (y - 8) * 1.5)); cup = np.maximum(np.maximum(r - prof, -12 - y), y - 11)
     m.add(np.maximum(cup, -np.maximum(r - 7, y + 9)) * .6, 1., t=1); q = mir(P); h = q - V(8.4, -5.5, 0); m.add(np.hypot(np.hypot(h[:, 0], h[:, 1] * .85) - 4., h[:, 2]) - 1.25, 1., t=1)
@@ -80,4 +76,7 @@ def i_pass(P):               # a ribboned medal with the crescent of the wordmar
 def i_gear(P):
     p = rot(rot(P, 'y', .38), 'z', .2); m = M(len(p)); r = np.hypot(p[:, 0], p[:, 1]); an = np.arctan2(p[:, 1], p[:, 0]); teeth = 10.4 + 2.9 * np.clip(np.cos(an * 8) * 2.6, -1, 1) * .5 + .9
     m.add(np.maximum(np.maximum(r - teeth, np.abs(p[:, 2]) - 2.6), 5.6 - r) * .6, .8, t=2); m.add(np.maximum(np.abs(r - 6.6) - 1.3, np.abs(p[:, 2]) - 3.4) * .8, 1., t=1); return m
-ICONS = dict(base=i_moon, hangar=i_ship, shop=i_geode, board=i_cup, **{'pass': i_pass}, options=i_gear)
+def i_hangar(P):
+    from home import hangar
+    m = hangar(P / .36 + V(0, 1, 0)); m.d = m.d * .36; return m
+ICONS = dict(play=i_ship, hangar=i_hangar, shop=i_geode, board=i_cup, **{'pass': i_pass}, options=i_gear)

@@ -6,8 +6,7 @@
 
 /* ── Section icons: objects baked with the game's own light ───────────── */
 .sec { display: block; width: 36px; height: 36px; flex: none; background: var(--sections) calc(-36px * var(--n)) 0 / 216px 36px no-repeat; image-rendering: pixelated; }
-.sec-base { --n: 0; } .sec-hangar { --n: 1; } .sec-shop { --n: 2; } .sec-board { --n: 3; } .sec-pass { --n: 4; } .sec-options { --n: 5; }
-.home-nav .sec { display: none; }
+.sec-play { --n: 0; } .sec-hangar { --n: 1; } .sec-shop { --n: 2; } .sec-board { --n: 3; } .sec-pass { --n: 4; } .sec-options { --n: 5; }
 .app-nav-btn .sec { transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1), filter 0.18s; filter: saturate(0.5) brightness(0.62); }
 .app-nav-btn:hover .sec { filter: none; }
 @media (max-width: 899px) {
@@ -15,20 +14,12 @@
   .app-nav-btn.is-on { color: var(--bone); }
   .app-nav-btn.is-on .sec { filter: none; transform: translateY(-3px); }
   /* the mark slides to the section you are in */
-  .app-nav::before { content: ''; position: absolute; left: 0; top: 0; width: 20%; height: 3px; background: var(--bone); transform: translateX(calc(100% * var(--at, 0))); transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .app-nav::before { content: ''; position: absolute; left: 0; top: 0; width: 33.333%; height: 3px; background: var(--bone); transform: translateX(calc(100% * var(--at, 0))); transition: transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .app-nav.no-mark::before { opacity: 0; }
   .app-nav-dot { top: 7px; right: calc(50% - 25px); }
 }
 @media (min-width: 900px) { .app-nav-btn .sec { display: none; } }
-@media (max-aspect-ratio: 9/10) {
-  .home-nav .sec { display: block; }
-  .home .home-nav button, .home .home-nav button:hover, .home .home-nav button:focus-visible { gap: 2px; }
-  .home .home-nav button:active .sec { transform: translateY(2px); }
-  .home-nav em { top: -2.75em; margin-left: 1.15em; }
-  .home-nav { height: calc(5.4em + env(safe-area-inset-bottom)); }
-  .home .home-play { bottom: calc(var(--u) * 5.4 + env(safe-area-inset-bottom)); height: calc(var(--u) * 6.2); }
-  .home-play b { font-size: 4.8em; }
-}
-.home-dot-new, .pass-tabs em { background: var(--brass); }
+.pass-tabs em { background: var(--brass); }
 
 /* ── PASS section: four pages ─────────────────────────────────────────── */
 .pass-tabs { width: 100%; max-width: 480px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 12px 12px 0; flex: none; }
@@ -172,18 +163,11 @@
 
 /* ── Arrivals and answers ─────────────────────────────────────────────── */
 @media (prefers-reduced-motion: no-preference) {
-  #screen-menu.active .home-who { animation: fade 0.4s both; }
-  #screen-menu.active .home-main .arc-item { animation: slab 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  #screen-menu.active .home-nav .arc-item:nth-child(1) { animation-delay: 0.05s; }
-  #screen-menu.active .home-nav .arc-item:nth-child(2) { animation-delay: 0.10s; }
-  #screen-menu.active .home-nav .arc-item:nth-child(3) { animation-delay: 0.15s; }
-  #screen-menu.active .home-nav .arc-item:nth-child(4) { animation-delay: 0.20s; }
-  #screen-menu.active .home-nav .arc-item:nth-child(5) { animation-delay: 0.25s; }
-  #screen-menu.active .home-sites > * { animation: fade 0.3s 0.2s both; }
-  #screen-menu.active .site::after { animation: wire 0.35s 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-  #screen-menu.is-leaving > * { transition: opacity 0.22s, transform 0.4s cubic-bezier(0.7, 0, 0.9, 0.4); opacity: 0; }
-  #screen-menu.is-leaving > .mark { transform: translateY(-120%); }
-  #screen-menu.is-leaving > .home-main { transform: translateX(-60%); }
+  #screen-menu.active .door-slab { animation: slab 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  #screen-menu.active #btn-base-campaign .door-slab { animation-delay: 0.07s; }
+  #screen-menu.active .home-notice { animation: fade 0.3s 0.2s both; }
+  #screen-menu.is-leaving .door-slab { transition: opacity 0.22s, transform 0.4s cubic-bezier(0.7, 0, 0.9, 0.4); animation: none; opacity: 0; transform: translateY(100%); }
+  #screen-menu.is-leaving > .home-top, #screen-menu.is-leaving > .home-notice, #screen-menu.is-leaving ~ .app-nav { transition: opacity 0.22s; animation: none; opacity: 0; }
 
   .screen.active:not(#screen-game):not(#screen-menu):not(#screen-intro) > *:not(.screen-header):not(.pass-tabs):not(.hangar-tabs):not(canvas):not(.stars-bg) { animation: page 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .screen.active .screen-title { animation: rise 0.25s both; }
@@ -199,13 +183,11 @@
   .overlay:not(.hidden):not(.season-show) { animation: fade 0.16s both; }
   .overlay:not(.hidden):not(.season-show) > * { animation: sheet 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-  .btn:not(:disabled):active, .home .arc-item:active, .crate-card:active, .skin-crate-card:active, .ability-card:active, .skin-card:active, .bay-slot:active, .pass-tabs button:active, .cmp-node:not(:disabled):active { transform: translateY(2px) !important; }
+  .btn:not(:disabled):active, .crate-card:active, .skin-crate-card:active, .ability-card:active, .skin-card:active, .bay-slot:active, .pass-tabs button:active, .cmp-node:not(:disabled):active { transform: translateY(2px) !important; }
   .geode-img { animation: none !important; }
   .crate-icon .geode-img, .skin-crate-box-icon .geode-img { animation: hover-geode 4s ease-in-out infinite !important; }
 }
-@keyframes slab { from { opacity: 0; transform: translateX(-3em); } to { opacity: 1; transform: none; } }
-@media (max-aspect-ratio: 9/10) { @keyframes slab { from { opacity: 0; transform: translateY(1.6em); } to { opacity: 1; transform: none; } } }
-@keyframes wire { from { width: 0; } to { width: var(--l); } }
+@keyframes slab { from { opacity: 0; transform: translateY(1.6em); } to { opacity: 1; transform: none; } }
 @keyframes page { from { opacity: 0; transform: translateX(calc(26px * var(--dir, 1))); } to { opacity: 1; transform: none; } }
 @keyframes grow { from { transform: scaleY(0); } to { transform: none; } }
 @keyframes sheet { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
