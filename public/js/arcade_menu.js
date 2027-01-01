@@ -76,8 +76,8 @@ const MenuShow = (function () {
   if (!screen) return;
 
   // ── Two doors ─────────────────────────────────────────────────────────────
-  // One picture at a time (owner, 1 Jan 2027): GIOCA always starts a run, Storia
-  // first opens its picture and enters the campaign on the second press.
+  // One picture at a time (owner, 1 Jan 2027): pressing the closed door opens its
+  // picture, pressing the open one enters. GIOCA is the open one at first.
   const root = document.documentElement;
   const play = document.getElementById('btn-play'), story = document.getElementById('btn-base-campaign');
   function setView(v) { MenuBackdrop.view = v; root.dataset.home = v; }
@@ -129,7 +129,7 @@ const MenuShow = (function () {
       e.preventDefault();
     } else if ((key === 'enter' || key === ' ') && tag !== 'BUTTON' && tag !== 'A') {
       e.preventDefault();
-      items[0].click();
+      (MenuBackdrop.view === 'story' ? story : play).click();       // the open door
     }
   });
 

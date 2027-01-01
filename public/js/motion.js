@@ -39,7 +39,6 @@ window.homeLaunch = null;
 function launchFromHome() {
   const home = document.getElementById('screen-menu');
   if (calmMotion() || !home.classList.contains('active')) { window.homeLaunch = null; return; }
-  HomeView.set('play');                              // from Storia, the ship's picture opens as it leaves
   home.classList.add('is-leaving');
   MenuBackdrop.play('launch', 680);
   try { playTone(90, 'sawtooth', 0.5, 0.06); setTimeout(() => playTone(180, 'sawtooth', 0.35, 0.05), 140); } catch (e) {}

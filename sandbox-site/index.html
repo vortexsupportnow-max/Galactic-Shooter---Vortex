@@ -21308,6 +21308,7 @@ function initMenuHandlers() {
   // are on the leaderboard
   // (the mode-select overlay stays for anything that still opens it).
   document.getElementById('btn-play').addEventListener('click', () => {
+    if (HomeView.turnTo('play')) return;              // from Storia the first press only opens its picture
     launchFromHome();                                 // the ship takes off (motion.js)
     document.getElementById('mode-btn-normal').click();
   });
@@ -23593,6 +23594,7 @@ const Tour = (() => {
     if (ok && (p.abilities || []).length) ok = await equip(p);
     closePopups();
     showMainMenu();
+    if (ok) HomeView.set('play');
     if (ok) await step('#btn-play .door-slab', 'Tocca a te', 'Ogni 5 wave arriva un boss. Battilo e scegli 1 upgrade su 3, che dura per tutta la partita. Buon volo, pilota!', false, true);
   }
 
@@ -23783,8 +23785,8 @@ const MenuShow = (function () {
   if (!screen) return;
 
   // ── Two doors ─────────────────────────────────────────────────────────────
-  // One picture at a time (owner, 1 Jan 2027): GIOCA always starts a run, Storia
-  // first opens its picture and enters the campaign on the second press.
+  // One picture at a time (owner, 1 Jan 2027): pressing the closed door opens its
+  // picture, pressing the open one enters. GIOCA is the open one at first.
   const root = document.documentElement;
   const play = document.getElementById('btn-play'), story = document.getElementById('btn-base-campaign');
   function setView(v) { MenuBackdrop.view = v; root.dataset.home = v; }
@@ -23836,7 +23838,7 @@ const MenuShow = (function () {
       e.preventDefault();
     } else if ((key === 'enter' || key === ' ') && tag !== 'BUTTON' && tag !== 'A') {
       e.preventDefault();
-      items[0].click();
+      (MenuBackdrop.view === 'story' ? story : play).click();       // the open door
     }
   });
 
@@ -24263,7 +24265,6 @@ window.homeLaunch = null;
 function launchFromHome() {
   const home = document.getElementById('screen-menu');
   if (calmMotion() || !home.classList.contains('active')) { window.homeLaunch = null; return; }
-  HomeView.set('play');                              // from Storia, the ship's picture opens as it leaves
   home.classList.add('is-leaving');
   MenuBackdrop.play('launch', 680);
   try { playTone(90, 'sawtooth', 0.5, 0.06); setTimeout(() => playTone(180, 'sawtooth', 0.35, 0.05), 140); } catch (e) {}

@@ -934,6 +934,7 @@ function initMenuHandlers() {
   // are on the leaderboard
   // (the mode-select overlay stays for anything that still opens it).
   document.getElementById('btn-play').addEventListener('click', () => {
+    if (HomeView.turnTo('play')) return;              // from Storia the first press only opens its picture
     launchFromHome();                                 // the ship takes off (motion.js)
     document.getElementById('mode-btn-normal').click();
   });
